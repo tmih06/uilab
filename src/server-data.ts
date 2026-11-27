@@ -34,10 +34,9 @@ async function componentData(slug: string) {
   if (!getEntry(slug) || !docs) return undefined;
   return {
     slug,
-    usage: docs.usage,
+    docs,
     usageHtml: await highlight(docs.usage),
     ...(docs.types && {
-      types: docs.types,
       typesHtml: await highlight(docs.types, "ts"),
     }),
   };

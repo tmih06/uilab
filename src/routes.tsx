@@ -1,14 +1,6 @@
 import { catalog, getEntry, isScreen } from "@/lib/catalog";
 import { componentTitle, pageMetadata, type PageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
-import { ComponentDetailPage } from "@/src/pages/component-detail";
-import { ComponentsIndexPage } from "@/src/pages/components-index";
-import { DocsLayout } from "@/src/pages/docs-layout";
-import { HomePage } from "@/src/pages/home";
-import { InstallationPage } from "@/src/pages/installation";
-import { NotFoundPage } from "@/src/pages/not-found";
-import { ScreenPage } from "@/src/pages/screen";
-
 export type AppRoute = {
   kind: "home" | "components" | "installation" | "component" | "screen" | "not-found";
   path: string;
@@ -132,31 +124,52 @@ export function matchRoute(pathname: string): AppRoute {
   return notFoundRoute;
 }
 
-export function routeElement(route: AppRoute) {
+export async function routeElement(route: AppRoute) {
   switch (route.kind) {
-    case "home":
+    case "home": {
+      const { HomePage } = await import("@/src/pages/home");
       return <HomePage />;
-    case "components":
+    }
+    case "components": {
+      const [{ DocsLayout }, { ComponentsIndexPage }] = await Promise.all([
+        import("@/src/pages/docs-layout"),
+        import("@/src/pages/components-index"),
+      ]);
       return (
         <DocsLayout>
           <ComponentsIndexPage />
         </DocsLayout>
       );
-    case "installation":
+    }
+    case "installation": {
+      const [{ DocsLayout }, { InstallationPage }] = await Promise.all([
+        import("@/src/pages/docs-layout"),
+        import("@/src/pages/installation"),
+      ]);
       return (
         <DocsLayout>
           <InstallationPage />
         </DocsLayout>
       );
-    case "component":
+    }
+    case "component": {
+      const [{ DocsLayout }, { ComponentDetailPage }] = await Promise.all([
+        import("@/src/pages/docs-layout"),
+        import("@/src/pages/component-detail"),
+      ]);
       return (
         <DocsLayout>
           <ComponentDetailPage slug={route.slug!} />
         </DocsLayout>
       );
-    case "screen":
+    }
+    case "screen": {
+      const { ScreenPage } = await import("@/src/pages/screen");
       return <ScreenPage slug={route.slug!} />;
-    case "not-found":
+    }
+    case "not-found": {
+      const { NotFoundPage } = await import("@/src/pages/not-found");
       return <NotFoundPage />;
+    }
   }
 }

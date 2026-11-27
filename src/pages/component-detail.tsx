@@ -11,7 +11,6 @@ import {
   isScreen,
   type CatalogEntry,
 } from "@/lib/catalog";
-import { componentDocs } from "@/lib/docs";
 import { absoluteUrl, JsonLd } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { useStaticData } from "@/src/static-data";
@@ -20,8 +19,8 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
   const entry = getEntry(slug);
   if (!entry) throw new Error(`Unknown component: ${slug}`);
 
-  const docs = componentDocs[slug];
   const staticData = useStaticData().component;
+  const docs = staticData?.slug === slug ? staticData.docs : undefined;
   const { prev, next } = getNeighbors(slug);
   const toLink = (e?: CatalogEntry) =>
     e && { href: `/components/${e.slug}`, name: e.name };

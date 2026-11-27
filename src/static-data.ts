@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { ComponentDocs } from "@/lib/docs/types";
 
 export type InstallationStaticData = {
   commands: Record<"init" | "add" | "theme" | "manual" | "utils" | "mockRun", string>;
@@ -9,9 +10,8 @@ export type InstallationStaticData = {
 
 export type ComponentStaticData = {
   slug: string;
-  usage: string;
+  docs: ComponentDocs;
   usageHtml: string;
-  types?: string;
   typesHtml?: string;
 };
 

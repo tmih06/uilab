@@ -5,6 +5,7 @@ import "./globals.css";
 
 import { createRoot, hydrateRoot } from "@tanstack/redact/dom-client";
 import { App } from "@/src/app";
+import { matchRoute, routeElement } from "@/src/routes";
 import { emptyStaticData, type StaticData } from "@/src/static-data";
 
 function embeddedData() {
@@ -28,11 +29,18 @@ async function devData(pathname: string) {
 
 async function start() {
   const pathname = window.location.pathname;
-  const data =
-    embeddedData() ?? (import.meta.env.DEV ? await devData(pathname) : emptyStaticData);
+  const embedded = embeddedData();
+  const [data, element] = await Promise.all([
+    embedded ?? (import.meta.env.DEV ? devData(pathname) : emptyStaticData),
+    routeElement(matchRoute(pathname)),
+  ]);
   const root = document.getElementById("root");
   if (!root) throw new Error("Missing #root");
-  const app = <App pathname={pathname} data={data} />;
+  const app = (
+    <App pathname={pathname} data={data}>
+      {element}
+    </App>
+  );
   if (root.hasChildNodes()) hydrateRoot(root, app, { identifierStrategy: "react" });
   else createRoot(root).render(app);
 }
