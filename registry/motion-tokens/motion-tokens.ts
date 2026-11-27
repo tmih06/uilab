@@ -1,5 +1,6 @@
-// TUFFUI (https://tuffui.com) · MIT License · Copyright (c) 2026 TUFFUI contributors
-// Free to use. If it helps you, you can support it: https://ko-fi.com/yurigokoryan
+// TUFFER-UI (https://ui.tmih06.com) · MIT License
+// Copyright (c) 2026 TUFFUI contributors
+// Copyright (c) 2026 tmih06
 /**
  * Shared motion values for every component. Strong ease-out for things that
  * enter or leave, ease-in-out for movement on screen, and a bounce-free spring

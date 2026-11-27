@@ -48,6 +48,25 @@ export function componentSection(entry: CatalogEntry) {
   return lines;
 }
 
+export function llmsTxt() {
+  const lines = [
+    ...header(),
+    "## Docs",
+    "",
+    `- [Installation](${siteConfig.url}/docs/installation): shadcn init, theme tokens, the cn helper and motion.`,
+    `- [Full reference](${siteConfig.url}/llms-full.txt): every component with props, usage and types.`,
+    "",
+    "## Components",
+    "",
+    ...catalog.map(
+      (entry) =>
+        `- [${entry.name}](${siteConfig.url}/components/${entry.slug}): ${entry.description} (${getCategory(entry.category).name}). Install: \`${installCommand(entry.slug)}\``,
+    ),
+    "",
+  ];
+  return lines.join("\n");
+}
+
 export function llmsFull() {
   return [...header(), ...catalog.flatMap(componentSection)].join("\n");
 }

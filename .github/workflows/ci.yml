@@ -19,7 +19,6 @@ permissions:
 
 env:
   CI: true
-  NEXT_TELEMETRY_DISABLED: 1
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
@@ -52,7 +51,7 @@ jobs:
         run: bun run ${{ matrix.command }}
 
   build:
-    name: Build static export
+    name: Build static site
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -75,21 +74,21 @@ jobs:
             exit 1
           fi
 
-      - name: Verify static export
+      - name: Verify static build
         run: |
           set -euo pipefail
-          test -f out/index.html
-          test -f out/404.html
-          test -f out/_headers
-          test -f out/llms.txt
-          test -f out/sitemap.xml
-          test -f out/r/registry.json
-          test -f out/r/theme.json
+          test -f dist/index.html
+          test -f dist/404.html
+          test -f dist/_headers
+          test -f dist/llms.txt
+          test -f dist/sitemap.xml
+          test -f dist/r/registry.json
+          test -f dist/r/theme.json
 
           expected=$(node --print 'JSON.parse(require("node:fs").readFileSync("registry.json", "utf8")).items.length + 1')
-          actual=$(find out/r -maxdepth 1 -type f -name '*.json' | wc -l)
+          actual=$(find dist/r -maxdepth 1 -type f -name '*.json' | wc -l)
           if [ "$actual" -ne "$expected" ]; then
-            echo "::error::Expected $expected registry JSON files in out/r, found $actual."
+            echo "::error::Expected $expected registry JSON files in dist/r, found $actual."
             exit 1
           fi
 

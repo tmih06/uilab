@@ -1,21 +1,6 @@
-import type { Metadata } from "next";
 import { CodeBlock } from "@/components/docs/code-block";
 import { DocsPage, DocsSection } from "@/components/site/docs-page";
-import { pageMetadata } from "@/lib/seo";
-import { siteConfig } from "@/lib/site";
-import { tokensCss } from "@/lib/theme-tokens";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
-async function getTokensCss() {
-  return tokensCss(await readFile(path.join(process.cwd(), "app/globals.css"), "utf8"));
-}
-
-export const metadata: Metadata = pageMetadata({
-  title: "Installation",
-  description: `Install ${siteConfig.name} components with the shadcn CLI: set up theme tokens, the cn helper and motion once, then add any component to your React or Next.js app.`,
-  path: "/docs/installation",
-});
+import { useStaticData } from "@/src/static-data";
 
 const toc = [
   { id: "requirements", title: "Requirements" },
@@ -26,16 +11,11 @@ const toc = [
   { id: "motion", title: "Motion" },
 ];
 
-const r = (name: string) => `${siteConfig.url}/r/${name}.json`;
+export function InstallationPage() {
+  const data = useStaticData().installation;
+  if (!data) throw new Error("Missing installation page data");
+  const { commands, highlighted, tokensCss, tokensHtml } = data;
 
-const utils = `import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}`;
-
-export default async function InstallationPage() {
   return (
     <DocsPage
       eyebrow="Getting started"
@@ -55,17 +35,14 @@ export default async function InstallationPage() {
         title="Initialize shadcn"
         description="Skip this if your project already has a components.json."
       >
-        <CodeBlock lang="bash" code="pnpm dlx shadcn@latest init" />
+        <CodeBlock lang="bash" code={commands.init} html={highlighted.init} />
       </DocsSection>
       <DocsSection
         id="add"
         title="Add a component"
         description="Each component pulls in its npm dependencies, the cn helper and the theme tokens."
       >
-        <CodeBlock
-          lang="bash"
-          code={`pnpm dlx shadcn@latest add ${r("tool-approval-queue")}`}
-        />
+        <CodeBlock lang="bash" code={commands.add} html={highlighted.add} />
       </DocsSection>
       <DocsSection
         id="tokens"
@@ -79,7 +56,7 @@ export default async function InstallationPage() {
           </>
         }
       >
-        <CodeBlock lang="bash" code={`pnpm dlx shadcn@latest add ${r("theme")}`} />
+        <CodeBlock lang="bash" code={commands.theme} html={highlighted.theme} />
       </DocsSection>
       <DocsSection
         id="manual"
@@ -87,12 +64,19 @@ export default async function InstallationPage() {
         description="Not using the CLI? Install the dependencies, add the tokens to your global CSS and create the cn helper."
       >
         <div className="flex flex-col gap-4">
+          <CodeBlock lang="bash" code={commands.manual} html={highlighted.manual} />
           <CodeBlock
-            lang="bash"
-            code="pnpm add motion lucide-react clsx tailwind-merge"
+            lang="css"
+            title="src/globals.css"
+            code={tokensCss}
+            html={tokensHtml}
           />
-          <CodeBlock lang="css" title="app/globals.css" code={await getTokensCss()} />
-          <CodeBlock lang="ts" title="lib/utils.ts" code={utils} />
+          <CodeBlock
+            lang="ts"
+            title="lib/utils.ts"
+            code={commands.utils}
+            html={highlighted.utils}
+          />
         </div>
       </DocsSection>
       <DocsSection
@@ -100,10 +84,7 @@ export default async function InstallationPage() {
         title="Motion"
         description='Animations use motion (formerly Framer Motion) with spring physics. Every component wraps itself in MotionConfig reducedMotion="user", so transforms and layout animations turn off when the OS asks for reduced motion — opacity changes stay so state is still visible.'
       >
-        <CodeBlock
-          lang="bash"
-          code={`# Demos and previews are driven by a scripted run — handy for your own tests too.\npnpm dlx shadcn@latest add ${r("use-mock-run")}`}
-        />
+        <CodeBlock lang="bash" code={commands.mockRun} html={highlighted.mockRun} />
       </DocsSection>
     </DocsPage>
   );

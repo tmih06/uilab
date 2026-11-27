@@ -6,7 +6,7 @@
   "printWidth": 90,
   "sortPackageJson": false,
   "sortTailwindcss": {
-    "stylesheet": "./app/globals.css",
+    "stylesheet": "./src/globals.css",
     "functions": ["cn", "clsx"]
   },
   "ignorePatterns": ["bun.lock", "registry.json"]

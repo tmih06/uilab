@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, Monitor, RotateCcw, Smartphone, Tablet } from "lucide-react";
 import { motion } from "motion/react";
-import Link from "next/link";
+import { Link } from "@/lib/navigation";
 import { Direction, Tabs } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";

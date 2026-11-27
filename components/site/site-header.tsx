@@ -1,16 +1,15 @@
-import { Heart } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/lib/navigation";
 import { siteConfig } from "@/lib/site";
-import { buildStars } from "@/lib/github-stars";
 import { CommandMenu } from "./command-menu";
 import { GitHubStars } from "./github-stars";
 import { GitHubIcon } from "./icons";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
+import { useStaticData } from "@/src/static-data";
 
-export async function SiteHeader() {
-  const stars = await buildStars();
+export function SiteHeader() {
+  const { stars } = useStaticData();
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto grid h-14 max-w-[90rem] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6">
@@ -23,7 +22,8 @@ export async function SiteHeader() {
             rel="noreferrer"
             className="hidden gap-1 rounded-full px-2 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
           >
-            Created by <span className="text-foreground">{siteConfig.author.name}</span>
+            Maintained by{" "}
+            <span className="text-foreground">{siteConfig.author.name}</span>
           </a>
           <nav aria-label="Main" className="hidden items-center gap-1 text-sm md:flex">
             <HeaderLink href="/docs/installation">Docs</HeaderLink>
@@ -31,16 +31,6 @@ export async function SiteHeader() {
         </div>
         <CommandMenu className="w-9 justify-center px-0 sm:w-72 sm:justify-start sm:pr-1.5 sm:pl-2.5 [&>span]:hidden sm:[&>span]:block" />
         <div className="flex items-center justify-end gap-1.5">
-          <a
-            href={siteConfig.donate}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Donate on Ko-fi"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97] sm:px-3"
-          >
-            <Heart className="size-4 text-[#ff375f]" aria-hidden="true" />
-            <span className="hidden lg:inline">Donate</span>
-          </a>
           <a
             href={siteConfig.github}
             target="_blank"

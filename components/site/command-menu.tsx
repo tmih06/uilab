@@ -1,16 +1,16 @@
 "use client";
 
 import { Search } from "lucide-react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { lazyNull } from "@/lib/lazy";
+import { useRouter } from "@/lib/navigation";
 import { Dialog, VisuallyHidden } from "radix-ui";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 // cmdk and the result list load only when the palette first opens.
-const CommandPalette = dynamic(() =>
-  import("./command-palette").then((m) => m.CommandPalette),
-);
+const CommandPalette = lazyNull<{ onSelect: (href: string) => void }>(async () => ({
+  default: (await import("./command-palette")).CommandPalette,
+}));
 
 export function CommandMenu({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);

@@ -1,13 +1,7 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/lib/navigation";
 import { SiteHeader } from "@/components/site/site-header";
 
-export const metadata: Metadata = {
-  title: "Page not found",
-  robots: { index: false, follow: true },
-};
-
-export default function NotFound() {
+export function NotFoundPage() {
   return (
     <>
       <SiteHeader />

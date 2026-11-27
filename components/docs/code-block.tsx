@@ -1,19 +1,19 @@
-import { highlight } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 
-export async function CodeBlock({
+export function CodeBlock({
   code,
-  lang = "tsx",
+  html,
   title,
   className,
 }: {
   code: string;
+  /** Shiki HTML prerendered with the page so hydration uses identical markup. */
+  html: string;
   lang?: string;
   title?: string;
   className?: string;
 }) {
-  const html = await highlight(code, lang);
   return (
     <div className={cn("group relative rounded-[1.375rem] bg-surface p-1.5", className)}>
       {title && (

@@ -1,18 +1,10 @@
-import type { Metadata } from "next";
 import { ComponentCard } from "@/components/site/component-card";
 import { Badge, DocsPage, DocsSection } from "@/components/site/docs-page";
 import { catalog, entriesByCategory } from "@/lib/catalog";
-import { pageMetadata } from "@/lib/seo";
-
-export const metadata: Metadata = pageMetadata({
-  title: "AI chat and agent UI components for React",
-  description: `${catalog.length} free, open-source React components for AI chat and agent interfaces — chat, tool calls, approvals, charts, tables, traces and usage. Install with the shadcn CLI.`,
-  path: "/components",
-});
 
 const groups = entriesByCategory();
 
-export default function ComponentsIndex() {
+export function ComponentsIndexPage() {
   return (
     <DocsPage
       eyebrow="Components"

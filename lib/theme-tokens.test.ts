@@ -4,7 +4,7 @@ import { parseTokens, shippedTokens } from "./theme-tokens.ts";
 
 describe("theme tokens", () => {
   test("light and dark themes ship the complete token set", () => {
-    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+    const css = readFileSync(new URL("../src/globals.css", import.meta.url), "utf8");
     const expected = [...shippedTokens].sort();
 
     expect(Object.keys(parseTokens(css, ":root")).sort()).toEqual(expected);

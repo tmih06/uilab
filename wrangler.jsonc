@@ -1,10 +1,10 @@
-// Cloudflare Workers static assets: the whole site is the `out` folder from
+// Cloudflare Workers static assets: the whole site is the `dist` folder from
 // `bun run build`. No Worker script runs, so requests are served from the CDN for free.
 {
   "name": "free-components",
   "compatibility_date": "2026-10-01",
   "assets": {
-    "directory": "./out",
+    "directory": "./dist",
     "not_found_handling": "404-page",
   },
 }

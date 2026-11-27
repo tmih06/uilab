@@ -1,24 +1,24 @@
 <p align="center">
-  <a href="https://tuffui.com">
-    <img src=".github/assets/logo.svg" width="72" height="72" alt="TUFFUI logo">
+  <a href="https://ui.tmih06.com">
+    <img src=".github/assets/logo.svg" width="72" height="72" alt="TUFFER-UI logo">
   </a>
 </p>
 
-<h1 align="center">TUFFUI</h1>
+<h1 align="center">TUFFER-UI</h1>
 
 <p align="center">
   Free, MIT-licensed React components for AI chat and agent interfaces.
   <br>
-  <a href="https://tuffui.com"><strong>tuffui.com</strong></a>
+  <a href="https://ui.tmih06.com"><strong>ui.tmih06.com</strong></a>
   ·
-  <a href="https://tuffui.com/components">Components</a>
+  <a href="https://ui.tmih06.com/components">Components</a>
   ·
-  <a href="https://tuffui.com/docs/installation">Installation</a>
+  <a href="https://ui.tmih06.com/docs/installation">Installation</a>
 </p>
 
 <p align="center">
-  <a href="https://tuffui.com/components">
-    <img src=".github/assets/screenshot.png" alt="TUFFUI chart components: bar chart, dot histogram, tick gauge, mirror strips, radial dots, match field, radar chart and diverging bars">
+  <a href="https://ui.tmih06.com/components">
+    <img src=".github/assets/screenshot.png" alt="TUFFER-UI chart components: bar chart, dot histogram, tick gauge, mirror strips, radial dots, match field, radar chart and diverging bars">
   </a>
 </p>
 
@@ -28,7 +28,7 @@ agent data, and full screens built from them. They are distributed as a shadcn
 registry, so installing one copies its source into your project:
 
 ```bash
-npx shadcn@latest add https://tuffui.com/r/tool-approval-queue.json
+npx shadcn@latest add https://ui.tmih06.com/r/tool-approval-queue.json
 ```
 
 No Pro tier, no signup, nothing locked.
@@ -39,10 +39,14 @@ Requires Bun 1.4.5+ and Node.js 26.13.1+ (`.bun-version` and `.node-version` pin
 
 ```bash
 bun install
-bun dev                # http://localhost:3000
-bun run build          # registry build (public/r) + next build
+bun dev                # http://localhost:5173
+bun run build          # registry build (public/r) + Vite static build (dist)
 bun run lint && bun run typecheck && bun run format:check
 ```
+
+The site is a Vite static build. Native React prerenders each route at build time;
+the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) through
+`@tanstack/redact/vite`.
 
 ## Layout
 
@@ -52,8 +56,9 @@ bun run lint && bun run typecheck && bun run format:check
 | `registry/use-mock-run/`     | Scripted runs that drive every preview. No component depends on it.                                      |
 | `lib/catalog.ts`             | Component metadata: names, categories, variants.                                                         |
 | `lib/site.ts`                | Brand values: name, URL, GitHub.                                                                         |
-| `app/globals.css`            | Theme tokens. The registry `theme` item is generated from this file.                                     |
+| `src/globals.css`            | Theme tokens. The registry `theme` item is generated from this file.                                     |
 | `scripts/build-registry.mts` | Writes `registry.json`, then runs `shadcn build` into `public/r/`.                                       |
+| `scripts/prerender.mts`      | Renders the Vite app to static HTML, source JSON, llms files, sitemap and OG images in `dist/`.          |     |
 
 ## Add a component
 
@@ -91,5 +96,4 @@ preview in a device frame (1280 / 768 / 390) on `/components/<slug>` and render 
 
 ## License
 
-MIT. Free for personal and commercial use; keep the license line at the top of each file.
-If TUFFUI saves you time, you can support it on [Ko-fi](https://ko-fi.com/yurigokoryan).
+MIT. Free for personal and commercial use; keep the license lines at the top of each file. TUFFER-UI is a fork of TUFFUI maintained by tmih06; both copyright notices are retained in `LICENSE`.

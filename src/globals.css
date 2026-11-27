@@ -20,6 +20,10 @@
  * The accent (--brand) is blue; status colors are saturated system hues.
  */
 :root {
+  --font-geist-sans: "Geist Variable";
+  --font-geist-mono: "Geist Mono Variable";
+  --font-orbitron: "Orbitron";
+
   --radius: 0.75rem;
 
   --background: oklch(0.975 0.0015 286);
@@ -149,6 +153,10 @@
 
   html.dark {
     color-scheme: dark;
+  }
+
+  #root {
+    display: contents;
   }
 
   body {

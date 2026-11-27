@@ -1,40 +1,45 @@
-import type { Metadata } from "next";
 import type { CatalogEntry } from "@/lib/catalog";
 import { siteConfig } from "@/lib/site";
 
 export const absoluteUrl = (path = "/") => new URL(path, siteConfig.url).toString();
 
-/**
- * Title, description, canonical URL and social cards for one page. Open Graph
- * images come from each route's opengraph-image file, so they aren't set here.
- */
+export type PageMetadata = {
+  /** Fully formatted document and social title. */
+  title: string;
+  description: string;
+  /** Canonical path. Screen previews deliberately point at their docs page. */
+  canonicalPath?: string;
+  /** Path of the generated PNG social image. */
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+};
+
+/** Title, description, canonical URL and social card for one page. */
 export function pageMetadata({
   title,
   description,
   path,
+  image = "/opengraph-image.png",
+  imageAlt = siteConfig.name,
   noindex = false,
 }: {
   title?: string;
   description: string;
-  path: string;
+  path?: string;
+  image?: string;
+  imageAlt?: string;
   noindex?: boolean;
-}): Metadata {
-  const fullTitle = title
-    ? `${title} — ${siteConfig.name}`
-    : `${siteConfig.name} — ${siteConfig.tagline}`;
+}): PageMetadata {
   return {
-    ...(title && { title }),
+    title: title
+      ? `${title} — ${siteConfig.name}`
+      : `${siteConfig.name} — ${siteConfig.tagline}`,
     description,
-    alternates: { canonical: path },
-    openGraph: {
-      type: "website",
-      siteName: siteConfig.name,
-      title: fullTitle,
-      description,
-      url: path,
-    },
-    twitter: { card: "summary_large_image", title: fullTitle, description },
-    ...(noindex && { robots: { index: false, follow: true } }),
+    canonicalPath: path,
+    image,
+    imageAlt,
+    noindex,
   };
 }
 

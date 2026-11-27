@@ -1,9 +1,9 @@
 /**
  * Generates registry.json from the catalog, then `shadcn build` turns it into
- * public/r/*.json. Theme tokens are read from app/globals.css so the site and
+ * public/r/*.json. Theme tokens are read from src/globals.css so the site and
  * the installed components can never drift apart.
  *
- *   NEXT_PUBLIC_SITE_URL=https://tuffui.com bun scripts/build-registry.mts
+ *   VITE_SITE_URL=https://ui.tmih06.com bun scripts/build-registry.mts
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import { parseTokens } from "../lib/theme-tokens.ts";
 
 const base = siteConfig.url.replace(/\/$/, "");
 
-const globalsCss = readFileSync("app/globals.css", "utf8");
+const globalsCss = readFileSync("src/globals.css", "utf8");
 
 /**
  * npm and registry dependencies come straight from each file's imports, so a
@@ -106,7 +106,7 @@ const items = [
 
 // Every shipped file carries the license line, so the notice travels with the
 // code into projects that install it.
-const notice = "// TUFFUI (https://tuffui.com) · MIT License";
+const notice = "// TUFFER-UI (https://ui.tmih06.com) · MIT License";
 const unmarked = items
   .flatMap((item) => (("files" in item && item.files) || []).map((file) => file.path))
   .filter((path) => !readFileSync(path, "utf8").startsWith(notice));

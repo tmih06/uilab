@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { starsApi } from "@/lib/github-stars";
 
-const cacheKey = "tuffui:stars";
+const cacheKey = "tuffer-ui:stars";
 const maxAge = 60 * 60 * 1000;
 
 const format = (n: number) =>
