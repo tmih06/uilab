@@ -185,7 +185,7 @@ function ImageTile({
       aria-label={labels.open(a.name)}
       className="relative block size-20 overflow-hidden rounded-2xl bg-foreground/[0.06] transition-[scale] duration-150 ease-out active:scale-[0.97]"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- user-provided URLs, no optimizer */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- user-provided URLs, no optimizer */}
       <img src={a.src} alt={a.alt ?? a.name} className="size-full object-cover" />
       {a.status === "uploading" && (
         <span className="absolute inset-x-2 bottom-2">
@@ -324,7 +324,7 @@ function Lightbox({
             onClick={(e) => e.stopPropagation()}
             className="relative flex max-h-full max-w-3xl flex-col gap-2 rounded-[1.375rem] bg-surface p-1.5"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- user-provided URLs */}
+            {/* oxlint-disable-next-line nextjs/no-img-element -- user-provided URLs */}
             <img
               src={attachment.src}
               alt={attachment.alt ?? attachment.name}

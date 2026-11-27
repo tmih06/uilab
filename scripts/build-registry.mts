@@ -3,7 +3,7 @@
  * public/r/*.json. Theme tokens are read from app/globals.css so the site and
  * the installed components can never drift apart.
  *
- *   NEXT_PUBLIC_SITE_URL=https://tuffui.com node scripts/build-registry.mts
+ *   NEXT_PUBLIC_SITE_URL=https://tuffui.com bun scripts/build-registry.mts
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -27,7 +27,11 @@ const builtIn = /^(react|react-dom|next)(\/|$)/;
 
 function dependenciesOf(path: string) {
   const source = readFileSync(path, "utf8");
-  const specifiers = [...source.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+  const importFrom = /^\s*import\s+(?:type\s+)?(?:[^;"']+?\s+from\s+)?["']([^"']+)["']/gm;
+  const exportFrom = /^\s*export\s+(?:type\s+)?[^;"']+?\s+from\s+["']([^"']+)["']/gm;
+  const specifiers = [...source.matchAll(importFrom), ...source.matchAll(exportFrom)].map(
+    (m) => m[1],
+  );
   const npm = new Set<string>();
   const registry = new Set<string>();
   for (const spec of specifiers) {

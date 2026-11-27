@@ -499,8 +499,7 @@ const copy: Record<DemoLocale, Copy> = {
         queued: (count) => `في الانتظار · ${count}`,
         queuedMessages: "الرسائل المنتظرة",
         removeQueued: (text) => `إزالة الرسالة المنتظرة: ${text}`,
-        workingStatus: (queued) =>
-          `الوكيل يعمل${queued ? `، ${queued} في الانتظار` : ""}`,
+        workingStatus: (queued) => `الوكيل يعمل${queued ? `، ${queued} في الانتظار` : ""}`,
       },
     },
     questionLabels: {

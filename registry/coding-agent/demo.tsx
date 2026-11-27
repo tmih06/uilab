@@ -439,8 +439,7 @@ const copy: Record<DemoLocale, Copy> = {
         stop: "إيقاف",
         queue: "إلى الانتظار",
         send: "إرسال",
-        workingStatus: (queued) =>
-          `الوكيل يعمل${queued ? `، ${queued} في الانتظار` : ""}`,
+        workingStatus: (queued) => `الوكيل يعمل${queued ? `، ${queued} في الانتظار` : ""}`,
       },
       checkpoints: {
         title: "نقاط الاستعادة",

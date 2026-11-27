@@ -318,6 +318,7 @@ export function AgentQuestion({
                         key={o.id}
                         option={o}
                         role="radio"
+                        aria-checked
                         checked
                         readOnly
                         suggested={false}
@@ -450,7 +451,9 @@ function Card({
   return (
     <motion.div layoutId={`card-${option.id}`} transition={morph}>
       {readOnly ? (
-        <div className={base}>{content}</div>
+        <div role={role} aria-checked={checked} className={base}>
+          {content}
+        </div>
       ) : (
         <button
           type="button"

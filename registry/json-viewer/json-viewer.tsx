@@ -19,7 +19,12 @@ import { SearchField } from "@/components/ui/text-field";
 import { cn } from "@/lib/utils";
 
 export type JsonValue =
-  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
 export type JsonViewerProps = {
   data: JsonValue;

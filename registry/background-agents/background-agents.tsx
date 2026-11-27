@@ -23,7 +23,13 @@ import { EASE_IN_OUT, enter, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type AgentStatus =
-  "queued" | "running" | "waiting" | "paused" | "done" | "failed" | "cancelled";
+  | "queued"
+  | "running"
+  | "waiting"
+  | "paused"
+  | "done"
+  | "failed"
+  | "cancelled";
 
 export type BackgroundAgent = {
   id: string;

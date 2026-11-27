@@ -152,7 +152,7 @@ export function ChatThread({
     const observer = new ResizeObserver(() => following.current && toBottom(false));
     observer.observe(node);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, []);
 
   const onScroll = () => {

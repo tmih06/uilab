@@ -19,7 +19,7 @@ export function Promo({
       rel="noopener"
       className={`group block rounded-2xl bg-surface p-1.5 text-sm transition-[background-color,scale] duration-150 ease-ui-out active:scale-[0.98] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)] ${className ?? ""}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- static export, no optimizer */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- static export, no optimizer */}
       <img
         src="/promo/tuff-app.webp"
         alt="Tuff task board with Todo, In Progress and Done columns"
@@ -30,7 +30,7 @@ export function Promo({
       />
       <span className="block px-2 pt-2.5 pb-1.5">
         <span className="flex items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+          {/* oxlint-disable-next-line nextjs/no-img-element -- static export */}
           <img
             src="/promo/tuff-icon.png"
             alt=""
@@ -74,7 +74,7 @@ export function PromoCompact({
         className,
       )}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- static export */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- static export */}
       <img
         src="/promo/tuff-icon.png"
         alt=""

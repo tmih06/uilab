@@ -317,6 +317,7 @@ export function RenewalRings({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [keyboard, setKeyboard] = useState(false);
 
+  // oxlint-disable-next-line react/purity -- intentional live clock fallback for the renewal horizon
   const today = toDay(todayProp ?? new Date());
   const horizonEnd = addMonths(today, horizonMonths);
   const toAngle = (t: number) =>

@@ -226,7 +226,9 @@ function Hunk({
         )}
       >
         {hunk.lines.map((line, i) => {
+          // oxlint-disable-next-line react/immutability -- render-local old-line counter
           const o = line.type !== "add" ? oldNo++ : null;
+          // oxlint-disable-next-line react/immutability -- render-local new-line counter
           const n = line.type !== "remove" ? newNo++ : null;
           return (
             <div

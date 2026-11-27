@@ -495,7 +495,7 @@ export function MessageLog({
   // The timeline is forced left to right; the flag's text follows the page.
   const [rtl, setRtl] = useState(false);
   // Runs every render (direction can change without a remount); same value bails out.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react/exhaustive-deps
   useLayoutEffect(() => {
     const parent = chart.current?.parentElement;
     if (parent) setRtl(getComputedStyle(parent).direction === "rtl");

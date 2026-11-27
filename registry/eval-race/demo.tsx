@@ -259,8 +259,7 @@ const copy: Record<
       },
       leader: "المتصدّر",
       lapsBehind: (n) => `+${n} ${n >= 3 && n <= 10 ? "لفات" : "لفة"}`,
-      standingsAria: (title) =>
-        `ترتيب ${title}. استخدم مفاتيح الأسهم للتنقل بين النماذج.`,
+      standingsAria: (title) => `ترتيب ${title}. استخدم مفاتيح الأسهم للتنقل بين النماذج.`,
       table: {
         position: "المركز",
         model: "النموذج",

@@ -7,7 +7,13 @@ import { getCategory, isScreen } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { ComponentThumbnail } from "./component-thumbnail";
 
-export function ComponentCard({ entry, fresh }: { entry: CatalogEntry; fresh?: boolean }) {
+export function ComponentCard({
+  entry,
+  fresh,
+}: {
+  entry: CatalogEntry;
+  fresh?: boolean;
+}) {
   const [playing, setPlaying] = useState(false);
   const screen = isScreen(entry);
 
@@ -45,7 +51,9 @@ export function ComponentCard({ entry, fresh }: { entry: CatalogEntry; fresh?: b
             )}
           </h3>
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {screen ? "Screen" : `${entry.variants.length} ${entry.variants.length === 1 ? "variant" : "variants"}`}
+            {screen
+              ? "Screen"
+              : `${entry.variants.length} ${entry.variants.length === 1 ? "variant" : "variants"}`}
           </span>
         </div>
         <p className="line-clamp-2 text-sm text-muted-foreground">{entry.description}</p>

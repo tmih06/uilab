@@ -46,7 +46,7 @@ export function ogImage({
         style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- rendered by Satori */}
+          {/* oxlint-disable-next-line nextjs/no-img-element -- rendered by Satori */}
           <img src={mark} width={48} height={55} alt="" />
           <div
             style={{

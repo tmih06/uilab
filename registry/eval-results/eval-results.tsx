@@ -21,7 +21,12 @@ import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type EvalStatus =
-  "pending" | "running" | "pass" | "fail" | "regressed" | "improved";
+  | "pending"
+  | "running"
+  | "pass"
+  | "fail"
+  | "regressed"
+  | "improved";
 
 export type EvalCase = {
   id: string;

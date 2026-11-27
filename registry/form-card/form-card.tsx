@@ -20,7 +20,14 @@ export type FormField = {
   name: string;
   label: string;
   type:
-    "text" | "email" | "number" | "textarea" | "select" | "radio" | "checkbox" | "switch";
+    | "text"
+    | "email"
+    | "number"
+    | "textarea"
+    | "select"
+    | "radio"
+    | "checkbox"
+    | "switch";
   required?: boolean;
   description?: string;
   placeholder?: string;

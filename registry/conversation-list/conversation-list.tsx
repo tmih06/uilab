@@ -65,7 +65,12 @@ export type ConversationListProps = {
 };
 
 export type ConversationGroup =
-  "pinned" | "today" | "yesterday" | "week" | "older" | "recent";
+  | "pinned"
+  | "today"
+  | "yesterday"
+  | "week"
+  | "older"
+  | "recent";
 
 export type ConversationListLabels = {
   chats: string;
@@ -206,6 +211,7 @@ export function ConversationList({
   };
 
   const hydrated = useHydrated();
+  // oxlint-disable-next-line react/purity -- intentional live clock fallback for date grouping
   const ref = now ? new Date(now) : new Date();
   const visible = data
     .filter((c) => c.id !== removed?.conversation.id)

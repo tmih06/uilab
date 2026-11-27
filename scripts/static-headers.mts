@@ -28,7 +28,7 @@ const rules: string[] = [
 // placeholder rules: one per OG image shape, one for all source JSON.
 const og = new Set<string>();
 for (const file of walk(root)) {
-  const url = `/${relative(root, file)}`;
+  const url = `/${relative(root, file).replaceAll("\\", "/")}`;
   if (/\/opengraph-image(-\w+)?$/.test(url))
     og.add(url.replace(/^\/(components|screens)\/[^/]+\//, "/$1/:slug/"));
 }

@@ -35,11 +35,13 @@ No Pro tier, no signup, nothing locked.
 
 ## Develop
 
+Requires Bun 1.4.5+ and Node.js 26.13.1+ (`.bun-version` and `.node-version` pin the expected toolchain).
+
 ```bash
-pnpm install
-pnpm dev               # http://localhost:3000
-pnpm build             # registry build (public/r) + next build
-pnpm lint && pnpm typecheck && pnpm format:check
+bun install
+bun dev                # http://localhost:3000
+bun run build          # registry build (public/r) + next build
+bun run lint && bun run typecheck && bun run format:check
 ```
 
 ## Layout

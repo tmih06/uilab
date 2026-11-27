@@ -1081,7 +1081,6 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "Something else…",
         "motion"
       ],
       "registryDependencies": [
