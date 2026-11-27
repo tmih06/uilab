@@ -1,0 +1,163 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+  schedule:
+    - cron: "21 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: true
+  NEXT_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  quality:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: lint
+          - name: Format
+            command: format:check
+          - name: Typecheck
+            command: typecheck
+          - name: Test
+            command: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup project
+        uses: ./.github/actions/setup-project
+
+      - name: Run ${{ matrix.name }}
+        run: bun run ${{ matrix.command }}
+
+  build:
+    name: Build static export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup project
+        uses: ./.github/actions/setup-project
+
+      - name: Build
+        run: bun run build
+
+      - name: Verify generated registry is committed
+        run: |
+          set -euo pipefail
+          if ! git diff --exit-code -- registry.json; then
+            echo "::error::registry.json is not up to date. Run 'bun run registry:build' and commit the result."
+            exit 1
+          fi
+
+      - name: Verify static export
+        run: |
+          set -euo pipefail
+          test -f out/index.html
+          test -f out/404.html
+          test -f out/_headers
+          test -f out/llms.txt
+          test -f out/sitemap.xml
+          test -f out/r/registry.json
+          test -f out/r/theme.json
+
+          expected=$(node --print 'JSON.parse(require("node:fs").readFileSync("registry.json", "utf8")).items.length + 1')
+          actual=$(find out/r -maxdepth 1 -type f -name '*.json' | wc -l)
+          if [ "$actual" -ne "$expected" ]; then
+            echo "::error::Expected $expected registry JSON files in out/r, found $actual."
+            exit 1
+          fi
+
+      - name: Validate Cloudflare deployment
+        run: bunx --ignore-scripts wrangler@4.168.0 deploy --dry-run
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Audit dependencies
+        run: bun audit --audit-level high
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          show-patched-versions: true
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language:
+          - actions
+          - javascript-typescript
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"

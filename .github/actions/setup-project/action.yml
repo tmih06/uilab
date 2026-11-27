@@ -1,0 +1,33 @@
+name: Setup project
+description: Install the pinned Node.js and Bun versions and project dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: .bun-version
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+        package-manager-cache: false
+
+    - name: Resolve Bun package cache
+      id: bun-cache
+      shell: bash
+      run: echo "dir=$(bun pm cache)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Bun packages
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.bun-cache.outputs.dir }}
+        key: ${{ runner.os }}-bun-${{ hashFiles('.bun-version', '.node-version', 'bun.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-bun-
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile --ignore-scripts
