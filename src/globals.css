@@ -213,6 +213,15 @@
   }
 }
 
+/* The parts of lenis/dist/lenis.css this site needs, inlined so no stylesheet
+   waits on the lazy chunk. */
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 /* Reduced motion keeps fades and drops movement. */
 @media (prefers-reduced-motion: reduce) {
   * {

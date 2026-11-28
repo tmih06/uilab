@@ -31,6 +31,7 @@ type EntryServerModule = {
   getStaticRoutes: () => Array<AppRoute>;
   loadStaticData: (path: string) => Promise<StaticData>;
   renderApp: (path: string, data: StaticData) => Promise<string>;
+  renderDemoThumbnail: (slug: string, variant: string) => Promise<string>;
 };
 
 function isEntryServerModule(value: unknown): value is EntryServerModule {
@@ -42,7 +43,9 @@ function isEntryServerModule(value: unknown): value is EntryServerModule {
     "loadStaticData" in value &&
     typeof value.loadStaticData === "function" &&
     "renderApp" in value &&
-    typeof value.renderApp === "function"
+    typeof value.renderApp === "function" &&
+    "renderDemoThumbnail" in value &&
+    typeof value.renderDemoThumbnail === "function"
   );
 }
 
@@ -54,7 +57,7 @@ const serverModule: unknown = await import(
 if (!isEntryServerModule(serverModule)) {
   throw new Error("dist-server/entry-server.js is missing the prerender exports");
 }
-const { getStaticRoutes, loadStaticData, renderApp } = serverModule;
+const { getStaticRoutes, loadStaticData, renderApp, renderDemoThumbnail } = serverModule;
 
 function escapeHtml(value: string) {
   return value
@@ -312,6 +315,16 @@ async function writeTextArtifacts() {
   ]);
 }
 
+async function writeThumbnails() {
+  const directory = path.join(dist, "thumbnails");
+  await mkdir(directory, { recursive: true });
+  await mapLimit(catalog, 8, async (entry) => {
+    const html = await renderDemoThumbnail(entry.slug, entry.variants[0]);
+    await writeFile(path.join(directory, `${entry.slug}.html`), html);
+  });
+  console.log(`wrote ${catalog.length} thumbnails`);
+}
+
 async function writeSources() {
   await mkdir(path.join(dist, "source"), { recursive: true });
   await mapLimit(catalog, 8, async (entry) => {
@@ -353,7 +366,7 @@ async function writeOgImages() {
       eyebrow: "About",
       title: "Maintained by @tmih06",
       description:
-        "A free open-source React component library for AI chat and agent interfaces.",
+        "A personal UI lab of React components for AI chat and agent interfaces.",
     },
     ...catalog.map((entry) => ({
       file: `components/${entry.slug}/opengraph-image.png`,
@@ -378,6 +391,7 @@ for (const marker of [headMarker, htmlMarker, dataMarker]) {
 }
 
 await writeHtml(template);
+await writeThumbnails();
 await writeTextArtifacts();
 await writeSources();
 await writeOgImages();

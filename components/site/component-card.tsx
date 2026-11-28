@@ -1,9 +1,10 @@
 "use client";
 
 import { Link } from "@/lib/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CatalogEntry } from "@/lib/catalog";
 import { getCategory } from "@/lib/catalog";
+import { loadDemo } from "@/components/docs/demo";
 import { ComponentThumbnail } from "./component-thumbnail";
 
 export function ComponentCard({
@@ -14,6 +15,22 @@ export function ComponentCard({
   fresh?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
+  const intent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(intent.current), []);
+
+  const preload = () => void loadDemo(entry.slug)?.catch(() => undefined);
+  // Hovering only mounts the live demo after a deliberate pause, so sweeping
+  // the mouse across the grid stays free. The wait doubles as preload time.
+  const hoverStart = () => {
+    preload();
+    clearTimeout(intent.current);
+    intent.current = setTimeout(() => setPlaying(true), 500);
+  };
+  const hoverEnd = () => {
+    clearTimeout(intent.current);
+    setPlaying(false);
+  };
 
   return (
     <li className="flex">
@@ -21,9 +38,15 @@ export function ComponentCard({
         href={`/components/${entry.slug}`}
         // Preview plays on mouse hover and keyboard focus only. On touch, swapping
         // the thumbnail on tap makes iOS treat the tap as a hover and drop the click.
-        onPointerEnter={(e) => e.pointerType === "mouse" && setPlaying(true)}
-        onPointerLeave={() => setPlaying(false)}
-        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setPlaying(true)}
+        onPointerEnter={(e) => e.pointerType === "mouse" && hoverStart()}
+        onPointerLeave={hoverEnd}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible")) {
+            preload();
+            clearTimeout(intent.current);
+            setPlaying(true);
+          }
+        }}
         onBlur={() => setPlaying(false)}
         className="group flex flex-1 stagger-in flex-col rounded-[1.375rem] bg-surface p-1.5 transition-[background-color,scale] duration-200 ease-ui-out active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]"
       >

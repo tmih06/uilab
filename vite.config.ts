@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { redact } from "@tanstack/redact/vite";
 import { configDefaults, defineConfig, lazyPlugins } from "vite-plus";
 import type { Plugin, PluginOption } from "vite-plus";
+import { catalog, getEntry } from "./lib/catalog.ts";
 import type { StaticData } from "@/src/static-data";
 
 /** The one export the dev middleware consumes from src/server-data.ts. */
@@ -50,6 +51,104 @@ function staticData(): Plugin {
             res.statusCode = 500;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
             res.end("Failed to load static data");
+          }
+        })();
+      });
+    },
+  };
+}
+
+type ThumbnailModule = {
+  renderDemoThumbnail: (slug: string, variant: string) => Promise<string>;
+};
+
+function isThumbnailModule(value: unknown): value is ThumbnailModule {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "renderDemoThumbnail" in value &&
+    typeof value.renderDemoThumbnail === "function"
+  );
+}
+
+function thumbnails(): Plugin {
+  // Dev renders are cached like the baked build output; editing a component
+  // drops its thumbnail, editing shared code drops them all.
+  const cache = new Map<string, Promise<string>>();
+
+  return {
+    name: "uilab-thumbnails",
+    configureServer(server) {
+      const render = async (slug: string): Promise<string> => {
+        const entry = getEntry(slug);
+        if (!entry) {
+          throw new Error(`Unknown thumbnail: ${slug}`);
+        }
+        const serverModule: unknown = await server.ssrLoadModule("/src/entry-server.tsx");
+        if (!isThumbnailModule(serverModule)) {
+          throw new Error("src/entry-server.tsx did not export renderDemoThumbnail");
+        }
+        return serverModule.renderDemoThumbnail(entry.slug, entry.variants[0]);
+      };
+
+      const load = (slug: string) => {
+        let cached = cache.get(slug);
+        if (!cached) {
+          cached = render(slug).catch((error: unknown) => {
+            cache.delete(slug);
+            throw error;
+          });
+          cache.set(slug, cached);
+        }
+        return cached;
+      };
+
+      server.watcher.on("change", (file) => {
+        const own = /\/registry\/([a-z0-9-]+)\//.exec(file);
+        if (own) {
+          cache.delete(own[1]);
+        } else if (/\/(components|lib|src)\//.test(file)) {
+          cache.clear();
+        }
+      });
+
+      // Render everything once in the background so the first home-page scroll
+      // never waits on the dev SSR pipeline.
+      server.httpServer?.once("listening", () => {
+        void (async () => {
+          for (let i = 0; i < catalog.length; i += 4) {
+            await Promise.all(
+              catalog
+                .slice(i, i + 4)
+                .map((entry) => load(entry.slug).catch(() => undefined)),
+            );
+          }
+        })();
+      });
+
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split("?")[0];
+        const match = /^\/thumbnails\/([a-z0-9-]+)\.html$/.exec(pathname ?? "");
+        if (!match) {
+          return next();
+        }
+        void (async () => {
+          try {
+            if (!getEntry(match[1])) {
+              res.statusCode = 404;
+              res.setHeader("Content-Type", "text/plain; charset=utf-8");
+              res.end("Unknown thumbnail");
+              return;
+            }
+            res.statusCode = 200;
+            res.setHeader("Content-Type", "text/html; charset=utf-8");
+            res.setHeader("Cache-Control", "no-cache");
+            res.end(await load(match[1]));
+          } catch (error) {
+            console.error(error);
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "text/plain; charset=utf-8");
+            res.end("Failed to render thumbnail");
           }
         })();
       });
@@ -201,6 +300,7 @@ export default defineConfig({
     redact({ environments: ["client"] }) as PluginOption,
     tailwindcss(),
     staticData(),
+    thumbnails(),
   ]),
   resolve: {
     alias: {

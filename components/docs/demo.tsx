@@ -1,7 +1,9 @@
 "use client";
 
-import type { ComponentType } from "react";
+import { Suspense } from "react";
+import type { ReactNode } from "react";
 import { lazyNull } from "@/lib/lazy";
+import type { PreloadableComponent } from "@/lib/lazy";
 
 /** Demo language: Hebrew and Arabic render right to left. */
 export type DemoLocale = "en" | "he" | "ar";
@@ -18,7 +20,7 @@ export type DemoProps = {
 /** Catalog-slug lookup for the demos below: keys are runtime strings, so the
  * contract is a named registry type rather than an inline open Record. */
 interface DemoRegistry {
-  [slug: string]: ComponentType<DemoProps>;
+  [slug: string]: PreloadableComponent<DemoProps>;
 }
 
 // One lazy chunk per component, so a page only ships the demos it shows.
@@ -106,7 +108,30 @@ const demos: DemoRegistry = {
   "drop-zone": lazyNull(() => import("@/registry/drop-zone/demo")),
 };
 
-export function Demo({ slug, ...props }: { slug: string } & DemoProps) {
+// react-doctor-disable-next-line react-doctor/only-export-components
+export function loadDemo(slug: string) {
+  if (!(slug in demos)) {
+    return undefined;
+  }
+  return demos[slug].preload();
+}
+
+export function Demo({
+  slug,
+  fallback,
+  ...props
+}: { slug: string; fallback?: ReactNode } & DemoProps) {
   const Component = demos[slug];
-  return Component ? <Component {...props} /> : null;
+  if (!Component) {
+    return null;
+  }
+  if (fallback !== undefined) {
+    const LazyComponent = Component.lazyComponent;
+    return (
+      <Suspense fallback={fallback}>
+        <LazyComponent {...props} />
+      </Suspense>
+    );
+  }
+  return <Component {...props} />;
 }

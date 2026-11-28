@@ -1,4 +1,5 @@
 import { prerenderToNodeStream } from "react-dom/static.node";
+import { Demo, loadDemo } from "@/components/docs/demo";
 import { App } from "@/src/app";
 import { getStaticRoutes, matchRoute, routeElement } from "@/src/routes";
 import { loadStaticData } from "@/src/server-data";
@@ -44,6 +45,32 @@ export async function renderApp(pathname: string, data: StaticData) {
     throw errors[0];
   }
   return html;
+}
+
+export async function renderDemoThumbnail(slug: string, variant: string) {
+  const load = loadDemo(slug);
+  if (!load) {
+    throw new Error(`Unknown demo: ${slug}`);
+  }
+  await load;
+  const errors: Array<unknown> = [];
+  const result = await prerenderToNodeStream(
+    <Demo slug={slug} variant={variant} autoplay={false} thumbnail />,
+    {
+      identifierPrefix: `thumb-${slug}-`,
+      onError(error) {
+        errors.push(error);
+      },
+    },
+  );
+  if (result.postponed) {
+    throw new Error(`Prerender postponed for thumbnail ${slug}`);
+  }
+  if (errors.length) {
+    throw errors[0];
+  }
+  const html = await streamToString(result.prelude);
+  return html.replaceAll(/<!--[\s\S]*?-->/g, "");
 }
 
 export { getStaticRoutes, loadStaticData, matchRoute };
