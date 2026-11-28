@@ -9,6 +9,7 @@ import { useId } from "react";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,18 @@ export type Stat = {
   hint?: string;
 };
 
+export type StatGridSkeletonOptions = {
+  /** Number of KPI placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type StatGridProps = {
-  data: Stat[];
+  /** Pass null while the metrics are loading. */
+  data: Stat[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: StatGridSkeletonOptions;
   title?: string;
   subtitle?: string;
   /** Show sparklines when stats carry a trend. */
@@ -44,6 +55,8 @@ export type StatGridProps = {
 };
 
 export type StatGridLabels = {
+  /** Screen-reader announcement while the grid is loading. */
+  loading: string;
   /** Read after a delta under 0.05%. */
   flat: string;
   better: string;
@@ -52,13 +65,21 @@ export type StatGridLabels = {
 };
 
 const defaultLabels: StatGridLabels = {
+  loading: "Loading statistics",
   flat: "flat",
   better: ", better",
   worse: ", worse",
   goalProgress: (percent, goal) => `${percent}% of ${goal}`,
 };
 
-export function StatGrid({
+export function StatGrid({ data, loading = false, skeleton, ...props }: StatGridProps) {
+  if (loading || data === null) {
+    return <StatGridSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <StatGridLoaded {...props} data={data} />;
+}
+
+function StatGridLoaded({
   data,
   title,
   subtitle,
@@ -67,7 +88,7 @@ export function StatGrid({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: StatGridProps) {
+}: Omit<StatGridProps, "data" | "loading" | "skeleton"> & { data: Stat[] }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   return (
     <MotionConfig reducedMotion="user">
@@ -95,6 +116,55 @@ export function StatGrid({
         </div>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function StatGridSkeleton({
+  data,
+  title,
+  subtitle,
+  sparklines = true,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<StatGridProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.length ?? 4;
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      {title && <ShellHeader title={title} subtitle={subtitle} />}
+      <SkeletonGroup
+        label={labels.loading}
+        className={cn(
+          "grid gap-1.5",
+          count > 2 ? "grid-cols-1 @xs:grid-cols-2" : "grid-cols-1 @md:grid-cols-2",
+        )}
+      >
+        {Array.from({ length: count }, (_, i) => (
+          <Panel key={i} className="flex h-full flex-col gap-2 p-4">
+            <Skeleton className="h-3.5 w-28" />
+            <div className="flex items-end justify-between gap-3">
+              <Skeleton className="h-7 w-20" />
+              {sparklines && <Skeleton className="h-7 w-[4.5rem] rounded-md" />}
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-5 w-16 rounded-full" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+            {!sparklines && (
+              <div className="mt-1 flex flex-col gap-1.5">
+                <Skeleton className="h-2 w-full rounded-full" />
+                <div className="flex justify-between">
+                  <Skeleton className="h-3 w-20" />
+                  <Skeleton className="h-3 w-8" />
+                </div>
+              </div>
+            )}
+          </Panel>
+        ))}
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

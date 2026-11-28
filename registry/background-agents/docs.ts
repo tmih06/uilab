@@ -3,10 +3,15 @@ import type { ComponentDocs } from "@/lib/docs/types";
 export const docs: ComponentDocs = {
   usage: `import { BackgroundAgents, type BackgroundAgent } from "@/components/ui/background-agents";
 
-export function AgentsPanel({ agents }: { agents: BackgroundAgent[] }) {
+export function AgentsPanel({ query }: { query: BackgroundAgentsQuery }) {
+  // data is null before the first snapshot. During a refetch, stale agents can
+  // stay in data so the skeleton keeps the same number of tiles without
+  // presenting their old progress as current.
   return (
     <BackgroundAgents
-      data={agents}
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
       onPause={(agent) => runtime.pause(agent.id)}
       onResume={(agent) => runtime.resume(agent.id)}
       onCancel={(agent) => runtime.cancel(agent.id)}
@@ -18,10 +23,23 @@ export function AgentsPanel({ agents }: { agents: BackgroundAgent[] }) {
   props: [
     {
       name: "data",
-      type: "BackgroundAgent[]",
+      type: "BackgroundAgent[] | null",
       required: true,
       description:
-        "Agents to show, in your order. Each tile or avatar fills from the bottom as progress grows.",
+        "Agents to show, in your order. Each tile or avatar fills from the bottom as progress grows. Pass null while they load; an empty array is valid loaded data.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale agents are available. The skeleton never paints stale progress or selection as current.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of tile or avatar placeholders before the real cardinality is known.",
     },
     {
       name: "layout",
@@ -56,7 +74,7 @@ export function AgentsPanel({ agents }: { agents: BackgroundAgent[] }) {
       name: "labels",
       type: "Partial<BackgroundAgentsLabels>",
       description:
-        'Your own UI strings: status names, Review and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; the dock\'s level fills from the start edge.',
+        'Your own UI strings: the labels.loading announcement, status names, Review and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; the dock\'s level fills from the start edge.',
     },
     {
       name: "className",

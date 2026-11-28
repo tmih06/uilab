@@ -23,20 +23,48 @@ export function PipelineLap({ run }: { run: PipelineRun }) {
       }))}
     />
   );
+}
+
+// Pass null payload fields while the first lap payload is in flight.
+// When refetching, keep the stale sectors for their count and set loading.
+export function PipelineLapState({ query }: { query: PipelineRunQuery }) {
+  return (
+    <LapTimer
+      title="Pipeline lap"
+      sectors={query.data ? toSectors(query.data) : null}
+      elapsed={query.data ? elapsedSeconds(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "sectors",
-      type: "LapSector[]",
+      type: "LapSector[] | null",
       required: true,
       description:
-        "Stages in order. Each one paints its arc on the dial; the first one without a split is the running one.",
+        "Stages in order. Each one paints its arc on the dial; the first one without a split is the running one. Pass null while loading.",
     },
     {
       name: "elapsed",
-      type: "number",
+      type: "number | null",
       required: true,
-      description: "Seconds since the lap started. Drives the hand and the clock.",
+      description:
+        "Seconds since the lap started. Drives the hand and the clock. Pass null while loading.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of sector rows.",
     },
     {
       name: "best",
@@ -81,7 +109,7 @@ export function PipelineLap({ run }: { run: PipelineRun }) {
       name: "labels",
       type: "Partial<LapTimerLabels>",
       description:
-        'Your own UI strings (deltas, table headings, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the dial keeps turning clockwise.',
+        'Your own UI strings (loading announcement, deltas, table headings, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the dial keeps turning clockwise.',
     },
     {
       name: "className",

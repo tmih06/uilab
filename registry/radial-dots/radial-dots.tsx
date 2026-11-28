@@ -6,6 +6,7 @@
 import { ChartPolar } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -19,14 +20,24 @@ export type RadialSeries = {
   color?: string;
 };
 
+export type RadialDotsSkeletonOptions = {
+  /** Number of sector placeholders before the sector cardinality is known. */
+  count?: number;
+};
+
 export type RadialDotsProps = {
-  /** One label per sector, clockwise from the top: hours, weekdays, months. */
-  labels: string[];
-  series: RadialSeries[];
+  /** One label per sector, clockwise from the top: hours, weekdays, months. Pass null while loading. */
+  labels: string[] | null;
+  /** Stacked series, one value per sector. Pass null while loading. */
+  series: RadialSeries[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: RadialDotsSkeletonOptions;
   title: string;
   subtitle?: string;
-  /** Big number in the middle and the line under it. */
-  center: { value: string; caption?: string };
+  /** Big number in the middle and the line under it. Pass null while loading. */
+  center: { value: string; caption?: string } | null;
   /** Which sector labels to draw around the edge. Defaults to the four quarters. */
   axis?: number[];
   format?: (value: number) => string;
@@ -39,6 +50,8 @@ export type RadialDotsProps = {
 };
 
 export type RadialDotsLabels = {
+  /** Screen-reader announcement while the cycle is loading. */
+  loading: string;
   /** Screen-reader hint on the chart. `hourly` is true for 24 sectors. */
   instructions: (title: string, hourly: boolean) => string;
   /** Screen-reader summary of the busiest sector. */
@@ -46,6 +59,7 @@ export type RadialDotsLabels = {
 };
 
 const defaultLabels: RadialDotsLabels = {
+  loading: "Loading activity cycle",
   instructions: (title, hourly) =>
     `${title}. Use arrow keys to read each ${hourly ? "hour" : "slot"}.`,
   summary: (title, label, value) => `${title}: busiest ${label} with ${value}`,
@@ -79,6 +93,28 @@ const polar = (turn: number, r: number) => {
 export function RadialDots({
   labels,
   series,
+  center,
+  loading = false,
+  skeleton,
+  ...props
+}: RadialDotsProps) {
+  if (loading || labels === null || series === null || center === null) {
+    return (
+      <RadialDotsSkeleton
+        {...props}
+        labels={labels}
+        series={series}
+        center={center}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <RadialDotsLoaded {...props} labels={labels} series={series} center={center} />;
+}
+
+function RadialDotsLoaded({
+  labels,
+  series,
   title,
   subtitle,
   center,
@@ -88,7 +124,11 @@ export function RadialDots({
   onSelect,
   strings,
   className,
-}: RadialDotsProps) {
+}: Omit<RadialDotsProps, "labels" | "series" | "center" | "loading" | "skeleton"> & {
+  labels: string[];
+  series: RadialSeries[];
+  center: { value: string; caption?: string };
+}) {
   const text = { ...defaultLabels, ...strings };
   const reduce = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
@@ -314,5 +354,106 @@ export function RadialDots({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function RadialDotsSkeleton({
+  labels,
+  series,
+  center,
+  title,
+  subtitle,
+  axis,
+  skeleton,
+  strings,
+  className,
+}: Omit<RadialDotsProps, "loading">) {
+  const text = { ...defaultLabels, ...strings };
+  const sectorCount = Math.max(1, skeleton?.count ?? labels?.length ?? 24);
+  const seriesCount = Math.max(0, series?.length ?? 3);
+  const labeled = (
+    axis ?? [0, sectorCount / 4, sectorCount / 2, (3 * sectorCount) / 4]
+  ).filter((index) => Number.isInteger(index) && index >= 0 && index < sectorCount);
+
+  return (
+    <Shell className={cn("max-w-sm", className)}>
+      <ShellHeader icon={ChartPolar} title={title} subtitle={subtitle} />
+      <SkeletonGroup label={text.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <div className="relative mx-auto w-full max-w-72 rounded-full">
+            <svg
+              direction="ltr"
+              viewBox={`-20 -20 ${SIZE + 40} ${SIZE + 40}`}
+              className="block w-full animate-pulse overflow-visible motion-reduce:animate-none"
+            >
+              {Array.from({ length: sectorCount }, (_, i) => {
+                const [x1, y1] = polar(i / sectorCount, C - 2);
+                const [x2, y2] = polar(i / sectorCount, C + 4);
+                return (
+                  <line
+                    key={i}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    strokeWidth={1.25}
+                    className="stroke-foreground/15"
+                  />
+                );
+              })}
+
+              <circle
+                cx={C}
+                cy={C}
+                r={INNER - 6}
+                fill="none"
+                className="stroke-foreground/10"
+              />
+              {Array.from({ length: RINGS }, (_, ring) => (
+                <circle
+                  key={ring}
+                  cx={C}
+                  cy={C}
+                  r={INNER + 6 + ring * RING}
+                  fill="none"
+                  strokeWidth={4}
+                  strokeLinecap="round"
+                  strokeDasharray="0.1 8"
+                  className="stroke-foreground/[0.09]"
+                />
+              ))}
+
+              {labeled.map((index) => {
+                const [x, y] = polar(index / sectorCount, C + 16);
+                return (
+                  <rect
+                    key={index}
+                    x={x - 10}
+                    y={y - 4}
+                    width={20}
+                    height={8}
+                    rx={4}
+                    className="fill-foreground/[0.08]"
+                  />
+                );
+              })}
+            </svg>
+
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center">
+              <Skeleton className="h-7 w-16" />
+              {(center === null || center.caption) && <Skeleton className="h-3 w-20" />}
+            </div>
+          </div>
+
+          {seriesCount > 1 && (
+            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+              {Array.from({ length: seriesCount }, (_, i) => (
+                <Skeleton key={i} className="h-3 w-16 rounded-full" />
+              ))}
+            </div>
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

@@ -176,6 +176,7 @@ const copy: Record<
       "7d": `29 באוק׳ – 4 בנוב׳ · ${ltr("UTC")}`,
     },
     strings: {
+      loading: "טוען מסירות",
       range: "טווח",
       ranges: { "1h": "שעה", "24h": "24 שעות", "7d": "7 ימים" },
       failing: { "1h": "5 דקות עם כשלים", "24h": "שעה עם כשלים", "7d": "יום עם כשלים" },
@@ -206,6 +207,7 @@ const copy: Record<
       "7d": `29 أكتوبر – 4 نوفمبر · ${ltr("UTC")}`,
     },
     strings: {
+      loading: "جارٍ تحميل عمليات التسليم",
       range: "النطاق",
       ranges: { "1h": "ساعة", "24h": "24 ساعة", "7d": "7 أيام" },
       failing: {
@@ -232,7 +234,35 @@ const copy: Record<
 
 type State = { level: number };
 
-export default function DeliveryHeatmapDemo({
+export default function DeliveryHeatmapDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <DeliveryHeatmapSkeletonDemo {...props} />;
+  return <DeliveryHeatmapLiveDemo {...props} />;
+}
+
+function DeliveryHeatmapSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <DeliveryHeatmap
+      endpoints={null}
+      labels={null}
+      loading
+      skeleton={{ count: 8, columns: 24 }}
+      date={text.dates?.["24h"] ?? VIEWS["24h"].date}
+      title={text.title}
+      section={text.section}
+      heading={text.heading}
+      locale={text.locale}
+      strings={text.strings}
+      range="24h"
+    />
+  );
+}
+
+function DeliveryHeatmapLiveDemo({
   autoplay = true,
   locale = "en",
 }: {

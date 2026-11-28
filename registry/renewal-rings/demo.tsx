@@ -167,6 +167,7 @@ const copy: Record<DemoLocale, Copy> = {
     // Hebrew has no narrow month names: the first letter of each month.
     formatMonth: (d) => heMonth.format(d).charAt(0),
     labels: {
+      loading: "טוען חידושים",
       title: "חידושים",
       heading: "יתרת תקופה",
       subtitle: (m) => `${m} החודשים הקרובים · מהיום`,
@@ -213,6 +214,7 @@ const copy: Record<DemoLocale, Copy> = {
     remind: "ذكّرني",
     locale: "ar",
     labels: {
+      loading: "جارٍ تحميل التجديدات",
       title: "التجديدات",
       heading: "المدة المتبقية",
       subtitle: (m) => `الأشهر الـ${m} القادمة · من اليوم`,
@@ -278,7 +280,41 @@ const actions = (c: Copy): RenewalAction[] => [
 
 type State = { added: boolean; selected: string | null };
 
-export default function RenewalRingsDemo({
+export default function RenewalRingsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <RenewalRingsSkeletonDemo {...props} />;
+  return <RenewalRingsLiveDemo {...props} />;
+}
+
+function RenewalRingsSkeletonDemo({
+  thumbnail = false,
+  locale = "en",
+}: {
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  const c = copy[locale];
+  return (
+    <RenewalRings
+      contracts={null}
+      loading
+      skeleton={{ count: 7 }}
+      today={TODAY}
+      maxRings={7}
+      actions={actions(c)}
+      locale={c.locale}
+      formatMonth={c.formatMonth}
+      labels={c.labels}
+      details={!thumbnail}
+    />
+  );
+}
+
+function RenewalRingsLiveDemo({
   autoplay = true,
   thumbnail = false,
   locale = "en",

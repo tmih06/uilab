@@ -78,6 +78,7 @@ const copy: Record<
     target: (target) => `יעד ${ltr(target)}`,
     seconds: (n) => `${n}s`,
     labels: {
+      loading: "טוען סטטיסטיקות",
       flat: "ללא שינוי",
       better: ", שיפור",
       worse: ", הרעה",
@@ -99,6 +100,7 @@ const copy: Record<
     target: (target) => `المستهدف ${ltr(target)}`,
     seconds: (n) => `${n}s`,
     labels: {
+      loading: "جارٍ تحميل الإحصاءات",
       flat: "دون تغيير",
       better: "، تحسّن",
       worse: "، تراجع",
@@ -107,7 +109,31 @@ const copy: Record<
   },
 };
 
-export default function StatGridDemo({
+export default function StatGridDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <StatGridSkeletonDemo {...props} />;
+  return <StatGridLiveDemo {...props} />;
+}
+
+function StatGridSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <StatGrid
+      title={text.title}
+      subtitle={text.subtitle}
+      locale={text.locale}
+      labels={text.labels}
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+    />
+  );
+}
+
+function StatGridLiveDemo({
   variant = "KPIs",
   autoplay = true,
   locale = "en",

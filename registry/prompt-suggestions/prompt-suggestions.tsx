@@ -6,6 +6,7 @@
 import { ArrowClockwise, ArrowUpRight, type Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { IconButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { IconTile } from "@/components/ui/surface";
 import { EASE_OUT, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -20,8 +21,18 @@ export type PromptSuggestion = {
   prompt?: string;
 };
 
+export type PromptSuggestionsSkeletonOptions = {
+  /** Number of card or chip placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type PromptSuggestionsProps = {
-  data: PromptSuggestion[];
+  /** Pass null while the suggestions are loading. */
+  data: PromptSuggestion[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: PromptSuggestionsSkeletonOptions;
   /** `cards` for an empty chat, `chips` for follow-ups under an answer. */
   variant?: "cards" | "chips";
   onSelect: (suggestion: PromptSuggestion, prompt: string) => void;
@@ -35,6 +46,8 @@ export type PromptSuggestionsProps = {
 };
 
 export type PromptSuggestionsLabels = {
+  /** Screen-reader announcement while the first set of suggestions is loading. */
+  loading: string;
   /** List name for screen readers when there is no heading (cards). */
   suggestedPrompts: string;
   /** List name for screen readers when there is no heading (chips). */
@@ -44,6 +57,7 @@ export type PromptSuggestionsLabels = {
 };
 
 const defaultLabels: PromptSuggestionsLabels = {
+  loading: "Loading suggestions",
   suggestedPrompts: "Suggested prompts",
   suggestedFollowUps: "Suggested follow-ups",
   moreSuggestions: "More suggestions",
@@ -54,6 +68,18 @@ const STAGGER = 0.04;
 
 export function PromptSuggestions({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: PromptSuggestionsProps) {
+  if (loading || data === null) {
+    return <PromptSuggestionsSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <PromptSuggestionsLoaded {...props} data={data} />;
+}
+
+function PromptSuggestionsLoaded({
+  data,
   variant = "cards",
   onSelect,
   onRefresh,
@@ -61,7 +87,9 @@ export function PromptSuggestions({
   heading,
   labels: labelOverrides,
   className,
-}: PromptSuggestionsProps) {
+}: Omit<PromptSuggestionsProps, "data" | "loading" | "skeleton"> & {
+  data: PromptSuggestion[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const send = (s: PromptSuggestion) => onSelect(s, s.prompt ?? s.title);
   const appear = (i: number) => ({
@@ -167,5 +195,84 @@ export function PromptSuggestions({
         </ul>
       </div>
     </MotionConfig>
+  );
+}
+
+const chipWidths = ["w-28", "w-36", "w-24", "w-32"];
+const cardTitleWidths = ["w-2/3", "w-3/5", "w-3/4", "w-1/2"];
+const cardHintWidths = ["w-1/2", "w-2/5", "w-3/5", "w-2/3"];
+
+function PromptSuggestionsSkeleton({
+  data,
+  variant = "cards",
+  onRefresh,
+  heading,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<PromptSuggestionsProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.length ?? (variant === "chips" ? 3 : 4);
+
+  if (variant === "chips") {
+    return (
+      <div className={cn("flex w-full flex-col gap-2", className)}>
+        {heading && (
+          <p className="px-1 text-xs font-medium text-muted-foreground">{heading}</p>
+        )}
+        <SkeletonGroup
+          label={labels.loading}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {Array.from({ length: count }, (_, i) => (
+            <Skeleton
+              key={i}
+              className={cn("h-8 rounded-full", chipWidths[i % chipWidths.length])}
+            />
+          ))}
+          {onRefresh && <Skeleton className="size-8 rounded-full" />}
+        </SkeletonGroup>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("@container flex w-full max-w-xl flex-col gap-3", className)}>
+      {heading && <p className="px-1 text-[0.9375rem] font-medium">{heading}</p>}
+      <SkeletonGroup
+        label={labels.loading}
+        className="grid grid-cols-1 gap-2 @md:grid-cols-2"
+      >
+        {Array.from({ length: count }, (_, i) => {
+          const staleShape = data?.length ? data[i % data.length] : undefined;
+          const hasIcon = staleShape ? Boolean(staleShape.icon) : true;
+          const hasHint = staleShape ? Boolean(staleShape.hint) : true;
+          return (
+            <div
+              key={i}
+              className="flex h-full items-center gap-3 rounded-[1.125rem] bg-surface p-1.5 pe-3.5"
+            >
+              {hasIcon && <Skeleton className="size-9 shrink-0 rounded-xl" />}
+              <div
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col gap-1.5 py-1",
+                  !hasIcon && "ps-2",
+                )}
+              >
+                <Skeleton
+                  className={cn("h-3", cardTitleWidths[i % cardTitleWidths.length])}
+                />
+                {hasHint && (
+                  <Skeleton
+                    className={cn("h-2.5", cardHintWidths[i % cardHintWidths.length])}
+                  />
+                )}
+              </div>
+              <Skeleton className="size-3.5 shrink-0 rounded-full" />
+            </div>
+          );
+        })}
+      </SkeletonGroup>
+    </div>
   );
 }

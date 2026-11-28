@@ -146,6 +146,7 @@ const copy: Record<
       note: `${ltr("lib/")} — הריפקטור עדיין פתוח`,
     },
     labels: {
+      loading: "טוען את השוואת הסבבים",
       perDot: (count) => `נקודה = ${count}`,
       instructions: (title) => `${title}. אפשר לעבור בין העמודות עם מקשי החיצים.`,
     },
@@ -170,6 +171,7 @@ const copy: Record<
       note: `${ltr("lib/")} — إعادة الهيكلة لا تزال مفتوحة`,
     },
     labels: {
+      loading: "جارٍ تحميل مقارنة الجولات",
       perDot: (count) => `النقطة = ${count}`,
       instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة الأعمدة.`,
     },
@@ -183,7 +185,33 @@ const localDay = (label: string, intl: string) =>
     day: "numeric",
   });
 
-export default function MirrorStripsDemo({
+export default function MirrorStripsDemo(props: {
+  variant?: string;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <MirrorStripsSkeletonDemo {...props} />;
+  return <MirrorStripsLiveDemo {...props} />;
+}
+
+function MirrorStripsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <MirrorStrips
+      title={text.contract.title}
+      subtitle={text.contract.subtitle}
+      columns={null}
+      rows={null}
+      loading
+      skeleton={{ count: 4, columns: 42 }}
+      series={{ up: { label: text.contract.up }, down: { label: text.contract.down } }}
+      marks={[{ column: 20, label: "§ 12.4" }]}
+      labels={text.labels}
+      locale={text.intl}
+    />
+  );
+}
+
+function MirrorStripsLiveDemo({
   variant = "Contract",
   locale = "en",
 }: {

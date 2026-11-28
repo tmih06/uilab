@@ -270,7 +270,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A complete chat app screen — history sidebar, a thread with tool calls, cited answers and feedback, follow-up chips and a composer with a context meter.",
     category: "screens",
-    variants: ["Conversation", "New chat"],
+    variants: ["Conversation", "New chat", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -280,7 +280,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An agent working in a repo — chat with plan and permission requests on one side, file changes, terminal and a live preview on the other.",
     category: "screens",
-    variants: ["Working", "Review"],
+    variants: ["Working", "Review", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -290,7 +290,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An analytics question answered with KPI cards, a chart and a table, plus follow-up questions to dig further.",
     category: "screens",
-    variants: ["Overview", "Drill-down"],
+    variants: ["Overview", "Drill-down", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -300,7 +300,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An assistant that acts — compares options, picks a time, fills a form and confirms before it books.",
     category: "screens",
-    variants: ["Plan trip", "Confirmed"],
+    variants: ["Plan trip", "Confirmed", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -310,7 +310,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A team view of agents in production — background runs, a trace, eval results, usage and rate limits.",
     category: "screens",
-    variants: ["Overview", "Incident"],
+    variants: ["Overview", "Incident", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -320,7 +320,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A support bot embedded on a website — launcher bubble, quick replies, order lookup, handoff to a human and a rating at the end.",
     category: "screens",
-    variants: ["Bot", "Handoff"],
+    variants: ["Bot", "Handoff", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -330,7 +330,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Where people take over from the bot — escalated conversations by urgency, what the bot already did, reply and hand back.",
     category: "screens",
-    variants: ["Inbox", "Takeover"],
+    variants: ["Inbox", "Takeover", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -340,7 +340,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Model choice from a composer pill as a real comparison — search, providers, speed, price and context bars, capability badges, a pick for the task, and what this chat would cost.",
     category: "conversation",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-16",
     rtl: true,
@@ -422,7 +422,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Triage pending tool calls by risk: select several, grant once, for the session or always, and undo from the resolved log.",
     category: "tools",
-    variants: ["Grouped", "Flat"],
+    variants: ["Grouped", "Flat", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -442,7 +442,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Split review: a file tree on one side, hunks on the other — keep or revert each hunk, then apply the result.",
     category: "tools",
-    variants: ["Split", "Stacked"],
+    variants: ["Split", "Stacked", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -462,7 +462,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Connected MCP servers with status, auth prompts and reconnect — expand one to switch individual tools on or off.",
     category: "tools",
-    variants: ["Servers", "Tools"],
+    variants: ["Servers", "Tools", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -472,7 +472,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Agents working in the background as a grid of live tiles or a compact dock that expands into the selected agent.",
     category: "planning",
-    variants: ["Grid", "Dock"],
+    variants: ["Grid", "Dock", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -482,7 +482,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Checkpoints the agent made along the way — scrub through turns, see what changed, restore to any point.",
     category: "planning",
-    variants: ["Timeline", "Compact"],
+    variants: ["Timeline", "Compact", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -492,7 +492,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Flame graph of an agent run with click-to-zoom spans, plus a breakdown of where time, tokens and cost went.",
     category: "observability",
-    variants: ["Flame", "Breakdown"],
+    variants: ["Flame", "Breakdown", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -502,7 +502,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An eval run as a grid of cases — pass, fail or regressed vs the baseline — with per-case input, expected and actual.",
     category: "observability",
-    variants: ["Grid", "Compare"],
+    variants: ["Grid", "Compare", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -512,7 +512,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A pipeline run as a stopwatch — the hand sweeps through each stage's sector, with splits and the delta against the best lap.",
     category: "observability",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-09",
     rtl: true,
@@ -523,7 +523,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Models racing through an eval set on an oval track — one lap per batch of cases, with standings, gaps and the fastest lap.",
     category: "observability",
-    variants: ["Race", "Standings"],
+    variants: ["Race", "Standings", "Skeleton"],
     status: "ready",
     added: "2026-11-09",
     rtl: true,
@@ -534,7 +534,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An agent fanned out to the tools it calls — calls, latency and error rate per edge, with the hottest path picked out.",
     category: "observability",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-10",
     rtl: true,
@@ -545,7 +545,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Prompt and model versions on a timeline over the eval score they shipped with — regressions, rollbacks and the live canary.",
     category: "observability",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-10",
     rtl: true,
@@ -567,7 +567,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An agent's answer on which newsletters to drop — senders on a volume × opens scatter, an unsubscribe zone you can resize and a checklist to act on.",
     category: "generative",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-13",
     rtl: true,
@@ -578,7 +578,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "An agent's negotiation playbook for one clause — market spread as dot columns, walk-away, fallback and preferred zones on a two-handle track, and the settings it acts on.",
     category: "generative",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-12",
     rtl: true,
@@ -589,7 +589,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Contract renewals on a 12-month clock — one ring per contract from today to its end date, with the notice window hatched and the next deadline picked out.",
     category: "generative",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-12",
     rtl: true,
@@ -600,7 +600,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Webhook attempts by endpoint and hour — volume as bar height, failing hours picked out, with a dot-column total on top.",
     category: "observability",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-11",
     rtl: true,
@@ -611,7 +611,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Webhook events over the last hour as a dot timeline you can brush, a filterable log below, and each attempt with its response body.",
     category: "observability",
-    variants: ["Default"],
+    variants: ["Default", "Skeleton"],
     status: "ready",
     added: "2026-11-11",
     rtl: true,
@@ -622,7 +622,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Token usage by segment — system, history, files, tools — with a near-limit warning and a compact action.",
     category: "usage",
-    variants: ["Card", "Inline", "Near limit"],
+    variants: ["Card", "Inline", "Near limit", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -632,7 +632,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "What the agent remembers about the user and project — search, scopes, inline edit and forget.",
     category: "usage",
-    variants: ["Panel", "Compact"],
+    variants: ["Panel", "Compact", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -641,7 +641,7 @@ export const catalog: CatalogEntry[] = [
     name: "Usage Summary",
     description: "Tokens and cost over time, split by model, against a monthly budget.",
     category: "usage",
-    variants: ["Week", "Month"],
+    variants: ["Week", "Month", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -651,7 +651,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Requests and tokens per minute as refilling buckets, with a retry-after countdown and queued calls when throttled.",
     category: "usage",
-    variants: ["Healthy", "Throttled"],
+    variants: ["Healthy", "Throttled", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -661,7 +661,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "The conversation itself — user and assistant turns, grouping, date dividers, unread marker and a jump-to-latest pill.",
     category: "conversation",
-    variants: ["Default", "Dense"],
+    variants: ["Default", "Dense", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -681,7 +681,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Chat history for a sidebar — search, pinned and dated groups, rename inline, archive and delete with undo.",
     category: "conversation",
-    variants: ["Sidebar", "Compact"],
+    variants: ["Sidebar", "Compact", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -690,7 +690,7 @@ export const catalog: CatalogEntry[] = [
     name: "Prompt Suggestions",
     description: "Starter prompts for an empty chat and follow-up chips under an answer.",
     category: "conversation",
-    variants: ["Cards", "Chips"],
+    variants: ["Cards", "Chips", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -720,7 +720,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Citations behind an answer — numbered footnotes with hover previews and a panel of every source used.",
     category: "conversation",
-    variants: ["Footnotes", "Panel"],
+    variants: ["Footnotes", "Panel", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -730,7 +730,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A chart the agent answers with — bar, line, area or donut, with tooltips, legend toggles and animated data.",
     category: "generative",
-    variants: ["Bar", "Line", "Area", "Donut"],
+    variants: ["Bar", "Line", "Area", "Donut", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -740,7 +740,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A distribution as stacked dots — every sample visible, median and p95 marked, samples past a limit such as a timeout flagged.",
     category: "generative",
-    variants: ["Latency", "Tokens"],
+    variants: ["Latency", "Tokens", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -750,7 +750,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A meter drawn as ticks around an arc, with a target marker and the shortfall to it in red — success rates, SLOs, budgets.",
     category: "generative",
-    variants: ["Below SLO", "Healthy"],
+    variants: ["Below SLO", "Healthy", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -760,7 +760,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Rows of dot strips with two series mirrored around a line — compare rounds or weeks on one axis, with pinned columns and notes.",
     category: "generative",
-    variants: ["Contract", "Pull requests"],
+    variants: ["Contract", "Pull requests", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -770,7 +770,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A cycle as rings of dots — hours of the day or days of the week, stacked by series, with the headline in the middle.",
     category: "generative",
-    variants: ["Runs by hour", "By weekday"],
+    variants: ["Runs by hour", "By weekday", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -780,7 +780,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A fit field — candidates, bots or options placed by score around a centre, grouped into sectors, with threshold rings.",
     category: "generative",
-    variants: ["Candidates", "Bots"],
+    variants: ["Candidates", "Bots", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -790,7 +790,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Scores across several axes as a polygon, with a dashed bar to meet and each member's values as dots on the spokes.",
     category: "generative",
-    variants: ["Team skills", "Model eval"],
+    variants: ["Team skills", "Model eval", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -800,7 +800,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Stacked daily columns with one series hanging below zero on its own scale — triaged vs escalated, solved vs handed off.",
     category: "generative",
-    variants: ["Alerts", "Support"],
+    variants: ["Alerts", "Support", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -810,7 +810,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "What a key, agent or tool can reach, hop by hop around a centre, with the affected paths in red.",
     category: "generative",
-    variants: ["Leaked key", "Tool permissions"],
+    variants: ["Leaked key", "Tool permissions", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -820,7 +820,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Isometric stacked bars in two rows — the main volume behind, rework or failures in front.",
     category: "generative",
-    variants: ["Tokens", "Pipeline"],
+    variants: ["Tokens", "Pipeline", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -830,7 +830,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A density map of two measures in hexagons, split by a threshold line — retrieved vs dropped, fast vs slow.",
     category: "generative",
-    variants: ["Retrieval", "Latency"],
+    variants: ["Retrieval", "Latency", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -840,7 +840,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Tabular results — sortable columns, filter, pagination, row selection and copy as CSV.",
     category: "generative",
-    variants: ["Table", "Selectable"],
+    variants: ["Table", "Selectable", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -850,7 +850,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "KPI cards with rolling numbers, deltas and sparklines for a quick summary answer.",
     category: "generative",
-    variants: ["KPIs", "Sparklines"],
+    variants: ["KPIs", "Sparklines", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -870,7 +870,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A row of result cards — image, title, meta and an action — with snap scrolling and arrows.",
     category: "generative",
-    variants: ["Cards", "Compact"],
+    variants: ["Cards", "Compact", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -880,7 +880,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Pick a time the agent proposed — days, free slots, time zone and a confirm step.",
     category: "generative",
-    variants: ["Week", "Day"],
+    variants: ["Week", "Day", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -890,7 +890,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A summary of what the agent is about to do — line items, totals and confirm or edit before it acts.",
     category: "generative",
-    variants: ["Summary", "Done"],
+    variants: ["Summary", "Done", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -900,7 +900,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "Structured output as a collapsible tree — types, counts, search, copy path and copy value.",
     category: "generative",
-    variants: ["Tree", "Raw"],
+    variants: ["Tree", "Raw", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -910,7 +910,7 @@ export const catalog: CatalogEntry[] = [
     description:
       "A side canvas for what the agent made — live preview and source tabs, version history and download.",
     category: "generative",
-    variants: ["Preview", "Versions"],
+    variants: ["Preview", "Versions", "Skeleton"],
     status: "ready",
     rtl: true,
   },

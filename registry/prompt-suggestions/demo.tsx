@@ -67,6 +67,7 @@ const copy: Record<
       "לכל ארבעת מיילי ההצטרפות יש עכשיו גרסה בגרמנית, ושמות המוצרים נשארו באנגלית.",
     sent: "נשלח:",
     labels: {
+      loading: "טוען הצעות",
       suggestedPrompts: "הצעות לבקשות",
       suggestedFollowUps: "הצעות להמשך",
       moreSuggestions: "הצעות נוספות",
@@ -92,6 +93,7 @@ const copy: Record<
     answer: "أصبحت لرسائل التسجيل الأربع نسخ ألمانية، مع إبقاء أسماء المنتجات بالإنجليزية.",
     sent: "أُرسل:",
     labels: {
+      loading: "جارٍ تحميل الاقتراحات",
       suggestedPrompts: "اقتراحات للطلبات",
       suggestedFollowUps: "اقتراحات للمتابعة",
       moreSuggestions: "مزيد من الاقتراحات",
@@ -108,7 +110,30 @@ const script: MockStep<State>[] = [
   { delay: 700, apply: () => ({ set: 1, refreshing: false }) },
 ];
 
-export default function PromptSuggestionsDemo({
+export default function PromptSuggestionsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <PromptSuggestionsSkeletonDemo {...props} />;
+  return <PromptSuggestionsLiveDemo {...props} />;
+}
+
+function PromptSuggestionsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <PromptSuggestions
+      heading={text.heading}
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      labels={text.labels}
+      onSelect={() => {}}
+    />
+  );
+}
+
+function PromptSuggestionsLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

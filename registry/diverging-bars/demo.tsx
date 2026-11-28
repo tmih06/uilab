@@ -116,6 +116,7 @@ const copy: Record<
       aside: "שיעור פתרון",
     },
     strings: {
+      loading: "טוען את תרשים ההתראות",
       series: "סדרות",
       label: "תאריך",
       total: "סה״כ",
@@ -151,6 +152,7 @@ const copy: Record<
       aside: "معدل الحل",
     },
     strings: {
+      loading: "جارٍ تحميل مخطط التنبيهات",
       series: "السلاسل",
       label: "التاريخ",
       total: "الإجمالي",
@@ -165,7 +167,34 @@ const copy: Record<
 const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
 const grand = (series: DivergingSeries[]) => sum(series.map((s) => sum(s.values)));
 
-export default function DivergingBarsDemo({
+export default function DivergingBarsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <DivergingBarsSkeletonDemo {...props} />;
+  return <DivergingBarsLiveDemo {...props} />;
+}
+
+function DivergingBarsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <DivergingBars
+      title={text.alerts.title}
+      subtitle={text.alerts.subtitle}
+      labels={null}
+      series={null}
+      below={null}
+      headline={null}
+      aside={null}
+      loading
+      skeleton={{ count: 30, series: 7, below: true }}
+      strings={text.strings}
+    />
+  );
+}
+
+function DivergingBarsLiveDemo({
   variant = "Alerts",
   locale = "en",
 }: {

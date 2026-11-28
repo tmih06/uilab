@@ -13,6 +13,7 @@ import {
   type ChatThreadLabels,
   type ThreadMessage,
 } from "@/components/ui/chat-thread";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Spinner, Thinking } from "@/components/ui/loader";
 import {
   PromptSuggestions,
@@ -65,6 +66,7 @@ export type SupportWidgetLabels = {
   /** Screen-reader text while the bot composes. */
   typing: (name: string) => string;
   thinking: string;
+  /** Screen-reader announcement while the conversation is loading, and the wait spinner's name. */
   loading: string;
   /** Queue line; `wait` is the hint from data, e.g. "~2 min". */
   waiting: (wait?: string) => string;
@@ -93,7 +95,7 @@ const defaultLabels: SupportWidgetLabels = {
   endChat: "End chat",
   typing: (name) => `${name} is typing`,
   thinking: "Thinking",
-  loading: "Loading",
+  loading: "Loading support chat",
   waiting: (wait) => `Waiting for a person${wait ? ` · ${wait}` : ""}`,
   message: "Message",
   placeholder: "Write a message…",
@@ -104,8 +106,18 @@ const defaultLabels: SupportWidgetLabels = {
   unread: " unread",
 };
 
+export type SupportWidgetSkeletonOptions = {
+  /** Number of message placeholders before the conversation cardinality is known. */
+  count?: number;
+};
+
 export type SupportWidgetProps = {
-  data: SupportWidgetData;
+  /** Pass null while the support conversation is loading. */
+  data: SupportWidgetData | null;
+  /** Force the panel skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: SupportWidgetSkeletonOptions;
   /** The host page the widget sits on. */
   children?: React.ReactNode;
   open?: boolean;
@@ -136,6 +148,18 @@ const pop = { type: "spring", duration: 0.35, bounce: 0.12 } as const;
  */
 export function SupportWidget({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: SupportWidgetProps) {
+  if (loading || data === null) {
+    return <SupportWidgetSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <SupportWidgetLoaded {...props} data={data} />;
+}
+
+function SupportWidgetLoaded({
+  data,
   children,
   open: openProp,
   defaultOpen = false,
@@ -146,7 +170,9 @@ export function SupportWidget({
   labels: labelOverrides,
   locale,
   className,
-}: SupportWidgetProps) {
+}: Omit<SupportWidgetProps, "data" | "loading" | "skeleton"> & {
+  data: SupportWidgetData;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const { bot, human, visitor, messages, quickReplies, mode = "bot" } = data;
   const [own, setOwn] = useState(defaultOpen);
@@ -402,5 +428,130 @@ export function SupportWidget({
         </motion.button>
       </div>
     </MotionConfig>
+  );
+}
+
+function SupportWidgetSkeleton({
+  data,
+  children,
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  labels: labelOverrides,
+  className,
+  skeleton,
+}: Omit<SupportWidgetProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const isOpen = open ?? defaultOpen;
+  const count = skeleton?.count ?? data?.messages.length ?? 4;
+
+  return (
+    <div
+      className={cn(
+        "@container relative h-full w-full overflow-hidden bg-background text-foreground",
+        className,
+      )}
+    >
+      {/* The host page is not part of the widget payload, so it stays live and unchanged. */}
+      <div className="h-full overflow-y-auto">{children}</div>
+
+      {isOpen ? (
+        <SkeletonGroup
+          label={labels.loading}
+          className={cn(
+            "absolute inset-2 z-20 flex flex-col rounded-[1.375rem] bg-surface p-1.5",
+            "@md:inset-auto @md:end-5 @md:bottom-24 @md:h-[min(40rem,calc(100%-7.5rem))] @md:w-[23.5rem]",
+            "shadow-[0_24px_60px_-24px_rgba(0,0,0,0.45)]",
+          )}
+        >
+          <header className="flex items-center gap-3 pt-1.5 pr-1.5 pb-3 pl-1.5">
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="mt-1.5 h-3 w-36" />
+            </div>
+            <Skeleton className="size-9 rounded-xl" />
+            <Skeleton className="size-9 rounded-xl" />
+          </header>
+
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-surface-inset">
+            <div className="h-full overflow-x-hidden overflow-y-auto overscroll-contain">
+              <div className="flex flex-col gap-1 p-3" style={{ paddingBottom: 84 }}>
+                {Array.from({ length: count }, (_, i) => (
+                  <SupportMessageSkeleton key={i} index={i} />
+                ))}
+              </div>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-surface-inset px-3 pt-2 pb-3 before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:h-5 before:bg-gradient-to-t before:from-surface-inset before:to-transparent">
+              <div className="flex h-9 flex-1 items-center rounded-full bg-background px-3.5">
+                <Skeleton className="h-3.5 w-32" />
+              </div>
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+            </div>
+          </div>
+        </SkeletonGroup>
+      ) : (
+        <SkeletonGroup label={labels.loading} className="sr-only">
+          <span aria-hidden="true" />
+        </SkeletonGroup>
+      )}
+
+      {/* Launcher geometry, icon and placement stay normal; stale unread counts do not. */}
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-label={isOpen ? labels.hideChat : labels.openChat}
+        onClick={
+          open !== undefined && onOpenChange ? () => onOpenChange(!isOpen) : undefined
+        }
+        className={cn(
+          "absolute end-5 bottom-5 z-30 flex size-14 items-center justify-center rounded-full bg-foreground text-background",
+          "shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)] transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95]",
+          isOpen && "@max-md:hidden",
+        )}
+      >
+        {isOpen ? (
+          <CaretDown weight="bold" className="size-6" aria-hidden="true" />
+        ) : (
+          <ChatCircleDots weight="fill" className="size-7" aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  );
+}
+
+const supportRoles = ["assistant", "user", "assistant", "assistant"] as const;
+const supportUserWidths = ["w-36", "w-48", "w-28"] as const;
+const supportLineSets = [
+  ["w-11/12", "w-4/5"],
+  ["w-4/5", "w-11/12", "w-3/5"],
+  ["w-3/4", "w-1/2"],
+] as const;
+
+function SupportMessageSkeleton({ index }: { index: number }) {
+  const user = supportRoles[index % supportRoles.length] === "user";
+  if (user) {
+    return (
+      <div className={cn("flex justify-end", index > 0 && "mt-2")}>
+        <div className="rounded-2xl rounded-se-md bg-surface-raised px-3.5 py-2">
+          <Skeleton
+            className={cn("h-3.5", supportUserWidths[index % supportUserWidths.length])}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("flex max-w-[92%] flex-col gap-1.5", index > 0 && "mt-2")}>
+      <Skeleton className="h-2.5 w-16" />
+      {supportLineSets[index % supportLineSets.length].map((width, line) => (
+        <Skeleton
+          key={line}
+          className={cn("h-3.5", width)}
+          style={{ animationDelay: `${(line + 1) * 120}ms` }}
+        />
+      ))}
+    </div>
   );
 }

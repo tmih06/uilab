@@ -175,6 +175,7 @@ const copy: Record<DemoLocale, Copy> = {
     segments: ["שיחה", "סיכומי מחקר", "הנחיות"],
     searching: "מחפש בסיכומי המחקר שלך…",
     labels: {
+      loading: "טוען את השיחה",
       chatHistory: "היסטוריית שיחות",
       openHistory: "פתיחת היסטוריית השיחות",
       closeHistory: "סגירת היסטוריית השיחות",
@@ -365,6 +366,7 @@ const copy: Record<DemoLocale, Copy> = {
     segments: ["المحادثة", "ملاحظات البحث", "التعليمات"],
     searching: "جارٍ البحث في ملاحظات بحثك…",
     labels: {
+      loading: "جارٍ تحميل المحادثة",
       chatHistory: "سجل المحادثات",
       openHistory: "فتح سجل المحادثات",
       closeHistory: "إغلاق سجل المحادثات",
@@ -676,7 +678,29 @@ function AssistantTurn({ turn, last, t }: { turn: Turn; last: boolean; t: Copy }
   );
 }
 
-export default function AIChatDemo({
+export default function AIChatDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <AIChatSkeletonDemo {...props} />;
+  return <AIChatLiveDemo {...props} />;
+}
+
+function AIChatSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const t = copy[locale];
+  return (
+    <AIChat
+      data={null}
+      loading
+      skeleton={{ count: 5 }}
+      labels={t.labels}
+      locale={t.locale}
+    />
+  );
+}
+
+function AIChatLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

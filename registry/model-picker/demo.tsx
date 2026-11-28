@@ -104,6 +104,7 @@ const copy: Record<
     attach: "צירוף קובץ",
     send: "שליחה",
     labels: {
+      loading: "טוען מודלים",
       capabilities: { vision: "ראייה", tools: "כלים", reasoning: "חשיבה" },
       lacks: (capability) => `בלי ${capability}`,
       choose: "בחירת מודל",
@@ -144,6 +145,7 @@ const copy: Record<
     attach: "إرفاق ملف",
     send: "إرسال",
     labels: {
+      loading: "جارٍ تحميل النماذج",
       capabilities: { vision: "الرؤية", tools: "الأدوات", reasoning: "الاستدلال" },
       lacks: (capability) => `لا يدعم ${capability}`,
       choose: "اختر نموذجًا",
@@ -209,7 +211,41 @@ function script(): MockStep<State>[] {
   ];
 }
 
-export default function ModelPickerDemo({
+export default function ModelPickerDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ModelPickerSkeletonDemo {...props} />;
+  return <ModelPickerLiveDemo {...props} />;
+}
+
+function ModelPickerSkeletonDemo({
+  thumbnail = false,
+  locale = "en",
+}: {
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  const text = copy[locale];
+  return (
+    <ComposerScene text={text} thumbnail={thumbnail}>
+      <ModelPicker
+        models={null}
+        loading
+        skeleton={{ count: 7 }}
+        open
+        recommended={{ id: "vela", reason: text.recommended }}
+        requires={[{ capability: "vision", reason: text.requires }]}
+        labels={text.labels}
+        usage={{ input: 182_400, output: 9_350 }}
+      />
+    </ComposerScene>
+  );
+}
+
+function ModelPickerLiveDemo({
   autoplay = true,
   thumbnail = false,
   locale = "en",
@@ -228,6 +264,34 @@ export default function ModelPickerDemo({
     { autoplay },
   );
 
+  return (
+    <ComposerScene text={text} thumbnail={thumbnail}>
+      <ModelPicker
+        models={MODELS}
+        value={state.value}
+        onValueChange={(value) => setState((s) => ({ ...s, value }))}
+        open={state.open}
+        onOpenChange={(open) => setState((s) => ({ ...s, open }))}
+        highlighted={state.highlighted}
+        onHighlightChange={(highlighted) => setState((s) => ({ ...s, highlighted }))}
+        recommended={{ id: "vela", reason: text.recommended }}
+        requires={[{ capability: "vision", reason: text.requires }]}
+        labels={text.labels}
+        usage={{ input: 182_400, output: 9_350 }}
+      />
+    </ComposerScene>
+  );
+}
+
+function ComposerScene({
+  text,
+  thumbnail,
+  children,
+}: {
+  text: (typeof copy)[DemoLocale];
+  thumbnail: boolean;
+  children: React.ReactNode;
+}) {
   return (
     // Room above the composer for the panel, which opens upward.
     <div
@@ -259,21 +323,7 @@ export default function ModelPickerDemo({
               label={text.attach}
               className="-ms-1.5"
             />
-            <ModelPicker
-              models={MODELS}
-              value={state.value}
-              onValueChange={(value) => setState((s) => ({ ...s, value }))}
-              open={state.open}
-              onOpenChange={(open) => setState((s) => ({ ...s, open }))}
-              highlighted={state.highlighted}
-              onHighlightChange={(highlighted) =>
-                setState((s) => ({ ...s, highlighted }))
-              }
-              recommended={{ id: "vela", reason: text.recommended }}
-              requires={[{ capability: "vision", reason: text.requires }]}
-              labels={text.labels}
-              usage={{ input: 182_400, output: 9_350 }}
-            />
+            {children}
             <IconButton
               icon={ArrowUp}
               iconWeight="bold"

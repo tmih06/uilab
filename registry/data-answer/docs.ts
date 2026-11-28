@@ -41,14 +41,39 @@ export function AnalyticsScreen({ workspace, chat }: { workspace: Workspace; cha
       onStop={() => chat.stop()}
     />
   );
+}
+
+// Pass null while the screen payload is in flight. Keep stale data and set
+// loading when refetching; the sidebar lists and thread keep independent counts.
+export function AnalyticsScreenState({ query }: { query: AnalyticsQuery }) {
+  return (
+    <DataAnswer
+      data={query.data ? toDataAnswerData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4, sources: 3, saved: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "DataAnswerData",
+      type: "DataAnswerData | null",
       required: true,
       description:
-        "Title, model, data sources and saved questions for the sidebar, the thread's messages, follow-up chips and the user.",
+        "Title, model, data sources and saved questions for the sidebar, the thread's messages, follow-up chips and the user. Pass null while the screen loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving screen skeleton while refetching, even when stale data is available. Stale data contributes shape and cardinality only.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; sources?: number; saved?: number }",
+      description:
+        "Shape hints for the loading state: message placeholders, data-source rows and saved-question rows.",
     },
     {
       name: "status",
@@ -78,7 +103,7 @@ export function AnalyticsScreen({ workspace, chat }: { workspace: Workspace; cha
       name: "labels",
       type: "Partial<DataAnswerLabels>",
       description:
-        'Your own UI strings (sidebar, source statuses, placeholder), plus `thread`, `composer` and `suggestions` labels passed to those components, for translating. Right-to-left works under `dir="rtl"`: the sidebar and drawer move to the right.',
+        'Your own UI strings (loading announcement, sidebar, source statuses, placeholder), plus `thread`, `composer` and `suggestions` labels passed to those components, for translating. Right-to-left works under `dir="rtl"`: the sidebar and drawer move to the right.',
     },
     {
       name: "locale",

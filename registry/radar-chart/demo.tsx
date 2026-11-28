@@ -118,6 +118,7 @@ const copy: Record<
       caption: "רף 77",
     },
     labels: {
+      loading: "טוען את תרשים הכישורים",
       axis: "ציר",
       instructions: (title) => `${title}. אפשר לעבור בין הצירים עם מקשי החיצים.`,
       summary: (title, series, values, strongest) =>
@@ -157,6 +158,7 @@ const copy: Record<
       caption: "المعيار 77",
     },
     labels: {
+      loading: "جارٍ تحميل مخطط المهارات",
       axis: "المحور",
       instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة كل محور.`,
       summary: (title, series, values, strongest) =>
@@ -165,7 +167,35 @@ const copy: Record<
   },
 };
 
-export default function RadarChartDemo({
+export default function RadarChartDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <RadarChartSkeletonDemo {...props} />;
+  return <RadarChartLiveDemo {...props} />;
+}
+
+function RadarChartSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <RadarChart
+      title={text.team.title}
+      subtitle={text.team.subtitle}
+      axes={null}
+      max={4}
+      series={null}
+      baseline={null}
+      members={null}
+      headline={null}
+      loading
+      skeleton={{ count: 6 }}
+      labels={text.labels}
+    />
+  );
+}
+
+function RadarChartLiveDemo({
   variant = "Team skills",
   locale = "en",
 }: {

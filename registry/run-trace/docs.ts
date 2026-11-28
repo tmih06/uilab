@@ -14,14 +14,39 @@ export function Trace({ spans, elapsedMs }: { spans: TraceSpan[]; elapsedMs: num
 }
 
 // While the run is live, leave endMs undefined on open spans and
-// re-render with a growing elapsedMs (e.g. from requestAnimationFrame).`,
+// re-render with a growing elapsedMs (e.g. from requestAnimationFrame).
+
+// Pass null while the first trace payload is in flight. When refetching,
+// keep the stale payload for shape hints and set loading.
+export function TraceState({ query }: { query: TraceQuery }) {
+  return (
+    <RunTrace
+      data={query.data ? toTraceData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 8, rows: 4 }}
+    />
+  );
+}`,
   props: [
     {
       name: "data",
-      type: "{ spans: TraceSpan[]; elapsedMs: number }",
+      type: "{ spans: TraceSpan[]; elapsedMs: number } | null",
       required: true,
       description:
-        "Spans of one run with offsets from its start. elapsedMs drives running spans and the time axis.",
+        "Spans of one run with offsets from its start. elapsedMs drives running spans and the time axis. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; rows?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of span or breakdown-row placeholders and rows reserves flame lanes.",
     },
     {
       name: "view",
@@ -46,7 +71,7 @@ export function Trace({ spans, elapsedMs }: { spans: TraceSpan[]; elapsedMs: num
       name: "labels",
       type: "Partial<RunTraceLabels>",
       description:
-        'Your own UI strings (span kinds, hints, footer, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the time axis still runs left to right.',
+        'Your own UI strings (loading announcement, span kinds, hints, footer, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the time axis still runs left to right.',
     },
     {
       name: "className",

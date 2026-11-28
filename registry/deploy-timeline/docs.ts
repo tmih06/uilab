@@ -26,14 +26,39 @@ export function AgentDeploys({ agent }: { agent: Agent }) {
       onRollback={(version) => confirmRollback(version.id)}
     />
   );
+}
+
+// Pass null while deployment history is in flight. When refetching,
+// keep stale deploys for their count and set loading.
+export function DeploymentHistoryState({ query }: { query: DeploysQuery }) {
+  return (
+    <DeployTimeline
+      deploys={query.data ? toDeploys(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 6 }}
+    />
+  );
 }`,
   props: [
     {
       name: "deploys",
-      type: "Deploy[]",
+      type: "Deploy[] | null",
       required: true,
       description:
-        "Every prompt and model deploy in the window, in any order. The score steps at each one; a deploy with `rolledBackAfter` dips and comes back, the latest one with `canary` runs as a dashed line beside live.",
+        "Every prompt and model deploy in the window, in any order. The score steps at each one; a deploy with `rolledBackAfter` dips and comes back, the latest one with `canary` runs as a dashed line beside live. Pass null while loading.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of deploy markers.",
     },
     {
       name: "threshold",
@@ -131,7 +156,7 @@ export function AgentDeploys({ agent }: { agent: Agent }) {
       name: "labels",
       type: "Partial<DeployTimelineLabels>",
       description:
-        'Your own UI strings (buttons, statuses, stat chips, screen reader text), for translating. Right-to-left works under `dir="rtl"`; the plot itself stays left to right.',
+        'Your own UI strings (loading announcement, buttons, statuses, stat chips, screen reader text), for translating. Right-to-left works under `dir="rtl"`; the plot itself stays left to right.',
     },
     {
       name: "className",

@@ -6,6 +6,7 @@
 import { Hexagon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -43,9 +44,18 @@ export type HexDensityBin = {
   above: boolean;
 };
 
+export type HexDensitySkeletonOptions = {
+  /** Number of hexagon placeholders before the real density cardinality is known. */
+  count?: number;
+};
+
 export type HexDensityProps = {
-  /** Raw [x, y] samples, e.g. one per retrieved chunk. */
-  points: [number, number][];
+  /** Raw [x, y] samples, e.g. one per retrieved chunk. Pass null while loading. */
+  points: [number, number][] | null;
+  /** Force the skeleton while refetching, even when stale points are available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: HexDensitySkeletonOptions;
   x?: HexDensityAxis;
   y?: HexDensityAxis;
   /** Horizontal line that splits the plot into an accent and a muted half. */
@@ -69,6 +79,8 @@ export type HexDensityProps = {
 };
 
 export type HexDensityLabels = {
+  /** Screen-reader announcement while the chart is loading. */
+  loading: string;
   /** A number of points. `formatted` is `count` already formatted. Defaults to "{count} {unit}". */
   count: (count: number, formatted: string) => string;
   /** Fallbacks when the threshold has no `above` / `below`. */
@@ -163,29 +175,9 @@ function extent(values: number[]) {
   return hi > lo ? ([lo, hi] as const) : ([lo - 0.5, hi + 0.5] as const);
 }
 
-/**
- * Density of 2D points drawn as a hexagon grid: every hexagon counts the
- * points that fall inside it, and fills deeper the more it holds. A dashed
- * threshold line splits the plot into an accent half and a muted half, so
- * “how many made the cut, and where do they cluster” reads at a glance.
- */
-export function HexDensity({
-  points,
-  x: xAxis = {},
-  y: yAxis = {},
-  threshold,
-  radius = 11,
-  tone = "var(--brand)",
-  unit = "points",
-  title,
-  subtitle,
-  aside,
-  onSelect,
-  labels: labelOverrides,
-  locale = "en-US",
-  className,
-}: HexDensityProps) {
-  const labels: HexDensityLabels = {
+function baseLabels(unit: string): HexDensityLabels {
+  return {
+    loading: "Loading density chart",
     count: (_, formatted) => `${formatted} ${unit}`,
     above: "Above",
     below: "Below",
@@ -201,8 +193,46 @@ export function HexDensity({
       }`,
     reading: (side, x, y, count) =>
       `${side}: ${x[0]} to ${x[1]}, ${y[0]} to ${y[1]}, ${count}`,
-    ...labelOverrides,
   };
+}
+
+/**
+ * Density of 2D points drawn as a hexagon grid: every hexagon counts the
+ * points that fall inside it, and fills deeper the more it holds. A dashed
+ * threshold line splits the plot into an accent half and a muted half, so
+ * “how many made the cut, and where do they cluster” reads at a glance.
+ */
+export function HexDensity({
+  points,
+  loading = false,
+  skeleton,
+  ...props
+}: HexDensityProps) {
+  if (loading || points === null) {
+    return <HexDensitySkeleton {...props} points={points} skeleton={skeleton} />;
+  }
+  return <HexDensityLoaded {...props} points={points} />;
+}
+
+function HexDensityLoaded({
+  points,
+  x: xAxis = {},
+  y: yAxis = {},
+  threshold,
+  radius = 11,
+  tone = "var(--brand)",
+  unit = "points",
+  title,
+  subtitle,
+  aside,
+  onSelect,
+  labels: labelOverrides,
+  locale = "en-US",
+  className,
+}: Omit<HexDensityProps, "points" | "loading" | "skeleton"> & {
+  points: [number, number][];
+}) {
+  const labels: HexDensityLabels = { ...baseLabels(unit), ...labelOverrides };
   const count = (n: number) => labels.count(n, String(n));
   const countLocal = (n: number) => labels.count(n, n.toLocaleString(locale));
   const reduce = useReducedMotion();
@@ -647,5 +677,105 @@ export function HexDensity({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+const skeletonHexes = (count: number) => {
+  const rows = 6;
+  const base = Math.floor(count / rows);
+  const extra = count % rows;
+  return Array.from({ length: count }, (_, i) => {
+    const row = i % rows;
+    const rowCount = base + (row < extra ? 1 : 0);
+    const col = Math.floor(i / rows);
+    const step = 440 / Math.max(rowCount, 1);
+    return {
+      x: 52 + step * (col + 0.5) + (row % 2) * step * 0.25,
+      y: 58 + row * 27,
+    };
+  });
+};
+
+function HexDensitySkeleton({
+  points,
+  threshold,
+  radius = 11,
+  unit = "points",
+  title,
+  subtitle,
+  aside,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<HexDensityProps, "loading">) {
+  const labels: HexDensityLabels = { ...baseLabels(unit), ...labelOverrides };
+  const count = Math.max(12, skeleton?.count ?? Math.min(points?.length ?? 72, 108));
+  const hexes = skeletonHexes(count);
+  const hexR = Math.max(5, Math.min(radius * 0.8, 10));
+  const path = hexPath(hexR);
+  const footerGroups = threshold ? 2 : 1;
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={Hexagon}
+        title={title}
+        subtitle={subtitle}
+        aside={<Skeleton className={cn("h-4 w-16", aside && "h-6 w-20 rounded-full")} />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <div dir="ltr" className="relative h-[17.5rem]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 560 280"
+              preserveAspectRatio="none"
+              className="block size-full animate-pulse text-foreground/[0.08] motion-reduce:animate-none"
+            >
+              {hexes.map(({ x, y }) => (
+                <path
+                  key={`${x}:${y}`}
+                  d={path}
+                  transform={`translate(${x} ${y})`}
+                  fill="currentColor"
+                />
+              ))}
+              <line
+                x1={28}
+                x2={532}
+                y1={246}
+                y2={246}
+                stroke="currentColor"
+                strokeWidth={1}
+                className="opacity-70"
+              />
+            </svg>
+            <Skeleton className="absolute top-0 left-0 h-2.5 w-20" />
+            <Skeleton className="absolute top-0 right-0 h-2.5 w-12" />
+            <Skeleton className="absolute bottom-0 left-0 h-2.5 w-12" />
+            <Skeleton className="absolute bottom-0 left-1/2 h-2.5 w-20 -translate-x-1/2" />
+            <Skeleton className="absolute right-0 bottom-0 h-2.5 w-12" />
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {Array.from({ length: footerGroups }, (_, i) => (
+              <span key={i} className="flex items-center gap-1.5">
+                <Skeleton className="size-2 rounded-full" />
+                <Skeleton className="h-3 w-24" />
+              </span>
+            ))}
+            <span aria-hidden="true" className="ms-auto flex items-center gap-1">
+              <Skeleton className="h-3 w-8" />
+              {STEPS.map((step) => (
+                <svg key={step} width="9" height="10" viewBox="-5 -5.5 10 11">
+                  <path d={hexPath(5)} className="fill-foreground/[0.08]" />
+                </svg>
+              ))}
+              <Skeleton className="h-3 w-8" />
+            </span>
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

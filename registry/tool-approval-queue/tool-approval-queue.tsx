@@ -28,6 +28,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -59,8 +60,18 @@ export type ToolApprovalRequest = {
     | { kind: "json"; args: Record<string, unknown> };
 };
 
+export type ToolApprovalQueueSkeletonOptions = {
+  /** Number of request row placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ToolApprovalQueueProps = {
-  data: ToolApprovalRequest[];
+  /** Pass null while the permission requests are loading. */
+  data: ToolApprovalRequest[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ToolApprovalQueueSkeletonOptions;
   /** `grouped` sections requests by risk; `flat` keeps arrival order. */
   layout?: "grouped" | "flat";
   /** Called for one request (row actions) or several (bulk bar). */
@@ -83,6 +94,8 @@ export type ToolApprovalQueueProps = {
 };
 
 export type ToolApprovalQueueLabels = {
+  /** Screen-reader announcement while the queue is loading. */
+  loading: string;
   title: string;
   /** Header count; `n` is an animated number. */
   waiting: (n: ReactNode) => ReactNode;
@@ -125,6 +138,7 @@ const scopeWords: Record<GrantScope, string> = {
 };
 
 const defaultLabels: ToolApprovalQueueLabels = {
+  loading: "Loading permission requests",
   title: "Permission requests",
   waiting: (n) => <>{n} waiting on you</>,
   allClear: "All clear",
@@ -178,6 +192,18 @@ const targetOf = (p: ToolApprovalRequest["payload"]) =>
 
 export function ToolApprovalQueue({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ToolApprovalQueueProps) {
+  if (loading || data === null) {
+    return <ToolApprovalQueueSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ToolApprovalQueueLoaded {...props} data={data} />;
+}
+
+function ToolApprovalQueueLoaded({
+  data,
   layout = "grouped",
   onDecide,
   onUndo,
@@ -187,7 +213,9 @@ export function ToolApprovalQueue({
   defaultExpanded,
   labels: labelOverrides,
   className,
-}: ToolApprovalQueueProps) {
+}: Omit<ToolApprovalQueueProps, "data" | "loading" | "skeleton"> & {
+  data: ToolApprovalRequest[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [local, setLocal] = useState<Record<string, Resolution>>({});
   const [ownSelected, setOwnSelected] = useState<string[]>([]);
@@ -558,6 +586,151 @@ export function ToolApprovalQueue({
         </Shell>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+const approvalTitleWidths = ["w-3/5", "w-1/2", "w-2/3", "w-5/12"];
+const approvalMetaWidths = ["w-2/5", "w-1/3", "w-1/2", "w-1/4"];
+
+function ToolApprovalRowSkeleton({
+  index,
+  flat,
+  expanded,
+}: {
+  index: number;
+  flat: boolean;
+  expanded: boolean;
+}) {
+  return (
+    <div className="rounded-xl">
+      <div className="flex items-center gap-3 rounded-xl px-2.5 py-2.5">
+        <Skeleton className="size-5 shrink-0 rounded-md" />
+        <Skeleton className="size-8 shrink-0 rounded-lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Skeleton
+            className={cn(
+              "h-3.5",
+              approvalTitleWidths[index % approvalTitleWidths.length],
+            )}
+          />
+          <Skeleton
+            className={cn("h-2.5", approvalMetaWidths[index % approvalMetaWidths.length])}
+          />
+        </div>
+        {flat && <Skeleton className="h-3 w-12 shrink-0 rounded-full" />}
+        <Skeleton className="size-4 shrink-0 rounded-full" />
+      </div>
+      {expanded && (
+        <div className="px-2.5 pb-2.5">
+          <Inset className="px-3.5 py-3">
+            <Skeleton className="h-3 w-11/12" />
+            <Skeleton className="mt-2 h-3 w-3/4" />
+            <Skeleton className="mt-2 h-3 w-1/2" />
+          </Inset>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <Skeleton className="h-8 w-40 rounded-full" />
+            <Skeleton className="ms-auto h-8 w-16 rounded-full" />
+            <Skeleton className="h-8 w-24 rounded-full" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ToolApprovalGroupSkeleton({
+  start,
+  count,
+  expandedIndex,
+}: {
+  start: number;
+  count: number;
+  expandedIndex: number;
+}) {
+  return (
+    <section>
+      <div className="flex items-center gap-1.5 px-2.5 pt-2 pb-1">
+        <Skeleton className="size-3.5 rounded-full" />
+        <Skeleton className="h-3 w-24" />
+      </div>
+      {Array.from({ length: count }, (_, i) => {
+        const index = start + i;
+        return (
+          <ToolApprovalRowSkeleton
+            key={index}
+            index={index}
+            flat={false}
+            expanded={index === expandedIndex}
+          />
+        );
+      })}
+    </section>
+  );
+}
+
+function ToolApprovalQueueSkeleton({
+  data,
+  layout = "grouped",
+  defaultExpanded,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ToolApprovalQueueProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.length ?? 4;
+  const staleExpanded = defaultExpanded
+    ? data?.findIndex((request) => request.id === defaultExpanded)
+    : undefined;
+  const expandedIndex =
+    defaultExpanded && count > 0
+      ? staleExpanded !== undefined && staleExpanded >= 0
+        ? Math.min(staleExpanded, count - 1)
+        : count - 1
+      : -1;
+  const firstCount = Math.ceil(count / 2);
+  const secondCount = count - firstCount;
+
+  return (
+    <Shell aria-label={labels.title} className={cn("max-w-xl", className)}>
+      <ShellHeader
+        icon={ShieldCheck}
+        title={labels.title}
+        aside={<Skeleton className="h-4 w-24" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="overflow-hidden">
+          <div className="p-1.5">
+            {layout === "grouped" ? (
+              <>
+                {firstCount > 0 && (
+                  <ToolApprovalGroupSkeleton
+                    start={0}
+                    count={firstCount}
+                    expandedIndex={expandedIndex}
+                  />
+                )}
+                {secondCount > 0 && (
+                  <ToolApprovalGroupSkeleton
+                    start={firstCount}
+                    count={secondCount}
+                    expandedIndex={expandedIndex}
+                  />
+                )}
+              </>
+            ) : (
+              Array.from({ length: count }, (_, index) => (
+                <ToolApprovalRowSkeleton
+                  key={index}
+                  index={index}
+                  flat
+                  expanded={index === expandedIndex}
+                />
+              ))
+            )}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

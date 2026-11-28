@@ -65,6 +65,7 @@ const copy: Record<
     finished: "הסתיים",
     format: (s) => `${s.toFixed(1)} ש׳`,
     labels: {
+      loading: "טוען את שעון ההקפה",
       elapsed: (clock) => `זמן שעבר ${clock}`,
       onPace: "בקצב",
       vsBest: (delta) => `${ltr(delta)} ש׳ מול ההקפה הטובה`,
@@ -91,6 +92,7 @@ const copy: Record<
     finished: "انتهت",
     format: (s) => `${s.toFixed(1)} ث`,
     labels: {
+      loading: "جارٍ تحميل مؤقّت اللفّة",
       elapsed: (clock) => `الوقت المنقضي ${clock}`,
       onPace: "على الوتيرة",
       vsBest: (delta) => `${ltr(delta)} ث مقارنة بأفضل لفّة`,
@@ -110,7 +112,33 @@ const copy: Record<
   },
 };
 
-export default function LapTimerDemo({
+export default function LapTimerDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <LapTimerSkeletonDemo {...props} />;
+  return <LapTimerLiveDemo {...props} />;
+}
+
+function LapTimerSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <LapTimer
+      title={text.title}
+      subtitle={text.subtitle}
+      lap={text.lap}
+      sectors={null}
+      elapsed={null}
+      loading
+      skeleton={{ count: 3 }}
+      format={text.format}
+      labels={text.labels}
+    />
+  );
+}
+
+function LapTimerLiveDemo({
   autoplay = true,
   locale = "en",
 }: {

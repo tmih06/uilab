@@ -6,6 +6,7 @@
 import { WebhooksLogo } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -42,6 +43,8 @@ export type DeliveryStat = {
 };
 
 export type DeliveryHeatmapLabels = {
+  /** Screen-reader announcement while delivery data is loading. */
+  loading: string;
   /** Accessible name of the range switch. */
   range: string;
   /** Range switch options. */
@@ -83,6 +86,7 @@ export type DeliveryHeatmapLabels = {
 };
 
 const defaultLabels: DeliveryHeatmapLabels = {
+  loading: "Loading deliveries",
   range: "Range",
   ranges: { "1h": "1h", "24h": "24h", "7d": "7d" },
   failing: { "1h": "Failing 5 min", "24h": "Failing hour", "7d": "Failing day" },
@@ -101,11 +105,22 @@ const defaultLabels: DeliveryHeatmapLabels = {
     `${s.heading}${s.date ? `, ${s.date}` : ""}: ${s.endpoints} endpoints over ${s.columns} columns, ${s.attempts} attempts, ${s.failed} failed.${s.failing.length ? ` Failing: ${s.failing.map((f) => `${f.endpoint} at ${f.column}`).join(", ")}.` : " Nothing failing."}`,
 };
 
+export type DeliveryHeatmapSkeletonOptions = {
+  /** Endpoint-row placeholders before the real cardinality is known. */
+  count?: number;
+  /** Time-column placeholders before the real cardinality is known. */
+  columns?: number;
+};
+
 export type DeliveryHeatmapProps = {
-  /** One row per endpoint, top to bottom. */
-  endpoints: DeliveryEndpoint[];
-  /** Column labels, e.g. "11:00" or "Nov 4". Used on the axis and in the tooltip. */
-  labels: string[];
+  /** One row per endpoint, top to bottom. Pass null while loading. */
+  endpoints: DeliveryEndpoint[] | null;
+  /** Column labels, e.g. "11:00" or "Nov 4". Used on the axis and in the tooltip. Pass null while loading. */
+  labels: string[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: DeliveryHeatmapSkeletonOptions;
   /** Column indexes to label on the axis. Defaults to an even spread that fits the width. */
   ticks?: number[];
   /** Controlled range. Pair with `onRangeChange` and swap `endpoints` and `labels`. */
@@ -180,6 +195,26 @@ type Active = {
 export function DeliveryHeatmap({
   endpoints,
   labels,
+  loading = false,
+  skeleton,
+  ...props
+}: DeliveryHeatmapProps) {
+  if (loading || endpoints === null || labels === null) {
+    return (
+      <DeliveryHeatmapSkeleton
+        {...props}
+        endpoints={endpoints}
+        labels={labels}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <DeliveryHeatmapLoaded {...props} endpoints={endpoints} labels={labels} />;
+}
+
+function DeliveryHeatmapLoaded({
+  endpoints,
+  labels,
   ticks: ticksProp,
   range: rangeProp,
   defaultRange = "24h",
@@ -197,7 +232,10 @@ export function DeliveryHeatmap({
   strings,
   onSelect,
   className,
-}: DeliveryHeatmapProps) {
+}: Omit<DeliveryHeatmapProps, "endpoints" | "labels" | "loading" | "skeleton"> & {
+  endpoints: DeliveryEndpoint[];
+  labels: string[];
+}) {
   const t = { ...defaultLabels, ...strings };
   const reduce = useReducedMotion();
   const summaryId = useId();
@@ -727,6 +765,165 @@ export function DeliveryHeatmap({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function DeliveryHeatmapSkeleton({
+  endpoints,
+  labels,
+  title = "Deliveries",
+  section = "Webhooks",
+  subtitle,
+  heading = "Attempts by endpoint",
+  date,
+  stats: statsProp,
+  strings,
+  skeleton,
+  range,
+  defaultRange = "24h",
+  onRangeChange,
+  className,
+}: Omit<DeliveryHeatmapProps, "loading">) {
+  const t = { ...defaultLabels, ...strings };
+  const rows = skeleton?.count ?? endpoints?.length ?? 4;
+  const n = skeleton?.columns ?? labels?.length ?? 24;
+  const dotCols = n <= 7 ? 3 : n <= 12 ? 2 : 1;
+  const dotCap = DOT_ROWS * dotCols;
+  const tickCount = Math.min(n, 6);
+  const stats = statsProp?.length ?? 3;
+  // The range control is configuration chrome, but its options are inert until
+  // the payload exists; reserve its footprint without rendering a false control.
+  const showRangeControl = onRangeChange !== undefined;
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={WebhooksLogo}
+        title={
+          <>
+            {section && (
+              <span className="text-muted-foreground @max-[17rem]:sr-only">
+                {section}
+                <span aria-hidden="true" className="px-1.5 text-muted-foreground/50">
+                  /
+                </span>
+                <span className="sr-only">: </span>
+              </span>
+            )}
+            {title}
+          </>
+        }
+        subtitle={subtitle}
+        aside={
+          showRangeControl && (
+            <Skeleton className="hidden h-8 w-40 rounded-full @md:block" />
+          )
+        }
+      />
+      <Panel className="p-4 @max-sm:p-3 @lg:p-5">
+        {showRangeControl && (
+          <Skeleton className="mb-4 h-8 w-40 rounded-full @md:hidden" />
+        )}
+        <SkeletonGroup label={t.loading}>
+          <div aria-hidden="true">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <h4 className="text-sm font-medium">{heading}</h4>
+              {date ? (
+                <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  {date}
+                </p>
+              ) : (
+                <Skeleton className="h-3.5 w-24" />
+              )}
+            </div>
+
+            <div className="[--dot:3px] [--gap:2px] [--label:4.25rem] [--r:2px] [--row:1.125rem] [--share:0px] @sm:[--dot:4px] @sm:[--label:6.5rem] @sm:[--r:4px] @sm:[--row:1.5rem] @sm:[--share:3rem] @lg:[--dot:5px] @lg:[--label:7.5rem] @lg:[--row:1.625rem] @lg:[--share:3.75rem]">
+              <div dir="ltr">
+                <div className="relative flex pt-1 pb-2.5">
+                  <div className="w-(--label) shrink-0" />
+                  <div
+                    className="grid min-w-0 flex-1 gap-x-(--gap)"
+                    style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+                  >
+                    {Array.from({ length: n }, (_, c) => (
+                      <div
+                        key={c}
+                        className="grid content-end justify-center gap-(--gap)"
+                        style={{ gridTemplateColumns: `repeat(${dotCols}, var(--dot))` }}
+                      >
+                        {Array.from({ length: dotCap }, (_, i) => (
+                          <Skeleton key={i} className="size-(--dot) rounded-full" />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="w-(--share) shrink-0" />
+                </div>
+
+                <div className="flex flex-col gap-(--gap) @sm:gap-1.5">
+                  {Array.from({ length: rows }, (_, r) => (
+                    <div key={r} className="flex h-(--row) items-stretch">
+                      <div className="flex w-(--label) shrink-0 items-center pe-1.5 @sm:pe-2">
+                        <Skeleton className="h-3 w-full max-w-20" />
+                      </div>
+                      <div
+                        className="grid min-w-0 flex-1 gap-x-(--gap)"
+                        style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+                      >
+                        {Array.from({ length: n }, (_, c) => (
+                          <Skeleton key={c} className="h-full rounded-(--r)" />
+                        ))}
+                      </div>
+                      <div className="hidden w-(--share) shrink-0 items-center justify-end @sm:flex">
+                        <Skeleton className="h-1.5 w-2/3 rounded-full" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div
+                  className="mt-2 grid gap-x-(--gap) ps-(--label) pe-(--share)"
+                  style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+                >
+                  {Array.from({ length: tickCount }, (_, i) => (
+                    <Skeleton
+                      key={i}
+                      className="h-2.5 w-8"
+                      style={{ gridColumn: Math.floor((i * (n - 1)) / 5) + 1 }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1 text-[0.6875rem] text-muted-foreground">
+              <div className="flex items-center gap-2">
+                {t.fewer}
+                <span aria-hidden="true" className="flex items-end gap-[3px]">
+                  {LEVELS.map((h, i) => (
+                    <Swatch key={i} height={h} />
+                  ))}
+                </span>
+                {t.more}
+              </div>
+              <div className="flex items-center gap-2">
+                <Swatch height={0.52} failing />
+                {t.failing[range ?? defaultRange]}
+              </div>
+            </div>
+
+            <dl className="mt-5 grid grid-cols-3 gap-x-3 px-1 @sm:flex @sm:gap-x-8">
+              {Array.from({ length: stats }, (_, i) => (
+                <div key={i} className="min-w-0">
+                  <Skeleton className="h-3 w-16" />
+                  <Skeleton className="mt-2 h-5 w-12 @sm:h-6" />
+                </div>
+              ))}
+            </dl>
+          </div>
+        </SkeletonGroup>
+      </Panel>
+    </Shell>
   );
 }
 

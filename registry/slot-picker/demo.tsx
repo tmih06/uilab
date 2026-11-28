@@ -50,6 +50,7 @@ const copy: Record<
     zone: `ליסבון (${ltr("UTC+0")})`,
     attendeeZone: `ניו יורק (${ltr("UTC−5")})`,
     labels: {
+      loading: "טוען מועדים פנויים",
       pickTime: "בחירת מועד",
       timesIn: (zone) => `השעות לפי ${zone}`,
       theirTime: "השעה אצלם",
@@ -74,6 +75,7 @@ const copy: Record<
     zone: `لشبونة (${ltr("UTC+0")})`,
     attendeeZone: `نيويورك (${ltr("UTC−5")})`,
     labels: {
+      loading: "جارٍ تحميل المواعيد المتاحة",
       pickTime: "اختر موعدًا",
       timesIn: (zone) => `الأوقات بتوقيت ${zone}`,
       theirTime: "توقيتهم",
@@ -96,7 +98,29 @@ const copy: Record<
 
 type State = { selectedId: string | null; confirmedId: string | null };
 
-export default function SlotPickerDemo({
+export default function SlotPickerDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <SlotPickerSkeletonDemo {...props} />;
+  return <SlotPickerLiveDemo {...props} />;
+}
+
+function SlotPickerSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <SlotPicker
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function SlotPickerLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

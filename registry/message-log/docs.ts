@@ -34,21 +34,47 @@ export function WebhookLog({ deliveries, perMinute, today }: WebhookData) {
       onCopyCurl={(event) => curlFor(event.id)}
     />
   );
+}
+
+// Pass null for both payloads while the first page is in flight. When
+// refetching, keep stale events and buckets for their cardinality.
+export function MessageLogState({ query }: { query: MessageLogQuery }) {
+  return (
+    <MessageLog
+      events={query.data?.events ?? null}
+      buckets={query.data?.buckets ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 6, columns: 60 }}
+    />
+  );
 }`,
   props: [
     {
       name: "events",
-      type: "MessageEvent[]",
+      type: "MessageEvent[] | null",
       required: true,
       description:
-        "Events in any order; the log lists them newest first. The last attempt decides the status: delivered reads as `200 OK`, failed as its code, scheduled or sending as Retrying.",
+        "Events in any order; the log lists them newest first. The last attempt decides the status: delivered reads as `200 OK`, failed as its code, scheduled or sending as Retrying. Pass null while loading.",
     },
     {
       name: "buckets",
-      type: "MessageBucket[]",
+      type: "MessageBucket[] | null",
       required: true,
       description:
-        "Delivered and failed counts per evenly spaced bucket, oldest first, drawn as dot columns. Narrow cards show the most recent 45, 30 or 15 so dots never merge.",
+        "Delivered and failed counts per evenly spaced bucket, oldest first, drawn as dot columns. Narrow cards show the most recent 45, 30 or 15 so dots never merge. Pass null while loading.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; columns?: number }",
+      description:
+        "Shape hints for the loading state; count is event rows and columns is timeline buckets.",
     },
     {
       name: "perDot",
@@ -190,7 +216,7 @@ export function WebhookLog({ deliveries, perMinute, today }: WebhookData) {
       name: "labels",
       type: "Partial<MessageLogLabels>",
       description:
-        'Your own UI strings (filters, search, columns, legend, empty state, expanded row, screen reader text), for translating. Right-to-left works under `dir="rtl"`; the timeline itself stays left to right.',
+        'Your own UI strings (loading announcement, filters, search, columns, legend, empty state, expanded row, screen reader text), for translating. Right-to-left works under `dir="rtl"`; the timeline itself stays left to right.',
     },
     {
       name: "className",

@@ -14,6 +14,7 @@ import {
   type ChatThreadLabels,
   type ThreadMessage,
 } from "@/components/ui/chat-thread";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import {
   PromptSuggestions,
   type PromptSuggestion,
@@ -46,6 +47,8 @@ export type DataAnswerData = {
 };
 
 export type DataAnswerLabels = {
+  /** Screen-reader announcement while the analytics screen is loading. */
+  loading: string;
   /** Sidebar and drawer name. */
   sidebar: string;
   hideSidebar: string;
@@ -65,6 +68,7 @@ export type DataAnswerLabels = {
 };
 
 const defaultLabels: DataAnswerLabels = {
+  loading: "Loading data answer",
   sidebar: "Data and saved questions",
   hideSidebar: "Hide sidebar",
   showSidebar: "Show sidebar",
@@ -77,8 +81,22 @@ const defaultLabels: DataAnswerLabels = {
   close: "Close",
 };
 
+export type DataAnswerSkeletonOptions = {
+  /** Number of message placeholders before the thread cardinality is known. */
+  count?: number;
+  /** Number of data-source placeholders in the sidebar. */
+  sources?: number;
+  /** Number of saved-question placeholders in the sidebar. */
+  saved?: number;
+};
+
 export type DataAnswerProps = {
-  data: DataAnswerData;
+  /** Pass null while the screen data is loading. */
+  data: DataAnswerData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: DataAnswerSkeletonOptions;
   status?: "idle" | "streaming";
   onSend?: (text: string) => void;
   onStop?: () => void;
@@ -108,6 +126,18 @@ const sourceTone: Record<DataSource["status"], "positive" | "brand" | "warning">
  */
 export function DataAnswer({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: DataAnswerProps) {
+  if (loading || data === null) {
+    return <DataAnswerSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <DataAnswerLoaded {...props} data={data} />;
+}
+
+function DataAnswerLoaded({
+  data,
   status = "idle",
   onSend,
   onStop,
@@ -116,7 +146,7 @@ export function DataAnswer({
   labels: labelOverrides,
   locale,
   className,
-}: DataAnswerProps) {
+}: Omit<DataAnswerProps, "data" | "loading" | "skeleton"> & { data: DataAnswerData }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const root = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -283,6 +313,187 @@ export function DataAnswer({
         </Drawer>
       </div>
     </MotionConfig>
+  );
+}
+
+function DataAnswerSkeleton({
+  data,
+  sidebarOpen,
+  labels: labelOverrides,
+  className,
+  skeleton,
+}: Omit<DataAnswerProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const open = sidebarOpen ?? true;
+  const messageCount = skeleton?.count ?? data?.messages.length ?? 4;
+  const sourceCount = skeleton?.sources ?? data?.sources.length ?? 3;
+  const savedCount = skeleton?.saved ?? data?.saved.length ?? 3;
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn(
+        "@container relative flex h-full w-full overflow-hidden bg-background text-foreground",
+        className,
+      )}
+    >
+      <aside
+        aria-hidden="true"
+        className="hidden shrink-0 overflow-hidden @4xl:block"
+        style={{ width: open ? 288 : 0 }}
+      >
+        <div className="h-full w-72 overflow-hidden p-3 pe-0">
+          <DataSidebarSkeleton sources={sourceCount} saved={savedCount} labels={labels} />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 px-3 @md:px-5">
+          <Skeleton className="size-9 shrink-0 rounded-xl" />
+          <Skeleton className="h-4 w-44 max-w-[45%]" />
+          <Skeleton className="hidden h-5 w-20 shrink-0 rounded-full @md:block" />
+          <Skeleton className="ms-auto size-7 rounded-full" />
+        </header>
+
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-x-hidden overflow-y-auto overscroll-contain">
+            <div
+              className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-4 py-5 @md:px-5"
+              style={{ paddingBottom: 144 }}
+            >
+              {Array.from({ length: messageCount }, (_, i) => (
+                <DataMessageSkeleton key={i} index={i} />
+              ))}
+            </div>
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent">
+            <div className="mx-auto w-full max-w-3xl px-3 pt-1 pb-3 @md:px-5 @md:pb-5">
+              <DataComposerSkeleton />
+            </div>
+          </div>
+        </div>
+      </div>
+    </SkeletonGroup>
+  );
+}
+
+/** Sidebar source and saved-question units stay independent under one screen announcement. */
+function DataSidebarSkeleton({
+  sources,
+  saved,
+  labels,
+}: {
+  sources: number;
+  saved: number;
+  labels: DataAnswerLabels;
+}) {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-3">
+      <section className="rounded-[1.375rem] bg-surface p-1.5">
+        <h3 className="flex items-center gap-2 px-2.5 pt-1.5 pb-2 text-[0.8125rem] font-medium text-muted-foreground">
+          <Database weight="fill" className="size-4" aria-hidden="true" />
+          {labels.dataSources}
+        </h3>
+        <ul className="flex flex-col gap-px rounded-2xl bg-surface-inset p-1">
+          {Array.from({ length: sources }, (_, i) => (
+            <li key={i} className="flex items-center gap-2 rounded-xl px-2.5 py-2">
+              <span className="min-w-0 flex-1">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="mt-1.5 h-2.5 w-24" />
+              </span>
+              <Skeleton className="h-5 w-16 rounded-full" />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-[1.375rem] bg-surface p-1.5">
+        <h3 className="flex items-center gap-2 px-2.5 pt-1.5 pb-2 text-[0.8125rem] font-medium text-muted-foreground">
+          <Star weight="fill" className="size-4" aria-hidden="true" />
+          {labels.savedQuestions}
+        </h3>
+        <ul className="flex flex-col gap-px rounded-2xl bg-surface-inset p-1">
+          {Array.from({ length: saved }, (_, i) => (
+            <li key={i} className="flex h-9 items-center rounded-xl px-2.5">
+              <Skeleton className={cn("h-3", savedWidths[i % savedWidths.length])} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+const savedWidths = ["w-40", "w-32", "w-44", "w-36"] as const;
+const dataRoles = ["user", "assistant", "assistant", "user", "assistant"] as const;
+const dataUserWidths = ["w-56", "w-44", "w-64"] as const;
+const dataAssistantLines = [
+  ["w-11/12", "w-4/5", "w-3/5"],
+  ["w-4/5", "w-11/12"],
+  ["w-11/12", "w-3/5", "w-2/5"],
+] as const;
+
+function DataMessageSkeleton({ index }: { index: number }) {
+  const user = dataRoles[index % dataRoles.length] === "user";
+  if (user) {
+    return (
+      <div aria-hidden="true" className={cn("flex gap-2.5", index > 0 && "mt-4")}>
+        <div className="flex-1" />
+        <div className="flex max-w-[80%] flex-col items-end gap-1">
+          <Skeleton className="h-3 w-20" />
+          <div className="rounded-2xl rounded-se-md bg-surface-raised px-3.5 py-2">
+            <Skeleton
+              className={cn("h-3.5", dataUserWidths[index % dataUserWidths.length])}
+            />
+          </div>
+        </div>
+        <Skeleton className="size-7 shrink-0 rounded-full" />
+      </div>
+    );
+  }
+
+  const lines = dataAssistantLines[index % dataAssistantLines.length];
+  return (
+    <div aria-hidden="true" className={cn("flex gap-2.5", index > 0 && "mt-4")}>
+      <Skeleton className="size-7 shrink-0 rounded-full" />
+      <div className="flex max-w-[92%] flex-1 flex-col items-stretch gap-1">
+        <Skeleton className="h-3 w-24" />
+        <div className="flex flex-col gap-2 pt-1">
+          {lines.map((width, line) => (
+            <Skeleton
+              key={line}
+              className={cn("h-3.5", width)}
+              style={{ animationDelay: `${(line + 1) * 120}ms` }}
+            />
+          ))}
+        </div>
+        {index % 5 === 1 && (
+          <div className="mt-3 grid gap-1.5 @xs:grid-cols-2">
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-24 rounded-2xl" />
+          </div>
+        )}
+        {index % 5 === 2 && <Skeleton className="mt-3 h-40 w-full rounded-2xl" />}
+      </div>
+    </div>
+  );
+}
+
+/** Inert composer geometry matching the pinned AgentComposer dock. */
+function DataComposerSkeleton() {
+  return (
+    <div aria-hidden="true" className="rounded-[1.375rem] bg-surface p-1.5">
+      <div className="rounded-2xl bg-surface-inset">
+        <div className="min-h-16 px-4 pt-3 pb-1">
+          <Skeleton className="h-4 w-44" />
+        </div>
+        <div className="flex items-center gap-2 ps-4 pe-2 pb-2">
+          <Skeleton className="h-3 w-28 flex-1" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+        </div>
+      </div>
+    </div>
   );
 }
 

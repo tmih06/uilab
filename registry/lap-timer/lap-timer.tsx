@@ -6,6 +6,7 @@
 import { Timer } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -20,11 +21,20 @@ export type LapSector = {
   split?: number;
 };
 
+export type LapTimerSkeletonOptions = {
+  /** Number of sector-row placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type LapTimerProps = {
-  /** Stages in order. The first one without a `split` is the running one. */
-  sectors: LapSector[];
-  /** Seconds since the lap started. Drives the hand and the clock. */
-  elapsed: number;
+  /** Stages in order. The first one without a `split` is the running one. Pass null while loading. */
+  sectors: LapSector[] | null;
+  /** Seconds since the lap started. Drives the hand and the clock. Pass null while loading. */
+  elapsed: number | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: LapTimerSkeletonOptions;
   /** Best full lap in seconds. Defaults to the sum of the sector bests. */
   best?: number;
   /** Whether the lap is still going. When false, the last split ends the lap. */
@@ -45,6 +55,8 @@ export type LapTimerProps = {
 };
 
 export type LapTimerLabels = {
+  /** Screen-reader announcement while the lap is loading. */
+  loading: string;
   /** Accessible name of the big clock. */
   elapsed: (clock: string) => string;
   onPace: string;
@@ -71,6 +83,7 @@ export type LapTimerLabels = {
 };
 
 const defaultLabels: LapTimerLabels = {
+  loading: "Loading lap timer",
   elapsed: (clock) => `Elapsed ${clock}`,
   onPace: "on pace",
   vsBest: (delta) => `${delta} s vs best lap`,
@@ -133,6 +146,19 @@ function useWidth() {
 export function LapTimer({
   sectors,
   elapsed,
+  loading = false,
+  skeleton,
+  ...props
+}: LapTimerProps) {
+  if (loading || sectors === null || elapsed === null) {
+    return <LapTimerSkeleton {...props} sectors={sectors} skeleton={skeleton} />;
+  }
+  return <LapTimerLoaded {...props} sectors={sectors} elapsed={elapsed} />;
+}
+
+function LapTimerLoaded({
+  sectors,
+  elapsed,
   best: bestLap,
   running = true,
   dial: dialProp,
@@ -143,7 +169,10 @@ export function LapTimer({
   format = (s) => `${s.toFixed(1)} s`,
   labels: labelOverrides,
   className,
-}: LapTimerProps) {
+}: Omit<LapTimerProps, "sectors" | "elapsed" | "loading" | "skeleton"> & {
+  sectors: LapSector[];
+  elapsed: number;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [ref, width, measured] = useWidth();
   const [hover, setHover] = useState<string | null>(null);
@@ -506,5 +535,62 @@ export function LapTimer({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function LapTimerSkeleton({
+  sectors,
+  skeleton,
+  title,
+  subtitle,
+  aside,
+  labels: labelOverrides,
+  className,
+}: Omit<LapTimerProps, "elapsed" | "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? sectors?.length ?? 3;
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <ShellHeader icon={Timer} title={title} subtitle={subtitle} aside={aside} />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-4 @sm:p-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-3.5 w-24" />
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-3.5 w-20" />
+          </div>
+
+          <div dir="ltr" className="mt-4 flex justify-center">
+            <div className="relative aspect-square w-full max-w-72">
+              <Skeleton className="absolute inset-0 rounded-full" />
+              <div className="absolute inset-[3%] rounded-full bg-surface-inset" />
+              <Skeleton className="absolute start-[38%] top-[18%] size-[24%] rounded-full" />
+              <Skeleton className="absolute start-[47.5%] top-[47.5%] size-[5%] rounded-full" />
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-col">
+            {Array.from({ length: count }, (_, i) => (
+              <div
+                key={i}
+                className="grid h-10 grid-cols-[minmax(0,1fr)_5rem_4rem] items-center gap-x-3"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Skeleton className="h-1 w-3.5 shrink-0 rounded-full" />
+                  <Skeleton className="h-3 w-7 shrink-0" />
+                  <Skeleton className="h-3.5 w-24" />
+                </div>
+                <Skeleton className="h-3 w-12 justify-self-end" />
+                <Skeleton className="h-3 w-8 justify-self-end" />
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

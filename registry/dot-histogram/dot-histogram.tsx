@@ -6,6 +6,7 @@
 import { ChartScatter } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -18,8 +19,10 @@ export type DotHistogramBin = {
 };
 
 export type DotHistogramProps = {
-  /** Raw samples, e.g. one response time per run. */
-  values: number[];
+  /** Raw samples, e.g. one response time per run. Pass null while they load. */
+  values: number[] | null;
+  /** Force the skeleton while refetching, even when stale samples are available. */
+  loading?: boolean;
   title: string;
   subtitle?: string;
   /** Samples at or above this value are flagged, e.g. a timeout. */
@@ -41,6 +44,8 @@ export type DotHistogramProps = {
 };
 
 export type DotHistogramLabels = {
+  /** Screen-reader announcement while the distribution is loading. */
+  loading: string;
   /** A number of samples. `formatted` is `count` already formatted. Defaults to "{count} {unit}". */
   count: (count: number, formatted: string) => string;
   median: string;
@@ -88,7 +93,14 @@ function quantile(sorted: number[], q: number) {
  * (or a fixed group of samples when columns get tall). Dots stack outward from
  * the middle line, so the shape reads like a violin.
  */
-export function DotHistogram({
+export function DotHistogram({ values, loading = false, ...props }: DotHistogramProps) {
+  if (loading || values === null) {
+    return <DotHistogramSkeleton {...props} values={values} />;
+  }
+  return <DotHistogramLoaded {...props} values={values} />;
+}
+
+function DotHistogramLoaded({
   values,
   title,
   subtitle,
@@ -101,8 +113,9 @@ export function DotHistogram({
   labels: labelOverrides,
   locale = "en-US",
   className,
-}: DotHistogramProps) {
+}: Omit<DotHistogramProps, "values" | "loading"> & { values: number[] }) {
   const labels: DotHistogramLabels = {
+    loading: "Loading distribution",
     count: (_, formatted) => `${formatted} ${unit}`,
     median: "Median",
     p95: "p95",
@@ -399,5 +412,137 @@ export function DotHistogram({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+const SKELETON_PLOT_H = MAX_ROWS * STEP + STEP;
+const dotTexture =
+  "radial-gradient(circle, color-mix(in oklab, var(--foreground) 14%, transparent) 1.7px, transparent 2.2px)";
+
+function DotHistogramSkeleton({
+  values,
+  title,
+  subtitle,
+  threshold,
+  thresholdLabel = "over limit",
+  bins: binCount = 48,
+  unit = "samples",
+  labels: labelOverrides,
+  className,
+}: Omit<DotHistogramProps, "loading">) {
+  const labels: DotHistogramLabels = {
+    loading: "Loading distribution",
+    count: (_, formatted) => `${formatted} ${unit}`,
+    median: "Median",
+    p95: "p95",
+    perDot: (count) => `1 dot = ${count}`,
+    summary: (count, median, p95) => `${count}, median ${median}, p95 ${p95}`,
+    instructions: (title) => `${title}. Use arrow keys to read columns.`,
+    range: (from, to, count) => `${from} to ${to}: ${count}`,
+    ...labelOverrides,
+  };
+  const columns = Math.max(binCount, 1);
+  // Stale samples decide only how tall the plot reserve is; their distribution
+  // is never drawn. First-time loads use the tallest layout the chart can take.
+  let plotH = SKELETON_PLOT_H;
+  if (values) {
+    const largest = values.length
+      ? values.reduce((high, value) => Math.max(high, value), -Infinity)
+      : 1;
+    const top = Math.max(largest, threshold ? threshold * 1.04 : 0) || 1;
+    const size =
+      threshold && threshold < top
+        ? threshold / Math.max(1, Math.round((columns * threshold) / top))
+        : top / columns;
+    const counts = Array.from({ length: columns }, () => 0);
+    for (const value of values) {
+      const index = Math.min(Math.floor(value / size), columns - 1);
+      if (index >= 0) counts[index]++;
+    }
+    const peak = Math.max(1, ...counts);
+    const per = Math.max(1, Math.ceil(peak / MAX_ROWS));
+    const rows = Math.ceil(peak / per);
+    plotH = Math.max(rows, 6) * STEP + STEP;
+  }
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={ChartScatter}
+        title={title}
+        subtitle={subtitle}
+        aside={<Skeleton className="h-4 w-16 rounded-full" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <div
+            dir="ltr"
+            className="relative animate-pulse overflow-hidden rounded-md motion-reduce:animate-none"
+            style={{ height: plotH + AXIS }}
+          >
+            {[0.25, 0.5, 0.75].map((at) => (
+              <div
+                key={at}
+                className="absolute top-0 bottom-6 border-l border-dashed border-foreground/10"
+                style={{ left: `${at * 100}%` }}
+              />
+            ))}
+            <div
+              className="absolute inset-x-0 top-0 flex items-center"
+              style={{ height: plotH }}
+            >
+              {Array.from({ length: columns }, (_, i) => {
+                const t = columns === 1 ? 0.5 : i / (columns - 1);
+                const main = Math.exp(-(((t - 0.42) / 0.19) ** 2));
+                const tail = 0.38 * Math.exp(-(((t - 0.84) / 0.09) ** 2));
+                const envelope = Math.max(0.2, Math.min(1, main + tail));
+                return (
+                  <div
+                    key={i}
+                    className="mx-px flex-1 rounded-full"
+                    style={{
+                      height: `${Math.round((22 + envelope * 72) * 100) / 100}%`,
+                      backgroundImage: dotTexture,
+                      backgroundPosition: "center",
+                      backgroundSize: `${STEP * 2}px ${STEP}px`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <div className="absolute bottom-1 left-0 h-2 w-6 rounded-full bg-foreground/10" />
+            <div className="absolute bottom-1 left-1/2 h-2 w-8 -translate-x-1/2 rounded-full bg-foreground/10" />
+            {threshold !== undefined && (
+              <div className="absolute right-8 bottom-1 h-2 w-8 rounded-full bg-foreground/10" />
+            )}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-3 w-0.5 rounded-full bg-foreground/70"
+              />
+              {labels.median}
+              <Skeleton className="h-3 w-10" />
+            </div>
+            <div className="flex items-center gap-1.5">
+              {labels.p95}
+              <Skeleton className="h-3 w-10" />
+            </div>
+            {threshold !== undefined && (
+              <div className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2 rounded-full bg-foreground/15"
+                />
+                {thresholdLabel}
+                <Skeleton className="h-3 w-14" />
+              </div>
+            )}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

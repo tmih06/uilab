@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/action-button";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { CSS_EASE_IN_OUT, EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +67,8 @@ export type ClauseZoneLabels = {
 };
 
 export type ClausePlaybookLabels = {
+  /** Screen-reader announcement while the playbook is loading. */
+  loading: string;
   walkAway: string;
   fallback: string;
   preferred: string;
@@ -97,6 +100,7 @@ export type ClausePlaybookLabels = {
 };
 
 const defaultLabels: ClausePlaybookLabels = {
+  loading: "Loading clause playbook",
   walkAway: "Walk-away",
   fallback: "Fallback",
   preferred: "Preferred",
@@ -120,6 +124,11 @@ const defaultLabels: ClausePlaybookLabels = {
 
 const Labels = createContext(defaultLabels);
 
+export type ClausePlaybookSkeletonOptions = {
+  /** Number of histogram-column placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ClausePlaybookProps = {
   /** Clause name, e.g. "Liability cap". */
   clause: string;
@@ -128,8 +137,12 @@ export type ClausePlaybookProps = {
   /** Line under the title, e.g. "Playbook · Corvane MSA". */
   subtitle?: React.ReactNode;
   icon?: Icon;
-  /** Market distribution, one bucket per value. */
-  distribution: ClauseBucket[];
+  /** Market distribution, one bucket per value. Pass null while it loads. */
+  distribution: ClauseBucket[] | null;
+  /** Force the skeleton while refetching, even when stale distribution data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ClausePlaybookSkeletonOptions;
   /** `[min, max]` of the scale. */
   domain?: [number, number];
   step?: number;
@@ -188,7 +201,216 @@ export function marketPercentile(distribution: ClauseBucket[], value: number) {
 
 type Mode = "idle" | "press" | "drag" | "key";
 
+function ClausePlaybookSkeleton({
+  clause,
+  number,
+  subtitle,
+  icon = Scales,
+  distribution,
+  domain = [0, 24],
+  ticks,
+  unit = "",
+  format,
+  thresholds,
+  defaultThresholds,
+  zoneLabels,
+  settings = [],
+  note,
+  onApply,
+  onDiscard,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ClausePlaybookProps, "loading">) {
+  const [min, max] = domain;
+  const span = max - min || 1;
+  const fmt = (v: number) => (format ? format(v) : String(+v.toFixed(2)));
+  const withUnit = (v: number) => (unit ? `${fmt(v)} ${unit}` : fmt(v));
+  const pct = (v: number) => ((clamp(v, min, max) - min) / span) * 100;
+  const merged = { ...defaultLabels, ...labelOverrides };
+  const labels = {
+    ...merged,
+    walkAway: zoneLabels?.walkAway ?? merged.walkAway,
+    fallback: zoneLabels?.fallback ?? merged.fallback,
+    preferred: zoneLabels?.preferred ?? merged.preferred,
+  };
+  const count = Math.max(3, skeleton?.count ?? distribution?.length ?? 25);
+  const shownThresholds = thresholds ??
+    defaultThresholds ?? { fallback: min + span / 4, preferred: min + span / 2 };
+  const fp = pct(shownThresholds.fallback);
+  const pp = pct(shownThresholds.preferred);
+  const tickValues =
+    ticks ?? Array.from({ length: 5 }, (_, i) => +(min + (span * i) / 4).toFixed(6));
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={icon}
+        title={
+          <>
+            {number && (
+              <span className="me-1.5 font-mono text-muted-foreground">
+                <span dir="ltr">§ {number}</span>
+              </span>
+            )}
+            {clause}
+          </>
+        }
+        subtitle={subtitle}
+        aside={<Skeleton className="h-6 w-20 rounded-full" />}
+      />
+
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4 @max-sm:p-3 @lg:p-5">
+          {note !== undefined && (
+            <div className="mb-4 flex min-h-5 items-start gap-2 text-[0.8125rem]">
+              <Sparkle
+                weight="fill"
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-brand"
+              />
+              <Skeleton className="mt-0.5 h-4 w-3/4" />
+            </div>
+          )}
+
+          <div className="mb-2 flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+            <span>{labels.market}</span>
+            <Skeleton className="h-3 w-20" />
+          </div>
+
+          <div dir="ltr" className="px-1.5">
+            <div className="relative h-5">
+              <Skeleton className="absolute bottom-1 left-2/3 h-3 w-20 -translate-x-1/2" />
+            </div>
+            <div
+              className="relative h-24 overflow-hidden @md:h-[7.5rem]"
+              aria-hidden="true"
+            >
+              {Array.from({ length: count }, (_, i) => (
+                <span
+                  key={i}
+                  className="absolute bottom-0 flex -translate-x-1/2 flex-col-reverse gap-0.5 @md:gap-[2.5px]"
+                  style={{ left: `${count === 1 ? 50 : (i / (count - 1)) * 100}%` }}
+                >
+                  {Array.from({ length: MAX_ROWS }, (_, k) => (
+                    <span
+                      key={k}
+                      className={cn(
+                        "block size-1 rounded-full @md:size-[5px]",
+                        k < 5 + (i % 4) ? "bg-foreground/15" : "bg-foreground/[0.06]",
+                      )}
+                    />
+                  ))}
+                </span>
+              ))}
+            </div>
+
+            <div className="relative mt-2 h-8" aria-hidden="true">
+              <span
+                className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-l-full bg-foreground/[0.05]"
+                style={{ width: `${fp}%`, backgroundImage: HATCH }}
+              />
+              <span
+                className="absolute top-1/2 h-2 -translate-y-1/2 bg-foreground/[0.12]"
+                style={{ left: `${fp}%`, right: `${100 - pp}%` }}
+              />
+              <span
+                className="absolute top-1/2 right-0 h-2 -translate-y-1/2 rounded-r-full bg-brand/25"
+                style={{ left: `${pp}%` }}
+              />
+              {[fp, pp].map((left) => (
+                <span
+                  key={left}
+                  className="absolute top-1/2 h-5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/25"
+                  style={{ left: `${left}%` }}
+                />
+              ))}
+            </div>
+
+            <div
+              className="relative mt-1 h-4 font-mono text-[0.6875rem] tabular-nums"
+              aria-hidden="true"
+            >
+              {tickValues.map((v, i) => (
+                <span
+                  key={v}
+                  className="absolute whitespace-nowrap text-muted-foreground rtl:[direction:rtl]"
+                  style={{ left: `${pct(v)}%`, transform: `translateX(-${pct(v)}%)` }}
+                >
+                  {i === tickValues.length - 1 ? withUnit(v) : fmt(v)}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            {[labels.walkAway, labels.fallback, labels.preferred].map((label) => (
+              <li key={label} className="flex items-center gap-1.5">
+                <Swatch className="bg-foreground/15" />
+                {label}
+                <Skeleton className="h-3 w-9" />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        {settings.length > 0 && (
+          <Panel aria-hidden="true" className="mt-1.5 p-1.5">
+            {settings.map((setting) => (
+              <div key={setting.id} className="flex items-center gap-3 px-2.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.8125rem] font-medium">{setting.label}</p>
+                  <Skeleton className="mt-1.5 h-3 w-4/5 max-w-72" />
+                </div>
+                <Skeleton
+                  className={cn(
+                    "h-8 shrink-0 rounded-full",
+                    setting.kind === "toggle"
+                      ? "w-11"
+                      : setting.kind === "select"
+                        ? "w-28"
+                        : "w-24",
+                  )}
+                />
+              </div>
+            ))}
+          </Panel>
+        )}
+
+        {(onApply || onDiscard) && (
+          <div
+            className="flex items-center gap-2 ps-3 pe-1 pt-2 pb-0.5"
+            aria-hidden="true"
+          >
+            <Skeleton className="h-3 w-32 flex-1" />
+            {onDiscard && <Skeleton className="h-8 w-20 rounded-full" />}
+            {onApply && <Skeleton className="h-8 w-20 rounded-full" />}
+          </div>
+        )}
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
 export function ClausePlaybook({
+  distribution,
+  loading = false,
+  skeleton,
+  ...props
+}: ClausePlaybookProps) {
+  if (loading || distribution === null) {
+    return (
+      <ClausePlaybookSkeleton
+        {...props}
+        distribution={distribution}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <ClausePlaybookLoaded {...props} distribution={distribution} />;
+}
+
+function ClausePlaybookLoaded({
   clause,
   number,
   subtitle,
@@ -214,7 +436,9 @@ export function ClausePlaybook({
   onDiscard,
   labels: labelOverrides,
   className,
-}: ClausePlaybookProps) {
+}: Omit<ClausePlaybookProps, "distribution" | "loading" | "skeleton"> & {
+  distribution: ClauseBucket[];
+}) {
   const [min, max] = domain;
   const span = max - min || 1;
   const gap = minGap ?? step;

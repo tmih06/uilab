@@ -7,6 +7,7 @@ import { ArrowsIn, Lock, Warning } from "@phosphor-icons/react";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
@@ -24,8 +25,18 @@ export type ContextSegment = {
   color?: string;
 };
 
+export type ContextWindowMeterSkeletonOptions = {
+  /** Number of legend row placeholders before the segment cardinality is known. */
+  count?: number;
+};
+
 export type ContextWindowMeterProps = {
-  data: { limit: number; segments: ContextSegment[]; model?: string };
+  /** Pass null while the token counts are loading. */
+  data: { limit: number; segments: ContextSegment[]; model?: string } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ContextWindowMeterSkeletonOptions;
   /** Share of the limit (0–1) where the warning zone starts. */
   warnAt?: number;
   onCompact?: () => void;
@@ -40,6 +51,8 @@ export type ContextWindowMeterProps = {
 };
 
 export type ContextWindowMeterLabels = {
+  /** Screen-reader announcement while the meter is loading. */
+  loading: string;
   region: string;
   meter: string;
   /** Spoken meter value; numbers come formatted. */
@@ -60,6 +73,7 @@ export type ContextWindowMeterLabels = {
 };
 
 const defaultLabels: ContextWindowMeterLabels = {
+  loading: "Loading context usage",
   region: "Context window",
   meter: "Context window usage",
   valueText: (used, limit, percent) => `${used} of ${limit} tokens (${percent})`,
@@ -104,6 +118,18 @@ function fillCells(
 
 export function ContextWindowMeter({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ContextWindowMeterProps) {
+  if (loading || data === null) {
+    return <ContextWindowMeterSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ContextWindowMeterLoaded {...props} data={data} />;
+}
+
+function ContextWindowMeterLoaded({
+  data,
   warnAt = 0.8,
   onCompact,
   compacting = false,
@@ -111,7 +137,9 @@ export function ContextWindowMeter({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: ContextWindowMeterProps) {
+}: Omit<ContextWindowMeterProps, "data" | "loading" | "skeleton"> & {
+  data: { limit: number; segments: ContextSegment[]; model?: string };
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const pct = (n: number) =>
     new Intl.NumberFormat(locale, { style: "percent" }).format(n / 100);
@@ -294,5 +322,83 @@ export function ContextWindowMeter({
         </p>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function ContextWindowMeterSkeleton({
+  data,
+  onCompact,
+  variant = "card",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ContextWindowMeterProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const inline = variant === "inline";
+  const count = inline ? 20 : 100;
+
+  // The cell grid is fixed-size in both variants, so the loading state is the
+  // real layout box: every cell neutral, none tinted like the warning zone.
+  const grid = (
+    <div
+      className={cn(
+        "grid",
+        inline ? "w-28 grid-cols-[repeat(20,1fr)] gap-px" : "grid-cols-20 gap-1",
+      )}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton
+          key={i}
+          className={inline ? "h-2.5 rounded-[2px]" : "aspect-square rounded-[3px]"}
+        />
+      ))}
+    </div>
+  );
+
+  if (inline) {
+    return (
+      <SkeletonGroup
+        label={labels.loading}
+        className={cn("flex items-center gap-2 text-xs", className)}
+      >
+        {grid}
+        <Skeleton className="h-3 w-16" />
+      </SkeletonGroup>
+    );
+  }
+
+  const rows = skeleton?.count ?? data?.segments.length ?? 4;
+
+  return (
+    <Shell aria-label={labels.region} className={cn("max-w-md", className)}>
+      <Panel className="p-4">
+        <div className="mb-1 flex items-center justify-between gap-3">
+          <h3 className="text-[0.8125rem] text-muted-foreground">{labels.context}</h3>
+          {onCompact && <Skeleton className="h-9 w-24 rounded-full" />}
+        </div>
+        <SkeletonGroup label={labels.loading}>
+          <p className="mb-4 flex items-baseline gap-2">
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-3.5 w-28" />
+          </p>
+          {grid}
+          <p className="mt-3">
+            <Skeleton className="h-3 w-44" />
+          </p>
+        </SkeletonGroup>
+      </Panel>
+      <ul className="grid grid-cols-1 gap-x-4 gap-y-1 px-3 py-3 @sm:grid-cols-2">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i} className="flex items-start gap-2.5 py-1">
+            <Skeleton className="mt-1 size-2.5 shrink-0 rounded-[3px]" />
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-2.5 w-16" />
+            </span>
+            <Skeleton className="mt-1 h-3 w-8" />
+          </li>
+        ))}
+      </ul>
+    </Shell>
   );
 }

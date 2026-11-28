@@ -8,6 +8,7 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { EASE_OUT, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -34,11 +35,20 @@ export type ToolCallStat = {
   accent?: boolean;
 };
 
+export type ToolCallGraphSkeletonOptions = {
+  /** Number of tool placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ToolCallGraphProps = {
   /** The caller on the left (the graph reads left to right in every direction). `meta` is a short second line, e.g. "agent · 3.1k runs". */
   agent: { label: string; meta?: string };
-  /** Tools in the order they are drawn, top to bottom. */
-  tools: ToolCallNode[];
+  /** Tools in the order they are drawn, top to bottom. Pass null while they load. */
+  tools: ToolCallNode[] | null;
+  /** Force the skeleton while refetching, even when stale tools are available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ToolCallGraphSkeletonOptions;
   /** Controlled metric. Pair with `onMetricChange`. */
   metric?: ToolCallMetric;
   defaultMetric?: ToolCallMetric;
@@ -62,6 +72,8 @@ export type ToolCallGraphProps = {
 };
 
 export type ToolCallGraphLabels = {
+  /** Screen-reader announcement while the graph is loading. */
+  loading: string;
   /** Used when `title` is left out. */
   title: string;
   metrics: Record<ToolCallMetric, string>;
@@ -89,6 +101,7 @@ export type ToolCallGraphLabels = {
 };
 
 const defaultLabels: ToolCallGraphLabels = {
+  loading: "Loading tool call graph",
   title: "Tool call graph",
   metrics: { calls: "Calls", latency: "Latency", errors: "Errors" },
   nouns: { calls: "call volume", latency: "p50 latency", errors: "error rate" },
@@ -135,12 +148,148 @@ function useWidth() {
   return [ref, width ?? 80, width !== null, rtl] as const;
 }
 
+function ToolCallGraphSkeleton({
+  agent,
+  tools,
+  title,
+  subtitle,
+  stats,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ToolCallGraphProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = Math.max(1, skeleton?.count ?? tools?.length ?? 5);
+  const height = Math.max(count * ROW + (count - 1) * GAP, ROW);
+  const footer = stats ?? [
+    { label: labels.calls },
+    { label: labels.errorRate },
+    { label: labels.retries },
+  ];
+  const rows = Array.from({ length: count }, (_, i) => {
+    const y = i * (ROW + GAP) + ROW / 2;
+    const wobble = [0.72, 1, 0.86, 0.58, 0.92][i % 5];
+    return { y, width: 2.5 + wobble * 3.5 };
+  });
+  const metricSwitch = <Skeleton className="h-6 w-32 rounded-full" />;
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={TreeStructure}
+        title={title ?? labels.title}
+        subtitle={subtitle ?? <Skeleton className="h-4 w-32" />}
+        aside={<div className="hidden @lg:block">{metricSwitch}</div>}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4 @max-sm:p-3 @lg:p-5">
+          <div className="mb-4 @lg:hidden">{metricSwitch}</div>
+          <div
+            dir="ltr"
+            className="-mx-2 grid grid-cols-[2.25rem_minmax(1.25rem,1fr)_minmax(0,7fr)] items-center rounded-xl px-2 py-4 @md:grid-cols-[8.5rem_minmax(2.5rem,1fr)_minmax(0,2.2fr)] @lg:py-7 @xl:grid-cols-[9.5rem_minmax(4rem,1fr)_minmax(0,20rem)]"
+            style={{
+              backgroundImage:
+                "radial-gradient(color-mix(in oklab, var(--foreground) 11%, transparent) 0.8px, transparent 1.2px)",
+              backgroundSize: "12px 12px",
+              backgroundPosition: "center",
+            }}
+          >
+            <div className="flex size-9 items-center justify-center rounded-xl bg-[color-mix(in_oklab,var(--foreground)_5%,var(--surface-inset))] @md:block @md:size-auto @md:p-3">
+              <span className="flex size-9 items-center justify-center rounded-lg text-brand @md:size-7 @md:bg-brand/15">
+                <Robot weight="fill" aria-hidden="true" className="size-4" />
+              </span>
+              <div className="sr-only @md:not-sr-only @md:mt-2.5" aria-hidden="true">
+                <p className="truncate font-mono text-[0.8125rem] leading-5 text-foreground">
+                  {agent.label}
+                </p>
+                {agent.meta && (
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                    {agent.meta}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="h-full">
+              <svg
+                viewBox={`0 0 120 ${height}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="block size-full animate-pulse overflow-visible text-foreground/30 motion-reduce:animate-none"
+              >
+                {rows.map((row, i) => (
+                  <path
+                    key={i}
+                    d={`M0 ${round(height / 2 + (i - (count - 1) / 2) * 2)} C66 ${round(height / 2)} 54 ${round(row.y)} 120 ${round(row.y)}`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={row.width}
+                    opacity={0.45}
+                  />
+                ))}
+              </svg>
+            </div>
+
+            <ul className="flex min-w-0 flex-col" style={{ gap: GAP }} aria-hidden="true">
+              {rows.map((row, i) => (
+                <li key={i}>
+                  <div
+                    className="flex w-full items-center gap-2.5 rounded-xl bg-[color-mix(in_oklab,var(--foreground)_4%,var(--surface-inset))] ps-3 pe-2.5 @max-md:ps-2.5"
+                    style={{ height: ROW }}
+                  >
+                    <span className="size-1.5 shrink-0 rounded-full bg-foreground/20" />
+                    <span className="min-w-0 flex-1">
+                      <Skeleton className="h-3.5 w-24 max-w-full" />
+                      <Skeleton className="mt-2 h-3 w-20 @max-sm:hidden" />
+                      <Skeleton className="mt-2 h-3 w-14 @sm:hidden" />
+                    </span>
+                    <Skeleton className="h-6 w-12 rounded-md @max-sm:hidden" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {footer.length > 0 && (
+            <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-3 px-1 @md:grid @md:grid-cols-2 @2xl:flex @2xl:gap-x-8">
+              {footer.map((stat) => (
+                <div key={stat.label} className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+                  <dd className="mt-1.5">
+                    <Skeleton className="h-4 w-14" />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
 /**
  * One agent fanned out to the tools it calls. Each edge is as heavy as the
  * chosen metric — call volume, p50 latency or error rate — and the tool with
  * the most of it is picked out with a flowing edge.
  */
+
 export function ToolCallGraph({
+  agent,
+  tools,
+  loading = false,
+  skeleton,
+  ...props
+}: ToolCallGraphProps) {
+  if (loading || tools === null) {
+    return (
+      <ToolCallGraphSkeleton {...props} agent={agent} tools={tools} skeleton={skeleton} />
+    );
+  }
+  return <ToolCallGraphLoaded {...props} agent={agent} tools={tools} />;
+}
+
+function ToolCallGraphLoaded({
   agent,
   tools,
   metric: metricProp,
@@ -156,7 +305,9 @@ export function ToolCallGraph({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: ToolCallGraphProps) {
+}: Omit<ToolCallGraphProps, "tools" | "loading" | "skeleton"> & {
+  tools: ToolCallNode[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const count = (n: number) => Math.round(n).toLocaleString(locale);
   const percent = (r: number) =>

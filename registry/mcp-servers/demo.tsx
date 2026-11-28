@@ -34,6 +34,7 @@ const copy: Record<
       delete_file: "מחיקת קובץ",
     },
     labels: {
+      loading: "טוען שרתי MCP",
       status: {
         connected: "מחובר",
         connecting: "מתחבר",
@@ -80,6 +81,7 @@ const copy: Record<
       delete_file: "حذف ملف",
     },
     labels: {
+      loading: "جارٍ تحميل خوادم MCP",
       status: {
         connected: "متصل",
         connecting: "جارٍ الاتصال",
@@ -193,7 +195,30 @@ const script: MockStep<State>[] = [
   { delay: 1400, apply: patch("postgres", { status: "connected", error: undefined }) },
 ];
 
-export default function McpServersDemo({
+export default function McpServersDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <McpServersSkeletonDemo {...props} />;
+  return <McpServersLiveDemo {...props} />;
+}
+
+function McpServersSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const { labels } = copy[locale];
+  return (
+    <McpServers
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      view="servers"
+      defaultExpanded="github"
+      labels={labels}
+    />
+  );
+}
+
+function McpServersLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

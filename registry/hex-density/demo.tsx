@@ -131,6 +131,7 @@ const copy: Record<
     },
     intl: "he-IL",
     labels: {
+      loading: "טוען את מפת הצפיפות",
       above: "מעל",
       below: "מתחת",
       bin: "תא",
@@ -172,6 +173,7 @@ const copy: Record<
     },
     intl: "ar",
     labels: {
+      loading: "جارٍ تحميل خريطة الكثافة",
       above: "فوق",
       below: "تحت",
       bin: "خلية",
@@ -200,7 +202,43 @@ const script: MockStep<State>[] = [1, 2, 3].map(() => ({
 
 const BATCH = { Retrieval: chunks(2400, 5), Latency: requests(1800, 9) };
 
-export default function HexDensityDemo({
+export default function HexDensityDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <HexDensitySkeletonDemo {...props} />;
+  return <HexDensityLiveDemo {...props} />;
+}
+
+function HexDensitySkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  const scenario = text.retrieval;
+  const labels = scenario.count ? { ...text.labels, count: scenario.count } : text.labels;
+
+  return (
+    <HexDensity
+      title={scenario.title}
+      subtitle={scenario.subtitle}
+      points={null}
+      loading
+      skeleton={{ count: 72 }}
+      x={{ label: scenario.x, min: 20, max: 1500, format: tok }}
+      y={{ label: scenario.y, min: 0.4, max: 1, format: (v) => v.toFixed(2) }}
+      threshold={{
+        value: 0.75,
+        label: scenario.threshold,
+        above: scenario.above,
+        below: scenario.below,
+      }}
+      unit={scenario.unit}
+      labels={labels}
+      locale={text.intl}
+    />
+  );
+}
+
+function HexDensityLiveDemo({
   variant = "Retrieval",
   autoplay = true,
   locale = "en",

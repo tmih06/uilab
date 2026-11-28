@@ -51,14 +51,42 @@ export function ChatScreen({ chat, run }: { chat: Chat; run: AgentRun }) {
       onShare={() => chat.share()}
     />
   );
+}
+
+// Pass null while the first screen payload is in flight. Keep stale data and
+// set loading when refetching; empty messages still mean the intentional new-chat state.
+export function ChatScreenState({ chatQuery, run }: { chatQuery: ChatQuery; run: AgentRun }) {
+  return (
+    <AIChat
+      data={chatQuery.data ? toAIChatData(chatQuery.data, run) : null}
+      loading={chatQuery.isRefetching}
+      skeleton={{ count: 5 }}
+      status={run.streaming ? "streaming" : "idle"}
+      onSend={(text) => run.send(text)}
+      onStop={() => run.stop()}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "AIChatData",
+      type: "AIChatData | null",
       required: true,
       description:
-        "History, the open chat (title, model, turns), starter cards, follow-up chips, context usage and the signed-in user.",
+        "History, the open chat (title, model, turns), starter cards, follow-up chips, context usage and the signed-in user. Pass null while the screen loads; empty messages remain the intentional new-chat state once loaded.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving screen skeleton while refetching, even when stale data is available. Stale data contributes shape and cardinality only.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of message placeholders in the thread.",
     },
     {
       name: "status",
@@ -111,7 +139,7 @@ export function ChatScreen({ chat, run }: { chat: Chat; run: AgentRun }) {
       name: "labels",
       type: "Partial<AIChatLabels>",
       description:
-        'Your own UI strings (sidebar, header, placeholders…) plus labels for the inner components (`conversationList`, `chatThread`, `composer`, `contextMeter`, `suggestions`, `keyHint`), for translating. Right-to-left works under `dir="rtl"`: the history sits on the right.',
+        'Your own UI strings (loading announcement, sidebar, header, placeholders…) plus labels for the inner components (`conversationList`, `chatThread`, `composer`, `contextMeter`, `suggestions`, `keyHint`), for translating. Right-to-left works under `dir="rtl"`: the history sits on the right.',
     },
     { name: "className", type: "string", description: "Extra classes for the root." },
   ],

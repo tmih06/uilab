@@ -13,11 +13,12 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +55,15 @@ export type EvalMetric = {
 
 export type EvalFilter = "all" | "failed" | "regressed" | "improved";
 
+export type EvalResultsSkeletonOptions = {
+  /** Number of case-cell or regressed-case placeholders before the cardinality is known. */
+  count?: number;
+  /** Number of metric groups in the compare skeleton. */
+  metrics?: number;
+};
+
 export type EvalResultsProps = {
+  /** Pass null while the eval results are loading. */
   data: {
     suite: string;
     /** e.g. "opus-5.5 vs sonnet-5.5". */
@@ -63,7 +72,11 @@ export type EvalResultsProps = {
     /** Baseline pass rate (0–1) for the delta next to the big number. */
     baselinePassRate?: number;
     metrics?: EvalMetric[];
-  };
+  } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: EvalResultsSkeletonOptions;
   /** `grid` shows every case; `compare` shows metrics and regressions. */
   view?: "grid" | "compare";
   filter?: EvalFilter;
@@ -78,6 +91,8 @@ export type EvalResultsProps = {
 };
 
 export type EvalResultsLabels = {
+  /** Screen-reader announcement while the results are loading. */
+  loading: string;
   /** Accessible name of the whole card. */
   region: (suite: string) => string;
   /** Subtitle while cases run; `count` is the animated number. */
@@ -106,6 +121,7 @@ export type EvalResultsLabels = {
 };
 
 const defaultLabels: EvalResultsLabels = {
+  loading: "Loading eval results",
   region: (suite) => `Eval results: ${suite}`,
   running: (count, total) => (
     <>
@@ -194,6 +210,18 @@ const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 export function EvalResults({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: EvalResultsProps) {
+  if (loading || data === null) {
+    return <EvalResultsSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <EvalResultsLoaded {...props} data={data} />;
+}
+
+function EvalResultsLoaded({
+  data,
   view = "grid",
   filter: filterProp,
   onFilterChange,
@@ -202,7 +230,9 @@ export function EvalResults({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: EvalResultsProps) {
+}: Omit<EvalResultsProps, "data" | "loading" | "skeleton"> & {
+  data: NonNullable<EvalResultsProps["data"]>;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const { cases } = data;
   const [filterState, setFilter] = useState<EvalFilter>("all");
@@ -451,6 +481,84 @@ export function EvalResults({
         </Shell>
       </MotionConfig>
     </LabelsContext.Provider>
+  );
+}
+
+function EvalResultsSkeleton({
+  data,
+  view = "grid",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<EvalResultsProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const gridCount = skeleton?.count ?? data?.cases.length ?? 60;
+  const metricCount = skeleton?.metrics ?? (data ? (data.metrics?.length ?? 0) : 3);
+  const regressedCount =
+    skeleton?.count ??
+    (data ? data.cases.filter((c) => c.status === "regressed").length : 2);
+
+  return (
+    <Shell className={cn("max-w-lg", className)}>
+      {/* No suite name is known yet, so the loading header is visual chrome rather than a heading. */}
+      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+        <IconTile icon={Flask} />
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4 w-36" />
+          <Skeleton className="mt-1 h-3.5 w-44" />
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Skeleton className="h-7 w-16" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+      </div>
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-3">
+          {view === "grid" ? (
+            <>
+              <Skeleton className="mb-3 h-7 w-64 max-w-full rounded-full" />
+              <div className="grid grid-cols-12 gap-1">
+                {Array.from({ length: gridCount }, (_, i) => (
+                  <Skeleton key={i} className="aspect-square rounded-[5px]" />
+                ))}
+              </div>
+            </>
+          ) : (
+            <div>
+              <ul className="space-y-3">
+                {Array.from({ length: metricCount }, (_, i) => (
+                  <li key={i}>
+                    <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                      <Skeleton className="h-3.5 w-32" />
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </div>
+                    {[0, 1].map((row) => (
+                      <div key={row} className="flex items-center gap-2 py-0.5">
+                        <Skeleton className="h-3 w-16 shrink-0" />
+                        <Skeleton className="h-2 min-w-0 flex-1 rounded-full" />
+                        <Skeleton className="h-3 w-16 shrink-0" />
+                      </div>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 mb-1">
+                <Skeleton className="h-3.5 w-36" />
+              </div>
+              <div className="flex flex-col">
+                {Array.from({ length: regressedCount }, (_, i) => (
+                  <div key={i} className="flex items-center gap-2 px-2 py-2">
+                    <Skeleton className="size-3.5 shrink-0 rounded-full" />
+                    <Skeleton className="h-3.5 min-w-0 flex-1" />
+                    <Skeleton className="h-3 w-10" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

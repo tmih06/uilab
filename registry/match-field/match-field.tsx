@@ -6,6 +6,7 @@
 import { Briefcase, Target, type Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -23,10 +24,20 @@ export type MatchItem = {
   color?: string;
 };
 
+export type MatchFieldSkeletonOptions = {
+  /** Number of sector placeholders before the sector cardinality is known. */
+  count?: number;
+};
+
 export type MatchFieldProps = {
-  /** Categories around the edge, clockwise from the top. */
-  sectors: string[];
-  items: MatchItem[];
+  /** Categories around the edge, clockwise from the top. Pass null while loading. */
+  sectors: string[] | null;
+  /** Matches placed around the field. Pass null while loading. */
+  items: MatchItem[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: MatchFieldSkeletonOptions;
   title: string;
   subtitle?: string;
   /** Scores drawn as dashed rings. */
@@ -46,6 +57,8 @@ export type MatchFieldProps = {
 };
 
 export type MatchFieldLabels = {
+  /** Screen-reader announcement while the field is loading. */
+  loading: string;
   /** Header badge, e.g. "3 above 85%". */
   above: (count: number, threshold: string) => string;
   /** Name of the focusable chart area. */
@@ -63,6 +76,7 @@ export type MatchFieldLabels = {
 };
 
 const defaultLabels: MatchFieldLabels = {
+  loading: "Loading matches",
   above: (count, threshold) => `${count} above ${threshold}`,
   chart: (title) => `${title}. Use arrow keys to go through matches.`,
   summary: (title, strong, total, threshold, best) =>
@@ -133,6 +147,26 @@ function useWidth() {
 export function MatchField({
   sectors,
   items,
+  loading = false,
+  skeleton,
+  ...props
+}: MatchFieldProps) {
+  if (loading || sectors === null || items === null) {
+    return (
+      <MatchFieldSkeleton
+        {...props}
+        sectors={sectors}
+        items={items}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <MatchFieldLoaded {...props} sectors={sectors} items={items} />;
+}
+
+function MatchFieldLoaded({
+  sectors,
+  items,
   title,
   subtitle,
   rings = [0.5, 0.7, 0.85],
@@ -143,7 +177,10 @@ export function MatchField({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: MatchFieldProps) {
+}: Omit<MatchFieldProps, "sectors" | "items" | "loading" | "skeleton"> & {
+  sectors: string[];
+  items: MatchItem[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const pct = (score: number) =>
     new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
@@ -483,5 +520,136 @@ export function MatchField({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function MatchFieldSkeleton({
+  sectors,
+  title,
+  subtitle,
+  rings = [0.5, 0.7, 0.85],
+  threshold = rings.length ? Math.max(...rings) : 0.85,
+  min = Math.max(0, Math.min(threshold, ...rings) - 0.15),
+  icon: CenterIcon = Briefcase,
+  locale = "en-US",
+  labels: labelOverrides,
+  skeleton,
+  className,
+}: Omit<MatchFieldProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const pct = (score: number) =>
+    new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
+      score,
+    );
+  const sectorCount = Math.max(1, skeleton?.count ?? sectors?.length ?? 4);
+  const radius = (score: number) => radiusOf(score, min);
+  const thresholdR = radius(threshold);
+  const scoreRings = [...new Set([...rings, threshold])];
+  const fieldRows: number[] = [];
+  for (let r = INNER + 10; r <= R - 3; r += DOT_STEP) fieldRows.push(r);
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <ShellHeader
+        icon={Target}
+        title={title}
+        subtitle={subtitle}
+        aside={<Skeleton className="h-6 w-24 rounded-full" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="px-3 py-4 @md:px-4">
+          <div dir="ltr" className="relative aspect-[440/380] w-full rounded-xl">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="absolute inset-0 block size-full animate-pulse overflow-visible motion-reduce:animate-none"
+            >
+              <circle
+                cx={CX}
+                cy={CY}
+                r={R}
+                fill="none"
+                className="stroke-foreground/10"
+              />
+              <circle cx={CX} cy={CY} r={thresholdR} className="fill-foreground/[0.04]" />
+
+              {fieldRows.map((r) => (
+                <circle
+                  key={r}
+                  cx={CX}
+                  cy={CY}
+                  r={r}
+                  fill="none"
+                  strokeWidth={2.8}
+                  strokeLinecap="round"
+                  strokeDasharray="0.1 7.5"
+                  className={
+                    r <= thresholdR
+                      ? "stroke-foreground/[0.12]"
+                      : "stroke-foreground/[0.08]"
+                  }
+                />
+              ))}
+
+              {scoreRings.map((score) => (
+                <circle
+                  key={score}
+                  cx={CX}
+                  cy={CY}
+                  r={round(radius(score))}
+                  fill="none"
+                  strokeDasharray="3 4"
+                  strokeWidth={1.25}
+                  className={
+                    score === threshold ? "stroke-foreground/35" : "stroke-foreground/20"
+                  }
+                />
+              ))}
+            </svg>
+
+            {Array.from({ length: sectorCount }, (_, sector) => {
+              const angle = (sector / sectorCount) * 2 * Math.PI - Math.PI / 2;
+              const [x, y] = polar(sector / sectorCount, R + 14);
+              const cos = round(Math.cos(angle));
+              return (
+                <Skeleton
+                  key={sector}
+                  className="absolute h-4 w-16 max-w-24 rounded-full"
+                  style={{
+                    left: `${(x / W) * 100}%`,
+                    top: `${(y / H) * 100}%`,
+                    transform: `translate(${-50 + 50 * cos}%, ${-50 + 50 * round(Math.sin(angle))}%)`,
+                  }}
+                />
+              );
+            })}
+
+            {scoreRings.map((score) => {
+              const gap = (Math.round(0.62 * sectorCount - 0.5) + 0.5) / sectorCount;
+              const [x, y] = polar(gap, radius(score));
+              return (
+                <span
+                  key={score}
+                  className={cn(
+                    "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface-inset px-1 font-mono text-[0.625rem] tabular-nums",
+                    score === threshold ? "text-foreground/70" : "text-muted-foreground",
+                  )}
+                  style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
+                >
+                  {pct(score)}
+                </span>
+              );
+            })}
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-brand text-brand-foreground"
+              style={{ left: "50%", top: "50%" }}
+            >
+              <CenterIcon weight="fill" className="size-4" />
+            </div>
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

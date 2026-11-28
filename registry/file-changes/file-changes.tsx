@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
@@ -44,8 +45,18 @@ export type FileChange = {
 /** Hunk ids to keep, per file id. Hunks left out are reverted. */
 export type HunkSelection = Record<string, string[]>;
 
+export type FileChangesSkeletonOptions = {
+  /** Number of file placeholders in the tree or tab row before the real cardinality is known. */
+  count?: number;
+};
+
 export type FileChangesProps = {
-  data: FileChange[];
+  /** Pass null while the changes are loading. */
+  data: FileChange[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: FileChangesSkeletonOptions;
   /** `split` shows a file tree beside the hunks; `stacked` puts file tabs on top. */
   view?: "split" | "stacked";
   defaultSelectedId?: string;
@@ -63,6 +74,8 @@ export type FileChangesProps = {
 };
 
 export type FileChangesLabels = {
+  /** Screen-reader announcement while the changes are loading. */
+  loading: string;
   status: Record<FileStatus, string>;
   /** Hunk header, e.g. "Line 12". */
   line: (n: number) => string;
@@ -98,6 +111,7 @@ export type FileChangesLabels = {
 };
 
 const defaultLabels: FileChangesLabels = {
+  loading: "Loading file changes",
   status: {
     added: "Added",
     modified: "Modified",
@@ -277,6 +291,18 @@ function Hunk({
 
 export function FileChanges({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: FileChangesProps) {
+  if (loading || data === null) {
+    return <FileChangesSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <FileChangesLoaded {...props} data={data} />;
+}
+
+function FileChangesLoaded({
+  data,
   view = "split",
   defaultSelectedId,
   selectedId: controlledId,
@@ -287,7 +313,7 @@ export function FileChanges({
   applying = false,
   labels: labelOverrides,
   className,
-}: FileChangesProps) {
+}: Omit<FileChangesProps, "data" | "loading" | "skeleton"> & { data: FileChange[] }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [ownId, setOwnId] = useState(defaultSelectedId ?? data[0]?.id);
   const selectedId = controlledId ?? ownId;
@@ -564,5 +590,136 @@ export function FileChanges({
         </Shell>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+/* Deterministic widths, so the skeleton is stable across renders and locales. */
+const nameWidths = ["w-24", "w-28", "w-20", "w-32", "w-16", "w-24"];
+const tabWidths = ["w-28", "w-36", "w-24", "w-32", "w-28", "w-24"];
+const lineWidths = ["w-11/12", "w-3/5", "w-4/5", "w-2/3", "w-1/2", "w-3/4"];
+
+function FileChangesSkeleton({
+  data,
+  view = "split",
+  onDiscard,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<FileChangesProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.length ?? 4;
+
+  return (
+    <Shell
+      aria-label={labels.region}
+      className={cn(view === "split" ? "max-w-3xl" : "max-w-xl", className)}
+    >
+      <SkeletonGroup label={labels.loading}>
+        {view === "split" ? (
+          <div className="grid gap-1.5 @2xl:grid-cols-[13rem_minmax(0,1fr)]">
+            <FileTreeSkeleton count={count} />
+            <HunksSkeleton />
+          </div>
+        ) : (
+          <>
+            <FileTabsSkeleton count={count} />
+            <HunksSkeleton />
+          </>
+        )}
+        {/* Footer shape: the summary line and inert buttons — nothing to apply yet. */}
+        <div className="flex flex-wrap items-center gap-3 py-1.5 ps-3 pe-0.5">
+          <Skeleton className="me-auto h-3.5 w-52" />
+          {onDiscard && <Skeleton className="h-8 w-24 rounded-full" />}
+          <Skeleton className="h-8 w-20 rounded-full" />
+        </div>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+/** The split view's folder tree: a folder row or two, each with its file rows. */
+function FileTreeSkeleton({ count }: { count: number }) {
+  const first = count > 3 ? Math.ceil(count / 2) : count;
+  const groups = [first, count - first].filter((n) => n > 0);
+  return (
+    <div className="flex flex-col gap-0.5 p-1.5">
+      {groups.map((files, group) => (
+        <div key={group}>
+          <div className="flex items-center gap-1.5 px-2 py-1.5">
+            <Skeleton className="size-3.5 shrink-0 rounded-md" />
+            <Skeleton className={cn("h-3", group === 0 ? "w-24" : "w-16")} />
+          </div>
+          <div className="flex flex-col gap-0.5 ps-4">
+            {Array.from({ length: files }, (_, i) => (
+              <div key={i} className="flex items-center gap-2 px-2 py-1.5">
+                <Skeleton className="size-4 shrink-0 rounded-[5px]" />
+                <Skeleton
+                  className={cn("h-3", nameWidths[(group * 3 + i) % nameWidths.length])}
+                />
+                <span className="flex-1" />
+                <Skeleton className="h-2.5 w-7" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The stacked view's file tabs. */
+function FileTabsSkeleton({ count }: { count: number }) {
+  return (
+    <div className="flex gap-1 overflow-hidden px-1 pb-1.5">
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton
+          key={i}
+          className={cn("h-8 shrink-0 rounded-full", tabWidths[i % tabWidths.length])}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** The open file: its path header and two representative hunks of diff lines. */
+function HunksSkeleton() {
+  return (
+    <Panel className="min-w-0 p-2">
+      <p className="flex items-center gap-2 px-2 pt-1 pb-2.5">
+        <Skeleton className="h-3.5 w-52" />
+      </p>
+      <div className="flex flex-col gap-2">
+        <HunkSkeleton lines={5} seed={0} />
+        <HunkSkeleton lines={4} seed={3} />
+      </div>
+    </Panel>
+  );
+}
+
+function HunkSkeleton({ lines, seed }: { lines: number; seed: number }) {
+  return (
+    <Inset className="overflow-hidden">
+      <div className="flex items-center justify-between gap-3 py-1.5 ps-3 pe-1.5">
+        <Skeleton className="h-3 w-14" />
+        <Skeleton className="h-7 w-32 rounded-full" />
+      </div>
+      {/* Same grid and line height as a real diff, so rows don't shift when it lands. */}
+      <div dir="ltr" className="pb-1.5">
+        {Array.from({ length: lines }, (_, i) => (
+          <div
+            key={i}
+            className="grid h-5 grid-cols-[2.25rem_2.25rem_1rem_minmax(0,1fr)] items-center pr-4"
+          >
+            <Skeleton
+              className={cn(
+                "col-start-4 h-2.5",
+                lineWidths[(seed + i) % lineWidths.length],
+              )}
+              style={{ animationDelay: `${((seed + i) % 4) * 120}ms` }}
+            />
+          </div>
+        ))}
+      </div>
+    </Inset>
   );
 }

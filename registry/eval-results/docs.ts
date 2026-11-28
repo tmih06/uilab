@@ -20,14 +20,39 @@ export function EvalRun({ run }: { run: EvalRun }) {
       onSelectCase={(c) => console.log(c.id)}
     />
   );
+}
+
+// Pass null while the first result payload is in flight. When refetching,
+// keep stale data for shape hints and set loading.
+export function EvalRunState({ query }: { query: EvalRunQuery }) {
+  return (
+    <EvalResults
+      data={query.data ? toEvalResultsData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 60, metrics: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ suite: string; label?: string; cases: EvalCase[]; baselinePassRate?: number; metrics?: EvalMetric[] }",
+      type: "{ suite: string; label?: string; cases: EvalCase[]; baselinePassRate?: number; metrics?: EvalMetric[] } | null",
       required: true,
       description:
-        "The suite, its cases in run order and, for the delta and the compare view, the baseline pass rate and metrics.",
+        "The suite, its cases in run order and, for the delta and the compare view, the baseline pass rate and metrics. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; metrics?: number }",
+      description:
+        "Shape hints for the loading state; count is case cells in the grid or regressed-case rows in compare, metrics is the number of compare metric groups.",
     },
     {
       name: "view",
@@ -69,7 +94,7 @@ export function EvalRun({ run }: { run: EvalRun }) {
       name: "labels",
       type: "Partial<EvalResultsLabels>",
       description:
-        'Your own UI strings (statuses, filters, headings, screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading announcement, statuses, filters, headings, screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
     },
     {
       name: "className",

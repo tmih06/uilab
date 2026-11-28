@@ -48,6 +48,7 @@ const copy: Record<
     },
     prompt: "תעשה ריפקטור ל־webhooks של החיובים כך שישתמשו בסכמת האירועים החדשה…",
     labels: {
+      loading: "טוען את ניצול ההקשר",
       region: "חלון הקשר",
       meter: "ניצול חלון ההקשר",
       valueText: (used, limit, percent) => `${used} מתוך ${limit} טוקנים (${percent})`,
@@ -78,6 +79,7 @@ const copy: Record<
     },
     prompt: "أعد هيكلة webhooks الفوترة لتستخدم مخطط الأحداث الجديد…",
     labels: {
+      loading: "جارٍ تحميل استخدام السياق",
       region: "نافذة السياق",
       meter: "استخدام نافذة السياق",
       valueText: (used, limit, percent) => `${used} من ${limit} رمز (${percent})`,
@@ -138,7 +140,31 @@ const nearLimit: MockStep<State>[] = [
   ...compact(21_600),
 ];
 
-export default function ContextWindowMeterDemo({
+export default function ContextWindowMeterDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ContextWindowMeterSkeletonDemo {...props} />;
+  return <ContextWindowMeterLiveDemo {...props} />;
+}
+
+function ContextWindowMeterSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ContextWindowMeter
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      locale={text.locale}
+      labels={text.labels}
+      onCompact={() => {}}
+      variant="card"
+    />
+  );
+}
+
+function ContextWindowMeterLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

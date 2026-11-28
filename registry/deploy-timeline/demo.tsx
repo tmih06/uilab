@@ -98,6 +98,7 @@ const copy: Record<
       v15: "רמזים לשימוש בכלים",
     },
     labels: {
+      loading: "טוען פריסות",
       compare: "השוואה",
       rollback: "שחזור",
       compareAria: (target, live) => `השוואה בין ${ltr(target)} ל־${ltr(live)}`,
@@ -164,6 +165,7 @@ const copy: Record<
       v15: "تلميحات لاستخدام الأدوات",
     },
     labels: {
+      loading: "جارٍ تحميل عمليات النشر",
       compare: "مقارنة",
       rollback: "تراجع",
       compareAria: (target, live) => `قارن ${ltr(target)} مع ${ltr(live)}`,
@@ -237,7 +239,33 @@ const copy: Record<
 const INTRO = 1900; // ms: the line draws in, then the canary starts moving
 const GROW = 5200; // ms: the canary runs from deploy to now
 
-export default function DeployTimelineDemo({
+export default function DeployTimelineDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <DeployTimelineSkeletonDemo {...props} />;
+  return <DeployTimelineLiveDemo {...props} />;
+}
+
+function DeployTimelineSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <DeployTimeline
+      title={text.title}
+      subtitle={text.subtitle}
+      locale={text.locale}
+      labels={text.labels}
+      deploys={null}
+      loading
+      skeleton={{ count: 6 }}
+      threshold={0.88}
+      range={RANGE}
+    />
+  );
+}
+
+function DeployTimelineLiveDemo({
   autoplay = true,
   locale = "en",
 }: {

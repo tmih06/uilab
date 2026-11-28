@@ -84,6 +84,7 @@ const copy: Record<
       publish: "פרסום ה־SDK ב־npm",
     },
     labels: {
+      loading: "טוען בקשות הרשאה",
       title: "בקשות הרשאה",
       waiting: (n) => <>{n} ממתינות לך</>,
       allClear: "הכול טופל",
@@ -123,6 +124,7 @@ const copy: Record<
       publish: "نشر الـ SDK على npm",
     },
     labels: {
+      loading: "جارٍ تحميل طلبات الأذونات",
       title: "طلبات الأذونات",
       waiting: (n) => <>{n} بانتظارك</>,
       allClear: "لا شيء معلّق",
@@ -184,7 +186,32 @@ const script = (requests: ToolApprovalRequest[]): MockStep<State>[] => [
   { delay: 1600, apply: resolve(["slack"], "denied") },
 ];
 
-export default function ToolApprovalQueueDemo({
+export default function ToolApprovalQueueDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ToolApprovalQueueSkeletonDemo {...props} />;
+  return <ToolApprovalQueueLiveDemo {...props} />;
+}
+
+function ToolApprovalQueueSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const { labels } = copy[locale];
+  return (
+    <div className="flex min-h-[38rem] w-full items-start justify-center">
+      <ToolApprovalQueue
+        data={null}
+        loading
+        skeleton={{ count: 4 }}
+        layout="grouped"
+        defaultExpanded="publish"
+        labels={labels}
+      />
+    </div>
+  );
+}
+
+function ToolApprovalQueueLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

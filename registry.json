@@ -640,6 +640,7 @@
         "https://ui.tmih06.com/r/chat-thread.json",
         "https://ui.tmih06.com/r/context-window-meter.json",
         "https://ui.tmih06.com/r/conversation-list.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/prompt-suggestions.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/tooltip-hint.json",
@@ -678,6 +679,7 @@
         "https://ui.tmih06.com/r/chat-thread.json",
         "https://ui.tmih06.com/r/checkpoint-timeline.json",
         "https://ui.tmih06.com/r/file-changes.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/tab-panels.json",
@@ -714,6 +716,7 @@
         "https://ui.tmih06.com/r/agent-composer.json",
         "https://ui.tmih06.com/r/agent-avatar.json",
         "https://ui.tmih06.com/r/chat-thread.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/prompt-suggestions.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/tooltip-hint.json",
@@ -751,6 +754,7 @@
         "https://ui.tmih06.com/r/agent-composer.json",
         "https://ui.tmih06.com/r/agent-avatar.json",
         "https://ui.tmih06.com/r/chat-thread.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/progress-bar.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -790,6 +794,8 @@
         "https://ui.tmih06.com/r/context-window-meter.json",
         "https://ui.tmih06.com/r/eval-results.json",
         "https://ui.tmih06.com/r/rate-limits.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
+        "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/run-trace.json",
         "https://ui.tmih06.com/r/stat-grid.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -824,6 +830,7 @@
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/agent-avatar.json",
         "https://ui.tmih06.com/r/chat-thread.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/loader.json",
         "https://ui.tmih06.com/r/prompt-suggestions.json",
         "https://ui.tmih06.com/r/response-feedback.json",
@@ -866,6 +873,7 @@
         "https://ui.tmih06.com/r/key-hint.json",
         "https://ui.tmih06.com/r/memory-panel.json",
         "https://ui.tmih06.com/r/prompt-suggestions.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -897,6 +905,7 @@
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/agent-avatar.json",
         "https://ui.tmih06.com/r/key-hint.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -1114,6 +1123,7 @@
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/choice-controls.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1169,6 +1179,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1226,6 +1237,7 @@
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/choice-controls.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1256,6 +1268,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1284,6 +1297,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1318,7 +1332,8 @@
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils",
-        "https://ui.tmih06.com/r/loader.json"
+        "https://ui.tmih06.com/r/loader.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json"
       ],
       "files": [
         {
@@ -1341,6 +1356,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/progress-bar.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/segmented-control.json",
@@ -1370,6 +1386,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -1395,6 +1412,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -1422,6 +1440,7 @@
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/surface.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
@@ -1447,6 +1466,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
@@ -1505,6 +1525,7 @@
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
@@ -1535,6 +1556,7 @@
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
@@ -1560,6 +1582,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1587,6 +1610,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1617,6 +1641,7 @@
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/code-block.json",
         "https://ui.tmih06.com/r/empty-state.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/key-hint.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -1647,6 +1672,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -1674,14 +1700,15 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/empty-state.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/text-field.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
-        "utils",
-        "https://ui.tmih06.com/r/empty-state.json"
+        "utils"
       ],
       "files": [
         {
@@ -1704,6 +1731,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/progress-bar.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -1733,6 +1761,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/progress-bar.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -1761,6 +1790,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils",
@@ -1817,6 +1847,7 @@
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/action-menu.json",
         "https://ui.tmih06.com/r/empty-state.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/loader.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/text-field.json",
@@ -1845,6 +1876,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -1923,6 +1955,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/tooltip-hint.json",
@@ -1950,6 +1983,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
@@ -1976,6 +2010,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2001,6 +2036,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
@@ -2027,6 +2063,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2052,6 +2089,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2077,6 +2115,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2102,6 +2141,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2127,6 +2167,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
@@ -2153,6 +2194,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2178,6 +2220,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2203,6 +2246,7 @@
       ],
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2235,7 +2279,8 @@
         "https://ui.tmih06.com/r/text-field.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils",
-        "https://ui.tmih06.com/r/empty-state.json"
+        "https://ui.tmih06.com/r/empty-state.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json"
       ],
       "files": [
         {
@@ -2261,6 +2306,7 @@
         "https://ui.tmih06.com/r/progress-bar.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -2317,6 +2363,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
@@ -2345,6 +2392,7 @@
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/choice-controls.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
@@ -2373,6 +2421,7 @@
       "registryDependencies": [
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/progress-bar.json",
         "https://ui.tmih06.com/r/rolling-number.json",
         "https://ui.tmih06.com/r/status-pill.json",
@@ -2403,6 +2452,7 @@
         "https://ui.tmih06.com/r/theme.json",
         "https://ui.tmih06.com/r/action-button.json",
         "https://ui.tmih06.com/r/code-block.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/surface.json",
         "https://ui.tmih06.com/r/text-field.json",
         "utils"
@@ -2433,6 +2483,7 @@
         "https://ui.tmih06.com/r/segmented-control.json",
         "https://ui.tmih06.com/r/status-pill.json",
         "https://ui.tmih06.com/r/surface.json",
+        "https://ui.tmih06.com/r/loading-skeleton.json",
         "https://ui.tmih06.com/r/motion-tokens.json",
         "utils"
       ],

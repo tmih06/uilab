@@ -45,6 +45,7 @@ const copy: Record<
     retries: "ניסיונות חוזרים",
     hotPath: "הנתיב החם",
     labels: {
+      loading: "טוען את גרף קריאות הכלים",
       title: "גרף קריאות לכלים",
       metrics: { calls: "קריאות", latency: "זמן תגובה", errors: "שגיאות" },
       nouns: {
@@ -72,6 +73,7 @@ const copy: Record<
     retries: "إعادات المحاولة",
     hotPath: "المسار الأكثر نشاطًا",
     labels: {
+      loading: "جارٍ تحميل مخطط استدعاءات الأدوات",
       title: "مخطط استدعاءات الأدوات",
       metrics: { calls: "الاستدعاءات", latency: "زمن الاستجابة", errors: "الأخطاء" },
       nouns: {
@@ -185,7 +187,31 @@ const LAST = FRAMES.length - 1;
 
 type State = { frame: number };
 
-export default function ToolCallGraphDemo({
+export default function ToolCallGraphDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ToolCallGraphSkeletonDemo {...props} />;
+  return <ToolCallGraphLiveDemo {...props} />;
+}
+
+function ToolCallGraphSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ToolCallGraph
+      subtitle={text.meta}
+      agent={{ label: AGENT, meta: text.meta }}
+      tools={null}
+      loading
+      skeleton={{ count: 6 }}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function ToolCallGraphLiveDemo({
   autoplay = true,
   locale = "en",
 }: {

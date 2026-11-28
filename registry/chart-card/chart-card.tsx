@@ -6,6 +6,7 @@
 import { ChartBar, ChartDonut, ChartLine, ChartLineUp } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_IN_OUT, EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -22,8 +23,18 @@ export type ChartSeries = {
   color?: string;
 };
 
+export type ChartCardSkeletonOptions = {
+  /** Number of legend placeholders before the series cardinality is known. */
+  count?: number;
+};
+
 export type ChartCardProps = {
-  data: { labels: string[]; series: ChartSeries[] };
+  /** Pass null while the chart data is loading. */
+  data: { labels: string[]; series: ChartSeries[] } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ChartCardSkeletonOptions;
   type?: ChartType;
   title: string;
   subtitle?: string;
@@ -40,6 +51,8 @@ export type ChartCardProps = {
 };
 
 export type ChartCardLabels = {
+  /** Screen-reader announcement while the chart is loading. */
+  loading: string;
   /** Legend group name and the donut table's first column. */
   series: string;
   /** First column of the screen-reader table. */
@@ -53,6 +66,7 @@ export type ChartCardLabels = {
 };
 
 const defaultLabels: ChartCardLabels = {
+  loading: "Loading chart",
   series: "Series",
   label: "Label",
   total: "Total",
@@ -99,7 +113,14 @@ function useWidth() {
   return [ref, width ?? 560, width !== null] as const;
 }
 
-export function ChartCard({
+export function ChartCard({ data, loading = false, skeleton, ...props }: ChartCardProps) {
+  if (loading || data === null) {
+    return <ChartCardSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ChartCardLoaded {...props} data={data} />;
+}
+
+function ChartCardLoaded({
   data,
   type = "bar",
   title,
@@ -110,7 +131,9 @@ export function ChartCard({
   onSelect,
   labels: labelOverrides,
   className,
-}: ChartCardProps) {
+}: Omit<ChartCardProps, "data" | "loading" | "skeleton"> & {
+  data: { labels: string[]; series: ChartSeries[] };
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const uid = useId().replace(/:/g, "");
   const reduce = useReducedMotion();
@@ -560,6 +583,45 @@ export function ChartCard({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function ChartCardSkeleton({
+  data,
+  type = "bar",
+  title,
+  subtitle,
+  total,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ChartCardProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const legendCount =
+    skeleton?.count ?? data?.series.length ?? (type === "donut" ? 3 : 2);
+  const plotHeight = type === "donut" ? 220 : H;
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={icons[type]}
+        title={title}
+        subtitle={subtitle}
+        aside={total ? <Skeleton className="h-7 w-16" /> : undefined}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-4">
+          {legendCount > 1 && (
+            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
+              {Array.from({ length: legendCount }, (_, i) => (
+                <Skeleton key={i} className="h-4 w-20 rounded-full" />
+              ))}
+            </div>
+          )}
+          <Skeleton className="w-full rounded-xl" style={{ height: plotHeight }} />
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

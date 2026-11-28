@@ -22,14 +22,40 @@ export function SignupsAnswer({ result }: { result: SignupsResult }) {
       onSelect={(index) => console.log(result.weeks[index])}
     />
   );
+}
+
+// Pass null while the tool result is in flight; keep stale data and set
+// loading when refetching.
+export function SignupsState({ query }: { query: SignupsQuery }) {
+  return (
+    <ChartCard
+      type="bar"
+      title="Weekly signups"
+      data={query.data ? toChartData(query.data) : null}
+      loading={query.isRefetching}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ labels: string[]; series: ChartSeries[] }",
+      type: "{ labels: string[]; series: ChartSeries[] } | null",
       required: true,
       description:
-        "One label per point and up to four series. Series keep their color when others are toggled off.",
+        "One label per point and up to four series. Series keep their color when others are toggled off. Pass null while the data loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of legend placeholders.",
     },
     {
       name: "type",
@@ -72,7 +98,7 @@ export function SignupsAnswer({ result }: { result: SignupsResult }) {
       name: "labels",
       type: "Partial<ChartCardLabels>",
       description:
-        'Your own UI strings (legend group, Total, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot still runs left to right.',
+        'Your own UI strings (loading, legend group, Total, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot still runs left to right.',
     },
     {
       name: "className",

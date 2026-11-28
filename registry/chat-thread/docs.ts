@@ -21,14 +21,40 @@ export function Conversation({ messages, lastReadId }: Props) {
       }}
     />
   );
+}
+
+// Pass null while the first page is in flight; keep stale data and set
+// loading when refetching. Empty message arrays still render as an empty thread.
+export function ConversationState({ query }: { query: MessagesQuery }) {
+  return (
+    <ChatThread
+      agentName="Claude"
+      data={query.data ? toThreadData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 5 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ messages: ThreadMessage[]; unreadFrom?: string }",
+      type: "{ messages: ThreadMessage[]; unreadFrom?: string } | null",
       required: true,
       description:
-        "Turns in order. Consecutive turns from one side within five minutes share a header; `unreadFrom` puts an Unread divider before that message.",
+        "Turns in order. Consecutive turns from one side within five minutes share a header; `unreadFrom` puts an Unread divider before that message. Pass null while they load; an empty messages array is a valid empty thread.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale messages are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of message placeholders.",
     },
     {
       name: "density",
@@ -96,7 +122,7 @@ export function Conversation({ messages, lastReadId }: Props) {
       name: "labels",
       type: "Partial<ChatThreadLabels>",
       description:
-        'Your own UI strings (Unread, Today, Jump to latest…), for translating the thread. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading announcement, Unread, Today, Jump to latest…), for translating the thread. Right-to-left works under `dir="rtl"`.',
     },
     { name: "className", type: "string", description: "Extra classes for the shell." },
   ],

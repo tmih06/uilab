@@ -67,6 +67,7 @@ const copy: Record<
     badge: "ההתאמה הטובה ביותר",
     action: "להזמנה",
     labels: {
+      loading: "טוען תוצאות",
       results: "תוצאות",
       previous: "התוצאות הקודמות",
       next: "התוצאות הבאות",
@@ -91,6 +92,7 @@ const copy: Record<
     badge: "الأنسب لك",
     action: "احجز",
     labels: {
+      loading: "جارٍ تحميل النتائج",
       results: "نتائج",
       previous: "النتائج السابقة",
       next: "النتائج التالية",
@@ -119,7 +121,31 @@ const script = (all: ResultItem[]): MockStep<ResultItem[]>[] =>
     apply: (s) => [...s, hotel],
   }));
 
-export default function ResultCarouselDemo({
+export default function ResultCarouselDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ResultCarouselSkeletonDemo {...props} />;
+  return <ResultCarouselLiveDemo {...props} />;
+}
+
+function ResultCarouselSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ResultCarousel
+      title={text.title}
+      subtitle={text.subtitle}
+      data={null}
+      loading
+      skeleton={{ count: 3 }}
+      labels={text.labels}
+      onAction={() => {}}
+    />
+  );
+}
+
+function ResultCarouselLiveDemo({
   variant = "Cards",
   autoplay = true,
   locale = "en",

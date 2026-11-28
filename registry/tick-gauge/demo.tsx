@@ -48,7 +48,10 @@ const copy: Record<
     within: `עומד ב־${ltr("SLO")}`,
     below: `מתחת ל־${ltr("SLO")}`,
     numbers: "he-IL",
-    labels: { target: (label) => `יעד ${label}` },
+    labels: {
+      loading: "טוען את מד ההצלחה",
+      target: (label) => `יעד ${label}`,
+    },
   },
   ar: {
     title: "نجاح استدعاءات الأدوات",
@@ -58,11 +61,45 @@ const copy: Record<
     within: `ضمن ${ltr("SLO")}`,
     below: `دون ${ltr("SLO")}`,
     numbers: "ar",
-    labels: { target: (label) => `الهدف ${label}` },
+    labels: {
+      loading: "جارٍ تحميل مقياس النجاح",
+      target: (label) => `الهدف ${label}`,
+    },
   },
 };
 
-export default function TickGaugeDemo({
+export default function TickGaugeDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <TickGaugeSkeletonDemo {...props} />;
+  return <TickGaugeLiveDemo {...props} />;
+}
+
+function TickGaugeSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <TickGauge
+      title={text.title}
+      subtitle={
+        locale === "en"
+          ? `warehouse.query · ${text.window}`
+          : `${ltr("warehouse.query")} · ${text.window}`
+      }
+      value={null}
+      loading
+      target={0.99}
+      targetLabel={text.target}
+      caption={null}
+      labels={text.labels}
+      locale={text.numbers}
+      aside={null}
+    />
+  );
+}
+
+function TickGaugeLiveDemo({
   variant = "Below SLO",
   autoplay = true,
   locale = "en",

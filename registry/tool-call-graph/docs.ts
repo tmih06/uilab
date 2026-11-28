@@ -25,6 +25,19 @@ export function AgentTools({ agent, window }: { agent: Agent; window: ToolStats[
       onSelect={(id) => openToolTraces(id)}
     />
   );
+}
+
+// Pass null while calls load; keep stale calls and set loading when
+// refetching. The skeleton never invents a hot path or metric values.
+export function ToolGraphState({ query }: { query: ToolCallsQuery }) {
+  return (
+    <ToolCallGraph
+      agent={{ label: "Atlas · v2.4", meta: "agent · 3.1k runs" }}
+      tools={query.data?.tools ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 6 }}
+    />
+  );
 }`,
   props: [
     {
@@ -36,10 +49,23 @@ export function AgentTools({ agent, window }: { agent: Agent; window: ToolStats[
     },
     {
       name: "tools",
-      type: "ToolCallNode[]",
+      type: "ToolCallNode[] | null",
       required: true,
       description:
-        "One node per tool, drawn top to bottom in array order. The order never changes with the metric, so nodes stay put while edges re-weigh.",
+        "One node per tool, drawn top to bottom in array order. The order never changes with the metric, so nodes stay put while edges re-weigh. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale tools are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of tool placeholders.",
     },
     {
       name: "metric",
@@ -113,7 +139,7 @@ export function AgentTools({ agent, window }: { agent: Agent; window: ToolStats[
       name: "labels",
       type: "Partial<ToolCallGraphLabels>",
       description:
-        'Your own UI strings (metric names, footer, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the graph itself still flows from the agent on the left.',
+        'Your own UI strings (loading announcement, metric names, footer, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the graph itself still flows from the agent on the left.',
     },
     {
       name: "className",

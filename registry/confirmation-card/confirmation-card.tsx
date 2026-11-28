@@ -15,6 +15,7 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -36,7 +37,13 @@ export type ConfirmationItem = {
 
 export type ConfirmationStatus = "review" | "confirming" | "done";
 
+export type ConfirmationCardSkeletonOptions = {
+  /** Number of line item placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ConfirmationCardProps = {
+  /** Pass null while the action parameters are loading. */
   data: {
     title: string;
     subtitle?: string;
@@ -47,7 +54,11 @@ export type ConfirmationCardProps = {
     reference?: string;
     /** Shown once done, e.g. "Today, 14:32". */
     doneAt?: string;
-  };
+  } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ConfirmationCardSkeletonOptions;
   currency?: string;
   status?: ConfirmationStatus;
   onItemsChange?: (items: ConfirmationItem[]) => void;
@@ -67,6 +78,8 @@ export type ConfirmationCardProps = {
 };
 
 export type ConfirmationCardLabels = {
+  /** Screen-reader announcement while the card is loading. */
+  loading: string;
   quantity: (item: string) => string;
   decrease: string;
   increase: string;
@@ -88,6 +101,7 @@ export type ConfirmationCardLabels = {
 };
 
 const defaultLabels: ConfirmationCardLabels = {
+  loading: "Loading confirmation",
   quantity: (item) => `${item} quantity`,
   decrease: "Decrease",
   increase: "Increase",
@@ -107,6 +121,18 @@ const defaultLabels: ConfirmationCardLabels = {
 
 export function ConfirmationCard({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ConfirmationCardProps) {
+  if (loading || data === null) {
+    return <ConfirmationCardSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ConfirmationCardLoaded {...props} data={data} />;
+}
+
+function ConfirmationCardLoaded({
+  data,
   currency = "USD",
   status = "review",
   onItemsChange,
@@ -120,7 +146,9 @@ export function ConfirmationCard({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: ConfirmationCardProps) {
+}: Omit<ConfirmationCardProps, "data" | "loading" | "skeleton"> & {
+  data: NonNullable<ConfirmationCardProps["data"]>;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const money = (n: number) =>
     n.toLocaleString(locale, { style: "currency", currency, maximumFractionDigits: 2 });
@@ -331,7 +359,7 @@ function Done({
   onUndo,
   undoSeconds,
 }: {
-  data: ConfirmationCardProps["data"];
+  data: NonNullable<ConfirmationCardProps["data"]>;
   total: string;
   label: string;
   labels: ConfirmationCardLabels;
@@ -393,5 +421,93 @@ function Done({
         )}
       </AnimatePresence>
     </motion.div>
+  );
+}
+
+/** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<h3>`. */
+function TextLine({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
+}
+
+// Deterministic variation, so rows don't all end at the same edge.
+const labelWidths = ["w-32", "w-28", "w-36", "w-24"];
+
+function ConfirmationCardSkeleton({
+  data,
+  onEdit,
+  onCancel,
+  confirmLabel = "Confirm",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ConfirmationCardProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.items.length ?? 3;
+  const feeRows = data ? (data.fees?.length ?? 0) : 2;
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <ShellHeader
+        icon={SealCheck}
+        title={<TextLine className="h-4 w-40" />}
+        subtitle={<TextLine className="h-3 w-28" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel>
+          <ul className="px-2 pt-2">
+            {Array.from({ length: count }, (_, i) => (
+              <li key={i} className="flex items-center gap-3 rounded-xl px-2 py-2.5">
+                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Skeleton
+                    className={cn("h-3.5", labelWidths[i % labelWidths.length])}
+                  />
+                  <Skeleton className="h-2.5 w-20" />
+                </span>
+                <span className="flex min-w-20 justify-end">
+                  <Skeleton className="h-3.5 w-14" />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="mx-4 flex flex-col gap-1.5 py-3">
+            {Array.from({ length: feeRows + 1 }, (_, i) => (
+              <div key={i} className="flex justify-between">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-3 w-12" />
+              </div>
+            ))}
+            <div className="flex items-baseline justify-between pt-1.5">
+              <Skeleton className="h-4 w-14" />
+              <Skeleton className="h-5 w-20" />
+            </div>
+          </div>
+        </Panel>
+      </SkeletonGroup>
+      {/* Real actions, disabled while the parameters they would act on are
+          missing — inert, and distinct from the confirming spinner. */}
+      <div className="flex items-center justify-end gap-1.5 pt-1.5">
+        {onCancel && (
+          <Button variant="quiet" size="sm" disabled>
+            {labels.cancel}
+          </Button>
+        )}
+        {onEdit && (
+          <Button variant="secondary" size="sm" disabled>
+            {labels.edit}
+          </Button>
+        )}
+        <Button variant="primary" size="sm" disabled>
+          {confirmLabel}
+        </Button>
+      </div>
+    </Shell>
   );
 }

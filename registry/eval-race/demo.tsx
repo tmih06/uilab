@@ -180,6 +180,7 @@ const copy: Record<
     locale: "he-IL",
     formatTime: (s) => `${s.toFixed(1)} שנ׳`,
     labels: {
+      loading: "טוען את מרוץ ההערכה",
       subtitle: (models, cases) => `${models} מודלים · ${cases} מקרים`,
       leaderLine: (name, state, margin) =>
         `${ltr(name)} ${state === "wins" ? "מנצח" : state === "finished" ? "סיים ראשון" : "מוביל"}${margin ? ` ${margin}` : ""}`,
@@ -234,6 +235,7 @@ const copy: Record<
     locale: "ar",
     formatTime: (s) => `${s.toFixed(1)} ث`,
     labels: {
+      loading: "جارٍ تحميل سباق التقييم",
       subtitle: (models, cases) =>
         `${ar(models, "نموذج واحد", "نموذجان", "نماذج", "نموذجًا")} · ${cases} حالة`,
       leaderLine: (name, state, margin) =>
@@ -281,7 +283,34 @@ const copy: Record<
 
 type State = { frame: number };
 
-export default function EvalRaceDemo({
+export default function EvalRaceDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <EvalRaceSkeletonDemo {...props} />;
+  return <EvalRaceLiveDemo {...props} />;
+}
+
+function EvalRaceSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <EvalRace
+      title={text.race.title}
+      subtitle={text.race.subtitle}
+      locale={text.locale}
+      formatTime={text.formatTime}
+      labels={text.labels}
+      racers={null}
+      loading
+      skeleton={{ count: 5 }}
+      total={RACE.total}
+      perLap={RACE.perLap}
+    />
+  );
+}
+
+function EvalRaceLiveDemo({
   variant = "Race",
   autoplay = true,
   locale = "en",

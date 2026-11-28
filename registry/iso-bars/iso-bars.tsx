@@ -6,6 +6,7 @@
 import { Cube } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -21,13 +22,22 @@ export type IsoSeries = {
 
 export type IsoRow = "back" | "front";
 
+export type IsoBarsSkeletonOptions = {
+  /** Number of period placeholders before the period cardinality is known. */
+  count?: number;
+};
+
 export type IsoBarsProps = {
-  /** One label per period, drawn along the front edge of the floor. */
-  labels: string[];
-  /** The main stack, drawn in the back row. */
-  back: IsoSeries[];
-  /** A smaller stack in front of it, e.g. rework or failures. */
-  front?: IsoSeries[];
+  /** One label per period, drawn along the front edge of the floor. Pass null while loading. */
+  labels: string[] | null;
+  /** The main stack, drawn in the back row. Pass null while loading. */
+  back: IsoSeries[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: IsoBarsSkeletonOptions;
+  /** A smaller stack in front of it, e.g. rework or failures. Pass null while it loads. */
+  front?: IsoSeries[] | null;
   title: string;
   subtitle?: string;
   /** Headline in the header, with an optional flag in warning or negative color. */
@@ -36,7 +46,7 @@ export type IsoBarsProps = {
     caption?: string;
     flag?: string;
     tone?: "warning" | "negative";
-  };
+  } | null;
   /** Formats values in the tooltip and the table. */
   format?: (value: number) => string;
   onSelect?: (point: { row: IsoRow; index: number }) => void;
@@ -46,6 +56,8 @@ export type IsoBarsProps = {
 };
 
 export type IsoBarsLabels = {
+  /** Screen-reader announcement while the chart is loading. */
+  loading: string;
   /** Tooltip total row. */
   total: string;
   /** First column of the screen-reader table. */
@@ -65,6 +77,7 @@ export type IsoBarsLabels = {
 };
 
 const defaultLabels: IsoBarsLabels = {
+  loading: "Loading isometric chart",
   total: "Total",
   period: "Period",
   instructions: (title) =>
@@ -176,7 +189,20 @@ function faces(p: Prism, h0: number, h1: number, top: boolean, grow: number) {
 export function IsoBars({
   labels,
   back,
-  front = [],
+  loading = false,
+  skeleton,
+  ...props
+}: IsoBarsProps) {
+  if (loading || labels === null || back === null) {
+    return <IsoBarsSkeleton {...props} labels={labels} back={back} skeleton={skeleton} />;
+  }
+  return <IsoBarsLoaded {...props} labels={labels} back={back} />;
+}
+
+function IsoBarsLoaded({
+  labels,
+  back,
+  front: inputFront = [],
   title,
   subtitle,
   aside,
@@ -184,7 +210,11 @@ export function IsoBars({
   onSelect,
   strings,
   className,
-}: IsoBarsProps) {
+}: Omit<IsoBarsProps, "labels" | "back" | "loading" | "skeleton"> & {
+  labels: string[];
+  back: IsoSeries[];
+}) {
+  const front = inputFront ?? [];
   const text = { ...defaultLabels, ...strings };
   const uid = useId().replace(/:/g, "");
   const reduce = useReducedMotion();
@@ -621,5 +651,217 @@ export function IsoBars({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+/** The visible faces of one neutral placeholder prism. */
+function skeletonPrismFaces(
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  height: number,
+) {
+  return {
+    left: path([
+      iso(u0, v1, 0),
+      iso(u1, v1, 0),
+      iso(u1, v1, height),
+      iso(u0, v1, height),
+    ]),
+    right: path([
+      iso(u1, v1, 0),
+      iso(u1, v0, 0),
+      iso(u1, v0, height),
+      iso(u1, v1, height),
+    ]),
+    top: path([
+      iso(u0, v0, height),
+      iso(u1, v0, height),
+      iso(u1, v1, height),
+      iso(u0, v1, height),
+    ]),
+  };
+}
+
+function IsoBarsSkeleton({
+  labels,
+  back,
+  front,
+  title,
+  subtitle,
+  aside,
+  skeleton,
+  strings,
+  className,
+}: Omit<IsoBarsProps, "loading">) {
+  const text = { ...defaultLabels, ...strings };
+  const n = Math.max(1, skeleton?.count ?? labels?.length ?? 10);
+  const hasFront = front === null || (front?.length ?? 0) > 0;
+  const depth = (hasFront ? ROW_V.front : 0) + 1;
+  const maxH = Math.min(Math.max((n + depth) * K * 0.4, 140), 280);
+  const plate = [
+    iso(-PLATE, -PLATE, 0),
+    iso(n + PLATE, -PLATE, 0),
+    iso(n + PLATE, depth + PLATE, 0),
+    iso(-PLATE, depth + PLATE, 0),
+  ] as const;
+  const maxX = plate[1][0] + 4;
+  // Same label-fit solve as the loaded chart, around a representative panel
+  // width. Stale labels refine it; first loads assume date-like period labels.
+  const width = 560;
+  const longestLabel =
+    labels?.reduce((longest, label) => Math.max(longest, label.length), 0) ?? 5;
+  const labelPx = longestLabel * 6.2 + 4;
+  const fitW = Math.max(width, labelPx + 120);
+  const labelX = iso(0.5, depth + PLATE + 0.2, 0)[0];
+  const minX = Math.min(
+    plate[3][0] - 4,
+    (labelX * fitW - labelPx * maxX) / (fitW - labelPx),
+  );
+  const vbW = round(maxX - minX);
+  const scale = fitW / vbW;
+  const fontSize = round(10 / scale);
+  const maxY = plate[2][1] + THICK + fontSize * 1.6;
+  const labelEvery = Math.max(1, Math.ceil(24 / (K * scale)));
+  const rows: IsoRow[] = hasFront ? ["back", "front"] : ["back"];
+
+  // The tallest placeholder sits where stale data had its peak when known.
+  // That position is only a layout hint; the heights drawn remain neutral.
+  const fallbackPeak = {
+    row: "back" as IsoRow,
+    index: Math.max(0, Math.round((n - 1) * 0.62)),
+  };
+  let peak = fallbackPeak;
+  let peakTotal = 0;
+  const collectPeak = (row: IsoRow, series: IsoSeries[] | null | undefined) => {
+    if (!series) return;
+    for (let index = 0; index < n; index++) {
+      const total = series.reduce(
+        (sum, entry) => sum + Math.max(0, entry.values[index] ?? 0),
+        0,
+      );
+      if (total > peakTotal) {
+        peakTotal = total;
+        peak = { row, index };
+      }
+    }
+  };
+  collectPeak("back", back);
+  collectPeak("front", front);
+
+  const prisms = rows
+    .flatMap((row) =>
+      Array.from({ length: n }, (_, index) => {
+        const wave = 0.5 + 0.5 * Math.sin(index * 1.31 + (row === "front" ? 0.9 : 0.2));
+        const share = row === "front" ? 0.28 + wave * 0.18 : 0.46 + wave * 0.24;
+        return {
+          row,
+          index,
+          u0: index + INSET,
+          u1: index + 1 - INSET,
+          v0: ROW_V[row] + INSET,
+          v1: ROW_V[row] + 1 - INSET,
+          height: row === peak.row && index === peak.index ? maxH : maxH * share,
+        };
+      }),
+    )
+    .sort((a, b) => a.u0 + a.v0 - (b.u0 + b.v0));
+  const minY =
+    Math.min(
+      plate[0][1],
+      ...prisms.map((prism) => iso(prism.u0, prism.v0, prism.height)[1]),
+    ) - 8;
+  const vbH = round(maxY - minY);
+  const legendCount =
+    (back?.length ?? 4) + (front === undefined ? 0 : (front?.length ?? 2));
+
+  return (
+    <Shell className={cn("max-w-xl", className)}>
+      <ShellHeader
+        icon={Cube}
+        title={title}
+        subtitle={subtitle}
+        aside={
+          aside !== undefined ? (
+            <div className="flex flex-col items-end gap-1.5">
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          ) : undefined
+        }
+      />
+      <SkeletonGroup label={text.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <svg
+            direction="ltr"
+            viewBox={`${round(minX)} ${round(minY)} ${vbW} ${vbH}`}
+            className="block h-auto w-full animate-pulse overflow-visible motion-reduce:animate-none"
+          >
+            {/* Floor plate with a thin front edge. */}
+            <path
+              d={path([
+                plate[3],
+                plate[2],
+                iso(n + PLATE, depth + PLATE, -THICK),
+                iso(-PLATE, depth + PLATE, -THICK),
+              ])}
+              className="fill-foreground/[0.08]"
+            />
+            <path
+              d={path([
+                plate[2],
+                plate[1],
+                iso(n + PLATE, -PLATE, -THICK),
+                iso(n + PLATE, depth + PLATE, -THICK),
+              ])}
+              className="fill-foreground/[0.11]"
+            />
+            <path d={path([...plate])} className="fill-foreground/[0.05]" />
+
+            {prisms.map((prism) => {
+              const faces = skeletonPrismFaces(
+                prism.u0,
+                prism.u1,
+                prism.v0,
+                prism.v1,
+                prism.height,
+              );
+              return (
+                <g key={`${prism.row}-${prism.index}`}>
+                  <path d={faces.left} className="fill-foreground/[0.07]" />
+                  <path d={faces.right} className="fill-foreground/[0.11]" />
+                  <path d={faces.top} className="fill-foreground/[0.14]" />
+                </g>
+              );
+            })}
+
+            {Array.from({ length: n }, (_, index) => {
+              if (index % labelEvery) return null;
+              const [x, y] = iso(index + 0.5, depth + PLATE + 0.2, -THICK);
+              return (
+                <rect
+                  key={index}
+                  x={x - 24}
+                  y={y + 4}
+                  width={24}
+                  height={7}
+                  rx={3.5}
+                  className="fill-foreground/[0.08]"
+                />
+              );
+            })}
+          </svg>
+
+          {legendCount > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {Array.from({ length: legendCount }, (_, i) => (
+                <Skeleton key={i} className="h-3 w-16 rounded-full" />
+              ))}
+            </div>
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

@@ -26,21 +26,47 @@ export function WebhookDeliveries({ day }: { day: string }) {
       onSelect={(endpoint, i) => openAttempts(endpoint.id, labels[i])}
     />
   );
+}
+
+// Pass null while the first delivery window is in flight. When refetching,
+// keep the stale payload for its cardinality and set loading.
+export function DeliveryGridState({ query }: { query: DeliveryQuery }) {
+  return (
+    <DeliveryHeatmap
+      endpoints={query.data?.endpoints ?? null}
+      labels={query.data?.columns ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4, columns: 24 }}
+    />
+  );
 }`,
   props: [
     {
       name: "endpoints",
-      type: "DeliveryEndpoint[]",
+      type: "DeliveryEndpoint[] | null",
       required: true,
       description:
-        "One row per endpoint, top to bottom. Each bucket fills its slot as high as its attempt volume, on five levels against the busiest bucket in view; a failing bucket turns red.",
+        "One row per endpoint, top to bottom. Each bucket fills its slot as high as its attempt volume, on five levels against the busiest bucket in view; a failing bucket turns red. Pass null while loading.",
     },
     {
       name: "labels",
-      type: "string[]",
+      type: "string[] | null",
       required: true,
       description:
-        'One label per column, e.g. `"11:00"` or `"Nov 4"`. Sets the column count and is used on the axis and in the tooltip.',
+        'One label per column, e.g. `"11:00"` or `"Nov 4"`. Sets the column count and is used on the axis and in the tooltip. Pass null while loading.',
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; columns?: number }",
+      description:
+        "Shape hints for the loading state; count is endpoint rows and columns is time columns.",
     },
     {
       name: "ticks",
@@ -132,7 +158,7 @@ export function WebhookDeliveries({ day }: { day: string }) {
       name: "strings",
       type: "Partial<DeliveryHeatmapLabels>",
       description:
-        'Your own UI strings (range switch, legend, footer, tooltip, screen reader text), for translating. Named `strings` because `labels` holds the columns. Right-to-left works under `dir="rtl"`; the plot itself stays left to right.',
+        'Your own UI strings (loading announcement, range switch, legend, footer, tooltip, screen reader text), for translating. Named `strings` because `labels` holds the columns. Right-to-left works under `dir="rtl"`; the plot itself stays left to right.',
     },
     {
       name: "className",

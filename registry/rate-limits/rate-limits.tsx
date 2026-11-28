@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -38,7 +39,13 @@ export type QueuedCall = {
   tokens?: number;
 };
 
+export type RateLimitsSkeletonOptions = {
+  /** Number of bucket row placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type RateLimitsProps = {
+  /** Pass null while the limits are loading. */
   data: {
     /** e.g. "opus-5.5 · Tier 3". */
     model?: string;
@@ -47,7 +54,11 @@ export type RateLimitsProps = {
     queued?: QueuedCall[];
     /** Set when the API answered 429; counts down locally. */
     retryAfterMs?: number;
-  };
+  } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: RateLimitsSkeletonOptions;
   onRetry?: () => void;
   /** BCP 47 locale for counts, e.g. `he-IL`. */
   locale?: string;
@@ -57,6 +68,8 @@ export type RateLimitsProps = {
 };
 
 export type RateLimitsLabels = {
+  /** Screen-reader announcement while the card is loading. */
+  loading: string;
   title: string;
   healthy: string;
   throttled: string;
@@ -89,6 +102,7 @@ export type RateLimitsLabels = {
 };
 
 const defaultLabels: RateLimitsLabels = {
+  loading: "Loading rate limits",
   title: "Rate limits",
   healthy: "Healthy",
   throttled: "Throttled",
@@ -205,11 +219,25 @@ function Bucket({ limit }: { limit: RateLimit }) {
 
 export function RateLimits({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: RateLimitsProps) {
+  if (loading || data === null) {
+    return <RateLimitsSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <RateLimitsLoaded {...props} data={data} />;
+}
+
+function RateLimitsLoaded({
+  data,
   onRetry,
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: RateLimitsProps) {
+}: Omit<RateLimitsProps, "data" | "loading" | "skeleton"> & {
+  data: NonNullable<RateLimitsProps["data"]>;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const compact = compactWith(locale);
   const seconds = secondsWith(labels);
@@ -366,5 +394,94 @@ export function RateLimits({
         </Shell>
       </MotionConfig>
     </Context.Provider>
+  );
+}
+
+/** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
+function TextLine({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
+}
+
+function RateLimitsSkeleton({
+  data,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<RateLimitsProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.limits.length ?? 3;
+  // Refetching a throttled card keeps a neutral placeholder for the retry and
+  // queue area — never warning-tinted, so it can't be read as a real 429.
+  const throttledHint =
+    data != null &&
+    ((data.retryAfterMs ?? 0) > 0 ||
+      (data.queued?.length ?? 0) > 0 ||
+      data.limits.some((l) => l.remaining === 0));
+  const queuedRows = data?.queued?.length ?? 0;
+
+  return (
+    <Shell aria-label={labels.title} className={cn("max-w-md", className)}>
+      <ShellHeader
+        icon={Gauge}
+        title={labels.title}
+        subtitle={<TextLine className="h-3 w-24" />}
+        aside={<Skeleton className="h-5 w-16 rounded-full" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="px-4 py-1.5">
+          <ul>
+            {Array.from({ length: count }, (_, i) => (
+              <li key={i} className="py-2.5">
+                <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+                <Skeleton className="h-2 w-full rounded-full" />
+                <Skeleton className="mt-1 h-2.5 w-16" />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        {throttledHint && (
+          <div className="mt-1.5 rounded-2xl bg-foreground/[0.04] p-4">
+            <div className="flex items-center gap-3">
+              <Skeleton className="size-4 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-2.5 w-24" />
+              </div>
+              <Skeleton className="h-8 w-20 rounded-full" />
+            </div>
+            {(data?.retryAfterMs ?? 0) > 0 && (
+              <Skeleton className="mt-3 h-1.5 w-full rounded-full" />
+            )}
+            {queuedRows > 0 && (
+              <>
+                <Skeleton className="mt-3 mb-1 h-2.5 w-20" />
+                <ul>
+                  {Array.from({ length: queuedRows }, (_, i) => (
+                    <li key={i} className="flex items-center gap-2 py-1">
+                      <Skeleton className="size-1.5 shrink-0 rounded-full" />
+                      <span className="min-w-0 flex-1">
+                        <Skeleton className="h-3 w-32 max-w-full" />
+                      </span>
+                      <Skeleton className="h-2.5 w-10" />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </SkeletonGroup>
+    </Shell>
   );
 }

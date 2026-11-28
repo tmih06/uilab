@@ -60,6 +60,7 @@ const copy: Record<
     confirm: "להזמין",
     done: "הוזמן",
     labels: {
+      loading: "טוען את הסיכום",
       quantity: (item) => `כמות: ${item}`,
       decrease: "הפחתה",
       increase: "הוספה",
@@ -93,6 +94,7 @@ const copy: Record<
     confirm: "احجز",
     done: "تم الحجز",
     labels: {
+      loading: "جارٍ تحميل الملخص",
       quantity: (item) => `الكمية: ${item}`,
       decrease: "إنقاص",
       increase: "زيادة",
@@ -144,7 +146,33 @@ function itemsFor(text: (typeof copy)[DemoLocale]): ConfirmationItem[] {
 
 type State = { items: ConfirmationItem[]; status: ConfirmationStatus };
 
-export default function ConfirmationCardDemo({
+export default function ConfirmationCardDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ConfirmationCardSkeletonDemo {...props} />;
+  return <ConfirmationCardLiveDemo {...props} />;
+}
+
+function ConfirmationCardSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ConfirmationCard
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      onEdit={() => {}}
+      onCancel={() => {}}
+      onConfirm={() => {}}
+      confirmLabel={text.confirm}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function ConfirmationCardLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

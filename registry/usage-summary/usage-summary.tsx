@@ -6,6 +6,7 @@
 import { ArrowDownRight, ArrowUpRight, ChartBar, Warning } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -27,14 +28,32 @@ export type UsageDay = {
   byModel: Record<string, { tokens: number; cost: number }>;
 };
 
+export type UsageSummarySkeletonOptions = {
+  /** Number of day bar placeholders before the real cardinality is known. */
+  count?: number;
+  /** Number of model row placeholders; defaults to the stale model count or 3. */
+  models?: number;
+  /**
+   * Reserve the budget footer while loading. Defaults to the stale budget's
+   * presence, or true before any data has loaded; pass false when the card
+   * never carries a budget.
+   */
+  budget?: boolean;
+};
+
 export type UsageSummaryProps = {
+  /** Pass null while the usage report is loading. */
   data: {
     days: UsageDay[];
     models: UsageModel[];
     /** Total cost of the previous period of the same length, for the delta. */
     previousCost?: number;
     budget?: { limit: number; label?: string };
-  };
+  } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: UsageSummarySkeletonOptions;
   /** ISO 4217 code used to format costs. */
   currency?: string;
   /** Share of the budget (0–1) past which the budget bar warns. */
@@ -49,6 +68,8 @@ export type UsageSummaryProps = {
 };
 
 export type UsageSummaryLabels = {
+  /** Screen-reader announcement while the summary is loading. */
+  loading: string;
   /** Used when `title` is left out. */
   title: string;
   /** `tokens` is the animated number. */
@@ -71,6 +92,7 @@ export type UsageSummaryLabels = {
 };
 
 const defaultLabels: UsageSummaryLabels = {
+  loading: "Loading usage summary",
   title: "Usage",
   subtitle: (days, tokens) => (
     <>
@@ -115,6 +137,18 @@ const sum = (day: UsageDay, key: "tokens" | "cost") =>
 
 export function UsageSummary({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: UsageSummaryProps) {
+  if (loading || data === null) {
+    return <UsageSummarySkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <UsageSummaryLoaded {...props} data={data} />;
+}
+
+function UsageSummaryLoaded({
+  data,
   currency = "USD",
   warnAt = 0.8,
   title: titleProp,
@@ -122,7 +156,9 @@ export function UsageSummary({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: UsageSummaryProps) {
+}: Omit<UsageSummaryProps, "data" | "loading" | "skeleton"> & {
+  data: NonNullable<UsageSummaryProps["data"]>;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const title = titleProp ?? labels.title;
   const { days, budget, previousCost } = data;
@@ -446,5 +482,101 @@ export function UsageSummary({
         </p>
       </Shell>
     </MotionConfig>
+  );
+}
+
+// Deterministic bar rhythm — varied so the plot reads as a chart silhouette,
+// but fixed, never random, and neutral enough to carry no values.
+const barHeights = [55, 80, 45, 70, 60, 90, 50, 65];
+
+/** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
+function TextLine({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
+}
+
+function UsageSummarySkeleton({
+  data,
+  title: titleProp,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<UsageSummaryProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const title = titleProp ?? labels.title;
+  const count = skeleton?.count ?? data?.days.length ?? 7;
+  const modelRows = skeleton?.models ?? data?.models.length ?? 3;
+  const budget = skeleton?.budget ?? (data ? data.budget != null : true);
+  const dense = count > 14;
+
+  return (
+    <Shell aria-label={title} className={cn("max-w-lg", className)}>
+      <ShellHeader
+        icon={ChartBar}
+        title={title}
+        subtitle={<TextLine className="h-3.5 w-40" />}
+        aside={
+          <div className="flex flex-col items-end gap-1.5">
+            <Skeleton className="h-7 w-20" />
+            <Skeleton className="h-5 w-24 rounded-full" />
+          </div>
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel>
+          <div
+            dir="ltr"
+            className={cn(
+              "flex h-44 items-end px-4 pt-14 pb-2",
+              dense ? "gap-[3px]" : "gap-2",
+            )}
+          >
+            {Array.from({ length: count }, (_, i) => (
+              <div key={i} className="flex h-full flex-1 flex-col justify-end">
+                <Skeleton
+                  className={cn("w-full", dense ? "rounded-[2px]" : "rounded-[5px]")}
+                  style={{ height: `${barHeights[i % barHeights.length]}%` }}
+                />
+              </div>
+            ))}
+          </div>
+          <div dir="ltr" className="flex justify-between px-4 pb-3">
+            {Array.from({ length: dense ? Math.ceil(count / 5) : count }, (_, i) => (
+              <Skeleton key={i} className="h-2.5 w-6" />
+            ))}
+          </div>
+          <ul className="px-2 pb-2">
+            {Array.from({ length: modelRows }, (_, i) => (
+              <li key={i} className="flex items-center gap-3 rounded-xl px-2 py-2">
+                <Skeleton className="size-2 shrink-0 rounded-full" />
+                <span className="min-w-0 flex-1">
+                  <Skeleton className="h-3.5 w-28" />
+                </span>
+                <Skeleton className="h-3 w-10" />
+                <span className="flex w-20 justify-end">
+                  <Skeleton className="h-3 w-14" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        {budget && (
+          <footer className="px-3.5 pt-3 pb-2.5">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-3.5 w-28" />
+            </div>
+            <Skeleton className="h-1.5 w-full rounded-full" />
+          </footer>
+        )}
+      </SkeletonGroup>
+    </Shell>
   );
 }

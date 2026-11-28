@@ -62,6 +62,7 @@ const copy: Record<DemoLocale, Copy> = {
       sectors: ["מערכות עיצוב", "פינטק", "אפליקציות צרכניות", "סוכנות"],
     },
     labels: {
+      loading: "טוען את ההתאמות",
       above: (count, threshold) => `${count} מעל ${ltr(threshold)}`,
       chart: (title) => `${title}. אפשר לעבור בין ההתאמות בעזרת החצים.`,
       summary: (title, strong, total, threshold, best) =>
@@ -82,6 +83,7 @@ const copy: Record<DemoLocale, Copy> = {
       sectors: ["أنظمة التصميم", "التقنية المالية", "تطبيقات المستهلكين", "الوكالات"],
     },
     labels: {
+      loading: "جارٍ تحميل المطابقات",
       above: (count, threshold) => `${count} فوق ${ltr(threshold)}`,
       chart: (title) => `${title}. استخدم مفاتيح الأسهم للتنقل بين النتائج.`,
       summary: (title, strong, total, threshold, best) =>
@@ -91,7 +93,32 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-export default function MatchFieldDemo({
+export default function MatchFieldDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <MatchFieldSkeletonDemo {...props} />;
+  return <MatchFieldLiveDemo {...props} />;
+}
+
+function MatchFieldSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <MatchField
+      title={text.candidates.title}
+      subtitle={text.candidates.subtitle}
+      sectors={null}
+      items={null}
+      loading
+      skeleton={{ count: 4 }}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function MatchFieldLiveDemo({
   variant = "Candidates",
   locale = "en",
 }: {

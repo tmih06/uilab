@@ -4,8 +4,15 @@ export const docs: ComponentDocs = {
   usage: `import { SourceList } from "@/components/ui/source-list";
 
 // The model writes markers like [1] or [2, 3] that index into the sources it used.
-export function CitedAnswer({ answer }: { answer: { text: string; sources: Source[] } }) {
-  return <SourceList data={{ text: answer.text, sources: answer.sources }} />;
+// Pass null explicitly until the answer and citation payload resolves.
+export function CitedAnswer({ query }: { query: AnswerQuery }) {
+  return (
+    <SourceList
+      data={query.data ? { text: query.data.text, sources: query.data.sources } : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }
 
 export function SourcesTab({ answer }: { answer: Answer }) {
@@ -20,17 +27,30 @@ export function SourcesTab({ answer }: { answer: Answer }) {
   props: [
     {
       name: "data",
-      type: "SourceListData",
+      type: "SourceListData | null",
       required: true,
       description:
-        "Sources in citation order, plus the answer text with [n] markers (footnotes) or the claims each source supports (panel).",
+        "Sources in citation order, plus the answer text with [n] markers (footnotes) or the claims each source supports (panel). Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale source data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of source placeholders before the real cardinality is known.",
     },
     {
       name: "variant",
       type: '"footnotes" | "panel"',
       default: '"footnotes"',
       description:
-        "Inline markers with hover previews and a numbered list, or a panel grouped by site showing which claims each source backs.",
+        "Inline markers with hover previews and a compact numbered list, or a panel grouped by site showing which claims each source backs.",
     },
     {
       name: "onOpen",
@@ -41,7 +61,7 @@ export function SourcesTab({ answer }: { answer: Answer }) {
       name: "labels",
       type: "Partial<SourceListLabels>",
       description:
-        'Your own UI strings (Sources, the panel title and counts…), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (the labels.loading announcement, Sources, the panel title and counts…), for translating. Right-to-left works under `dir="rtl"`.',
     },
     {
       name: "className",

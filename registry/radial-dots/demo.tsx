@@ -82,6 +82,7 @@ const copy: Record<
     },
     intl: "he-IL",
     strings: {
+      loading: "טוען את מחזור הריצות",
       instructions: (title, hourly) =>
         `${title}. אפשר לעבור בין ${hourly ? "השעות" : "המקטעים"} עם מקשי החיצים.`,
       summary: (title, label, value) =>
@@ -108,6 +109,7 @@ const copy: Record<
     },
     intl: "ar",
     strings: {
+      loading: "جارٍ تحميل دورة التشغيل",
       instructions: (title, hourly) =>
         `${title}. استخدم مفاتيح الأسهم لقراءة كل ${hourly ? "ساعة" : "قسم"}.`,
       summary: (title, label, value) => `${title}: الذروة في ${label} بعدد ${value}`,
@@ -115,7 +117,29 @@ const copy: Record<
   },
 };
 
-export default function RadialDotsDemo({
+export default function RadialDotsDemo(props: { variant?: string; locale?: DemoLocale }) {
+  if (props.variant === "Skeleton") return <RadialDotsSkeletonDemo {...props} />;
+  return <RadialDotsLiveDemo {...props} />;
+}
+
+function RadialDotsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <RadialDots
+      title={text.hours.title}
+      subtitle={text.hours.subtitle}
+      labels={null}
+      series={null}
+      center={null}
+      loading
+      skeleton={{ count: 24 }}
+      strings={text.strings}
+      locale={text.intl}
+    />
+  );
+}
+
+function RadialDotsLiveDemo({
   variant = "Runs by hour",
   locale = "en",
 }: {

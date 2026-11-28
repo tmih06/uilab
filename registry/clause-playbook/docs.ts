@@ -44,6 +44,19 @@ export function LiabilityCapAnswer({ proposal }: { proposal: AgentProposal }) {
       onDiscard={() => proposal.dismiss()}
     />
   );
+}
+
+// Pass null while market data loads; keep stale buckets and set loading when
+// refetching. Skeleton handles and controls are inert.
+export function ClauseState({ query }: { query: PlaybookQuery }) {
+  return (
+    <ClausePlaybook
+      clause="Liability cap"
+      distribution={query.data?.market ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 25 }}
+    />
+  );
 }`,
   props: [
     {
@@ -71,10 +84,23 @@ export function LiabilityCapAnswer({ proposal }: { proposal: AgentProposal }) {
     },
     {
       name: "distribution",
-      type: "ClauseBucket[]",
+      type: "ClauseBucket[] | null",
       required: true,
       description:
-        "Market data, one bucket per value. Each bucket is a stack of dots; when stacks get tall one dot stands for several contracts, noted above the chart. Dots below the fallback handle are dim, the fallback zone neutral, the preferred zone accent.",
+        "Market data, one bucket per value. Each bucket is a stack of dots; when stacks get tall one dot stands for several contracts, noted above the chart. Dots below the fallback handle are dim, the fallback zone neutral, the preferred zone accent. Pass null while it loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale distribution data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of histogram-column placeholders.",
     },
     {
       name: "domain",
@@ -188,7 +214,7 @@ export function LiabilityCapAnswer({ proposal }: { proposal: AgentProposal }) {
       name: "labels",
       type: "Partial<ClausePlaybookLabels>",
       description:
-        'Your own UI strings (zone names, edit count, histogram caption, buttons and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the chart keeps a left-to-right axis.',
+        'Your own UI strings (loading announcement, zone names, edit count, histogram caption, buttons and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the chart keeps a left-to-right axis.',
     },
     {
       name: "className",

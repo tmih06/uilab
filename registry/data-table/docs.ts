@@ -19,14 +19,41 @@ export function CustomersAnswer({ rows }: { rows: Customer[] }) {
       actions={(ids) => <Button onClick={() => agent.followUp(ids)}>Draft follow-up</Button>}
     />
   );
+}
+
+// Pass null before rows arrive; keep stale rows and set loading when
+// refetching. The loading state never shows the no-match empty state.
+export function CustomersState({ query }: { query: CustomersQuery }) {
+  return (
+    <DataTable
+      title="Top customers by MRR"
+      data={query.data?.rows ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 6 }}
+      columns={columns}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "R[]",
+      type: "R[] | null",
       required: true,
       description:
-        "Rows. Each needs a unique `id`; other fields are strings, numbers or null.",
+        "Rows. Each needs a unique `id`; other fields are strings, numbers or null. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale rows are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of row placeholders on the first page.",
     },
     {
       name: "columns",
@@ -82,7 +109,7 @@ export function CustomersAnswer({ rows }: { rows: Customer[] }) {
       name: "labels",
       type: "Partial<DataTableLabels>",
       description:
-        'Your own UI strings (Filter rows, selected, Previous page…), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading announcement, Filter rows, selected, Previous page…), for translating. Right-to-left works under `dir="rtl"`.',
     },
     {
       name: "className",

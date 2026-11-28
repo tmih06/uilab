@@ -3,10 +3,14 @@ import type { ComponentDocs } from "@/lib/docs/types";
 export const docs: ComponentDocs = {
   usage: `import { ToolApprovalQueue, type ToolApprovalRequest } from "@/components/ui/tool-approval-queue";
 
-export function Permissions({ requests }: { requests: ToolApprovalRequest[] }) {
+export function Permissions({ query }: { query: ToolRequestsQuery }) {
+  // null means the first request is still in flight; an empty array is the
+  // loaded "Nothing to review" state. Keep stale rows in data when refetching.
   return (
     <ToolApprovalQueue
-      data={requests}
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
       layout="grouped"
       onDecide={(picked, decision, scope) => {
         for (const request of picked) {
@@ -23,10 +27,23 @@ export function Permissions({ requests }: { requests: ToolApprovalRequest[] }) {
   props: [
     {
       name: "data",
-      type: "ToolApprovalRequest[]",
+      type: "ToolApprovalRequest[] | null",
       required: true,
       description:
-        "Tool calls waiting on the user. Set a request's status to approved or denied to move it into the resolved log yourself.",
+        "Tool calls waiting on the user. Set a request's status to approved or denied to move it into the resolved log yourself. Pass null while they load; an empty array is the loaded empty state.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale requests are available. It never uses the All clear empty state.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of request row placeholders before the real cardinality is known.",
     },
     {
       name: "layout",
@@ -72,7 +89,7 @@ export function Permissions({ requests }: { requests: ToolApprovalRequest[] }) {
       name: "labels",
       type: "Partial<ToolApprovalQueueLabels>",
       description:
-        'Your own UI strings: risk and scope names, buttons, counts and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; commands, diffs and JSON stay left to right.',
+        'Your own UI strings: the labels.loading announcement, risk and scope names, buttons, counts and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; commands, diffs and JSON stay left to right.',
     },
     {
       name: "className",

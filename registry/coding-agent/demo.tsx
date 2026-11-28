@@ -148,6 +148,7 @@ const copy: Record<DemoLocale, Copy> = {
       textDefault: "ברירת מחדל",
     },
     labels: {
+      loading: "טוען את סוכן הקוד",
       showChat: "הצגת הצ׳אט",
       hideChat: "הסתרת הצ׳אט",
       showWork: "הצגת פאנל העבודה",
@@ -377,6 +378,7 @@ const copy: Record<DemoLocale, Copy> = {
       textDefault: "افتراضي",
     },
     labels: {
+      loading: "جارٍ تحميل وكيل البرمجة",
       showChat: "إظهار المحادثة",
       hideChat: "إخفاء المحادثة",
       showWork: "إظهار لوحة العمل",
@@ -929,7 +931,29 @@ function WorkTurn({
   );
 }
 
-export default function CodingAgentDemo({
+export default function CodingAgentDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <CodingAgentSkeletonDemo {...props} />;
+  return <CodingAgentLiveDemo {...props} />;
+}
+
+function CodingAgentSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <CodingAgent
+      data={null}
+      loading
+      skeleton={{ messages: 3, files: 3 }}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function CodingAgentLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

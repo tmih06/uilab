@@ -28,38 +28,66 @@ export function TriageVolume({ report }: { report: TriageReport }) {
       onSelect={(i) => openDay(report.days[i].date)}
     />
   );
+}
+
+// Pass null while the series request is in flight; keep stale data and set
+// loading when refetching.
+export function AlertState({ query }: { query: AlertsQuery }) {
+  return (
+    <DivergingBars
+      title="Alerts by severity"
+      labels={query.data?.labels ?? null}
+      series={query.data?.series ?? null}
+      below={query.data?.below ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 30, series: 7, below: true }}
+    />
+  );
 }`,
   props: [
     {
       name: "labels",
-      type: "string[]",
+      type: "string[] | null",
       required: true,
       description:
         "One label per column, e.g. a date. Every few are drawn under the chart.",
     },
     {
       name: "series",
-      type: "DivergingSeries[]",
+      type: "DivergingSeries[] | null",
       required: true,
       description:
         "Stacked upward as separate segments, first series at the bottom. Colors default to the palette by position.",
     },
     {
       name: "below",
-      type: "DivergingSeries",
+      type: "DivergingSeries | null",
       description:
         "One series that hangs below the zero line on its own smaller scale. Defaults to the negative color.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the fixed-footprint skeleton while refetching, even when stale series data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; series?: number; below?: boolean }",
+      description:
+        "Loading footprint hints for bar positions, legend entries, and whether the optional lower strip is expected.",
     },
     { name: "title", type: "string", required: true, description: "Header title." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
     {
       name: "headline",
-      type: "{ value: string; caption?: string }",
+      type: "{ value: string; caption?: string } | null",
       description: "Big number above the chart with a caption. Rolls when it changes.",
     },
     {
       name: "aside",
-      type: "ReactNode",
+      type: "ReactNode | null",
       description: "Right side of the headline row, e.g. a secondary stat.",
     },
     {
@@ -78,7 +106,7 @@ export function TriageVolume({ report }: { report: TriageReport }) {
       name: "strings",
       type: "Partial<DivergingBarsLabels>",
       description:
-        'Your own UI strings (legend group, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot still runs left to right.',
+        'Your own UI strings (loading announcement, legend group, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot still runs left to right.',
     },
     {
       name: "className",

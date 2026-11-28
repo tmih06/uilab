@@ -19,20 +19,47 @@ export function Shortlist({ role, matches }: { role: Role; matches: Match[] }) {
       onSelect={(item) => openProfile(item.id)}
     />
   );
+}
+
+// Pass null while the matching request is in flight; keep stale data and set
+// loading when refetching.
+export function MatchState({ query }: { query: MatchQuery }) {
+  return (
+    <MatchField
+      title="Best fits"
+      sectors={query.data?.sectors ?? null}
+      items={query.data?.items ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: query.data?.sectors.length ?? 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "sectors",
-      type: "string[]",
+      type: "string[] | null",
       required: true,
       description: "Categories around the edge, clockwise from the top.",
     },
     {
       name: "items",
-      type: "MatchItem[]",
+      type: "MatchItem[] | null",
       required: true,
       description:
         "Placed in their sector, closer to the middle the higher they score. Items at or above the threshold get a label.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the fixed-footprint skeleton while refetching, even when stale matches are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Loading footprint hint for the number of sectors. Falls back to stale sectors, then 4.",
     },
     { name: "title", type: "string", required: true, description: "Header title." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
@@ -76,7 +103,7 @@ export function Shortlist({ role, matches }: { role: Role; matches: Match[] }) {
       name: "labels",
       type: "Partial<MatchFieldLabels>",
       description:
-        'Your own UI strings (the "above 85%" badge and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot itself keeps its clockwise layout.',
+        'Your own UI strings (loading announcement, the "above 85%" badge and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot itself keeps its clockwise layout.',
     },
     {
       name: "className",

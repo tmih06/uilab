@@ -17,25 +17,53 @@ export function RunsByHour({ stats }: { stats: HourlyStats }) {
       onSelect={(hour) => filterRuns(hour)}
     />
   );
+}
+
+// Pass null while the telemetry request is in flight; keep stale data and
+// set loading when refetching.
+export function CycleState({ query }: { query: RunsQuery }) {
+  return (
+    <RadialDots
+      title="Runs by hour"
+      labels={query.data?.labels ?? null}
+      series={query.data?.series ?? null}
+      center={query.data?.center ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 24 }}
+    />
+  );
 }`,
   props: [
     {
       name: "labels",
-      type: "string[]",
+      type: "string[] | null",
       required: true,
       description: "One label per sector, clockwise from the top.",
     },
     {
       name: "series",
-      type: "RadialSeries[]",
+      type: "RadialSeries[] | null",
       required: true,
       description: "Stacked outward in order. The busiest sector fills every ring.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the fixed-footprint skeleton while refetching, even when stale cycle data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Loading footprint hint for the number of radial positions. Falls back to stale labels, then 24.",
     },
     { name: "title", type: "string", required: true, description: "Header title." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
     {
       name: "center",
-      type: "{ value: string; caption?: string }",
+      type: "{ value: string; caption?: string } | null",
       required: true,
       description:
         "Headline in the middle. Hovering a sector shows its numbers there instead.",
@@ -60,7 +88,7 @@ export function RunsByHour({ stats }: { stats: HourlyStats }) {
       name: "strings",
       type: "Partial<RadialDotsLabels>",
       description:
-        'Your own UI strings (screen-reader hints), for translating. Right-to-left works under `dir="rtl"`; the cycle still runs clockwise.',
+        'Your own UI strings (loading announcement and screen-reader hints), for translating. Right-to-left works under `dir="rtl"`; the cycle still runs clockwise.',
     },
     {
       name: "locale",

@@ -162,6 +162,7 @@ const copy: Record<DemoLocale, Copy> = {
       ["המספר רשום על חשבון עסקי ב־Vireo.", "מהבוט · היום"],
     ],
     labels: {
+      loading: "טוען את תור ההעברות",
       queue: "תור ההעברות",
       openQueue: "פתיחת התור",
       hideQueue: "הסתרת התור",
@@ -337,6 +338,7 @@ const copy: Record<DemoLocale, Copy> = {
       ["الرقم مسجّل على حساب أعمال لدى Vireo.", "من البوت · اليوم"],
     ],
     labels: {
+      loading: "جارٍ تحميل قائمة التحويلات",
       queue: "قائمة التحويلات",
       openQueue: "فتح القائمة",
       hideQueue: "إخفاء القائمة",
@@ -641,15 +643,32 @@ const takeoverScript = (t: Copy): MockStep<State>[] => [
   { delay: 1600, apply: (s) => ({ ...s, status: "returned" }) },
 ];
 
-export default function HandoffInboxDemo({
-  variant,
-  locale = "en",
-  autoplay = true,
-}: {
+type DemoProps = {
   variant?: string;
   locale?: DemoLocale;
   autoplay?: boolean;
-}) {
+};
+
+/** Hook-free entrypoint: the skeleton never starts the scripted conversation. */
+export default function HandoffInboxDemo(props: DemoProps) {
+  if (props.variant === "Skeleton") return <HandoffInboxSkeletonDemo {...props} />;
+  return <HandoffInboxLiveDemo {...props} />;
+}
+
+function HandoffInboxSkeletonDemo({ locale = "en" }: DemoProps) {
+  const t = copy[locale];
+  return (
+    <HandoffInbox
+      data={null}
+      loading
+      skeleton={{ queue: 4, messages: 5 }}
+      labels={t.labels}
+      locale={t.intl}
+    />
+  );
+}
+
+function HandoffInboxLiveDemo({ variant, locale = "en", autoplay = true }: DemoProps) {
   const t = copy[locale];
   const takeover = variant === "Takeover";
   const queue = queueFor(t);

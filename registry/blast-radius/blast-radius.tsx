@@ -6,6 +6,7 @@
 import { Graph, type Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,20 @@ export type BlastNode = {
 
 export type BlastKind = { label: string; color: string };
 
+export type BlastRadiusSkeletonOptions = {
+  /** Number of node placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type BlastRadiusProps = {
-  /** The entity everything is measured from: a key, an agent, a person. */
-  center: { label: string; initials?: string; icon?: Icon };
-  nodes: BlastNode[];
+  /** The entity everything is measured from: a key, an agent, a person. Pass null while loading. */
+  center: { label: string; initials?: string; icon?: Icon } | null;
+  /** Pass null while the reachable nodes are loading. */
+  nodes: BlastNode[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: BlastRadiusSkeletonOptions;
   /** Legend and colours per kind. Missing kinds get the categorical palette. */
   kinds?: Record<string, BlastKind>;
   title: string;
@@ -44,6 +55,8 @@ export type BlastRadiusProps = {
 };
 
 export type BlastRadiusLabels = {
+  /** Screen-reader announcement while the graph is loading. */
+  loading: string;
   /** Ring label and tooltip distance, e.g. "2 hops". */
   hops: (depth: number) => string;
   /** Tooltip flag and legend entry. */
@@ -60,6 +73,7 @@ export type BlastRadiusLabels = {
 };
 
 const defaultLabels: BlastRadiusLabels = {
+  loading: "Loading blast radius",
   hops: (depth) => `${depth} ${depth === 1 ? "hop" : "hops"}`,
   affected: "Affected",
   instructions: (title) => `${title}. Use arrow keys to read each node.`,
@@ -176,6 +190,21 @@ function layout(nodes: BlastNode[]) {
 export function BlastRadius({
   center,
   nodes,
+  loading = false,
+  skeleton,
+  ...props
+}: BlastRadiusProps) {
+  if (loading || center === null || nodes === null) {
+    return (
+      <BlastRadiusSkeleton {...props} center={center} nodes={nodes} skeleton={skeleton} />
+    );
+  }
+  return <BlastRadiusLoaded {...props} center={center} nodes={nodes} />;
+}
+
+function BlastRadiusLoaded({
+  center,
+  nodes,
   kinds = {},
   title,
   subtitle,
@@ -183,7 +212,10 @@ export function BlastRadius({
   onSelect,
   labels: labelOverrides,
   className,
-}: BlastRadiusProps) {
+}: Omit<BlastRadiusProps, "center" | "nodes" | "loading" | "skeleton"> & {
+  center: NonNullable<BlastRadiusProps["center"]>;
+  nodes: BlastNode[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const hops = labels.hops;
   const reduce = useReducedMotion();
@@ -517,5 +549,112 @@ export function BlastRadius({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function BlastRadiusSkeleton({
+  nodes,
+  kinds = {},
+  title,
+  subtitle,
+  aside,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<BlastRadiusProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = Math.max(0, skeleton?.count ?? nodes?.length ?? 10);
+  const innerCount = Math.ceil(count / 2);
+  const outerCount = count - innerCount;
+  const inner = Array.from({ length: innerCount }, (_, i) => {
+    const [x, y] = polar(i / Math.max(innerCount, 1), 68);
+    return { x, y };
+  });
+  const outer = Array.from({ length: outerCount }, (_, i) => {
+    const [x, y] = polar((i + 0.5) / Math.max(outerCount, 1), 122);
+    const anchor = inner[i % Math.max(inner.length, 1)];
+    return { x, y, anchor };
+  });
+  const legendCount = nodes
+    ? new Set(nodes.map((node) => node.kind)).size
+    : Math.min(Object.keys(kinds).length || 4, 5);
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <ShellHeader
+        icon={Graph}
+        title={title}
+        subtitle={subtitle}
+        aside={aside ? <Skeleton className="h-6 w-20 rounded-full" /> : undefined}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <div className="relative mx-auto w-full max-w-80">
+            <div className="relative aspect-square">
+              <svg
+                direction="ltr"
+                viewBox={`0 0 ${SIZE} ${SIZE}`}
+                aria-hidden="true"
+                className="block size-full animate-pulse text-foreground/15 motion-reduce:animate-none"
+              >
+                {[68, 122].map((r) => (
+                  <circle
+                    key={r}
+                    cx={C}
+                    cy={C}
+                    r={r}
+                    fill="none"
+                    strokeDasharray="2 4"
+                    stroke="currentColor"
+                    className="opacity-70"
+                  />
+                ))}
+                {inner.map((p) => (
+                  <line
+                    key={`inner-${p.x}-${p.y}`}
+                    x1={C}
+                    y1={C}
+                    x2={p.x}
+                    y2={p.y}
+                    stroke="currentColor"
+                    strokeWidth={1.25}
+                  />
+                ))}
+                {outer.map((p) => (
+                  <line
+                    key={`outer-${p.x}-${p.y}`}
+                    x1={p.anchor?.x ?? C}
+                    y1={p.anchor?.y ?? C}
+                    x2={p.x}
+                    y2={p.y}
+                    stroke="currentColor"
+                    strokeWidth={1}
+                  />
+                ))}
+                {[...inner, ...outer].map((p) => (
+                  <circle
+                    key={`${p.x}:${p.y}`}
+                    cx={p.x}
+                    cy={p.y}
+                    r={7}
+                    fill="currentColor"
+                  />
+                ))}
+              </svg>
+              <Skeleton className="absolute top-1/2 left-1/2 size-11 -translate-x-1/2 -translate-y-1/2 rounded-full" />
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+            {Array.from({ length: legendCount }, (_, i) => (
+              <span key={i} className="flex items-center gap-1.5">
+                <Skeleton className="size-2 rounded-full" />
+                <Skeleton className="h-3 w-14" />
+              </span>
+            ))}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

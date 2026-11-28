@@ -3,16 +3,24 @@ import type { ComponentDocs } from "@/lib/docs/types";
 export const docs: ComponentDocs = {
   usage: `import { ConversationList } from "@/components/ui/conversation-list";
 
-export function ChatSidebar({ chats, activeId }: Props) {
-  return (
-    <ConversationList
-      data={chats.map((c) => ({
+export function ChatSidebar({ query, activeId }: Props) {
+  // Pass null explicitly while the first request is in flight. Keep stale
+  // chats in data and set loading when a refetch should show the skeleton.
+  const chats = query.data
+    ? query.data.map((c) => ({
         id: c.id,
         title: c.title,
         updatedAt: c.lastMessageAt,
         pinned: c.pinned,
         running: c.status === "running",
-      }))}
+      }))
+    : null;
+
+  return (
+    <ConversationList
+      data={chats}
+      loading={query.isRefetching}
+      skeleton={{ count: 8 }}
       activeId={activeId}
       onSelect={(c) => router.push(\`/chat/\${c.id}\`)}
       onNew={() => router.push("/chat/new")}
@@ -26,10 +34,23 @@ export function ChatSidebar({ chats, activeId }: Props) {
   props: [
     {
       name: "data",
-      type: "Conversation[]",
+      type: "Conversation[] | null",
       required: true,
       description:
-        "Chats, grouped into Pinned, Today, Yesterday, Previous 7 days and Older.",
+        "Chats, grouped into Pinned, Today, Yesterday, Previous 7 days and Older. Pass null while they load; an empty array is the loaded empty state.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale chats are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of row placeholders before the real cardinality is known.",
     },
     {
       name: "activeId",
@@ -89,7 +110,7 @@ export function ChatSidebar({ chats, activeId }: Props) {
       name: "labels",
       type: "Partial<ConversationListLabels>",
       description:
-        'Your own UI strings (title, search, date groups, row menu, undo and screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading announcement, title, search, date groups, row menu, undo and screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
     },
     { name: "className", type: "string", description: "Extra classes for the shell." },
   ],

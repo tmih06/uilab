@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/action-button";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { CSS_EASE_OUT, EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,8 @@ export type InboxCleanupStats = {
 };
 
 export type InboxCleanupLabels = {
+  /** Screen-reader announcement while sender data is loading. */
+  loading: string;
   /** "1 sender", "40 senders". */
   senders: (count: number) => string;
   inZone: string;
@@ -73,6 +76,7 @@ export type InboxCleanupLabels = {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const defaultLabels: InboxCleanupLabels = {
+  loading: "Loading inbox senders",
   senders: (n) => plural(n, "sender"),
   inZone: "in zone",
   open: "open",
@@ -108,8 +112,18 @@ const defaultLabels: InboxCleanupLabels = {
   unsubscribeLabel: (n) => `Unsubscribe from ${plural(n, "sender")}`,
 };
 
+export type InboxCleanupSkeletonOptions = {
+  /** Number of sender-dot placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type InboxCleanupProps = {
-  senders: InboxSender[];
+  /** Pass null while the senders are loading. */
+  senders: InboxSender[] | null;
+  /** Force the initial-data skeleton while refetching, even when stale senders are available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: InboxCleanupSkeletonOptions;
   zone?: InboxZone;
   defaultZone?: InboxZone;
   /** Called while a zone edge is dragged or moved with the keyboard. */
@@ -186,12 +200,218 @@ export function inZone(sender: InboxSender, zone: InboxZone) {
   return sender.perWeek >= zone.minPerWeek && sender.openRate < zone.maxOpenRate;
 }
 
+function InboxCleanupSkeleton({
+  senders,
+  zone: zoneProp,
+  defaultZone = { minPerWeek: 4, maxOpenRate: 0.1 },
+  xDomain = [0, 12],
+  xTicks,
+  yDomain = [0.01, 1],
+  yTicks = [1, 0.5, 0.25, 0.1],
+  adjustable = true,
+  list = true,
+  onUnsubscribe,
+  onKeep,
+  onDigest,
+  icon = Broom,
+  title = "Inbox cleanup",
+  subtitle,
+  chartTitle = "Volume × opens",
+  period = "Last 90 days",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<InboxCleanupProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = Math.max(1, skeleton?.count ?? senders?.length ?? 24);
+  const height = 224;
+  const width = 640;
+  const [x0, x1] = xDomain;
+  const [ylo, yhi] = yDomain;
+  const plotL = PAD.left;
+  const plotR = width - PAD.right;
+  const plotT = PAD.top;
+  const plotB = height - PAD.bottom;
+  const sx = (v: number) =>
+    plotL + ((clamp(v, x0, x1) - x0) / (x1 - x0 || 1)) * (plotR - plotL);
+  const ly = (v: number) => Math.log10(clamp(v, ylo, yhi));
+  const sy = (v: number) =>
+    plotT + ((ly(yhi) - ly(v)) / (ly(yhi) - ly(ylo) || 1)) * (plotB - plotT);
+  const zone = zoneProp ?? defaultZone;
+  const zx = n2(sx(zone.minPerWeek));
+  const zy = n2(sy(zone.maxOpenRate));
+  const zw = Math.max(0, plotR - zx);
+  const zh = Math.max(0, plotB - zy);
+  const dots = Array.from({ length: count }, (_, i) => ({
+    x: plotL + 18 + (((i * 67) % 100) / 100) * (plotR - plotL - 34),
+    y: 18 + (((i * 41) % 100) / 100) * (plotB - 34),
+  }));
+  const rows = Math.min(4, count);
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={icon}
+        title={title}
+        subtitle={subtitle ?? <Skeleton className="h-4 w-32" />}
+        aside={<Skeleton className="h-6 w-16 rounded-full" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4 @max-sm:p-3 @lg:p-5">
+          <div className="mb-4 flex min-h-5 items-start gap-2 text-[0.8125rem]">
+            <Sparkle
+              weight="fill"
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+            />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="mt-0.5 h-4 w-4/5" />
+            </div>
+          </div>
+
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h4 className="text-[0.6875rem] font-medium tracking-[0.08em] uppercase rtl:tracking-normal">
+              {chartTitle}
+            </h4>
+            <p className="shrink-0 font-mono text-[0.625rem] tracking-[0.06em] text-muted-foreground uppercase rtl:tracking-normal">
+              {period}
+            </p>
+          </div>
+
+          <div dir="ltr" className="relative w-full" style={{ height }}>
+            <svg
+              viewBox={`0 0 ${width} ${height}`}
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="absolute inset-0 block size-full animate-pulse overflow-visible text-foreground/20 motion-reduce:animate-none"
+            >
+              {yTicks.map((t) => {
+                const y = n2(sy(t));
+                return (
+                  <g key={t}>
+                    <line
+                      x1={plotL}
+                      x2={plotR}
+                      y1={y}
+                      y2={y}
+                      className="stroke-foreground/[0.07]"
+                    />
+                    <rect
+                      x={4}
+                      y={y - 4}
+                      width={22}
+                      height={8}
+                      rx={4}
+                      fill="currentColor"
+                      opacity={0.55}
+                    />
+                  </g>
+                );
+              })}
+              {(xTicks ?? [0, 4, 8, 12]).map((t) => {
+                const x = n2(sx(t));
+                return (
+                  <rect
+                    key={t}
+                    x={x - 10}
+                    y={plotB + 10}
+                    width={20}
+                    height={8}
+                    rx={4}
+                    fill="currentColor"
+                    opacity={0.55}
+                  />
+                );
+              })}
+              {zw > 0 && zh > 0 && (
+                <rect
+                  x={zx + 0.75}
+                  y={zy + 0.75}
+                  width={Math.max(0, zw - 1.5)}
+                  height={zh + 8}
+                  rx={8}
+                  className="fill-brand/[0.06] stroke-brand/25"
+                  strokeWidth={1.25}
+                  strokeDasharray="4 3"
+                />
+              )}
+              {adjustable && zw > 0 && zh > 0 && (
+                <>
+                  <rect
+                    x={zx - 2}
+                    y={zy + 10}
+                    width={4}
+                    height={16}
+                    rx={2}
+                    fill="currentColor"
+                  />
+                  <rect
+                    x={zx + 10}
+                    y={zy - 2}
+                    width={16}
+                    height={4}
+                    rx={2}
+                    fill="currentColor"
+                  />
+                </>
+              )}
+              {dots.map((dot, i) => (
+                <circle key={i} cx={n2(dot.x)} cy={n2(dot.y)} r={5} fill="currentColor" />
+              ))}
+            </svg>
+          </div>
+        </Panel>
+
+        {list && (
+          <Panel aria-hidden="true" className="mt-1.5 p-1.5">
+            <ul aria-hidden="true">
+              {Array.from({ length: rows }, (_, i) => (
+                <li key={i} className="flex h-9 items-center gap-3 rounded-xl px-2.5">
+                  <span className="size-4 shrink-0 rounded-[5px] bg-foreground/[0.12]" />
+                  <Skeleton className="h-3.5 w-32 flex-1" />
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-3 w-12" />
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+
+        {(onUnsubscribe || onKeep || onDigest) && (
+          <div
+            className="flex flex-wrap items-center justify-end gap-2 ps-1 pe-1 pt-2 pb-0.5"
+            aria-hidden="true"
+          >
+            {onKeep && <Skeleton className="h-9 w-20 rounded-full" />}
+            {onDigest && <Skeleton className="h-9 w-28 rounded-full" />}
+            {onUnsubscribe && (
+              <Skeleton className="h-9 w-36 rounded-full @max-sm:w-full" />
+            )}
+          </div>
+        )}
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
 /**
  * An agent's answer to "which newsletters should I unsubscribe from?": every
  * sender on a volume × opens scatter, with the high-volume, rarely opened
  * corner hatched as the unsubscribe zone and its senders listed to confirm.
  */
 export function InboxCleanup({
+  senders,
+  loading = false,
+  skeleton,
+  ...props
+}: InboxCleanupProps) {
+  if (loading || senders === null) {
+    return <InboxCleanupSkeleton {...props} senders={senders} skeleton={skeleton} />;
+  }
+  return <InboxCleanupLoaded {...props} senders={senders} />;
+}
+
+function InboxCleanupLoaded({
   senders,
   zone: zoneProp,
   defaultZone = { minPerWeek: 4, maxOpenRate: 0.1 },
@@ -226,7 +446,9 @@ export function InboxCleanup({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: InboxCleanupProps) {
+}: Omit<InboxCleanupProps, "senders" | "loading" | "skeleton"> & {
+  senders: InboxSender[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const formatOpenRate = formatOpenRateProp ?? defaultOpenRate(locale);
   const formatYTick = formatYTickProp ?? defaultYTick(locale);

@@ -28,14 +28,39 @@ export function ContextUsage({ usage }: { usage: Usage }) {
       }}
     />
   );
+}
+
+// Pass null while the usage request is in flight; keep stale data and set
+// loading when refetching.
+export function ContextUsageState({ query }: { query: UsageQuery }) {
+  return (
+    <ContextWindowMeter
+      data={query.data ? toMeterData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ limit: number; segments: ContextSegment[]; model?: string }",
+      type: "{ limit: number; segments: ContextSegment[]; model?: string } | null",
       required: true,
       description:
-        "The model's context limit, token counts per segment in fill order, and an optional model name shown as a tag.",
+        "The model's context limit, token counts per segment in fill order, and an optional model name shown as a tag. Pass null while the counts load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of legend row placeholders (card variant).",
     },
     {
       name: "warnAt",
@@ -73,7 +98,7 @@ export function ContextUsage({ usage }: { usage: Usage }) {
       name: "labels",
       type: "Partial<ContextWindowMeterLabels>",
       description:
-        'Your own UI strings (button, captions, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the cells fill from the right.',
+        'Your own UI strings (loading, button, captions, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the cells fill from the right.',
     },
     {
       name: "className",

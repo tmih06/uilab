@@ -6,8 +6,9 @@
 import { ArrowUpRight, BookOpenText } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
-import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -32,8 +33,18 @@ export type SourceListData = {
   claims?: { id: string; text: string; sourceIds: string[] }[];
 };
 
+export type SourceListSkeletonOptions = {
+  /** Number of source placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type SourceListProps = {
-  data: SourceListData;
+  /** Pass null while the answer and its sources are loading. */
+  data: SourceListData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: SourceListSkeletonOptions;
   variant?: "footnotes" | "panel";
   onOpen?: (source: Source) => void;
   /** UI strings, for translating. */
@@ -42,6 +53,8 @@ export type SourceListProps = {
 };
 
 export type SourceListLabels = {
+  /** Screen-reader announcement while the sources are loading. */
+  loading: string;
   sources: string;
   /** Screen-reader name of a citation marker. */
   source: (n: number, title: string) => string;
@@ -55,6 +68,7 @@ export type SourceListLabels = {
 };
 
 const defaultLabels: SourceListLabels = {
+  loading: "Loading sources",
   sources: "Sources",
   source: (n, title) => `Source ${n}: ${title}`,
   count: (sources) => `${sources} sources`,
@@ -295,11 +309,25 @@ function SourcePanel({
 
 export function SourceList({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: SourceListProps) {
+  if (loading || data === null) {
+    return <SourceListSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <SourceListLoaded {...props} data={data} />;
+}
+
+function SourceListLoaded({
+  data,
   variant = "footnotes",
   onOpen,
   labels,
   className,
-}: SourceListProps) {
+}: Omit<SourceListProps, "data" | "loading" | "skeleton"> & {
+  data: SourceListData;
+}) {
   return (
     <Labels.Provider value={{ ...defaultLabels, ...labels }}>
       <MotionConfig reducedMotion="user">
@@ -312,5 +340,152 @@ export function SourceList({
         </div>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+const answerLineWidths = ["w-full", "w-11/12", "w-4/5"];
+const footnoteTitleWidths = ["w-3/5", "w-1/2", "w-2/3", "w-2/5"];
+const panelTitleWidths = ["w-2/5", "w-1/2", "w-3/5", "w-1/3"];
+
+function FootnoteSourceSkeleton({ index }: { index: number }) {
+  return (
+    <div className="flex h-8 items-center gap-2.5 rounded-xl px-2">
+      <Skeleton className="h-2.5 w-3" />
+      <Skeleton className="size-5 shrink-0 rounded-md" />
+      <Skeleton
+        className={cn("h-3", footnoteTitleWidths[index % footnoteTitleWidths.length])}
+      />
+      <Skeleton className="ms-auto hidden h-2.5 w-16 @sm:block" />
+    </div>
+  );
+}
+
+function FootnotesSkeleton({
+  count,
+  hasText,
+  label,
+}: {
+  count: number;
+  hasText: boolean;
+  label: string;
+}) {
+  return (
+    <div className="@container flex flex-col gap-4">
+      <SkeletonGroup label={label} className="flex flex-col gap-4">
+        {hasText && (
+          <div className="flex flex-col">
+            {answerLineWidths.map((width) => (
+              <div key={width} className="flex h-7 items-center">
+                <Skeleton className={cn("h-3.5", width)} />
+              </div>
+            ))}
+            <div className="flex h-7 items-center gap-1.5">
+              <Skeleton className="h-3.5 w-2/5" />
+              <Skeleton className="h-[1.15rem] w-[1.15rem] rounded-md" />
+              <Skeleton className="h-[1.15rem] w-[1.15rem] rounded-md" />
+            </div>
+          </div>
+        )}
+        <div className="flex flex-col gap-0.5">
+          {Array.from({ length: count }, (_, i) => (
+            <FootnoteSourceSkeleton key={i} index={i} />
+          ))}
+        </div>
+      </SkeletonGroup>
+    </div>
+  );
+}
+
+function PanelSourceSkeleton({ index }: { index: number }) {
+  return (
+    <div className="flex gap-3 rounded-xl px-2.5 py-2.5">
+      <Skeleton className="mt-0.5 h-3 w-3 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <Skeleton
+            className={cn("h-3.5", panelTitleWidths[index % panelTitleWidths.length])}
+          />
+          <Skeleton className="ms-auto h-2.5 w-12 shrink-0" />
+        </div>
+        <Skeleton className="mt-1.5 h-2.5 w-11/12" />
+        <Skeleton className="mt-1 h-2.5 w-3/5" />
+      </div>
+      <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
+    </div>
+  );
+}
+
+function SourcePanelGroupSkeleton({ start, count }: { start: number; count: number }) {
+  return (
+    <section>
+      <div className="flex items-center gap-2 px-2.5 pt-1.5 pb-1">
+        <Skeleton className="size-4 shrink-0 rounded-md" />
+        <Skeleton className="h-3 w-24" />
+      </div>
+      <div className="flex flex-col">
+        {Array.from({ length: count }, (_, i) => (
+          <PanelSourceSkeleton key={i} index={start + i} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function SourcePanelSkeleton({
+  count,
+  label,
+  name,
+}: {
+  count: number;
+  label: string;
+  name: string;
+}) {
+  const firstCount = Math.ceil(count / 2);
+  const secondCount = count - firstCount;
+
+  return (
+    <Shell aria-label={name}>
+      {/* Same spacing as ShellHeader, with placeholders where the counts will be. */}
+      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+        <IconTile icon={BookOpenText} />
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="mt-1 h-3 w-44" />
+        </div>
+      </div>
+      <SkeletonGroup label={label}>
+        <Panel className="flex flex-col gap-3 p-1.5">
+          {firstCount > 0 && <SourcePanelGroupSkeleton start={0} count={firstCount} />}
+          {secondCount > 0 && (
+            <SourcePanelGroupSkeleton start={firstCount} count={secondCount} />
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function SourceListSkeleton({
+  data,
+  variant = "footnotes",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<SourceListProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.sources.length ?? 4;
+
+  return (
+    <div className={cn("w-full max-w-xl", className)}>
+      {variant === "panel" ? (
+        <SourcePanelSkeleton count={count} label={labels.loading} name={labels.sources} />
+      ) : (
+        <FootnotesSkeleton
+          count={count}
+          hasText={data ? data.text !== undefined : true}
+          label={labels.loading}
+        />
+      )}
+    </div>
   );
 }

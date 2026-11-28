@@ -27,6 +27,7 @@ import {
 import { IconButton } from "@/components/ui/action-button";
 import { Menu, type MenuGroup, type MenuItem } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Spinner } from "@/components/ui/loader";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
@@ -43,8 +44,18 @@ export type Conversation = {
   running?: boolean;
 };
 
+export type ConversationListSkeletonOptions = {
+  /** Number of row placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ConversationListProps = {
-  data: Conversation[];
+  /** Pass null while the chats are loading. */
+  data: Conversation[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ConversationListSkeletonOptions;
   activeId?: string;
   onSelect?: (conversation: Conversation) => void;
   onNew?: () => void;
@@ -74,6 +85,8 @@ export type ConversationGroup =
   | "recent";
 
 export type ConversationListLabels = {
+  /** Screen-reader announcement while the chats are loading. */
+  loading: string;
   chats: string;
   newChat: string;
   search: string;
@@ -103,6 +116,7 @@ export type ConversationListLabels = {
 };
 
 const defaultLabels: ConversationListLabels = {
+  loading: "Loading chats",
   chats: "Chats",
   newChat: "New chat",
   search: "Search chats",
@@ -171,6 +185,18 @@ const useHydrated = () =>
 
 export function ConversationList({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ConversationListProps) {
+  if (loading || data === null) {
+    return <ConversationListSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ConversationListLoaded {...props} data={data} />;
+}
+
+function ConversationListLoaded({
+  data,
   activeId,
   onSelect,
   onNew,
@@ -184,7 +210,9 @@ export function ConversationList({
   now,
   labels: labelOverrides,
   className,
-}: ConversationListProps) {
+}: Omit<ConversationListProps, "data" | "loading" | "skeleton"> & {
+  data: Conversation[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const compact = variant === "compact";
   const [query, setQuery] = useState("");
@@ -393,6 +421,94 @@ export function ConversationList({
         </Shell>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+const conversationTitleWidths = ["w-3/5", "w-4/5", "w-2/3"];
+
+function ConversationRowSkeleton({ index }: { index: number }) {
+  return (
+    <div className="flex h-9 items-center rounded-xl px-2.5">
+      <Skeleton
+        className={cn(
+          "h-3",
+          conversationTitleWidths[index % conversationTitleWidths.length],
+        )}
+      />
+    </div>
+  );
+}
+
+function ConversationGroupSkeleton() {
+  return (
+    <div className="px-2.5 pt-1 pb-1">
+      <Skeleton className="h-3 w-20" />
+    </div>
+  );
+}
+
+function ConversationListSkeleton({
+  data,
+  onNew,
+  variant = "sidebar",
+  headerAction,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ConversationListProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const compact = variant === "compact";
+  const count = skeleton?.count ?? data?.length ?? (compact ? 5 : 7);
+  const firstCount = compact ? count : Math.ceil(count / 2);
+  const secondCount = count - firstCount;
+
+  return (
+    <Shell className={cn("w-full", compact ? "max-w-60" : "max-w-72", className)}>
+      <ShellHeader
+        icon={ChatsCircle}
+        title={labels.chats}
+        aside={
+          (onNew || headerAction) && (
+            <span className="flex items-center gap-1">
+              {headerAction}
+              {onNew && (
+                <IconButton
+                  icon={NotePencil}
+                  label={labels.newChat}
+                  variant="secondary"
+                  onClick={onNew}
+                />
+              )}
+            </span>
+          )
+        }
+      />
+      {!compact && (
+        <div className="px-1.5 pb-2.5">
+          <Skeleton className="h-9 w-full rounded-full" />
+        </div>
+      )}
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="flex flex-col gap-3 p-1.5">
+          {!compact && count > 0 && <ConversationGroupSkeleton />}
+          <div className="flex flex-col gap-px">
+            {Array.from({ length: firstCount }, (_, i) => (
+              <ConversationRowSkeleton key={i} index={i} />
+            ))}
+          </div>
+          {!compact && secondCount > 0 && (
+            <>
+              <ConversationGroupSkeleton />
+              <div className="flex flex-col gap-px">
+                {Array.from({ length: secondCount }, (_, i) => (
+                  <ConversationRowSkeleton key={i} index={firstCount + i} />
+                ))}
+              </div>
+            </>
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

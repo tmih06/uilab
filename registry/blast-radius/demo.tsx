@@ -271,6 +271,7 @@ const copy: Record<Exclude<DemoLocale, "en">, Translation> = {
       risk: (n) => `${n} בסיכון`,
     },
     labels: {
+      loading: "טוען את רדיוס הפגיעה",
       hops: (depth) => (depth === 1 ? "קפיצה אחת" : `${depth} קפיצות`),
       affected: "מושפע",
       instructions: (title) => `${title}. אפשר לעבור בין הצמתים עם מקשי החיצים.`,
@@ -327,6 +328,7 @@ const copy: Record<Exclude<DemoLocale, "en">, Translation> = {
       risk: (n) => `${n} في خطر`,
     },
     labels: {
+      loading: "جارٍ تحميل نطاق الضرر",
       hops: (depth) =>
         depth === 1
           ? "قفزة واحدة"
@@ -363,7 +365,32 @@ const translate = (
       }
     : { nodes, kinds: kindMap };
 
-export default function BlastRadiusDemo({
+export default function BlastRadiusDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <BlastRadiusSkeletonDemo {...props} />;
+  return <BlastRadiusLiveDemo {...props} />;
+}
+
+function BlastRadiusSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = locale === "en" ? undefined : copy[locale];
+  return (
+    <BlastRadius
+      title={text?.leaked.title ?? "Blast radius"}
+      subtitle={text?.leaked.subtitle ?? "sk-live-…7f2a · issued 14 min ago"}
+      center={null}
+      nodes={null}
+      kinds={kinds}
+      labels={text?.labels}
+      loading
+      skeleton={{ count: 12 }}
+    />
+  );
+}
+
+function BlastRadiusLiveDemo({
   variant = "Leaked key",
   autoplay = true,
   locale = "en",

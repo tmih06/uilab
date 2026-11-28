@@ -21,6 +21,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill, Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { EASE_OUT, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +40,18 @@ export type ArtifactVersion = {
 
 export type ArtifactTab = "preview" | "source";
 
+export type ArtifactPanelSkeletonOptions = {
+  /** Number of version placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ArtifactPanelProps = {
-  data: { title: string; kind: string; versions: ArtifactVersion[] };
+  /** Pass null while the artifact is loading. */
+  data: { title: string; kind: string; versions: ArtifactVersion[] } | null;
+  /** Force the skeleton while refetching, even when stale artifact data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ArtifactPanelSkeletonOptions;
   icon?: Icon;
   /** `preview` is the canvas; `versions` adds the history list. */
   view?: "preview" | "versions";
@@ -59,6 +70,10 @@ export type ArtifactPanelProps = {
 };
 
 export type ArtifactPanelLabels = {
+  /** Screen-reader announcement while the artifact is loading. */
+  loading: string;
+  /** Shown when the artifact loaded without any versions. */
+  empty: string;
   version: string;
   previousVersion: string;
   nextVersion: string;
@@ -82,6 +97,8 @@ export type ArtifactPanelLabels = {
 };
 
 const defaultLabels: ArtifactPanelLabels = {
+  loading: "Loading artifact",
+  empty: "No versions yet",
   version: "Version",
   previousVersion: "Previous version",
   nextVersion: "Next version",
@@ -101,7 +118,144 @@ const defaultLabels: ArtifactPanelLabels = {
   status: (label, tab) => `${label}, ${tab}`,
 };
 
+function ArtifactPanelEmpty({
+  data,
+  icon = FileCode,
+  labels: labelOverrides,
+  className,
+}: Omit<ArtifactPanelProps, "data" | "loading" | "skeleton"> & {
+  data: { title: string; kind: string; versions: ArtifactVersion[] };
+}) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const EmptyIcon = icon;
+  return (
+    <Shell aria-label={data.title} className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={icon}
+        title={data.title}
+        subtitle={<Tag className="me-1.5">{data.kind}</Tag>}
+      />
+      <Panel className="flex min-h-64 flex-col items-center justify-center gap-2 p-5 text-center">
+        <EmptyIcon
+          weight="fill"
+          aria-hidden="true"
+          className="size-6 text-muted-foreground/60"
+        />
+        <p className="text-sm text-muted-foreground">{labels.empty}</p>
+      </Panel>
+    </Shell>
+  );
+}
+
+function ArtifactPanelSkeleton({
+  data,
+  icon = FileCode,
+  view = "preview",
+  tab = "preview",
+  onOpen,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ArtifactPanelProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = Math.max(1, skeleton?.count ?? data?.versions.length ?? 3);
+  const sourceLines = [86, 64, 78, 52, 70, 44, 74, 58];
+  const canvas = (
+    <div className="relative min-h-64 overflow-hidden">
+      {tab === "source" ? (
+        <div dir="ltr" aria-hidden="true" className="max-h-80 overflow-hidden py-3">
+          {sourceLines.map((width, i) => (
+            <div key={i} className="flex h-5 items-center">
+              <Skeleton className="mx-3 h-3 w-4 shrink-0" />
+              <Skeleton className="h-3" style={{ width: `${width}%` }} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div aria-hidden="true" className="flex min-h-64 items-center justify-center p-5">
+          <div className="w-full max-w-sm rounded-2xl bg-foreground/[0.04] p-5">
+            <Skeleton className="h-3 w-16" />
+            <Skeleton className="mt-3 h-6 w-4/5" />
+            <Skeleton className="mt-2 h-3.5 w-full" />
+            <Skeleton className="mt-1.5 h-3.5 w-2/3" />
+            <div className="mt-5 flex gap-2">
+              <Skeleton className="h-8 w-24 rounded-full" />
+              <Skeleton className="h-8 w-20 rounded-full" />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={icon}
+        title={<Skeleton className="h-5 w-40" />}
+        subtitle={<Skeleton className="h-5 w-28 rounded-full" />}
+        aside={
+          <div aria-hidden="true" className="flex items-center gap-0.5">
+            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="h-4 w-14" />
+            <Skeleton className="size-8 rounded-full" />
+          </div>
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <div
+          className="flex items-center justify-between gap-2 px-1.5 pb-2"
+          aria-hidden="true"
+        >
+          <Skeleton className="h-7 w-36 rounded-full" />
+          <div className="flex items-center gap-0.5">
+            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-8 rounded-full" />
+            {onOpen && <Skeleton className="size-8 rounded-full" />}
+          </div>
+        </div>
+        {view === "versions" ? (
+          <div aria-hidden="true" className="grid gap-1.5 @2xl:grid-cols-[13rem_1fr]">
+            <Panel className="p-1.5">
+              <ul aria-hidden="true" className="flex flex-col gap-0.5">
+                {Array.from({ length: count }, (_, i) => (
+                  <li key={i} className="rounded-xl px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-4 w-8" />
+                      {i === 0 && <Skeleton className="h-5 w-14 rounded-full" />}
+                    </div>
+                    <Skeleton className="mt-1.5 h-3 w-full" />
+                    <Skeleton className="mt-1 h-3 w-20" />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+            <Panel className="flex flex-col">{canvas}</Panel>
+          </div>
+        ) : (
+          <Panel aria-hidden="true">{canvas}</Panel>
+        )}
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
 export function ArtifactPanel({
+  data,
+  loading = false,
+  skeleton,
+  ...props
+}: ArtifactPanelProps) {
+  if (loading || data === null) {
+    return <ArtifactPanelSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  if (data.versions.length === 0) {
+    return <ArtifactPanelEmpty {...props} data={data} />;
+  }
+  return <ArtifactPanelLoaded {...props} data={data} />;
+}
+
+function ArtifactPanelLoaded({
   data,
   icon = FileCode,
   view = "preview",
@@ -115,7 +269,9 @@ export function ArtifactPanel({
   onOpen,
   labels: labelOverrides,
   className,
-}: ArtifactPanelProps) {
+}: Omit<ArtifactPanelProps, "data" | "loading" | "skeleton"> & {
+  data: { title: string; kind: string; versions: ArtifactVersion[] };
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const canvasRef = useRef<HTMLDivElement>(null);
   const { versions } = data;

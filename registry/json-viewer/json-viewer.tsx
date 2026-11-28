@@ -15,6 +15,7 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
 import { CodeBlock } from "@/components/ui/code-block";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { cn } from "@/lib/utils";
@@ -27,8 +28,21 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
+export type JsonViewerSkeletonOptions = {
+  /** Number of tree line placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type JsonViewerProps = {
-  data: JsonValue;
+  /**
+   * Pass null while the tool result is loading. A top-level JSON `null` is
+   * valid output, but it now means "not loaded" — wrap it, e.g. `{ value: null }`.
+   */
+  data: JsonValue | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: JsonViewerSkeletonOptions;
   title?: string;
   view?: "tree" | "raw";
   /** Levels expanded on first render. */
@@ -40,6 +54,8 @@ export type JsonViewerProps = {
 };
 
 export type JsonViewerLabels = {
+  /** Screen-reader announcement while the viewer is loading. */
+  loading: string;
   summary: (values: number, branches: number) => string;
   copyJson: string;
   copied: string;
@@ -59,6 +75,7 @@ export type JsonViewerLabels = {
 };
 
 const defaultLabels: JsonViewerLabels = {
+  loading: "Loading JSON",
   summary: (values, branches) => `${values} values · ${branches} objects and arrays`,
   copyJson: "Copy JSON",
   copied: "Copied",
@@ -138,13 +155,25 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
 export function JsonViewer({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: JsonViewerProps) {
+  if (loading || data === null) {
+    return <JsonViewerSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <JsonViewerLoaded {...props} data={data} />;
+}
+
+function JsonViewerLoaded({
+  data,
   title = "Output",
   view = "tree",
   defaultDepth = 1,
   onCopy,
   labels: labelOverrides,
   className,
-}: JsonViewerProps) {
+}: Omit<JsonViewerProps, "data" | "loading" | "skeleton"> & { data: JsonValue }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const nodes = useMemo(() => walk(data), [data]);
   const byPath = useMemo(() => new Map(nodes.map((n) => [n.path, n])), [nodes]);
@@ -417,5 +446,105 @@ export function JsonViewer({
         </p>
       </Shell>
     </MotionConfig>
+  );
+}
+
+/** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
+function TextLine({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
+}
+
+// Deterministic nesting and widths — branches open and close like real JSON,
+// but every line is blank, so there is nothing to mistake for a copyable value.
+const depths = [0, 1, 2, 2, 1, 2, 3, 1];
+const keyWidths = ["w-20", "w-14", "w-24", "w-16"];
+const valueWidths = ["w-10", "w-16", "w-8", "w-14"];
+
+function JsonViewerSkeleton({
+  data,
+  title = "Output",
+  view = "tree",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<JsonViewerProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  // Refetching with stale data sizes the placeholder tree from the stale node
+  // count, capped at what the scrollable panel shows.
+  const count = skeleton?.count ?? (data != null ? Math.min(walk(data).length, 12) : 9);
+
+  const aside =
+    view === "raw" ? (
+      <Skeleton className="size-8 rounded-full" />
+    ) : (
+      <>
+        <Skeleton className="size-8 rounded-full" />
+        <Skeleton className="size-8 rounded-full" />
+      </>
+    );
+
+  return (
+    <Shell className={cn("max-w-xl", className)} aria-label={title}>
+      <ShellHeader
+        icon={BracketsCurly}
+        title={title}
+        subtitle={<TextLine className="h-3 w-32" />}
+        aside={aside}
+      />
+      {view === "raw" ? (
+        <SkeletonGroup label={labels.loading}>
+          <Panel className="overflow-hidden py-3 font-mono text-[0.8125rem] leading-6">
+            {Array.from({ length: count }, (_, i) => {
+              const depth = depths[i % depths.length];
+              return (
+                <div key={i} dir="ltr" className="flex h-6 items-center pr-4">
+                  <span aria-hidden="true" className="w-10 shrink-0" />
+                  <Skeleton
+                    className={cn("h-3", keyWidths[i % keyWidths.length])}
+                    style={{ marginLeft: `${depth}rem` }}
+                  />
+                </div>
+              );
+            })}
+          </Panel>
+        </SkeletonGroup>
+      ) : (
+        <>
+          <div className="px-1.5 pb-2">
+            <Skeleton className="h-9 w-full rounded-full" />
+          </div>
+          <SkeletonGroup label={labels.loading}>
+            <Panel className="max-h-96 overflow-x-hidden overflow-y-auto py-2 font-mono text-[0.8125rem] leading-6">
+              {Array.from({ length: count }, (_, i) => {
+                const depth = depths[i % depths.length];
+                return (
+                  <div
+                    key={i}
+                    dir="ltr"
+                    className="flex h-6 items-center gap-1 pr-2"
+                    style={{ paddingLeft: `${0.75 + depth * 1.1}rem` }}
+                  >
+                    <Skeleton className="size-3 shrink-0 rounded-sm" />
+                    <Skeleton className={cn("h-3", keyWidths[i % keyWidths.length])} />
+                    <Skeleton
+                      className={cn("h-3", valueWidths[i % valueWidths.length])}
+                    />
+                  </div>
+                );
+              })}
+            </Panel>
+          </SkeletonGroup>
+          <p className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{labels.hint}</p>
+        </>
+      )}
+    </Shell>
   );
 }

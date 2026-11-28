@@ -25,14 +25,39 @@ export function Limits({ headers, queue, retryAfter }: Props) {
       onRetry={() => client.flushQueue()}
     />
   );
+}
+
+// Pass null while the first response is in flight; keep stale data and set
+// loading when refetching.
+export function LimitsState({ query }: { query: LimitsQuery }) {
+  return (
+    <RateLimits
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ model?: string; limits: RateLimit[]; queued?: QueuedCall[]; retryAfterMs?: number }",
+      type: "{ model?: string; limits: RateLimit[]; queued?: QueuedCall[]; retryAfterMs?: number } | null",
       required: true,
       description:
-        "One gauge per limit. retryAfterMs (or a bucket at zero) switches to the throttled state; both timers count down locally.",
+        "One gauge per limit. retryAfterMs (or a bucket at zero) switches to the throttled state; both timers count down locally. Pass null while the limits load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available. Neutral placeholders only — never the warning tint, so it can't be read as real throttling.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of bucket row placeholders.",
     },
     {
       name: "onRetry",
@@ -50,7 +75,7 @@ export function Limits({ headers, queue, retryAfter }: Props) {
       name: "labels",
       type: "Partial<RateLimitsLabels>",
       description:
-        'Your own UI strings (status, countdowns, queue, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the bars fill from the right.',
+        'Your own UI strings (loading, status, countdowns, queue, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the bars fill from the right.',
     },
     {
       name: "className",

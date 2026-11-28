@@ -7,6 +7,7 @@ import { CaretLeft, CaretRight, MagnifyingGlass, Star } from "@phosphor-icons/re
 import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
@@ -28,12 +29,25 @@ export type ResultItem = {
   action?: string;
 };
 
+export type ResultCarouselSkeletonOptions = {
+  /** Placeholder card count. Defaults to the stale result count, then 3. */
+  count?: number;
+};
+
 export type ResultCarouselProps = {
-  data: ResultItem[];
+  /**
+   * Results to show. Pass null while they load — the carousel renders a
+   * layout-preserving skeleton. An empty array is a valid empty result set.
+   */
+  data: ResultItem[] | null;
   title: string;
   subtitle?: string;
   /** Smaller cards without images. */
   compact?: boolean;
+  /** Force the skeleton while refetching, even with stale data at hand. */
+  loading?: boolean;
+  /** Shape hints for the loading skeleton. */
+  skeleton?: ResultCarouselSkeletonOptions;
   onAction?: (item: ResultItem) => void;
   onOpen?: (item: ResultItem) => void;
   /** UI strings, for translating the carousel. */
@@ -42,6 +56,8 @@ export type ResultCarouselProps = {
 };
 
 export type ResultCarouselLabels = {
+  /** Announced while results load. */
+  loading: string;
   /** Follows the result count in the default subtitle. */
   results: string;
   previous: string;
@@ -55,6 +71,7 @@ export type ResultCarouselLabels = {
 };
 
 const defaultLabels: ResultCarouselLabels = {
+  loading: "Loading results",
   results: "results",
   previous: "Previous results",
   next: "Next results",
@@ -65,6 +82,18 @@ const defaultLabels: ResultCarouselLabels = {
 
 export function ResultCarousel({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ResultCarouselProps) {
+  if (loading || data === null) {
+    return <ResultCarouselSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ResultCarouselLoaded {...props} data={data} />;
+}
+
+function ResultCarouselLoaded({
+  data,
   title,
   subtitle,
   compact = false,
@@ -72,7 +101,7 @@ export function ResultCarousel({
   onOpen,
   labels: labelOverrides,
   className,
-}: ResultCarouselProps) {
+}: Omit<ResultCarouselProps, "loading" | "skeleton"> & { data: ResultItem[] }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
@@ -249,5 +278,86 @@ export function ResultCarousel({
         </div>
       </Shell>
     </MotionConfig>
+  );
+}
+
+/** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
+function TextLine({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
+}
+
+// Deterministic per-card widths — varied enough to read as distinct results,
+// with nothing shaped like a real title, rating, or price.
+const titleWidths = ["w-3/5", "w-1/2", "w-2/3", "w-1/2"];
+const metaWidths = ["w-4/5", "w-2/3", "w-3/4", "w-3/5"];
+
+function ResultCarouselSkeleton({
+  data,
+  title,
+  subtitle,
+  compact = false,
+  onAction,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ResultCarouselProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  // Refetching with stale results keeps the stale card count; a first load
+  // shows enough cards to hint that the track scrolls.
+  const count = skeleton?.count ?? (data && data.length > 0 ? data.length : 3);
+
+  return (
+    <Shell
+      className={cn("max-w-2xl", className)}
+      aria-roledescription="carousel"
+      aria-label={title}
+    >
+      <ShellHeader
+        icon={MagnifyingGlass}
+        title={title}
+        subtitle={subtitle ?? <TextLine className="h-3 w-32" />}
+        aside={
+          <>
+            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-8 rounded-full" />
+          </>
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        {/* Same footprint as the scrolling track, but inert — nothing here
+            can be scrolled, opened, or booked. */}
+        <div className="flex gap-1.5 overflow-hidden rounded-2xl">
+          {Array.from({ length: count }, (_, i) => (
+            <div
+              key={i}
+              className={cn(
+                "flex shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset",
+                compact ? "w-52" : "w-60",
+              )}
+            >
+              {!compact && <Skeleton className="m-1.5 mb-0 aspect-[4/3] rounded-xl" />}
+              <div className="flex flex-1 flex-col gap-1 p-3.5">
+                <Skeleton className={cn("h-3.5", titleWidths[i % titleWidths.length])} />
+                <Skeleton className={cn("h-3", metaWidths[i % metaWidths.length])} />
+                <div className="mt-auto flex items-center gap-2 pt-2.5">
+                  <Skeleton className="size-3.5 shrink-0 rounded-full" />
+                  <Skeleton className="h-3 w-6" />
+                  <Skeleton className="ms-auto h-3.5 w-12" />
+                </div>
+                {onAction && <Skeleton className="mt-2.5 h-8 w-full rounded-full" />}
+              </div>
+            </div>
+          ))}
+        </div>
+      </SkeletonGroup>
+    </Shell>
   );
 }

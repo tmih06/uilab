@@ -27,6 +27,7 @@ import {
 } from "react";
 import { tintFor } from "@/components/ui/agent-avatar";
 import { Kbd } from "@/components/ui/key-hint";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -53,8 +54,18 @@ export type ModelRequirement = {
   reason: string;
 };
 
+export type ModelPickerSkeletonOptions = {
+  /** Number of model-row placeholders before the catalog cardinality is known. */
+  count?: number;
+};
+
 export type ModelPickerProps = {
-  models: PickerModel[];
+  /** Pass null while the model catalog is loading. */
+  models: PickerModel[] | null;
+  /** Force the skeleton while refetching, even when stale models are available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ModelPickerSkeletonOptions;
   value?: string;
   defaultValue?: string;
   onValueChange?: (id: string) => void;
@@ -79,6 +90,8 @@ export type ModelPickerProps = {
 };
 
 export type ModelPickerLabels = {
+  /** Screen-reader announcement while the model catalog is loading. */
+  loading: string;
   capabilities: Record<ModelCapability, string>;
   /** A model without a capability, e.g. "No vision". */
   lacks: (capability: string) => string;
@@ -121,6 +134,7 @@ export type ModelPickerLabels = {
 };
 
 const defaultLabels: ModelPickerLabels = {
+  loading: "Loading models",
   capabilities: { vision: "Vision", tools: "Tools", reasoning: "Reasoning" },
   lacks: (capability) => `No ${capability.toLowerCase()}`,
   choose: "Choose a model",
@@ -211,6 +225,18 @@ type Option = { model: PickerModel; key: string; recommended: boolean };
  */
 export function ModelPicker({
   models,
+  loading = false,
+  skeleton,
+  ...props
+}: ModelPickerProps) {
+  if (loading || models === null) {
+    return <ModelPickerSkeleton {...props} models={models} skeleton={skeleton} />;
+  }
+  return <ModelPickerLoaded {...props} models={models} />;
+}
+
+function ModelPickerLoaded({
+  models,
   value: valueProp,
   defaultValue,
   onValueChange,
@@ -226,7 +252,9 @@ export function ModelPicker({
   formatCost = defaultCost,
   labels: labelOverrides,
   className,
-}: ModelPickerProps) {
+}: Omit<ModelPickerProps, "models" | "loading" | "skeleton"> & {
+  models: PickerModel[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const listId = useId();
@@ -708,6 +736,187 @@ export function ModelPicker({
         </div>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+function ModelPickerSkeleton({
+  models,
+  open,
+  defaultOpen = false,
+  recommended,
+  usage,
+  side = "top",
+  labels: labelOverrides,
+  className,
+  skeleton,
+}: Omit<ModelPickerProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? models?.length ?? 6;
+  const providers = models ? new Set(models.map((model) => model.provider)).size : 3;
+  const groups = distributeRows(count, Math.max(providers, 1));
+  const isOpen = open ?? defaultOpen;
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn("relative inline-flex", className)}
+    >
+      {/* The closed pill keeps its final height without inventing a selected model. */}
+      <span className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full bg-foreground/[0.06] ps-1.5 pe-2.5 select-none">
+        <Skeleton className="size-5 shrink-0 rounded-full" />
+        <Skeleton className="h-3.5 w-20" />
+        <CaretDown
+          weight="bold"
+          aria-hidden="true"
+          className="size-3 shrink-0 text-muted-foreground"
+        />
+      </span>
+
+      {isOpen && (
+        <div
+          className={cn(
+            "@container absolute left-0 z-30 flex w-[min(29rem,calc(100cqw-0.75rem))] flex-col rounded-[1.25rem] bg-surface-raised p-1.5 text-foreground",
+            side === "top" ? "bottom-full mb-2" : "top-full mt-2",
+          )}
+        >
+          <div className="flex items-center gap-2 px-2.5 pt-1 pb-2">
+            <MagnifyingGlass
+              weight="bold"
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-muted-foreground"
+            />
+            <Skeleton className="h-3.5 w-36 flex-1" />
+            <span aria-hidden="true" className="hidden items-center gap-1 @sm:flex">
+              <Skeleton className="h-5 w-6 rounded-md" />
+              <Skeleton className="h-5 w-6 rounded-md" />
+              <Skeleton className="h-5 w-6 rounded-md" />
+            </span>
+          </div>
+
+          <div className="relative">
+            <div className="relative max-h-[17.5rem] [scrollbar-width:thin] overflow-y-auto rounded-2xl bg-surface-inset px-1 pb-4">
+              <div
+                aria-hidden="true"
+                className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_auto] items-end bg-surface-inset px-2 pt-2 pb-1"
+              >
+                <Skeleton className="h-2.5 w-14" />
+                <MetricBarsSkeleton header />
+              </div>
+
+              {recommended && (
+                <>
+                  <div className="flex items-center gap-1.5 px-2 pt-1 pb-1">
+                    <Sparkle
+                      weight="fill"
+                      className="size-3 text-brand"
+                      aria-hidden="true"
+                    />
+                    <Skeleton className="h-2.5 w-32" />
+                  </div>
+                  <PickerRowSkeleton recommended />
+                </>
+              )}
+
+              {groups.map((rows, group) => (
+                <div key={group} className="mt-1.5">
+                  <div className="flex items-center gap-1.5 px-2 pt-1.5 pb-1">
+                    <Skeleton className="size-4 rounded-[5px]" />
+                    <Skeleton className="h-2.5 w-20" />
+                  </div>
+                  {Array.from({ length: rows }, (_, row) => (
+                    <PickerRowSkeleton key={row} index={group * 3 + row} />
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-6 rounded-b-2xl bg-linear-to-b from-transparent to-surface-inset"
+            />
+          </div>
+
+          {usage && (
+            <div className="px-2.5 pt-2.5 pb-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <Skeleton className="mt-2 h-3 w-4/5" />
+            </div>
+          )}
+        </div>
+      )}
+    </SkeletonGroup>
+  );
+}
+
+/** Spread row placeholders over provider-shaped groups without exposing stale names. */
+function distributeRows(count: number, groups: number) {
+  if (count <= 0) return [];
+  const size = Math.floor(count / groups);
+  const extra = count % groups;
+  return Array.from({ length: groups }, (_, i) => size + (i < extra ? 1 : 0)).filter(
+    Boolean,
+  );
+}
+
+function MetricBarsSkeleton({ header = false }: { header?: boolean }) {
+  return (
+    <span aria-hidden="true" className="grid grid-cols-3 gap-2.5 @max-[24rem]:gap-1.5">
+      {Array.from({ length: 3 }, (_, metric) => (
+        <span
+          key={metric}
+          className="flex w-[2.375rem] items-center gap-0.5 @max-[24rem]:w-8"
+        >
+          {header ? (
+            <Skeleton className="h-2 w-full" />
+          ) : (
+            Array.from({ length: SEGMENTS }, (_, segment) => (
+              <Skeleton
+                key={segment}
+                className="h-1.5 flex-1 rounded-[2px]"
+                style={{ animationDelay: `${(metric + segment) * 60}ms` }}
+              />
+            ))
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const modelNameWidths = ["w-24", "w-32", "w-20", "w-28"] as const;
+
+function PickerRowSkeleton({
+  recommended = false,
+  index = 0,
+}: {
+  recommended?: boolean;
+  index?: number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-2 py-1.5",
+        recommended && "bg-brand/[0.07] py-2",
+      )}
+    >
+      <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Skeleton
+            className={cn("h-3.5", modelNameWidths[index % modelNameWidths.length])}
+          />
+          <span className="ms-0.5 flex shrink-0 items-center gap-0.5">
+            {Array.from({ length: 3 }, (_, cap) => (
+              <Skeleton key={cap} className="size-[1.125rem] rounded-[5px]" />
+            ))}
+          </span>
+        </span>
+        {recommended && <Skeleton className="mt-1 h-2.5 w-40" />}
+      </span>
+      <MetricBarsSkeleton />
+    </div>
   );
 }
 

@@ -183,6 +183,7 @@ const copy: Record<
       flag: (p) => `נפסלו ${p}`,
     },
     strings: {
+      loading: "טוען את תרשים הטוקנים",
       total: "סה״כ",
       period: "תקופה",
       instructions: (title) =>
@@ -221,6 +222,7 @@ const copy: Record<
       flag: (p) => `مرفوض ${p}`,
     },
     strings: {
+      loading: "جارٍ تحميل مخطط الرموز",
       total: "الإجمالي",
       period: "الفترة",
       instructions: (title) =>
@@ -242,7 +244,33 @@ const localDays = (labels: string[], intl: string) =>
     }),
   );
 
-export default function IsoBarsDemo({
+export default function IsoBarsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <IsoBarsSkeletonDemo {...props} />;
+  return <IsoBarsLiveDemo {...props} />;
+}
+
+function IsoBarsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <IsoBars
+      title={text.tokens.title}
+      subtitle={text.tokens.subtitle}
+      labels={null}
+      back={null}
+      front={null}
+      aside={null}
+      loading
+      skeleton={{ count: 14 }}
+      strings={text.strings}
+    />
+  );
+}
+
+function IsoBarsLiveDemo({
   variant = "Tokens",
   locale = "en",
 }: {

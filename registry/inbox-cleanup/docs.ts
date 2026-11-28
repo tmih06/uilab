@@ -20,14 +20,40 @@ export function InboxCleanupAnswer({ newsletters }: Props) {
       onKeep={() => sendFollowUp("Keep them all for now")}
     />
   );
+}
+
+// Pass null before the first response; keep stale senders and set loading
+// when refetching. This is distinct from status="analyzing", which already
+// has sender data and is plotting it.
+export function InboxState({ query }: { query: SendersQuery }) {
+  return (
+    <InboxCleanup
+      senders={query.data?.senders ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 28 }}
+    />
+  );
 }`,
   props: [
     {
       name: "senders",
-      type: "InboxSender[]",
+      type: "InboxSender[] | null",
       required: true,
       description:
-        "Every sender, in any order. Each is a dot: emails a week across, open rate up a log scale.",
+        "Every sender, in any order. Each is a dot: emails a week across, open rate up a log scale. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        'Force the initial-data skeleton while refetching, even when stale senders are available. Unlike `status="analyzing"`, this means sender data is not yet usable.',
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of sender-dot placeholders.",
     },
     {
       name: "zone",
@@ -219,7 +245,7 @@ export function InboxCleanupAnswer({ newsletters }: Props) {
       name: "labels",
       type: "Partial<InboxCleanupLabels>",
       description:
-        'Your own UI strings (counts, default summary, buttons and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the scatter keeps left-to-right axes.',
+        'Your own UI strings (loading announcement, counts, default summary, buttons and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the scatter keeps left-to-right axes.',
     },
     {
       name: "className",

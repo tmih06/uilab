@@ -11,6 +11,7 @@ const ltr = (text: string) => `\u2066${text}\u2069`;
 const labels: Record<DemoLocale, Partial<RunTraceLabels> | undefined> = {
   en: undefined,
   he: {
+    loading: "טוען את מעקב ההרצה",
     region: "מעקב הרצה",
     kinds: { llm: "מודל", tool: "כלי", agent: "סוכן", retrieval: "אחזור" },
     zoomPath: "נתיב זום",
@@ -34,6 +35,7 @@ const labels: Record<DemoLocale, Partial<RunTraceLabels> | undefined> = {
     finished: (time) => `ההרצה הסתיימה תוך ${ltr(time)}`,
   },
   ar: {
+    loading: "جارٍ تحميل تتبّع التشغيل",
     region: "تتبّع التشغيل",
     kinds: { llm: "نموذج", tool: "أداة", agent: "وكيل", retrieval: "استرجاع" },
     zoomPath: "مسار التكبير",
@@ -188,7 +190,28 @@ const script: MockStep<State>[] = Array.from(
   }),
 );
 
-export default function RunTraceDemo({
+export default function RunTraceDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <RunTraceSkeletonDemo {...props} />;
+  return <RunTraceLiveDemo {...props} />;
+}
+
+function RunTraceSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  return (
+    <RunTrace
+      data={null}
+      loading
+      skeleton={{ count: 12, rows: 4 }}
+      locale={{ en: "en-US", he: "he-IL", ar: "ar" }[locale]}
+      labels={labels[locale]}
+    />
+  );
+}
+
+function RunTraceLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

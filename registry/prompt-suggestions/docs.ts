@@ -4,7 +4,20 @@ export const docs: ComponentDocs = {
   usage: `import { PromptSuggestions } from "@/components/ui/prompt-suggestions";
 import { ChartBar, Globe } from "@phosphor-icons/react";
 
-// Empty chat
+// Empty chat. data stays null until the first suggestion request resolves.
+export function StarterPrompts({ query }: { query: SuggestionsQuery }) {
+  return (
+    <PromptSuggestions
+      heading="What should we work on?"
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+      onSelect={(_, prompt) => chat.send(prompt)}
+    />
+  );
+}
+
+// Loaded starter cards
 <PromptSuggestions
   heading="What should we work on?"
   data={[
@@ -14,20 +27,35 @@ import { ChartBar, Globe } from "@phosphor-icons/react";
   onSelect={(_, prompt) => chat.send(prompt)}
 />
 
-// Follow-ups under an answer
+// Follow-ups under an answer. refreshing keeps the current chips visible;
+// loading is for replacing the whole set with the skeleton.
 <PromptSuggestions
   variant="chips"
   data={answer.followUps}
-  refreshing={loading}
+  refreshing={answer.loadingMore}
   onRefresh={() => chat.suggestMore(answer.id)}
   onSelect={(_, prompt) => chat.send(prompt)}
 />`,
   props: [
     {
       name: "data",
-      type: "PromptSuggestion[]",
+      type: "PromptSuggestion[] | null",
       required: true,
-      description: "Suggestions in display order. New ids animate in, old ones out.",
+      description:
+        "Suggestions in display order. New ids animate in, old ones out. Pass null while they load; an empty array is valid loaded empty data.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale suggestions are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of card or chip placeholders before the real cardinality is known.",
     },
     {
       name: "variant",
@@ -52,7 +80,8 @@ import { ChartBar, Globe } from "@phosphor-icons/react";
       name: "refreshing",
       type: "boolean",
       default: "false",
-      description: "Spins the refresh icon and disables the chips.",
+      description:
+        "Spins the refresh icon and disables the current chips. Unlike loading, it keeps the loaded suggestions visible.",
     },
     {
       name: "heading",
@@ -63,7 +92,7 @@ import { ChartBar, Globe } from "@phosphor-icons/react";
       name: "labels",
       type: "Partial<PromptSuggestionsLabels>",
       description:
-        'Your own UI strings (More suggestions, list names for screen readers…), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (the labels.loading announcement, More suggestions, list names for screen readers…), for translating. Right-to-left works under `dir="rtl"`.',
     },
     { name: "className", type: "string", description: "Extra classes for the root." },
   ],

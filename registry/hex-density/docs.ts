@@ -17,14 +17,42 @@ export function RetrievalAnswer({ chunks }: { chunks: Chunk[] }) {
       onSelect={(bin) => openChunks(bin.x, bin.y)}
     />
   );
+}
+
+// Pass null while the retrieval batch is in flight; keep stale points and set
+// loading when refetching. The skeleton keeps the hex-field footprint
+// without inventing an axis scale.
+export function RetrievalState({ query }: { query: RetrievalQuery }) {
+  return (
+    <HexDensity
+      title="Retrieval chunks"
+      points={query.data ? query.data.chunks.map((c) => [c.tokens, c.score]) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 72 }}
+      unit="chunks"
+    />
+  );
 }`,
   props: [
     {
       name: "points",
-      type: "[number, number][]",
+      type: "[number, number][] | null",
       required: true,
       description:
-        "Raw [x, y] samples. The component bins them into hexagons and shades each by its count.",
+        "Raw [x, y] samples. The component bins them into hexagons and shades each by its count. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale points are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of hexagon placeholders.",
     },
     { name: "title", type: "string", required: true, description: "Header title." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
@@ -79,7 +107,7 @@ export function RetrievalAnswer({ chunks }: { chunks: Chunk[] }) {
       name: "labels",
       type: "Partial<HexDensityLabels>",
       description:
-        'Your own UI strings (point count, legend, callout, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot keeps its axes.',
+        'Your own UI strings (loading announcement, point count, legend, callout, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the plot keeps its axes.',
     },
     {
       name: "locale",

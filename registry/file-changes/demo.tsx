@@ -13,6 +13,7 @@ const arCount = (n: number, one: string, two: string, few: string, many: string)
 const labels: Record<DemoLocale, Partial<FileChangesLabels> | undefined> = {
   en: undefined,
   he: {
+    loading: "טוען שינויים בקבצים",
     status: { added: "נוסף", modified: "שונה", deleted: "נמחק", renamed: "שונה שם" },
     line: (n) => `שורה ${n}`,
     reverted: "בוטל",
@@ -41,6 +42,7 @@ const labels: Record<DemoLocale, Partial<FileChangesLabels> | undefined> = {
     applying: "מחילים…",
   },
   ar: {
+    loading: "جارٍ تحميل تغييرات الملفات",
     status: {
       added: "مُضاف",
       modified: "مُعدَّل",
@@ -210,7 +212,30 @@ const script: MockStep<State>[] = [
   { delay: 0, apply: (s) => ({ ...s, selectedId: "args" }) },
 ];
 
-export default function FileChangesDemo({
+export default function FileChangesDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <FileChangesSkeletonDemo {...props} />;
+  return <FileChangesLiveDemo {...props} />;
+}
+
+function FileChangesSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  return (
+    <FileChanges
+      data={null}
+      loading
+      view="split"
+      skeleton={{ count: files.length }}
+      onApply={() => {}}
+      onDiscard={() => {}}
+      labels={labels[locale]}
+    />
+  );
+}
+
+function FileChangesLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

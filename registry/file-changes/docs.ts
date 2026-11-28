@@ -20,14 +20,41 @@ export function ReviewEdits({ changes }: { changes: FileChange[] }) {
       onDiscard={() => workspace.revertAll()}
     />
   );
+}
+
+// Pass null while the diff is in flight; keep stale data and set loading
+// when refetching. The skeleton keeps the tree and hunk layout — it never
+// reads as "no changes".
+export function ReviewState({ query }: { query: ChangesQuery }) {
+  return (
+    <FileChanges
+      data={query.data ? toFileChanges(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+      onApply={(selection) => workspace.applyHunks(selection)}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "FileChange[]",
+      type: "FileChange[] | null",
       required: true,
       description:
-        "Files the agent edited, each with its diff hunks. Every hunk needs an id.",
+        "Files the agent edited, each with its diff hunks. Every hunk needs an id. Pass null while they load; an empty array is the explicit no-changes state.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of file placeholders in the tree or tab row before the real cardinality is known.",
     },
     {
       name: "view",
@@ -74,7 +101,7 @@ export function ReviewEdits({ changes }: { changes: FileChange[] }) {
       name: "labels",
       type: "Partial<FileChangesLabels>",
       description:
-        'Your own UI strings: status names, hunk controls, footer line, buttons and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; the diff itself stays left to right.',
+        'Your own UI strings: status names, hunk controls, footer line, buttons and screen-reader text (including `loading`, announced while the skeleton shows), for translating. Right-to-left works under `dir="rtl"`; the diff itself stays left to right.',
     },
     {
       name: "className",

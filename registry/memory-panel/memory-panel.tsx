@@ -21,6 +21,8 @@ import {
   type ReactNode,
 } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -28,7 +30,6 @@ import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { exit as quickExit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/ui/empty-state";
 
 export type MemoryScope = "user" | "project" | "session";
 
@@ -43,8 +44,18 @@ export type Memory = {
   isNew?: boolean;
 };
 
+export type MemoryPanelSkeletonOptions = {
+  /** Number of memory row placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type MemoryPanelProps = {
-  data: Memory[];
+  /** Pass null while the memories are loading. */
+  data: Memory[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: MemoryPanelSkeletonOptions;
   onEdit?: (memory: Memory, text: string) => void;
   onForget?: (memory: Memory) => void;
   /** Called when the user undoes a Forget within the undo window. */
@@ -60,6 +71,8 @@ export type MemoryPanelProps = {
 };
 
 export type MemoryPanelLabels = {
+  /** Screen-reader announcement while the panel is loading. */
+  loading: string;
   /** Used when `title` is left out. */
   title: string;
   /** Count in the header; `count` is the animated number. */
@@ -88,6 +101,7 @@ export type MemoryPanelLabels = {
 };
 
 const defaultLabels: MemoryPanelLabels = {
+  loading: "Loading memories",
   title: "Memory",
   count: (count, total) => (
     <>
@@ -130,6 +144,18 @@ const exit = { ...quickExit, duration: 0.18 } as const;
 
 export function MemoryPanel({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: MemoryPanelProps) {
+  if (loading || data === null) {
+    return <MemoryPanelSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <MemoryPanelLoaded {...props} data={data} />;
+}
+
+function MemoryPanelLoaded({
+  data,
   onEdit,
   onForget,
   onUndo,
@@ -138,7 +164,7 @@ export function MemoryPanel({
   title: titleProp,
   labels: labelOverrides,
   className,
-}: MemoryPanelProps) {
+}: Omit<MemoryPanelProps, "data" | "loading" | "skeleton"> & { data: Memory[] }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const title = titleProp ?? labels.title;
   const compact = variant === "compact";
@@ -312,6 +338,56 @@ export function MemoryPanel({
     </LabelsContext.Provider>
   );
 }
+
+function MemoryPanelSkeleton({
+  data,
+  variant = "panel",
+  title: titleProp,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<MemoryPanelProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const title = titleProp ?? labels.title;
+  const compact = variant === "compact";
+  const count = skeleton?.count ?? data?.length ?? 4;
+
+  return (
+    <Shell
+      aria-label={title}
+      className={cn(compact ? "max-w-md" : "max-w-lg", className)}
+    >
+      <ShellHeader icon={Brain} title={title} aside={<Skeleton className="h-4 w-16" />} />
+      {!compact && (
+        <div className="flex flex-col gap-2 px-1.5 pb-2.5 @md:flex-row @md:items-center">
+          <Skeleton className="h-9 flex-1 rounded-full" />
+          <Skeleton className="h-9 w-64 max-w-full rounded-full" />
+        </div>
+      )}
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-1.5">
+          <ul className="flex flex-col">
+            {Array.from({ length: count }, (_, i) => (
+              <li key={i} className={cn("px-2.5", compact ? "py-2" : "py-2.5")}>
+                <Skeleton className={cn("h-3.5", lineWidths[i % lineWidths.length])} />
+                <div className="mt-2 flex items-center gap-1.5">
+                  <Skeleton className="h-5 w-14 rounded-full" />
+                  {!compact && <Skeleton className="h-3 w-20" />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </SkeletonGroup>
+      <footer className="flex min-h-11 items-center justify-between gap-3 py-1.5 ps-3.5 pe-1.5 text-[0.8125rem] text-muted-foreground">
+        <p>{labels.footer}</p>
+      </footer>
+    </Shell>
+  );
+}
+
+// Deterministic variation, so rows don't all end at the same edge.
+const lineWidths = ["w-11/12", "w-4/5", "w-2/3", "w-5/6"];
 
 function MemoryRow({
   memory,

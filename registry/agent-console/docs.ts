@@ -30,15 +30,40 @@ export function ConsoleScreen({ fleet }: { fleet: Fleet }) {
   );
 }
 
+// While the fleet loads, pass null explicitly — the skeleton keeps every region
+// of the dashboard in place instead of blanking the shell. Keep stale data and
+// set loading when refetching.
+export function ConsoleScreenState({ query }: { query: FleetQuery }) {
+  return (
+    <AgentConsole
+      data={query.data ? toConsoleData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ team: 3, stats: 4, agents: 4 }}
+    />
+  );
+}
+
 // Mount nothing else for toasts: the screen renders its own Toaster, so
 // toast("…") calls from anywhere show up inside the console.`,
   props: [
     {
       name: "data",
-      type: "AgentConsoleData",
+      type: "AgentConsoleData | null",
       required: true,
       description:
-        "Everything the console shows: nav team, KPIs, background runs, the selected run's spans, eval results, usage, rate limits, context and an optional incident.",
+        "Everything the console shows: nav team, KPIs, background runs, the selected run's spans, eval results, usage, rate limits, context and an optional incident. Pass null while loading: the screen renders a layout-preserving skeleton instead.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      description:
+        "Force the skeleton while refetching, even when stale data is available. The empty states never flash while this or a null `data` is in effect.",
+    },
+    {
+      name: "skeleton",
+      type: "{ team?: number; stats?: number; agents?: number }",
+      description:
+        "Shape hints for the loading state: how many team rows, KPI cards and agent tiles to draw before the real cardinality is known. Falls back to stale data lengths, then to small defaults.",
     },
     {
       name: "section",
@@ -79,7 +104,7 @@ export function ConsoleScreen({ fleet }: { fleet: Fleet }) {
       name: "labels",
       type: "Partial<AgentConsoleLabels>",
       description:
-        'Your own UI strings (nav, sidebar, incident banner), plus `avatar`, `approvals`, `stats`, `agents`, `runTrace`, `evals`, `usage`, `limits`, `context` and `toasts` for the components inside, for translating. Right-to-left works under `dir="rtl"`: the nav and drawer move to the right, charts and code stay left to right.',
+        'Your own UI strings (nav, sidebar, incident banner, the `loading` screen-reader announcement), plus `avatar`, `approvals`, `stats`, `agents`, `runTrace`, `evals`, `usage`, `limits`, `context` and `toasts` for the components inside, for translating. Right-to-left works under `dir="rtl"`: the nav and drawer move to the right, charts and code stay left to right.',
     },
     {
       name: "className",

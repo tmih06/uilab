@@ -7,6 +7,7 @@ import { ClockCountdown, type Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -43,8 +44,18 @@ export type RenewalAction = {
   hidden?: (contract: RenewalContract) => boolean;
 };
 
+export type RenewalRingsSkeletonOptions = {
+  /** Number of ring placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type RenewalRingsProps = {
-  contracts: RenewalContract[];
+  /** Pass null while the contracts are loading. */
+  contracts: RenewalContract[] | null;
+  /** Force the skeleton while refetching, even when stale contracts are available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: RenewalRingsSkeletonOptions;
   /** Start of the clock face. Pass a fixed date when rendering on the server. */
   today?: string | Date;
   /** Months around the clock face. */
@@ -83,6 +94,8 @@ export type RenewalRingsProps = {
 };
 
 export type RenewalRingsLabels = {
+  /** Screen-reader announcement while the renewals are loading. */
+  loading: string;
   title: string;
   heading: string;
   subtitle: (months: number) => string;
@@ -229,6 +242,7 @@ const short = (name: string) => (name.length > 13 ? `${name.slice(0, 12)}…` : 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const defaultLabels: RenewalRingsLabels = {
+  loading: "Loading renewals",
   title: "Renewals",
   heading: "Term left",
   subtitle: (months) => `Next ${months} months · from today`,
@@ -280,6 +294,18 @@ type Row = {
  */
 export function RenewalRings({
   contracts,
+  loading = false,
+  skeleton,
+  ...props
+}: RenewalRingsProps) {
+  if (loading || contracts === null) {
+    return <RenewalRingsSkeleton {...props} contracts={contracts} skeleton={skeleton} />;
+  }
+  return <RenewalRingsLoaded {...props} contracts={contracts} />;
+}
+
+function RenewalRingsLoaded({
+  contracts,
   today: todayProp,
   horizonMonths = 12,
   windowDays = 90,
@@ -301,7 +327,9 @@ export function RenewalRings({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: RenewalRingsProps) {
+}: Omit<RenewalRingsProps, "contracts" | "loading" | "skeleton"> & {
+  contracts: RenewalContract[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const title = titleProp ?? labels.title;
   const heading = headingProp ?? labels.heading;
@@ -912,6 +940,161 @@ export function RenewalRings({
         )}
       </Shell>
     </MotionConfig>
+  );
+}
+
+function RenewalRingsSkeleton({
+  contracts,
+  horizonMonths = 12,
+  windowDays = 90,
+  maxRings = 6,
+  title: titleProp,
+  subtitle,
+  heading: headingProp,
+  details = true,
+  stats = true,
+  actions,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<RenewalRingsProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const title = titleProp ?? labels.title;
+  const heading = headingProp ?? labels.heading;
+  const count = Math.max(0, skeleton?.count ?? contracts?.length ?? 5);
+  const n = Math.min(count, Math.max(0, maxRings));
+  const step = n > 1 ? Math.min(15, (R_OUTER - R_INNER) / (n - 1)) : 15;
+  const width = Math.min(8, step * 0.56);
+  const rings = Array.from({ length: n }, (_, i) => R_OUTER - i * step);
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={ClockCountdown}
+        title={title}
+        subtitle={subtitle ?? labels.subtitle(horizonMonths)}
+        aside={<Skeleton className="h-6 w-16 rounded-full" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4 @max-sm:p-3 @lg:p-5">
+          <div className="mb-1 flex items-baseline justify-between gap-3">
+            <h4 className="text-sm font-medium">{heading}</h4>
+            <Skeleton className="h-3 w-16" />
+          </div>
+
+          <div
+            className={cn(
+              "grid gap-4",
+              details &&
+                "@lg:grid-cols-[minmax(0,1fr)_13.5rem] @lg:items-center @lg:gap-5",
+            )}
+          >
+            <div className="min-w-0">
+              <div className="relative mx-auto aspect-square w-full max-w-[21rem]">
+                <svg
+                  direction="ltr"
+                  viewBox={`0 0 ${SIZE} ${SIZE}`}
+                  aria-hidden="true"
+                  className="block size-full animate-pulse overflow-visible text-foreground/15 motion-reduce:animate-none"
+                >
+                  {Array.from({ length: 12 }, (_, i) => {
+                    const [x, y] = point(R_LABEL, i * 30);
+                    return (
+                      <circle key={i} cx={n2(x)} cy={n2(y)} r={1.4} fill="currentColor" />
+                    );
+                  })}
+                  {rings.map((r) => (
+                    <circle
+                      key={r}
+                      cx={C}
+                      cy={C}
+                      r={r}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={width}
+                    />
+                  ))}
+                  <line
+                    x1={C}
+                    x2={C}
+                    y1={C - R_INNER + 8}
+                    y2={C - R_OUTER - 10}
+                    stroke="currentColor"
+                    strokeWidth={1.5}
+                  />
+                </svg>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2">
+                  <Skeleton className="h-7 w-10" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              </div>
+
+              <ul
+                aria-hidden="true"
+                className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
+              >
+                <li className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-3.5 rounded-full bg-foreground/20" />
+                  {labels.term}
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-3.5 rounded-full bg-foreground/20" />
+                  {labels.notice}
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <span className="h-1.5 w-3.5 rounded-full bg-foreground/20" />
+                  {labels.windowDays(windowDays)}
+                </li>
+              </ul>
+            </div>
+
+            {details && (
+              <Inset className="flex flex-col px-3.5 py-3 @lg:min-h-[15rem]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3 w-14" />
+                </div>
+                <div className="mt-4 grid gap-3">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-baseline justify-between gap-3">
+                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                  ))}
+                </div>
+                {actions && actions.length > 0 && (
+                  <div className="mt-auto flex gap-1.5 pt-6" aria-hidden="true">
+                    {actions.slice(0, 3).map((action, i) => (
+                      <Skeleton
+                        key={action.label}
+                        className={cn("h-7 rounded-full", i === 0 ? "w-24" : "w-20")}
+                      />
+                    ))}
+                  </div>
+                )}
+              </Inset>
+            )}
+          </div>
+        </Panel>
+
+        {stats && (
+          <dl
+            aria-hidden="true"
+            className="grid grid-cols-3 gap-x-3 px-3.5 pt-3.5 pb-2 @sm:flex @sm:gap-x-10"
+          >
+            {[labels.noticeDue, labels.autoRenew, labels.upForRenewal].map((label) => (
+              <div key={label} className="min-w-0">
+                <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+                <dd className="mt-1 flex items-center gap-1.5">
+                  <Skeleton className="h-5 w-10" />
+                  <Skeleton className="h-3 w-12" />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

@@ -140,6 +140,7 @@ const copy: Record<
       donut: { title: "הכנסות לפי תוכנית", subtitle: `${ltr("MRR")} באוקטובר` },
     },
     labels: {
+      loading: "טוען תרשים",
       series: "סדרות",
       label: "תווית",
       total: "סה״כ",
@@ -168,6 +169,7 @@ const copy: Record<
       donut: { title: "الإيرادات حسب الخطة", subtitle: `${ltr("MRR")} لشهر أكتوبر` },
     },
     labels: {
+      loading: "جارٍ تحميل المخطط",
       series: "السلاسل",
       label: "التسمية",
       total: "الإجمالي",
@@ -205,7 +207,35 @@ const refresh = (type: ChartType): MockStep<ChartSeries[]>[] => [
   },
 ];
 
-export default function ChartCardDemo({
+export default function ChartCardDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ChartCardSkeletonDemo {...props} />;
+  return <ChartCardLiveDemo {...props} />;
+}
+
+function ChartCardSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const set = datasets.bar;
+  const text = locale === "en" ? null : copy[locale];
+  const local = text?.sets.bar;
+
+  return (
+    <ChartCard
+      type="bar"
+      title={local?.title ?? set.title}
+      subtitle={local?.subtitle ?? set.subtitle}
+      total="0"
+      labels={text?.labels}
+      data={null}
+      loading
+      skeleton={{ count: 2 }}
+    />
+  );
+}
+
+function ChartCardLiveDemo({
   variant = "Bar",
   autoplay = true,
   locale = "en",

@@ -40,6 +40,7 @@ const copy: Record<
       q3: "תרגום ההודעה",
     },
     labels: {
+      loading: "טוען מגבלות קצב",
       title: "מגבלות קצב",
       healthy: "תקין",
       throttled: "מוגבל",
@@ -78,6 +79,7 @@ const copy: Record<
       q3: "ترجمة الإعلان",
     },
     labels: {
+      loading: "جارٍ تحميل حدود المعدّل",
       title: "حدود المعدّل",
       healthy: "سليم",
       throttled: "مقيّد",
@@ -203,7 +205,29 @@ const throttled: MockStep<State>[] = [
   })),
 ];
 
-export default function RateLimitsDemo({
+export default function RateLimitsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <RateLimitsSkeletonDemo {...props} />;
+  return <RateLimitsLiveDemo {...props} />;
+}
+
+function RateLimitsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <RateLimits
+      data={null}
+      loading
+      skeleton={{ count: full.length }}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function RateLimitsLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

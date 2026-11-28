@@ -23,6 +23,7 @@ const ltr = (text: string) => `⁦${text}⁩`;
 const labels: Record<DemoLocale, Partial<JsonViewerLabels> | undefined> = {
   en: undefined,
   he: {
+    loading: `טוען את ה־${ltr("JSON")}`,
     summary: (values, branches) => `${values} ערכים · ${branches} אובייקטים ומערכים`,
     copyJson: "העתקת ה־JSON",
     copied: "הועתק",
@@ -40,6 +41,7 @@ const labels: Record<DemoLocale, Partial<JsonViewerLabels> | undefined> = {
     valueCopied: "הערך הועתק",
   },
   ar: {
+    loading: `جارٍ تحميل ${ltr("JSON")}`,
     summary: (values, branches) => `${values} قيمة · ${branches} كائنات ومصفوفات`,
     copyJson: "نسخ JSON",
     copied: "تم النسخ",
@@ -65,7 +67,24 @@ const labels: Record<DemoLocale, Partial<JsonViewerLabels> | undefined> = {
   },
 };
 
-export default function JsonViewerDemo({
+export default function JsonViewerDemo(props: { variant?: string; locale?: DemoLocale }) {
+  if (props.variant === "Skeleton") return <JsonViewerSkeletonDemo {...props} />;
+  return <JsonViewerLiveDemo {...props} />;
+}
+
+function JsonViewerSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  return (
+    <JsonViewer
+      title="get_order"
+      data={null}
+      loading
+      skeleton={{ count: 10 }}
+      labels={labels[locale]}
+    />
+  );
+}
+
+function JsonViewerLiveDemo({
   variant,
   locale = "en",
 }: {

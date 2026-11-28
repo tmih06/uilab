@@ -35,14 +35,40 @@ export function TripPlanner({ trip, run }: { trip: Trip; run: AgentRun }) {
       }}
     />
   );
+}
+
+// Pass null only for the explicit initial screen load. Once loaded, a summary
+// item without a value is still undecided — it is not a loading state.
+export function TripPlannerState({ query, run }: { query: TripQuery; run: AgentRun }) {
+  return (
+    <BookingAssistant
+      data={query.data ? toBookingData(query.data, run) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 5, items: 5 }}
+      status={run.streaming ? "streaming" : "idle"}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "BookingAssistantData",
+      type: "BookingAssistantData | null",
       required: true,
       description:
-        "Title, model, user, thread messages (any React content) and the summary panel rows. A row with no value shows as not decided yet.",
+        "Title, model, user, thread messages (any React content) and the summary panel rows. Pass null for the explicit initial load; once loaded, a row with no value shows as not decided yet.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving screen skeleton. Use it for explicit screen loading/refetching only — missing summary values mean undecided, not loading.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; items?: number }",
+      description:
+        "Shape hints for the loading state: message placeholders and summary decision rows.",
     },
     {
       name: "status",
@@ -76,7 +102,7 @@ export function TripPlanner({ trip, run }: { trip: Trip; run: AgentRun }) {
       name: "labels",
       type: "Partial<BookingAssistantLabels>",
       description:
-        'Your own UI strings (summary panel, toggle, placeholder…) plus labels for the inner components (`chatThread`, `composer`), for translating. Right-to-left works under `dir="rtl"`: the summary sits on the left.',
+        'Your own UI strings (loading announcement, summary panel, toggle, placeholder…) plus labels for the inner components (`chatThread`, `composer`), for translating. Right-to-left works under `dir="rtl"`: the summary sits on the left.',
     },
     { name: "className", type: "string", description: "Extra classes for the root." },
   ],

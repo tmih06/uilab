@@ -13,6 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -29,8 +30,18 @@ export type ThreadMessage = {
   streaming?: boolean;
 };
 
+export type ChatThreadSkeletonOptions = {
+  /** Number of message placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type ChatThreadProps = {
-  data: { messages: ThreadMessage[]; unreadFrom?: string };
+  /** Pass null while the messages are loading. */
+  data: { messages: ThreadMessage[]; unreadFrom?: string } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ChatThreadSkeletonOptions;
   density?: "default" | "dense";
   agentName?: string;
   userName?: string;
@@ -57,6 +68,8 @@ export type ChatThreadProps = {
 };
 
 export type ChatThreadLabels = {
+  /** Screen-reader announcement while the conversation is loading. */
+  loading: string;
   conversation: string;
   today: string;
   yesterday: string;
@@ -67,6 +80,7 @@ export type ChatThreadLabels = {
 };
 
 const defaultLabels: ChatThreadLabels = {
+  loading: "Loading conversation",
   conversation: "Conversation",
   today: "Today",
   yesterday: "Yesterday",
@@ -105,6 +119,18 @@ const useHydrated = () =>
 
 export function ChatThread({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ChatThreadProps) {
+  if (loading || data === null) {
+    return <ChatThreadSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <ChatThreadLoaded {...props} data={data} />;
+}
+
+function ChatThreadLoaded({
+  data,
   density = "default",
   agentName = "Assistant",
   userName = "You",
@@ -117,7 +143,9 @@ export function ChatThread({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: ChatThreadProps) {
+}: Omit<ChatThreadProps, "data" | "loading" | "skeleton"> & {
+  data: { messages: ThreadMessage[]; unreadFrom?: string };
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const hydrated = useHydrated();
   const dayKey = (iso: string) =>
@@ -322,6 +350,136 @@ export function ChatThread({
         </AnimatePresence>
       </Frame>
     </MotionConfig>
+  );
+}
+
+function ChatThreadSkeleton({
+  data,
+  density = "default",
+  height,
+  bare = false,
+  bottomInset = 0,
+  contentClassName,
+  labels: labelOverrides,
+  className,
+  skeleton,
+}: Omit<ChatThreadProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.messages.length ?? 4;
+  const dense = density === "dense";
+
+  return (
+    <Frame bare={bare} className={className}>
+      <div
+        role="log"
+        aria-label={labels.conversation}
+        aria-busy="true"
+        tabIndex={0}
+        className="overflow-x-hidden overflow-y-auto overscroll-contain outline-none"
+        style={{ height: height ?? (bare ? "100%" : 420) }}
+      >
+        <SkeletonGroup
+          label={labels.loading}
+          className={cn(
+            "flex flex-col",
+            dense ? "gap-1 p-3" : "gap-1.5 px-4 py-5",
+            contentClassName,
+          )}
+          style={bottomInset ? { paddingBottom: bottomInset + 20 } : undefined}
+        >
+          {Array.from({ length: count }, (_, i) => {
+            const role = skeletonRole(i);
+            const grouped = i > 0 && role === skeletonRole(i - 1) && i % 5 !== 0;
+            return (
+              <ThreadMessageSkeleton
+                key={i}
+                index={i}
+                role={role}
+                grouped={grouped}
+                dense={dense}
+              />
+            );
+          })}
+        </SkeletonGroup>
+      </div>
+    </Frame>
+  );
+}
+
+const roles = ["assistant", "user", "assistant", "assistant", "user"] as const;
+const skeletonRole = (index: number) => roles[index % roles.length];
+
+const assistantLines = [
+  ["w-11/12", "w-4/5", "w-3/5"],
+  ["w-4/5", "w-11/12"],
+  ["w-11/12", "w-3/5", "w-2/5"],
+] as const;
+const userWidths = ["w-44", "w-56", "w-36"] as const;
+
+/** Geometry mirrors a grouped turn: avatar/header once, then text or a bubble. */
+function ThreadMessageSkeleton({
+  index,
+  role,
+  grouped,
+  dense,
+}: {
+  index: number;
+  role: "user" | "assistant";
+  grouped: boolean;
+  dense: boolean;
+}) {
+  const user = role === "user";
+  const lines = assistantLines[index % assistantLines.length];
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "flex gap-2.5",
+        user && "flex-row-reverse",
+        !grouped && index > 0 && (dense ? "mt-2" : "mt-4"),
+      )}
+    >
+      {!dense &&
+        (grouped ? (
+          <span className="w-7 shrink-0" />
+        ) : (
+          <Skeleton className="size-7 shrink-0 rounded-full" />
+        ))}
+      <div
+        className={cn(
+          "flex min-w-0 flex-col gap-1",
+          user ? "max-w-[80%] items-end" : "max-w-[92%] flex-1 items-stretch",
+        )}
+      >
+        {!grouped && (
+          <div className={cn("flex items-baseline gap-2", user && "flex-row-reverse")}>
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-2.5 w-9" />
+          </div>
+        )}
+        {user ? (
+          <div
+            className={cn(
+              "rounded-2xl bg-surface-raised px-3.5 py-2",
+              !grouped && "rounded-se-md",
+            )}
+          >
+            <Skeleton className={cn("h-3.5", userWidths[index % userWidths.length])} />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2 pt-1">
+            {lines.map((width, line) => (
+              <Skeleton
+                key={line}
+                className={cn("h-3.5", width)}
+                style={{ animationDelay: `${(line + 1) * 120}ms` }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

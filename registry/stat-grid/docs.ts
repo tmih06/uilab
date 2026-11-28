@@ -20,14 +20,40 @@ export function MetricsAnswer({ m }: { m: Metrics }) {
       ]}
     />
   );
+}
+
+// While the metrics request is in flight, pass null explicitly.
+// Keep stale data and set loading when refetching.
+export function MetricsState({ query }: { query: MetricsQuery }) {
+  return (
+    <StatGrid
+      title="October at a glance"
+      data={query.data ? toStats(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "Stat[]",
+      type: "Stat[] | null",
       required: true,
       description:
-        "Two to four stats. Values are preformatted strings and roll when they change.",
+        "Two to four stats. Values are preformatted strings and roll when they change. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of KPI placeholders before the real cardinality is known.",
     },
     { name: "title", type: "string", description: "Optional header above the cards." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
@@ -52,7 +78,7 @@ export function MetricsAnswer({ m }: { m: Metrics }) {
       name: "labels",
       type: "Partial<StatGridLabels>",
       description:
-        'Your own screen-reader strings (better, worse, % of goal), for translating. Right-to-left works under `dir="rtl"`; sparklines still run left to right.',
+        'Your own screen-reader strings (loading, better, worse, % of goal), for translating. Right-to-left works under `dir="rtl"`; sparklines still run left to right.',
     },
     {
       name: "className",

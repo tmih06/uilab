@@ -23,14 +23,39 @@ export function ConfirmDeploy({ plan }: { plan: DeployPlan }) {
       onCancel={() => agent.deny(plan.callId)}
     />
   );
+}
+
+// Pass null while the agent is still drafting the action; the row, total and
+// action shapes load as placeholders and the buttons stay disabled.
+export function ConfirmDeployState({ query }: { query: PlanQuery }) {
+  return (
+    <ConfirmationCard
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ title; subtitle?; items: ConfirmationItem[]; fees?; warnings?; reference?; doneAt? }",
+      type: "{ title; subtitle?; items: ConfirmationItem[]; fees?; warnings?; reference?; doneAt? } | null",
       required: true,
       description:
-        "What the agent is about to do. Totals are computed from items × quantity plus fees.",
+        "What the agent is about to do. Totals are computed from items × quantity plus fees. Pass null while the action parameters load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available. Confirm, Edit and Cancel render disabled — distinct from the confirming spinner.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of line item placeholders.",
     },
     {
       name: "status",
@@ -86,7 +111,7 @@ export function ConfirmDeploy({ plan }: { plan: DeployPlan }) {
       name: "labels",
       type: "Partial<ConfirmationCardLabels>",
       description:
-        'Your own UI strings (Subtotal, Total, Undo…), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading, Subtotal, Total, Undo…), for translating. Right-to-left works under `dir="rtl"`.',
     },
     { name: "className", type: "string", description: "Extra classes for the shell." },
   ],

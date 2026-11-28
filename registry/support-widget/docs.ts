@@ -4,9 +4,9 @@ export const docs: ComponentDocs = {
   usage: `import { SupportWidget } from "@/components/support-widget";
 
 export function SiteWithSupport({ chat, children }: { chat: SupportChat; children: React.ReactNode }) {
-  return (
-    <SupportWidget
-      data={{
+  // null while the initial conversation request is in flight
+  const data: SupportWidgetData | null = chat.conversation
+    ? {
         bot: { name: "Ridge" },
         human: chat.assignee ? { name: chat.assignee.name, role: "Support team" } : undefined,
         visitor: { name: chat.visitor.name },
@@ -23,7 +23,14 @@ export function SiteWithSupport({ chat, children }: { chat: SupportChat; childre
         wait: chat.queueEstimate,
         askRating: chat.closed,
         unread: chat.unread,
-      }}
+      }
+    : null;
+
+  return (
+    <SupportWidget
+      data={data}
+      loading={chat.isRefetching}
+      skeleton={{ count: 4 }}
       onSend={(text) => chat.send(text)}
       onRate={(rating) => chat.rate(rating)}
       onClose={() => chat.end()}
@@ -35,10 +42,22 @@ export function SiteWithSupport({ chat, children }: { chat: SupportChat; childre
   props: [
     {
       name: "data",
-      type: "SupportWidgetData",
+      type: "SupportWidgetData | null",
       required: true,
       description:
-        "Bot, the person who takes over, the visitor, the turns, quick replies and the current mode.",
+        "Bot, the person who takes over, the visitor, the turns, quick replies and the current mode. Pass null for the initial conversation load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the open panel skeleton while refetching, even when stale data is available. Typing and waiting remain distinct runtime modes, not loading states.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description: "Shape hint: how many message placeholders the panel shows.",
     },
     {
       name: "children",
@@ -77,7 +96,7 @@ export function SiteWithSupport({ chat, children }: { chat: SupportChat; childre
       name: "labels",
       type: "Partial<SupportWidgetLabels>",
       description:
-        'Your own UI strings (header, queue line, placeholders, launcher…) plus labels for the inner components (`chatThread`, `suggestions`, `feedback`, `ratingReasons`), for translating. Right-to-left works under `dir="rtl"`: the launcher and panel sit bottom left.',
+        'Your own UI strings (loading announcement, header, queue line, placeholders, launcher…) plus labels for the inner components (`chatThread`, `suggestions`, `feedback`, `ratingReasons`), for translating. Right-to-left works under `dir="rtl"`: the launcher and panel sit bottom left.',
     },
     { name: "className", type: "string", description: "Extra classes for the root." },
   ],
@@ -93,6 +112,10 @@ type SupportWidgetData = {
   wait?: string;                       // queue estimate, e.g. "~2 min"
   askRating?: boolean;
   unread?: number;                     // badge on the launcher while closed
+};
+
+type SupportWidgetSkeletonOptions = {
+  count?: number;                      // message placeholders before the history cardinality is known
 };
 
 // The widget fills its parent and lays out by its own width: from 28rem the panel

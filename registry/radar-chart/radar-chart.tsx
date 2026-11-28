@@ -6,6 +6,7 @@
 import { Polygon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -31,21 +32,30 @@ export type RadarMember = {
   color?: string;
 };
 
+export type RadarChartSkeletonOptions = {
+  /** Number of axis placeholders before the axis cardinality is known. */
+  count?: number;
+};
+
 export type RadarChartProps = {
-  /** One label per axis, clockwise from the top. Five to eight read best. */
-  axes: string[];
+  /** One label per axis, clockwise from the top. Five to eight read best. Pass null while loading. */
+  axes: string[] | null;
   /** Top of the scale; the outer ring. */
   max: number;
-  /** The filled polygon, e.g. a team average. */
-  series: RadarSeries;
+  /** The filled polygon, e.g. a team average. Pass null while loading. */
+  series: RadarSeries | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: RadarChartSkeletonOptions;
   /** A dashed polygon to measure against, e.g. the bar for a level. */
-  baseline?: { label: string; values: number[] };
+  baseline?: { label: string; values: number[] } | null;
   /** Individual values drawn as dots on each spoke, without polygons. */
-  members?: RadarMember[];
+  members?: RadarMember[] | null;
   title: string;
   subtitle?: string;
   /** Number in the header and the line next to it. */
-  headline?: { value: string; caption?: string };
+  headline?: { value: string; caption?: string } | null;
   format?: (value: number) => string;
   onSelect?: (axis: number) => void;
   /** Your own UI strings, for translating. */
@@ -54,6 +64,8 @@ export type RadarChartProps = {
 };
 
 export type RadarChartLabels = {
+  /** Screen-reader announcement while the chart is loading. */
+  loading: string;
   /** First column of the screen-reader table. */
   axis: string;
   /** Screen-reader hint on the chart. */
@@ -63,6 +75,7 @@ export type RadarChartLabels = {
 };
 
 const defaultLabels: RadarChartLabels = {
+  loading: "Loading radar chart",
   axis: "Axis",
   instructions: (title) => `${title}. Use arrow keys to read each axis.`,
   summary: (title, series, values, strongest) =>
@@ -109,10 +122,25 @@ function useWidth() {
  */
 export function RadarChart({
   axes,
+  series,
+  loading = false,
+  skeleton,
+  ...props
+}: RadarChartProps) {
+  if (loading || axes === null || series === null) {
+    return (
+      <RadarChartSkeleton {...props} axes={axes} series={series} skeleton={skeleton} />
+    );
+  }
+  return <RadarChartLoaded {...props} axes={axes} series={series} />;
+}
+
+function RadarChartLoaded({
+  axes,
   max,
   series,
   baseline,
-  members = [],
+  members: inputMembers = [],
   title,
   subtitle,
   headline,
@@ -120,7 +148,11 @@ export function RadarChart({
   onSelect,
   labels: labelOverrides,
   className,
-}: RadarChartProps) {
+}: Omit<RadarChartProps, "axes" | "series" | "loading" | "skeleton"> & {
+  axes: string[];
+  series: RadarSeries;
+}) {
+  const members = inputMembers ?? [];
   const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const id = useId();
@@ -595,5 +627,138 @@ export function RadarChart({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function RadarChartSkeleton({
+  axes,
+  max,
+  baseline,
+  members,
+  title,
+  subtitle,
+  headline,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<RadarChartProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const n = Math.max(3, skeleton?.count ?? axes?.length ?? 6);
+  const width = 560;
+  const height = 320;
+  const cx = width / 2;
+  const cy = height / 2;
+  const radius = 96;
+  const at = (index: number, r: number) => {
+    const angle = (index / n) * 2 * Math.PI;
+    return [round(cx + r * Math.sin(angle)), round(cy - r * Math.cos(angle))] as const;
+  };
+  const polygon = (share: number) =>
+    Array.from({ length: n }, (_, index) => {
+      const [x, y] = at(index, radius * share);
+      return `${index ? "L" : "M"}${x} ${y}`;
+    }).join("") + "Z";
+  const steps = Number.isInteger(max) && max <= 10 ? max : 4;
+  const memberCount = members === undefined ? 0 : (members?.length ?? 4);
+  const legendCount = 1 + (baseline !== undefined ? 1 : 0) + memberCount;
+
+  return (
+    <Shell className={cn("max-w-xl", className)}>
+      <ShellHeader
+        icon={Polygon}
+        title={title}
+        subtitle={subtitle}
+        aside={
+          headline !== undefined ? (
+            <div className="flex items-baseline gap-1.5">
+              <Skeleton className="h-6 w-12" />
+              <Skeleton className="h-3 w-14" />
+            </div>
+          ) : undefined
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <svg
+            direction="ltr"
+            viewBox={`0 0 ${width} ${height}`}
+            className="block h-auto w-full animate-pulse overflow-visible motion-reduce:animate-none"
+          >
+            {Array.from({ length: steps }, (_, index) => (
+              <path
+                key={index}
+                d={polygon((index + 1) / steps)}
+                fill="none"
+                className="stroke-foreground/10"
+                strokeLinejoin="round"
+              />
+            ))}
+            {Array.from({ length: n }, (_, index) => {
+              const [x, y] = at(index, radius);
+              return (
+                <line
+                  key={index}
+                  x1={cx}
+                  y1={cy}
+                  x2={x}
+                  y2={y}
+                  className="stroke-foreground/10"
+                />
+              );
+            })}
+
+            {baseline !== undefined && (
+              <path
+                d={polygon(0.76)}
+                fill="none"
+                className="stroke-foreground/20"
+                strokeWidth={1.25}
+                strokeDasharray="4 4"
+                strokeLinejoin="round"
+              />
+            )}
+            <path
+              d={polygon(0.58)}
+              className="fill-foreground/[0.06] stroke-foreground/15"
+              strokeWidth={1.75}
+              strokeLinejoin="round"
+            />
+            {Array.from({ length: n }, (_, index) => {
+              const [x, y] = at(index, radius * 0.58);
+              return (
+                <circle
+                  key={index}
+                  cx={x}
+                  cy={y}
+                  r={3.5}
+                  className="fill-foreground/15"
+                />
+              );
+            })}
+
+            {Array.from({ length: n }, (_, index) => {
+              const [x, y] = at(index, radius + 28);
+              return (
+                <rect
+                  key={index}
+                  x={x - 22}
+                  y={y - 5}
+                  width={44}
+                  height={10}
+                  rx={5}
+                  className="fill-foreground/[0.08]"
+                />
+              );
+            })}
+          </svg>
+
+          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+            {Array.from({ length: legendCount }, (_, index) => (
+              <Skeleton key={index} className="h-3 w-16 rounded-full" />
+            ))}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

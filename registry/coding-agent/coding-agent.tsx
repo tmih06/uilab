@@ -35,6 +35,7 @@ import {
   type FileChangesLabels,
   type HunkSelection,
 } from "@/components/ui/file-changes";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Tag } from "@/components/ui/status-pill";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
@@ -67,8 +68,20 @@ export type CodingAgentData = {
   preview: { url: string; content: React.ReactNode };
 };
 
+export type CodingAgentSkeletonOptions = {
+  /** Number of chat turn placeholders before the real cardinality is known. */
+  messages?: number;
+  /** Number of file tab placeholders in the Changes panel before the real cardinality is known. */
+  files?: number;
+};
+
 export type CodingAgentProps = {
-  data: CodingAgentData;
+  /** Pass null while the run is loading. */
+  data: CodingAgentData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: CodingAgentSkeletonOptions;
   status?: "idle" | "streaming";
   /** Controls the work panel tab. */
   tab?: WorkTab;
@@ -86,6 +99,8 @@ export type CodingAgentProps = {
 };
 
 export type CodingAgentLabels = {
+  /** Screen-reader announcement while the screen is loading. */
+  loading: string;
   showChat: string;
   hideChat: string;
   showWork: string;
@@ -110,6 +125,7 @@ export type CodingAgentLabels = {
 };
 
 const defaultLabels: CodingAgentLabels = {
+  loading: "Loading the coding agent",
   showChat: "Show chat",
   hideChat: "Hide chat",
   showWork: "Show work panel",
@@ -138,6 +154,18 @@ const SPLIT_AT = 960;
  */
 export function CodingAgent({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: CodingAgentProps) {
+  if (loading || data === null) {
+    return <CodingAgentSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <CodingAgentLoaded {...props} data={data} />;
+}
+
+function CodingAgentLoaded({
+  data,
   status = "idle",
   tab: tabProp,
   onTabChange,
@@ -150,7 +178,7 @@ export function CodingAgent({
   locale,
   labels: labelOverrides,
   className,
-}: CodingAgentProps) {
+}: Omit<CodingAgentProps, "data" | "loading" | "skeleton"> & { data: CodingAgentData }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const root = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(true);
@@ -598,6 +626,174 @@ function PreviewTab({ preview }: { preview: CodingAgentData["preview"] }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
         {preview.content}
+      </div>
+    </div>
+  );
+}
+
+/* Deterministic widths, so the skeleton is stable across renders and locales. */
+const fileTabWidths = ["w-28", "w-36", "w-24", "w-32", "w-28", "w-24"];
+const diffLineWidths = ["w-11/12", "w-3/5", "w-4/5", "w-2/3", "w-1/2", "w-3/4"];
+
+/**
+ * The loading screen: same viewport shell, header, two panes and docks, with
+ * inert placeholders. The wide/narrow split uses the same 60rem the live screen
+ * measures, as a container query — no measuring, no hooks.
+ */
+function CodingAgentSkeleton({
+  data,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<CodingAgentProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const messages = skeleton?.messages ?? data?.messages.length ?? 3;
+  const files = skeleton?.files ?? data?.files.length ?? 3;
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn(
+        "@container relative flex h-full w-full flex-col overflow-hidden bg-background text-foreground",
+        className,
+      )}
+    >
+      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2.5 @md:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Skeleton className="h-4 w-44 max-w-full" />
+          <Skeleton className="hidden h-5 w-32 rounded-full @lg:block" />
+        </div>
+        <div className="flex items-center gap-1">
+          <Skeleton className="hidden size-8 rounded-full @min-[60rem]:block" />
+          <Skeleton className="hidden size-8 rounded-full @min-[60rem]:block" />
+          <Skeleton className="ms-1 size-7 rounded-full" />
+        </div>
+        {/* The narrow layout's pane switch. */}
+        <Skeleton className="h-8 w-full rounded-full @min-[60rem]:hidden" />
+      </header>
+
+      {/* Wide: chat and work side by side, like the unmeasured first frame. */}
+      <div className="hidden min-h-0 flex-1 gap-1.5 px-1.5 pb-1.5 @min-[60rem]:flex">
+        <div className="w-[44%] shrink-0">
+          <ChatColumnSkeleton messages={messages} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <WorkPanelSkeleton files={files} />
+        </div>
+      </div>
+
+      {/* Narrow: one pane at a time; the chat is the default. */}
+      <div className="min-h-0 flex-1 px-1.5 pb-1.5 @min-[60rem]:hidden">
+        <ChatColumnSkeleton messages={messages} />
+      </div>
+    </SkeletonGroup>
+  );
+}
+
+/** The chat pane: turn shapes in the thread area, composer dock pinned at the bottom. */
+function ChatColumnSkeleton({ messages }: { messages: number }) {
+  return (
+    <section className="relative h-full overflow-hidden rounded-[1.375rem] bg-surface">
+      <div className="flex flex-col gap-4 px-3 py-5 @md:px-4">
+        {Array.from({ length: messages }, (_, i) =>
+          i === 0 ? (
+            // The task: a user bubble at the end side.
+            <div key={i} className="flex justify-end">
+              <Skeleton className="h-9 w-3/5 rounded-2xl" />
+            </div>
+          ) : (
+            // Agent turns: avatar, a couple of text lines and a rich block.
+            <div key={i} className="flex gap-2.5">
+              <Skeleton className="size-7 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton
+                  className={cn("h-3", i % 2 === 0 ? "w-4/5" : "w-11/12")}
+                  style={{ animationDelay: "120ms" }}
+                />
+                <Skeleton className="h-3 w-3/5" style={{ animationDelay: "240ms" }} />
+                <Skeleton className="h-14 w-full rounded-xl" />
+              </div>
+            </div>
+          ),
+        )}
+      </div>
+      <div className="absolute inset-x-0 bottom-0 bg-surface before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-surface before:to-transparent">
+        <div className="px-2 pt-1 pb-2">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The work pane: tab pills and checkpoints row over the Changes tab shape. */
+function WorkPanelSkeleton({ files }: { files: number }) {
+  return (
+    <section className="flex h-full flex-col overflow-hidden rounded-[1.375rem] bg-surface p-1.5">
+      <div className="flex flex-wrap items-center gap-2 ps-1.5 pe-1 pt-1 pb-2">
+        <div className="flex gap-0.5 rounded-[1.125rem] bg-foreground/[0.05] p-0.5">
+          <Skeleton className="h-8 w-24 rounded-full bg-surface-inset" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+        </div>
+        <Skeleton className="h-8 min-w-0 flex-1 basis-64 rounded-full" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {/* File tabs, then the open file — never the empty "no changes" state. */}
+        <div className="flex gap-1 overflow-hidden px-1 pb-1.5">
+          {Array.from({ length: files }, (_, i) => (
+            <Skeleton
+              key={i}
+              className={cn(
+                "h-8 shrink-0 rounded-full",
+                fileTabWidths[i % fileTabWidths.length],
+              )}
+            />
+          ))}
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-surface-inset p-2">
+          <p className="flex items-center gap-2 px-2 pt-1 pb-2.5">
+            <Skeleton className="h-3.5 w-52" />
+          </p>
+          <div className="flex flex-col gap-2">
+            <HunkSkeleton lines={4} seed={0} />
+            <HunkSkeleton lines={3} seed={3} />
+          </div>
+        </div>
+        <div className="flex items-center gap-3 py-1.5 ps-3 pe-0.5">
+          <Skeleton className="me-auto h-3.5 w-40" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** One hunk of the changes shape: header row and diff lines on the real grid. */
+function HunkSkeleton({ lines, seed }: { lines: number; seed: number }) {
+  return (
+    <div className="overflow-hidden rounded-xl bg-foreground/[0.04]">
+      <div className="flex items-center justify-between gap-3 py-1.5 ps-3 pe-1.5">
+        <Skeleton className="h-3 w-14" />
+        <Skeleton className="h-7 w-32 rounded-full" />
+      </div>
+      {/* Code reads left to right in any language, like the real diff. */}
+      <div dir="ltr" className="pb-1.5">
+        {Array.from({ length: lines }, (_, i) => (
+          <div
+            key={i}
+            className="grid h-5 grid-cols-[2.25rem_2.25rem_1rem_minmax(0,1fr)] items-center pr-4"
+          >
+            <Skeleton
+              className={cn(
+                "col-start-4 h-2.5",
+                diffLineWidths[(seed + i) % diffLineWidths.length],
+              )}
+              style={{ animationDelay: `${((seed + i) % 4) * 120}ms` }}
+            />
+          </div>
+        ))}
       </div>
     </div>
   );

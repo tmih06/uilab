@@ -107,6 +107,7 @@ const copy: Record<DemoLocale, Copy> = {
     formatXTick: (v, i, ticks) =>
       i === ticks.length - 1 ? rtl(`${num(v)}/שבוע`) : num(v),
     labels: {
+      loading: "טוען את השולחים בתיבה",
       senders: heSenders,
       inZone: "באזור",
       open: "נפתחו",
@@ -152,6 +153,7 @@ const copy: Record<DemoLocale, Copy> = {
     formatXTick: (v, i, ticks) =>
       i === ticks.length - 1 ? rtl(`${num(v)}/أسبوع`) : num(v),
     labels: {
+      loading: "جارٍ تحميل المرسلين في البريد",
       senders: arSenders,
       inZone: "في المنطقة",
       open: "مفتوحة",
@@ -206,7 +208,39 @@ const SETTLED: State = {
   top: ZONE.maxOpenRate,
 };
 
-export default function InboxCleanupDemo({
+export default function InboxCleanupDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <InboxCleanupSkeletonDemo {...props} />;
+  return <InboxCleanupLiveDemo {...props} />;
+}
+
+function InboxCleanupSkeletonDemo({
+  thumbnail = false,
+  locale = "en",
+}: {
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  const text = copy[locale];
+  return (
+    <InboxCleanup
+      senders={null}
+      loading
+      skeleton={{ count: 28 }}
+      list={!thumbnail}
+      onUnsubscribe={() => {}}
+      onKeep={() => {}}
+      onDigest={() => {}}
+      {...text}
+    />
+  );
+}
+
+function InboxCleanupLiveDemo({
   autoplay = true,
   thumbnail = false,
   locale = "en",

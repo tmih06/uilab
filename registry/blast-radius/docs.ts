@@ -25,21 +25,48 @@ export function KeyExposure({ grants }: { grants: Grant[] }) {
       onSelect={(node) => openResource(node.id)}
     />
   );
+}
+
+// Pass null while the exposure scan is in flight. Keep stale data and set
+// loading when refetching; the skeleton uses only its cardinality as a hint.
+export function KeyExposureState({ query }: { query: ExposureQuery }) {
+  return (
+    <BlastRadius
+      title="Blast radius"
+      center={query.data ? { label: query.data.key, initials: "SK" } : null}
+      nodes={query.data ? toNodes(query.data.grants) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 12 }}
+    />
+  );
 }`,
   props: [
     {
       name: "center",
-      type: "{ label: string; initials?: string; icon?: Icon }",
+      type: "{ label: string; initials?: string; icon?: Icon } | null",
       required: true,
       description:
-        "The entity everything is measured from. Shows the icon, else the initials, else the first two letters of the label.",
+        "The entity everything is measured from. Shows the icon, else the initials, else the first two letters of the label. Pass null while it loads.",
     },
     {
       name: "nodes",
-      type: "BlastNode[]",
+      type: "BlastNode[] | null",
       required: true,
       description:
-        "Everything it can reach. Hop depth comes from the parent chain; the first hop is spaced evenly by angle and later hops fan around their parent.",
+        "Everything it can reach. Hop depth comes from the parent chain; the first hop is spaced evenly by angle and later hops fan around their parent. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale center and nodes are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of neutral node placeholders before the real cardinality is known.",
     },
     {
       name: "kinds",
@@ -63,7 +90,7 @@ export function KeyExposure({ grants }: { grants: Grant[] }) {
       name: "labels",
       type: "Partial<BlastRadiusLabels>",
       description:
-        'Your own UI strings (hop counts, Affected, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the layout stays clockwise.',
+        'Your own UI strings (loading announcement, hop counts, Affected, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the layout stays clockwise.',
     },
     {
       name: "className",

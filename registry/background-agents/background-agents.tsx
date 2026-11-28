@@ -17,6 +17,7 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useId, useState, type KeyboardEvent } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
 import { Shell } from "@/components/ui/surface";
@@ -45,8 +46,18 @@ export type BackgroundAgent = {
   elapsedMs: number;
 };
 
+export type BackgroundAgentsSkeletonOptions = {
+  /** Number of agent tile or avatar placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type BackgroundAgentsProps = {
-  data: BackgroundAgent[];
+  /** Pass null while the agents are loading. */
+  data: BackgroundAgent[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: BackgroundAgentsSkeletonOptions;
   /** `grid` shows a tile per agent; `dock` is a row of avatars that expands. */
   layout?: "grid" | "dock";
   onPause?: (agent: BackgroundAgent) => void;
@@ -66,6 +77,8 @@ export type BackgroundAgentsProps = {
 type AgentAction = "pause" | "resume" | "open" | "cancel" | "review";
 
 export type BackgroundAgentsLabels = {
+  /** Screen-reader announcement while the agents are loading. */
+  loading: string;
   status: Record<AgentStatus, string>;
   region: string;
   /** Screen-reader name of the dock's avatar row. */
@@ -80,6 +93,7 @@ export type BackgroundAgentsLabels = {
 };
 
 const defaultLabels: BackgroundAgentsLabels = {
+  loading: "Loading background agents",
   status: {
     queued: "Queued",
     running: "Running",
@@ -237,6 +251,18 @@ function Ticker({ text }: { text?: string }) {
 
 export function BackgroundAgents({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: BackgroundAgentsProps) {
+  if (loading || data === null) {
+    return <BackgroundAgentsSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <BackgroundAgentsLoaded {...props} data={data} />;
+}
+
+function BackgroundAgentsLoaded({
+  data,
   layout = "grid",
   onPause,
   onResume,
@@ -247,7 +273,9 @@ export function BackgroundAgents({
   onSelect,
   labels: labelOverrides,
   className,
-}: BackgroundAgentsProps) {
+}: Omit<BackgroundAgentsProps, "data" | "loading" | "skeleton"> & {
+  data: BackgroundAgent[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const base = useId();
   const [announcement, setAnnouncement] = useState("");
@@ -520,5 +548,106 @@ export function BackgroundAgents({
         </Shell>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+const agentNameWidths = ["w-28", "w-36", "w-24", "w-32"];
+const agentTaskWidths = ["w-11/12", "w-4/5", "w-full", "w-2/3"];
+
+function AgentTileSkeleton({ index }: { index: number }) {
+  return (
+    <div className="flex min-h-40 flex-col overflow-hidden rounded-2xl bg-surface-inset p-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <Skeleton
+          className={cn("h-3.5", agentNameWidths[index % agentNameWidths.length])}
+        />
+        <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+      </div>
+      <div className="mt-2 flex flex-col gap-1.5">
+        <Skeleton
+          className={cn("h-2.5", agentTaskWidths[index % agentTaskWidths.length])}
+        />
+        <Skeleton className="h-2.5 w-3/5" />
+      </div>
+      <div className="mt-auto pt-4">
+        <Skeleton className="h-3 w-3/5" />
+        <div className="mt-2 flex h-7 items-center justify-between gap-2">
+          <Skeleton className="h-2.5 w-16" />
+          <div className="flex items-center gap-1">
+            <Skeleton className="size-7 rounded-full" />
+            <Skeleton className="size-7 rounded-full" />
+            <Skeleton className="size-7 rounded-full" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AgentDockAvatarSkeleton() {
+  return (
+    <div className="relative size-12 p-1">
+      <Skeleton className="size-10 rounded-full" />
+      <Skeleton className="absolute end-0.5 bottom-0.5 size-4 rounded-full" />
+    </div>
+  );
+}
+
+function AgentDockDetailSkeleton() {
+  return (
+    <div className="mt-1 overflow-hidden rounded-2xl bg-surface-inset p-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <Skeleton className="h-3.5 w-32" />
+        <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+      </div>
+      <Skeleton className="mt-1.5 h-2.5 w-4/5" />
+      <div className="mt-3 flex items-center gap-3">
+        <Skeleton className="h-3 min-w-0 flex-1" />
+        <Skeleton className="h-2.5 w-16 shrink-0" />
+        <div className="flex items-center gap-1">
+          <Skeleton className="size-7 rounded-full" />
+          <Skeleton className="size-7 rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BackgroundAgentsSkeleton({
+  data,
+  layout = "grid",
+  selectedId,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<BackgroundAgentsProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.length ?? 4;
+  // Uncontrolled and controlled selections both reserve the dock detail shape;
+  // only an explicit null means the loaded dock is collapsed.
+  const expanded = selectedId !== null;
+
+  return (
+    <Shell aria-label={labels.region} className={cn("max-w-xl", className)}>
+      {layout === "grid" ? (
+        <SkeletonGroup
+          label={labels.loading}
+          className="grid grid-cols-1 gap-1.5 @md:grid-cols-2"
+        >
+          {Array.from({ length: count }, (_, i) => (
+            <AgentTileSkeleton key={i} index={i} />
+          ))}
+        </SkeletonGroup>
+      ) : (
+        <SkeletonGroup label={labels.loading}>
+          <div className="flex flex-wrap gap-1 p-1">
+            {Array.from({ length: count }, (_, i) => (
+              <AgentDockAvatarSkeleton key={i} />
+            ))}
+          </div>
+          {expanded && <AgentDockDetailSkeleton />}
+        </SkeletonGroup>
+      )}
+    </Shell>
   );
 }

@@ -13,7 +13,8 @@ import {
   useVelocity,
 } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,8 @@ export type EvalRacer = {
 };
 
 export type EvalRaceLabels = {
+  /** Screen-reader announcement while the race is loading. */
+  loading: string;
   /** Default subtitle. */
   subtitle: (models: number, cases: number) => string;
   /** Headline: the leader's name is bolded wherever it appears. */
@@ -90,6 +93,7 @@ export type EvalRaceLabels = {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const defaultLabels: EvalRaceLabels = {
+  loading: "Loading eval race",
   subtitle: (models, cases) => `${plural(models, "model")} · ${cases} cases`,
   leaderLine: (name, state, margin) =>
     `${name} ${state === "wins" ? "wins" : state === "finished" ? "finished first" : "leads"}${margin ? ` ${margin}` : ""}`,
@@ -133,8 +137,18 @@ const defaultLabels: EvalRaceLabels = {
   status: (name, final) => `${name} ${final ? "wins" : "leads"}`,
 };
 
+export type EvalRaceSkeletonOptions = {
+  /** Number of racer-row placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type EvalRaceProps = {
-  racers: EvalRacer[];
+  /** Pass null while the race configuration is loading. */
+  racers: EvalRacer[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: EvalRaceSkeletonOptions;
   /** Cases in the eval set; the finish. */
   total: number;
   /** Cases per lap of the track. */
@@ -270,7 +284,14 @@ function rankRacers(
  * track per `perLap` cases, numbered markers for positions, and standings
  * with gaps, lapped runners and the fastest lap.
  */
-export function EvalRace({
+export function EvalRace({ racers, loading = false, skeleton, ...props }: EvalRaceProps) {
+  if (loading || racers === null) {
+    return <EvalRaceSkeleton {...props} racers={racers} skeleton={skeleton} />;
+  }
+  return <EvalRaceLoaded {...props} racers={racers} />;
+}
+
+function EvalRaceLoaded({
   racers,
   total,
   perLap,
@@ -283,7 +304,9 @@ export function EvalRace({
   labels: labelOverrides,
   onSelect,
   className,
-}: EvalRaceProps) {
+}: Omit<EvalRaceProps, "racers" | "loading" | "skeleton"> & {
+  racers: EvalRacer[];
+}) {
   const t = { ...defaultLabels, ...labelOverrides };
   const [active, setActive] = useState<string | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
@@ -551,6 +574,163 @@ export function EvalRace({
       </Shell>
     </MotionConfig>
   );
+}
+
+function TrackSkeleton({
+  count,
+  mini = false,
+  className,
+}: {
+  count: number;
+  mini?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      dir="ltr"
+      className={cn("relative", mini ? "aspect-[2/1]" : "h-[13.5rem]", className)}
+    >
+      <Skeleton className="absolute inset-0 rounded-full" />
+      <div className="absolute inset-x-[12%] inset-y-[22%] rounded-full bg-surface-inset" />
+      {Array.from({ length: count }, (_, i) => {
+        const angle = (2 * Math.PI * i) / Math.max(count, 1) - Math.PI / 2;
+        const left = 50 + Math.cos(angle) * 43;
+        const top = 50 + Math.sin(angle) * 39;
+        return (
+          <Skeleton
+            key={i}
+            className={cn(
+              "absolute -translate-x-1/2 -translate-y-1/2 rounded-full",
+              mini ? "size-2" : "size-3",
+            )}
+            style={{ left: `${left}%`, top: `${top}%` }}
+          />
+        );
+      })}
+      {!mini && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-3.5 w-32" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EvalRaceSkeleton({
+  racers,
+  total,
+  perLap,
+  title = "Eval race",
+  subtitle,
+  layout = "race",
+  labels: labelOverrides,
+  skeleton,
+  className,
+}: Omit<EvalRaceProps, "loading">) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const count = skeletonCount(racers, skeleton?.count);
+  const laps = Math.max(Math.ceil(total / perLap), 1);
+  const compact = layout === "standings";
+  const bars = (key: string) => (
+    <>
+      {Array.from({ length: laps }, (_, k) => (
+        <Skeleton key={`${key}-${k}`} className="h-1.5 flex-1 rounded-full" />
+      ))}
+    </>
+  );
+
+  const headline = (
+    <div className="min-w-0">
+      <Skeleton className="h-3.5 w-48 max-w-full" />
+      <Skeleton className="mt-1.5 h-9 w-28" />
+      <Skeleton className="mt-1 h-3 w-36" />
+    </div>
+  );
+
+  return (
+    <Shell className={cn("max-w-xl", className)}>
+      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+        <IconTile icon={FlagCheckered} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[0.9375rem] font-medium">{title}</h3>
+          {subtitle ? (
+            <p className="truncate text-[0.8125rem] text-muted-foreground">{subtitle}</p>
+          ) : (
+            <Skeleton className="mt-1 h-3.5 w-36" />
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Skeleton className="h-4 w-16" />
+        </div>
+      </div>
+      <SkeletonGroup label={t.loading}>
+        <div aria-hidden="true">
+          <Panel className="p-4 @max-sm:p-3">
+            {compact ? (
+              <div className="flex items-center justify-between gap-4">
+                {headline}
+                <TrackSkeleton count={count} mini className="w-[34%] max-w-44 shrink-0" />
+              </div>
+            ) : (
+              <>
+                {headline}
+                <TrackSkeleton count={count} className="mt-4" />
+              </>
+            )}
+
+            <div className="mt-4 rounded-xl">
+              <div
+                className={cn(
+                  "grid h-7 items-center gap-2.5 px-2 text-[0.6875rem] text-muted-foreground",
+                  compact ? COLS.standings : COLS.race,
+                )}
+              >
+                <span>{t.columns.pos}</span>
+                <span>{t.columns.model}</span>
+                <span className={WIDE[layout]}>{t.columns.laps}</span>
+                <span className="text-end">{t.columns.gap}</span>
+                {compact && (
+                  <span className="hidden text-end @md:block">{t.columns.last}</span>
+                )}
+                <span className="text-end">{t.columns.best}</span>
+              </div>
+              <div className="flex flex-col">
+                {Array.from({ length: count }, (_, i) => (
+                  <div
+                    key={i}
+                    className={cn(
+                      "grid items-center gap-2.5 rounded-lg px-2",
+                      compact ? COLS.standings : COLS.race,
+                    )}
+                    style={{ height: ROW }}
+                  >
+                    <Skeleton className="h-3 w-7" />
+                    <div className="min-w-0">
+                      <Skeleton className="h-3.5 w-24 max-w-full" />
+                      <div className={cn("mt-1 flex gap-1", NARROW[layout])}>
+                        {bars(`narrow-${i}`)}
+                      </div>
+                    </div>
+                    <div className={cn("gap-1", WIDE[layout])}>{bars(`wide-${i}`)}</div>
+                    <Skeleton className="h-3 w-10 justify-self-end" />
+                    {compact && (
+                      <Skeleton className="hidden h-3 w-10 justify-self-end @md:block" />
+                    )}
+                    <Skeleton className="h-3 w-10 justify-self-end" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Panel>
+        </div>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function skeletonCount(racers: EvalRacer[] | null, override?: number) {
+  return override ?? racers?.length ?? 4;
 }
 
 // Narrow cards fold the lap bars under the model name.

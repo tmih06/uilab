@@ -120,6 +120,7 @@ const copy: Record<DemoLocale, Copy> = {
     applied: (p) => `הוחל. מעכשיו הסוכן פותח ב־${p} חודשים.`,
     discarded: "בוטל. חזרת לפלייבוק שלך.",
     labels: {
+      loading: "טוען את פלייבוק הסעיף",
       walkAway: "קו אדום",
       fallback: "פשרה",
       preferred: "מועדף",
@@ -166,6 +167,7 @@ const copy: Record<DemoLocale, Copy> = {
     applied: (p) => `تم التطبيق. يبدأ الوكيل التفاوض الآن من ${p} شهرًا.`,
     discarded: "تم التجاهل. عدت إلى دليلك.",
     labels: {
+      loading: "جارٍ تحميل دليل البند",
       walkAway: "الانسحاب",
       fallback: "البديل",
       preferred: "المفضّل",
@@ -270,7 +272,45 @@ function noteText(note: State["note"], c: Copy) {
   }
 }
 
-export default function ClausePlaybookDemo({
+export default function ClausePlaybookDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ClausePlaybookSkeletonDemo {...props} />;
+  return <ClausePlaybookLiveDemo {...props} />;
+}
+
+function ClausePlaybookSkeletonDemo({
+  thumbnail = false,
+  locale = "en",
+}: {
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  const c = copy[locale];
+  const all = settings(BASELINE, c);
+  return (
+    <ClausePlaybook
+      number="9.2"
+      clause={c.clause}
+      subtitle={c.subtitle}
+      distribution={null}
+      loading
+      skeleton={{ count: 25 }}
+      domain={[0, 24]}
+      unit={c.unit}
+      settings={thumbnail ? all.slice(0, 3) : all}
+      sampleNoun={c.sampleNoun}
+      labels={c.labels}
+      onApply={() => {}}
+      onDiscard={() => {}}
+    />
+  );
+}
+
+function ClausePlaybookLiveDemo({
   autoplay = true,
   thumbnail = false,
   locale = "en",

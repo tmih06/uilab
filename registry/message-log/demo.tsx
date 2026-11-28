@@ -252,6 +252,7 @@ const copy: Record<
     totalLabel: "היום",
     locale: "he-IL",
     labels: {
+      loading: "טוען את יומן ההודעות",
       showEvents: "הצגת אירועים",
       filters: { all: "הכול", failed: "נכשלו", retrying: "בניסיון חוזר" },
       search: "חיפוש אירועים",
@@ -318,6 +319,7 @@ const copy: Record<
     totalLabel: "اليوم",
     locale: "ar",
     labels: {
+      loading: "جارٍ تحميل سجل الرسائل",
       showEvents: "عرض الأحداث",
       filters: { all: "الكل", failed: "فشلت", retrying: "قيد الإعادة" },
       search: "ابحث في الأحداث",
@@ -384,7 +386,33 @@ const copy: Record<
 type Replay = { at: number; done: boolean };
 type State = { tick: number };
 
-export default function MessageLogDemo({
+export default function MessageLogDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  thumbnail?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <MessageLogSkeletonDemo {...props} />;
+  return <MessageLogLiveDemo {...props} />;
+}
+
+function MessageLogSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <MessageLog
+      events={null}
+      buckets={null}
+      loading
+      skeleton={{ count: 6, columns: 60 }}
+      totalLabel={text.totalLabel}
+      title={text.title}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function MessageLogLiveDemo({
   autoplay = true,
   thumbnail = false,
   locale = "en",

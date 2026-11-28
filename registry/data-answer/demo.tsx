@@ -189,6 +189,7 @@ const copy: Record<DemoLocale, Copy> = {
     donutSubtitle: "שבוע 45",
     donutLabel: "הופעלו",
     labels: {
+      loading: "טוען את תשובת הנתונים",
       sidebar: "נתונים ושאלות שמורות",
       hideSidebar: "הסתרת סרגל הצד",
       showSidebar: "הצגת סרגל הצד",
@@ -343,6 +344,7 @@ const copy: Record<DemoLocale, Copy> = {
     donutSubtitle: "الأسبوع 45",
     donutLabel: "المفعّلة",
     labels: {
+      loading: "جارٍ تحميل إجابة البيانات",
       sidebar: "البيانات والأسئلة المحفوظة",
       hideSidebar: "إخفاء الشريط الجانبي",
       showSidebar: "إظهار الشريط الجانبي",
@@ -912,7 +914,29 @@ const drillDoneFor = (t: Copy): Turn[] => [
   },
 ];
 
-export default function DataAnswerDemo({
+export default function DataAnswerDemo(props: {
+  variant?: string;
+  locale?: DemoLocale;
+  autoplay?: boolean;
+}) {
+  if (props.variant === "Skeleton") return <DataAnswerSkeletonDemo {...props} />;
+  return <DataAnswerLiveDemo {...props} />;
+}
+
+function DataAnswerSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const t = copy[locale];
+  return (
+    <DataAnswer
+      data={null}
+      loading
+      skeleton={{ count: 5, sources: 3, saved: 3 }}
+      labels={t.labels}
+      locale={t.intl}
+    />
+  );
+}
+
+function DataAnswerLiveDemo({
   variant,
   locale = "en",
   autoplay = true,

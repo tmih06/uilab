@@ -20,14 +20,39 @@ export function Billing({ report }: { report: UsageReport }) {
       onSelectDay={(day) => router.push(\`/usage/\${day.date}\`)}
     />
   );
+}
+
+// Pass null while the report request is in flight; keep stale data and set
+// loading when refetching.
+export function BillingState({ query }: { query: UsageQuery }) {
+  return (
+    <UsageSummary
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 7, models: 2, budget: true }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ days: UsageDay[]; models: UsageModel[]; previousCost?: number; budget?: { limit: number; label?: string } }",
+      type: "{ days: UsageDay[]; models: UsageModel[]; previousCost?: number; budget?: { limit: number; label?: string } } | null",
       required: true,
       description:
-        "One entry per day with tokens and cost per model. previousCost adds a delta pill; budget adds a budget bar.",
+        "One entry per day with tokens and cost per model. previousCost adds a delta pill; budget adds a budget bar. Pass null while the report loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number; models?: number; budget?: boolean }",
+      description:
+        "Shape hints for the loading state: count day bars, models model rows, and whether to reserve the budget footer (defaults to the stale budget's presence, or true before data has loaded).",
     },
     {
       name: "currency",
@@ -62,7 +87,7 @@ export function Billing({ report }: { report: UsageReport }) {
       name: "labels",
       type: "Partial<UsageSummaryLabels>",
       description:
-        'Your own UI strings (subtitle, budget states, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the days still run left to right.',
+        'Your own UI strings (loading, subtitle, budget states, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the days still run left to right.',
     },
     {
       name: "className",

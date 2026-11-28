@@ -85,6 +85,7 @@ const copy: Record<
       ["עדכון snapshots אחרי שינוי הדגל", "לפני דקה"],
     ],
     labels: {
+      loading: "טוען נקודות שמירה",
       title: "נקודות שמירה",
       turns: (n) => `${n} סבבים`,
       files: (n) => (n === 1 ? "קובץ 1" : `${n} קבצים`),
@@ -123,6 +124,7 @@ const copy: Record<
       ["تحديث snapshots بعد تغيير الخيار", "قبل دقيقة"],
     ],
     labels: {
+      loading: "جارٍ تحميل نقاط الاستعادة",
       title: "نقاط الاستعادة",
       turns: (n) => `${n} ${arCount(n, "دور", "أدوار", "أدوار", "دورًا")}`,
       files: (n) => `${n} ${arCount(n, "ملف", "ملفات", "ملفات", "ملفًا")}`,
@@ -179,7 +181,29 @@ const script: MockStep<State>[] = [
   },
 ];
 
-export default function CheckpointTimelineDemo({
+export default function CheckpointTimelineDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <CheckpointTimelineSkeletonDemo {...props} />;
+  return <CheckpointTimelineLiveDemo {...props} />;
+}
+
+function CheckpointTimelineSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const { labels } = copy[locale];
+  return (
+    <CheckpointTimeline
+      data={null}
+      loading
+      skeleton={{ count: 8, files: 2 }}
+      variant="timeline"
+      labels={labels}
+    />
+  );
+}
+
+function CheckpointTimelineLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

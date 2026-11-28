@@ -21,6 +21,7 @@ import { Panel, Shell } from "@/components/ui/surface";
 import { EASE_IN_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 
 export type SpanKind = "llm" | "tool" | "agent" | "retrieval";
 
@@ -39,8 +40,20 @@ export type TraceSpan = {
   status?: "ok" | "error";
 };
 
+export type RunTraceSkeletonOptions = {
+  /** Number of span or breakdown-row placeholders before the real cardinality is known. */
+  count?: number;
+  /** Flame lanes to reserve before the trace shape is known. */
+  rows?: number;
+};
+
 export type RunTraceProps = {
-  data: { spans: TraceSpan[]; elapsedMs: number };
+  /** Pass null while the trace is loading. */
+  data: { spans: TraceSpan[]; elapsedMs: number } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: RunTraceSkeletonOptions;
   /** `flame` is a zoomable flame graph; `breakdown` totals time, tokens and cost by name. */
   view?: "flame" | "breakdown";
   /** Called when the flame graph zooms into a span, or back out (`null`). */
@@ -55,6 +68,8 @@ export type RunTraceProps = {
 type Metric = "time" | "tokens" | "cost";
 
 export type RunTraceLabels = {
+  /** Screen-reader announcement while the trace is loading. */
+  loading: string;
   region: string;
   kinds: Record<SpanKind, string>;
   zoomPath: string;
@@ -82,6 +97,7 @@ export type RunTraceLabels = {
 };
 
 const defaultLabels: RunTraceLabels = {
+  loading: "Loading run trace",
   region: "Run trace",
   kinds: { llm: "LLM", tool: "Tool", agent: "Agent", retrieval: "Retrieval" },
   zoomPath: "Zoom path",
@@ -465,14 +481,23 @@ function Breakdown({ spans, elapsedMs }: { spans: TraceSpan[]; elapsedMs: number
   );
 }
 
-export function RunTrace({
+export function RunTrace({ data, loading = false, skeleton, ...props }: RunTraceProps) {
+  if (loading || data === null) {
+    return <RunTraceSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <RunTraceLoaded {...props} data={data} />;
+}
+
+function RunTraceLoaded({
   data,
   view = "flame",
   onZoom,
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: RunTraceProps) {
+}: Omit<RunTraceProps, "data" | "loading" | "skeleton"> & {
+  data: { spans: TraceSpan[]; elapsedMs: number };
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const { spans, elapsedMs } = data;
   const [zoomId, setZoomId] = useState<string | null>(null);
@@ -519,5 +544,143 @@ export function RunTrace({
         </Shell>
       </MotionConfig>
     </LabelsContext.Provider>
+  );
+}
+
+function staleFlameShape(data: { spans: TraceSpan[]; elapsedMs: number }) {
+  if (data.spans.length === 0) return { rows: 1, blocks: [] };
+  const elapsed = Math.max(data.elapsedMs, 1);
+  const lane = lanes(data.spans, data.elapsedMs);
+  const rows = Math.max(1, ...data.spans.map((s) => (lane.get(s.id) ?? 0) + 1));
+  return {
+    rows,
+    blocks: data.spans.map((s) => {
+      const end = s.endMs ?? data.elapsedMs;
+      const left = Math.min(Math.max((s.startMs / elapsed) * 100, 0), 98);
+      const width = Math.min(
+        Math.max(((end - s.startMs) / elapsed) * 100, 1.5),
+        100 - left,
+      );
+      return { lane: lane.get(s.id) ?? 0, left, width };
+    }),
+  };
+}
+
+function fallbackFlameBlocks(count: number, rows: number) {
+  const columns = Math.max(Math.ceil(count / rows), 1);
+  return Array.from({ length: count }, (_, i) => {
+    const lane = i % rows;
+    const order = Math.floor(i / rows);
+    const width = count === 1 ? 100 : Math.max(14, 62 / columns);
+    const span = Math.max(100 - width - lane * 2, 0);
+    const left = count === 1 ? 0 : lane * 2 + (order / Math.max(columns - 1, 1)) * span;
+    return { lane, left: Math.min(left, 100 - width), width };
+  });
+}
+
+function RunTraceSkeleton({
+  data,
+  view = "flame",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<RunTraceProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.spans.length ?? (view === "flame" ? 6 : 4);
+  const stale =
+    view === "flame" && skeleton?.count === undefined && data?.spans.length
+      ? staleFlameShape(data)
+      : null;
+  const rows = Math.max(
+    1,
+    Math.floor(
+      skeleton?.rows ?? stale?.rows ?? Math.min(Math.max(Math.ceil(count / 2), 1), 4),
+    ),
+  );
+  const blocks = stale?.blocks ?? fallbackFlameBlocks(count, rows);
+  const breakdownRows =
+    skeleton?.count ??
+    (data
+      ? new Set(
+          data.spans
+            .filter((s) => s.kind !== "agent")
+            .map((s) => (s.kind === "llm" ? (s.model ?? s.name) : s.name)),
+        ).size
+      : 4);
+
+  return (
+    <Shell aria-label={labels.region} className={cn("max-w-2xl", className)}>
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-4">
+          {view === "flame" ? (
+            <div>
+              <div className="mb-2 flex items-center">
+                <Skeleton className="h-5 w-24 rounded-full" />
+              </div>
+              <div
+                dir="ltr"
+                className="mb-1 flex justify-between font-mono text-[0.625rem]"
+              >
+                <Skeleton className="h-2.5 w-8" />
+                <Skeleton className="h-2.5 w-8" />
+                <Skeleton className="h-2.5 w-8" />
+              </div>
+              <div
+                dir="ltr"
+                className="relative overflow-hidden rounded-xl"
+                style={{ height: rows * 30 }}
+              >
+                {blocks.map((block, i) => (
+                  <Skeleton
+                    key={i}
+                    className="absolute h-7 rounded-lg"
+                    style={{
+                      top: block.lane * 30,
+                      left: `${block.left}%`,
+                      width: `${block.width}%`,
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="mt-3">
+                <Skeleton className="h-3.5 w-3/5" />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <Skeleton className="h-3.5 w-2/5" />
+                <Skeleton className="h-7 w-36 rounded-full" />
+              </div>
+              <ol className="flex flex-col gap-1">
+                {Array.from({ length: breakdownRows }, (_, i) => (
+                  <li
+                    key={i}
+                    className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-3 rounded-xl px-2 py-2 @md:grid-cols-[minmax(0,1fr)_3rem_4.5rem]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-3.5 w-32" />
+                        <Skeleton className="h-3 w-12 rounded-full" />
+                      </div>
+                      <Skeleton className="mt-2 h-2 w-full rounded-full" />
+                    </div>
+                    <Skeleton className="hidden h-3 w-7 justify-self-end @md:block" />
+                    <div className="flex flex-col items-end gap-1">
+                      <Skeleton className="h-3.5 w-12" />
+                      <Skeleton className="h-2.5 w-8" />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </Panel>
+        <div className="flex items-center gap-1.5 px-3.5 py-2.5">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="ms-auto h-4 w-14" />
+        </div>
+      </SkeletonGroup>
+    </Shell>
   );
 }

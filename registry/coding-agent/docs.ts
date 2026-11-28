@@ -55,14 +55,42 @@ export function AgentScreen({ run }: { run: AgentRun }) {
       />
     </div>
   );
+}
+
+// While the run loads, pass null explicitly — the skeleton keeps the viewport,
+// header, both panes and the composer dock in place. Keep stale data and set
+// loading when refetching.
+export function AgentScreenState({ query }: { query: RunQuery }) {
+  return (
+    <div className="h-dvh">
+      <CodingAgent
+        data={query.data ? toAgentData(query.data) : null}
+        loading={query.isRefetching}
+        skeleton={{ messages: 3, files: 3 }}
+      />
+    </div>
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "CodingAgentData",
+      type: "CodingAgentData | null",
       required: true,
       description:
-        "The task, repo and branch, the thread, the live activity line, changed files, the last terminal run, checkpoints and the preview.",
+        "The task, repo and branch, the thread, the live activity line, changed files, the last terminal run, checkpoints and the preview. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ messages?: number; files?: number }",
+      description:
+        "Shape hints for the loading state: chat turn and file tab placeholder counts before the real cardinality is known.",
     },
     {
       name: "status",
@@ -121,7 +149,7 @@ export function AgentScreen({ run }: { run: AgentRun }) {
       name: "labels",
       type: "Partial<CodingAgentLabels>",
       description:
-        'Your own UI strings (pane names, toggles, placeholders, the empty Changes tab), plus `thread`, `activity`, `composer`, `checkpoints`, `files` and `terminal` for the components inside, for translating. Right-to-left works under `dir="rtl"`: chat moves to the right, code and the terminal stay left to right.',
+        'Your own UI strings (pane names, toggles, placeholders, the empty Changes tab, the `loading` announcement), plus `thread`, `activity`, `composer`, `checkpoints`, `files` and `terminal` for the components inside, for translating. Right-to-left works under `dir="rtl"`: chat moves to the right, code and the terminal stay left to right.',
     },
     { name: "className", type: "string", description: "Extra classes for the root." },
   ],

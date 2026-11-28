@@ -21,13 +21,42 @@ export function HotelsAnswer({ results }: { results: Hotel[] }) {
       onAction={(item) => agent.send(\`Book \${item.title}\`)}
     />
   );
+}
+
+// While the search runs, pass null — the cards load as blank placeholders the
+// arrows can't scroll, with the title and search criteria still visible.
+export function HotelsLoading({ search }: { search: HotelSearch }) {
+  return (
+    <ResultCarousel
+      title="Hotels in Lisbon"
+      subtitle="Nov 14–17 · 2 guests"
+      data={search.results ?? null}
+      loading={search.isRefetching}
+      skeleton={{ count: 3 }}
+      onAction={(item) => agent.send(\`Book \${item.title}\`)}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "ResultItem[]",
+      type: "ResultItem[] | null",
       required: true,
-      description: "Cards in order. New items can be appended while results stream in.",
+      description:
+        "Cards in order. New items can be appended while results stream in. Pass null while they load — an empty array is a valid empty result set.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale results are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of placeholder cards.",
     },
     {
       name: "title",
@@ -60,7 +89,7 @@ export function HotelsAnswer({ results }: { results: Hotel[] }) {
       name: "labels",
       type: "Partial<ResultCarouselLabels>",
       description:
-        'Your own UI strings (results, Previous / Next, screen-reader text). Right-to-left works under `dir="rtl"`; paging and the arrows flip.',
+        'Your own UI strings (results, Previous / Next, the loading announcement, screen-reader text). Right-to-left works under `dir="rtl"`; paging and the arrows flip.',
     },
     {
       name: "className",

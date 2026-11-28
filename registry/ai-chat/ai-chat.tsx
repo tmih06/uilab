@@ -26,6 +26,7 @@ import {
   type Conversation,
   type ConversationListLabels,
 } from "@/components/ui/conversation-list";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import {
   PromptSuggestions,
   type PromptSuggestion,
@@ -53,6 +54,8 @@ export type AIChatData = {
 };
 
 export type AIChatLabels = {
+  /** Screen-reader announcement while the chat screen is loading. */
+  loading: string;
   chatHistory: string;
   openHistory: string;
   closeHistory: string;
@@ -78,6 +81,7 @@ export type AIChatLabels = {
 };
 
 const defaultLabels: AIChatLabels = {
+  loading: "Loading chat",
   chatHistory: "Chat history",
   openHistory: "Open chat history",
   closeHistory: "Close chat history",
@@ -91,8 +95,18 @@ const defaultLabels: AIChatLabels = {
   replyPlaceholder: "Reply…",
 };
 
+export type AIChatSkeletonOptions = {
+  /** Number of message placeholders before the thread cardinality is known. */
+  count?: number;
+};
+
 export type AIChatProps = {
-  data: AIChatData;
+  /** Pass null while the screen data is loading. */
+  data: AIChatData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: AIChatSkeletonOptions;
   status?: "idle" | "streaming";
   onSend?: (text: string) => void;
   onStop?: () => void;
@@ -116,7 +130,14 @@ export type AIChatProps = {
  * history is a sidebar, below it opens as an in-place drawer. The conversation is
  * one vertical scroll and the composer stays pinned over its bottom edge.
  */
-export function AIChat({
+export function AIChat({ data, loading = false, skeleton, ...props }: AIChatProps) {
+  if (loading || data === null) {
+    return <AIChatSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <AIChatLoaded {...props} data={data} />;
+}
+
+function AIChatLoaded({
   data,
   status = "idle",
   onSend,
@@ -130,7 +151,7 @@ export function AIChat({
   labels: labelOverrides,
   locale,
   className,
-}: AIChatProps) {
+}: Omit<AIChatProps, "data" | "loading" | "skeleton"> & { data: AIChatData }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const { conversations, activeId, title, model, messages, followUps, starters } = data;
   const [draft, setDraft] = useState("");
@@ -358,6 +379,192 @@ export function AIChat({
         </HistoryDrawer>
       </div>
     </MotionConfig>
+  );
+}
+
+function AIChatSkeleton({
+  data,
+  sidebarOpen,
+  defaultSidebarOpen = true,
+  labels: labelOverrides,
+  className,
+  skeleton,
+}: Omit<AIChatProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const open = sidebarOpen ?? defaultSidebarOpen;
+  const messageCount = skeleton?.count ?? data?.messages.length ?? 4;
+  const conversationCount = data?.conversations.length ?? 6;
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn(
+        "@container relative flex h-full w-full overflow-hidden bg-background text-foreground",
+        className,
+      )}
+    >
+      <aside
+        aria-hidden="true"
+        className="hidden shrink-0 overflow-hidden @4xl:block"
+        style={{ width: open ? 288 : 0 }}
+      >
+        <div className="h-full w-72 overflow-hidden p-3 pe-0">
+          <AIHistorySkeleton count={conversationCount} />
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 px-3 @md:px-5">
+          <Skeleton className="size-9 shrink-0 rounded-xl @4xl:hidden" />
+          {!open && <Skeleton className="hidden size-9 shrink-0 rounded-xl @4xl:block" />}
+          <Skeleton className="h-4 w-44 max-w-[45%]" />
+          <Skeleton className="hidden h-5 w-20 shrink-0 rounded-full @md:block" />
+          <div className="ms-auto flex items-center gap-1.5">
+            {messageCount > 0 && <Skeleton className="size-9 rounded-xl" />}
+            <Skeleton className="size-7 rounded-full" />
+          </div>
+        </header>
+
+        {/* The body keeps the screen's single conversation scroll; the dock does not scroll. */}
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-x-hidden overflow-y-auto overscroll-contain">
+            <div
+              className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-4 py-5 @md:px-5"
+              style={{ paddingBottom: 164 }}
+            >
+              {Array.from({ length: messageCount }, (_, i) => (
+                <AIChatMessageSkeleton key={i} index={i} />
+              ))}
+            </div>
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3 pt-1 pb-3 @md:px-5 @md:pb-5">
+              <ComposerSkeleton />
+              <div className="flex justify-end px-1">
+                <Skeleton className="h-4 w-36" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </SkeletonGroup>
+  );
+}
+
+const historyWidths = ["w-40", "w-32", "w-44", "w-28", "w-36"] as const;
+
+/** Matches ConversationList without creating a second loading announcement. */
+function AIHistorySkeleton({ count }: { count: number }) {
+  const firstCount = Math.ceil(count / 2);
+  const secondCount = count - firstCount;
+  const row = (index: number) => (
+    <div className="flex h-9 items-center rounded-xl px-2.5">
+      <Skeleton className={cn("h-3", historyWidths[index % historyWidths.length])} />
+    </div>
+  );
+
+  return (
+    <div aria-hidden="true" className="w-full rounded-[1.375rem] bg-surface p-1.5">
+      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+        <Skeleton className="size-9 rounded-xl" />
+        <Skeleton className="h-4 w-16 flex-1" />
+        <Skeleton className="size-8 rounded-xl" />
+        <Skeleton className="size-8 rounded-xl" />
+      </div>
+      <div className="px-1.5 pb-2.5">
+        <Skeleton className="h-9 w-full rounded-full" />
+      </div>
+      <div className="flex flex-col gap-3 rounded-2xl bg-surface-inset p-1.5">
+        {count > 0 && (
+          <div className="px-2.5 pt-1 pb-1">
+            <Skeleton className="h-3 w-20" />
+          </div>
+        )}
+        <div className="flex flex-col gap-px">
+          {Array.from({ length: firstCount }, (_, i) => (
+            <div key={i}>{row(i)}</div>
+          ))}
+        </div>
+        {secondCount > 0 && (
+          <>
+            <div className="px-2.5 pt-1 pb-1">
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <div className="flex flex-col gap-px">
+              {Array.from({ length: secondCount }, (_, i) => (
+                <div key={i}>{row(firstCount + i)}</div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const screenRoles = ["user", "assistant", "assistant", "user", "assistant"] as const;
+const screenUserWidths = ["w-52", "w-40", "w-64"] as const;
+const screenAssistantLines = [
+  ["w-11/12", "w-4/5", "w-3/5"],
+  ["w-4/5", "w-11/12"],
+  ["w-11/12", "w-3/5", "w-2/5"],
+] as const;
+
+function AIChatMessageSkeleton({ index }: { index: number }) {
+  const user = screenRoles[index % screenRoles.length] === "user";
+  if (user) {
+    return (
+      <div aria-hidden="true" className={cn("flex gap-2.5", index > 0 && "mt-4")}>
+        <div className="flex-1" />
+        <div className="flex max-w-[80%] flex-col items-end gap-1">
+          <Skeleton className="h-3 w-20" />
+          <div className="rounded-2xl rounded-se-md bg-surface-raised px-3.5 py-2">
+            <Skeleton
+              className={cn("h-3.5", screenUserWidths[index % screenUserWidths.length])}
+            />
+          </div>
+        </div>
+        <Skeleton className="size-7 shrink-0 rounded-full" />
+      </div>
+    );
+  }
+
+  const lines = screenAssistantLines[index % screenAssistantLines.length];
+  return (
+    <div aria-hidden="true" className={cn("flex gap-2.5", index > 0 && "mt-4")}>
+      <Skeleton className="size-7 shrink-0 rounded-full" />
+      <div className="flex max-w-[92%] flex-1 flex-col items-stretch gap-1">
+        <Skeleton className="h-3 w-24" />
+        <div className="flex flex-col gap-2 pt-1">
+          {lines.map((width, line) => (
+            <Skeleton
+              key={line}
+              className={cn("h-3.5", width)}
+              style={{ animationDelay: `${(line + 1) * 120}ms` }}
+            />
+          ))}
+        </div>
+        {index % 5 === 2 && <Skeleton className="mt-2 h-24 w-full rounded-2xl" />}
+      </div>
+    </div>
+  );
+}
+
+/** Inert composer geometry: textarea, shortcuts and send row inside the usual shell. */
+function ComposerSkeleton() {
+  return (
+    <div aria-hidden="true" className="rounded-[1.375rem] bg-surface p-1.5">
+      <div className="rounded-2xl bg-surface-inset">
+        <div className="min-h-16 px-4 pt-3 pb-1">
+          <Skeleton className="h-4 w-40" />
+        </div>
+        <div className="flex items-center gap-2 ps-4 pe-2 pb-2">
+          <Skeleton className="h-3 w-28 flex-1" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+        </div>
+      </div>
+    </div>
   );
 }
 

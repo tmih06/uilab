@@ -55,6 +55,7 @@ const copy: Record<DemoLocale, Copy> = {
     edited: `להריץ את בדיקות ה־e2e ב־${ltr("de-DE")} וב־${ltr("ja-JP")} לפני שסוגרים עבודת תרגום.`,
     editedSource: "נערך · הרגע",
     labels: {
+      loading: "טוען זיכרונות",
       title: "זיכרון",
       count: (count, total) => (
         <>
@@ -101,6 +102,7 @@ const copy: Record<DemoLocale, Copy> = {
     edited: `شغّل اختبارات e2e بلغتَي ${ltr("de-DE")} و${ltr("ja-JP")} قبل اعتبار عمل الترجمة منتهيًا.`,
     editedSource: "عُدّل · الآن",
     labels: {
+      loading: "جارٍ تحميل الذكريات",
       title: "الذاكرة",
       count: (count, total) => (
         <>
@@ -164,7 +166,29 @@ const script = (t: Copy): MockStep<Memory[]>[] => [
   },
 ];
 
-export default function MemoryPanelDemo({
+export default function MemoryPanelDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <MemoryPanelSkeletonDemo {...props} />;
+  return <MemoryPanelLiveDemo {...props} />;
+}
+
+function MemoryPanelSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const t = copy[locale];
+  return (
+    <MemoryPanel
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      labels={t.labels}
+      variant="panel"
+    />
+  );
+}
+
+function MemoryPanelLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

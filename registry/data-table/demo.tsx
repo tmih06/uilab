@@ -152,6 +152,7 @@ const copy: Record<DemoLocale, Copy> = {
     exportLabel: "ייצוא",
     draft: "טיוטת מעקב",
     labels: {
+      loading: "טוען את שורות הטבלה",
       rows: (count) => (count === 1 ? "שורה" : "שורות"),
       copyCsv: "העתקה כ־CSV",
       copiedCsv: "הועתק כ־CSV",
@@ -184,6 +185,7 @@ const copy: Record<DemoLocale, Copy> = {
     exportLabel: "تصدير",
     draft: "صياغة متابعة",
     labels: {
+      loading: "جارٍ تحميل صفوف الجدول",
       rows: (count) => arabicPlural(count, "صف", "صفوف", "صفوف", "صفًا"),
       copyCsv: "نسخ بصيغة CSV",
       copiedCsv: "تم النسخ بصيغة CSV",
@@ -239,7 +241,31 @@ const pick: MockStep<string[]>[] = [
   { delay: 700, apply: (s) => [...s, "c7"] },
 ];
 
-export default function DataTableDemo({
+export default function DataTableDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <DataTableSkeletonDemo {...props} />;
+  return <DataTableLiveDemo {...props} />;
+}
+
+function DataTableSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <DataTable
+      title={text.title}
+      data={null}
+      loading
+      skeleton={{ count: 6 }}
+      columns={columnsFor(text)}
+      labels={text.labels}
+      selectable
+    />
+  );
+}
+
+function DataTableLiveDemo({
   variant = "Table",
   autoplay = true,
   locale = "en",

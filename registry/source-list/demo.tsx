@@ -91,6 +91,7 @@ const copy: Record<
       `${ltr("_headers")} מגדיר Cache-Control`,
     ],
     labels: {
+      loading: "טוען מקורות",
       sources: "מקורות",
       source: (n, title) => `מקור ${n}: ${title}`,
       count: (sources) => (sources === 1 ? "מקור אחד" : `${sources} מקורות`),
@@ -127,6 +128,7 @@ const copy: Record<
       `${ltr("_headers")} يضبط Cache-Control`,
     ],
     labels: {
+      loading: "جارٍ تحميل المصادر",
       sources: "المصادر",
       source: (n, title) => `المصدر ${n}: ${title}`,
       count: (sources) =>
@@ -145,7 +147,25 @@ const copy: Record<
   },
 };
 
-export default function SourceListDemo({
+export default function SourceListDemo(props: { variant?: string; locale?: DemoLocale }) {
+  if (props.variant === "Skeleton") return <SourceListSkeletonDemo {...props} />;
+  return <SourceListLiveDemo {...props} />;
+}
+
+function SourceListSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <SourceList
+      variant="panel"
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      labels={text.labels}
+    />
+  );
+}
+
+function SourceListLiveDemo({
   variant,
   locale = "en",
 }: {

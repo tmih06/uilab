@@ -17,6 +17,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -45,8 +46,21 @@ export type McpServer = {
   tools: McpTool[];
 };
 
+export type McpServersSkeletonOptions = {
+  /**
+   * Number of server placeholders in the Servers view or tool row placeholders
+   * in the Tools view before the real cardinality is known.
+   */
+  count?: number;
+};
+
 export type McpServersProps = {
-  data: McpServer[];
+  /** Pass null while the server list is loading. */
+  data: McpServer[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: McpServersSkeletonOptions;
   /** `servers` groups tools under expandable servers; `tools` is one searchable list. */
   view?: "servers" | "tools";
   onToggleTool?: (serverId: string, tool: string, enabled: boolean) => void;
@@ -61,6 +75,8 @@ export type McpServersProps = {
 };
 
 export type McpServersLabels = {
+  /** Screen-reader announcement while servers and tools are loading. */
+  loading: string;
   status: Record<McpServerStatus, string>;
   title: string;
   /** Header count; `enabled` and `connected` are animated numbers. */
@@ -82,6 +98,7 @@ export type McpServersLabels = {
 };
 
 const defaultLabels: McpServersLabels = {
+  loading: "Loading MCP servers",
   status: {
     connected: "Connected",
     connecting: "Connecting",
@@ -172,6 +189,18 @@ function ToolRow({
 
 export function McpServers({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: McpServersProps) {
+  if (loading || data === null) {
+    return <McpServersSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <McpServersLoaded {...props} data={data} />;
+}
+
+function McpServersLoaded({
+  data,
   view = "servers",
   onToggleTool,
   onToggleServer,
@@ -180,7 +209,9 @@ export function McpServers({
   defaultExpanded,
   labels: labelOverrides,
   className,
-}: McpServersProps) {
+}: Omit<McpServersProps, "data" | "loading" | "skeleton"> & {
+  data: McpServer[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [open, setOpen] = useState<string | null>(defaultExpanded ?? null);
   const [query, setQuery] = useState("");
@@ -402,5 +433,150 @@ export function McpServers({
         </Shell>
       </MotionConfig>
     </Labels.Provider>
+  );
+}
+
+const mcpServerNameWidths = ["w-24", "w-32", "w-28", "w-36"];
+const mcpToolNameWidths = ["w-32", "w-40", "w-28", "w-36"];
+const mcpToolDescriptionWidths = ["w-44", "w-36", "w-40", "w-32"];
+
+function McpToolRowSkeleton({ index }: { index: number }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl px-3 py-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton
+          className={cn("h-3", mcpToolNameWidths[index % mcpToolNameWidths.length])}
+        />
+        <Skeleton
+          className={cn(
+            "h-2.5",
+            mcpToolDescriptionWidths[index % mcpToolDescriptionWidths.length],
+          )}
+        />
+      </div>
+      <Skeleton className="h-7 w-12 shrink-0 rounded-full" />
+    </div>
+  );
+}
+
+function McpServerSkeleton({
+  index,
+  expanded,
+  expandedToolCount,
+}: {
+  index: number;
+  expanded: boolean;
+  expandedToolCount: number;
+}) {
+  return (
+    <div className="rounded-2xl bg-surface-inset">
+      <div className="flex items-center gap-3 py-2.5 ps-3.5 pe-2.5">
+        <Skeleton className="size-4 shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <Skeleton
+              className={cn(
+                "h-3.5",
+                mcpServerNameWidths[index % mcpServerNameWidths.length],
+              )}
+            />
+            <Skeleton className="h-4 w-12 rounded-full" />
+          </div>
+          <div className="mt-1.5 flex items-center gap-2">
+            <Skeleton className="h-2.5 w-16" />
+            <Skeleton className="h-2.5 w-12" />
+          </div>
+        </div>
+      </div>
+      {expanded && (
+        <div className="mx-1.5 mb-1.5 rounded-xl bg-foreground/[0.04] p-1">
+          <div className="flex items-center justify-between px-3 py-1.5">
+            <Skeleton className="h-2.5 w-16" />
+            <Skeleton className="h-7 w-12 rounded-full" />
+          </div>
+          {Array.from({ length: expandedToolCount }, (_, i) => (
+            <McpToolRowSkeleton key={i} index={i} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function McpToolGroupSkeleton({ start, count }: { start: number; count: number }) {
+  return (
+    <div className="mt-2">
+      <div className="flex items-center justify-between px-3 py-1.5">
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-2.5 w-14" />
+      </div>
+      {Array.from({ length: count }, (_, i) => (
+        <McpToolRowSkeleton key={i} index={start + i} />
+      ))}
+    </div>
+  );
+}
+
+function McpServersSkeleton({
+  data,
+  view = "servers",
+  defaultExpanded,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<McpServersProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count =
+    skeleton?.count ??
+    (view === "tools" ? data?.flatMap((server) => server.tools).length : data?.length) ??
+    (view === "tools" ? 6 : 4);
+  const staleExpanded = defaultExpanded
+    ? data?.findIndex((server) => server.id === defaultExpanded)
+    : undefined;
+  const expandedIndex =
+    defaultExpanded && count > 0
+      ? staleExpanded !== undefined && staleExpanded >= 0
+        ? Math.min(staleExpanded, count - 1)
+        : 0
+      : -1;
+  const expandedToolCount =
+    (defaultExpanded
+      ? data?.find((server) => server.id === defaultExpanded)?.tools.length
+      : undefined) ?? 4;
+  const firstToolCount = Math.ceil(count / 2);
+  const secondToolCount = count - firstToolCount;
+
+  return (
+    <Shell aria-label={labels.title} className={cn("max-w-lg", className)}>
+      <ShellHeader
+        icon={HardDrives}
+        title={labels.title}
+        aside={<Skeleton className="h-4 w-32" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        {view === "tools" ? (
+          <Panel className="p-2">
+            <Skeleton className="mb-1 h-9 w-full rounded-full" />
+            {firstToolCount > 0 && (
+              <McpToolGroupSkeleton start={0} count={firstToolCount} />
+            )}
+            {secondToolCount > 0 && (
+              <McpToolGroupSkeleton start={firstToolCount} count={secondToolCount} />
+            )}
+          </Panel>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {Array.from({ length: count }, (_, index) => (
+              <McpServerSkeleton
+                key={index}
+                index={index}
+                expanded={index === expandedIndex}
+                expandedToolCount={expandedToolCount}
+              />
+            ))}
+          </div>
+        )}
+      </SkeletonGroup>
+    </Shell>
   );
 }

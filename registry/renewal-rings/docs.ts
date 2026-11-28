@@ -30,14 +30,40 @@ export function RenewalsAnswer({ contracts, firstDeadline }: Props) {
       ]}
     />
   );
+}
+
+// Pass null while contracts load; keep stale contracts and set loading when
+// refetching. The skeleton uses only ring cardinality, never dates or values.
+export function RenewalsState({ query }: { query: RenewalsQuery }) {
+  return (
+    <RenewalRings
+      today="2026-11-04"
+      contracts={query.data ? toContracts(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 7 }}
+    />
+  );
 }`,
   props: [
     {
       name: "contracts",
-      type: "RenewalContract[]",
+      type: "RenewalContract[] | null",
       required: true,
       description:
-        "Every contract, in any order. Those ending within the horizon are sorted by end date; the soonest gets the outer ring.",
+        "Every contract, in any order. Those ending within the horizon are sorted by end date; the soonest gets the outer ring. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale contracts are available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of ring placeholders before the real cardinality is known.",
     },
     {
       name: "today",
@@ -162,7 +188,7 @@ export function RenewalsAnswer({ contracts, firstDeadline }: Props) {
       name: "labels",
       type: "Partial<RenewalRingsLabels>",
       description:
-        'Your own UI strings (title, legend, details, footer and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the rings still run clockwise.',
+        'Your own UI strings (loading announcement, title, legend, details, footer and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the rings still run clockwise.',
     },
     {
       name: "className",

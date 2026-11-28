@@ -3,10 +3,15 @@ import type { ComponentDocs } from "@/lib/docs/types";
 export const docs: ComponentDocs = {
   usage: `import { McpServers } from "@/components/ui/mcp-servers";
 
-export function Connectors({ servers }: { servers: McpServer[] }) {
+export function Connectors({ query }: { query: McpServersQuery }) {
+  // Pass null before the first response. While refetching, keep the stale
+  // servers in data and set loading to reuse their cardinality without
+  // displaying their tool or connection counts as current.
   return (
     <McpServers
-      data={servers}
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
       onToggleTool={(serverId, tool, enabled) =>
         mcp.setToolEnabled(serverId, tool, enabled)
       }
@@ -19,9 +24,23 @@ export function Connectors({ servers }: { servers: McpServer[] }) {
   props: [
     {
       name: "data",
-      type: "McpServer[]",
+      type: "McpServer[] | null",
       required: true,
-      description: "Servers in display order, each with its status and tools.",
+      description:
+        "Servers in display order, each with its status and tools. Pass null while they load; an empty array is valid loaded data.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale servers are available. Header counts are placeholders rather than false zeroes.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of server placeholders in Servers view or tool row placeholders in Tools view.",
     },
     {
       name: "view",
@@ -60,7 +79,7 @@ export function Connectors({ servers }: { servers: McpServer[] }) {
       name: "labels",
       type: "Partial<McpServersLabels>",
       description:
-        'Your own UI strings: status names, counts, buttons, search and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; connection errors stay left to right.',
+        'Your own UI strings: the labels.loading announcement, status names, counts, buttons, search and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; connection errors stay left to right.',
     },
     {
       name: "className",

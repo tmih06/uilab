@@ -17,9 +17,36 @@ export function SuccessRate({ ok, total }: { ok: number; total: number }) {
       aside={<StatusPill tone={rate >= 0.99 ? "positive" : "negative"}>{rate >= 0.99 ? "Within SLO" : "Below SLO"}</StatusPill>}
     />
   );
+}
+
+// Pass null while the check-run request is in flight; keep the stale value
+// and set loading when refetching.
+export function GaugeState({ query }: { query: GaugeQuery }) {
+  return (
+    <TickGauge
+      title="Success rate"
+      value={query.data?.rate ?? null}
+      loading={query.isRefetching}
+      caption={query.data ? query.data.passing + " of " + query.data.total + " checks" : null}
+      target={0.95}
+      targetLabel="target"
+    />
+  );
 }`,
   props: [
-    { name: "value", type: "number", required: true, description: "Current value, 0–1." },
+    {
+      name: "value",
+      type: "number | null",
+      required: true,
+      description: "Current value, 0–1. Pass null while loading.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the fixed-footprint skeleton while refetching, even when a stale value is available.",
+    },
     { name: "title", type: "string", required: true, description: "Header title." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
     {
@@ -32,7 +59,12 @@ export function SuccessRate({ ok, total }: { ok: number; total: number }) {
       type: "string",
       description: "Label under the right end of the arc.",
     },
-    { name: "caption", type: "string", description: "Line under the big number." },
+    {
+      name: "caption",
+      type: "string | null",
+      description:
+        "Line under the big number. Pass null while it loads; omit it when the gauge has no caption.",
+    },
     {
       name: "format",
       type: "(value: number) => string",
@@ -53,7 +85,7 @@ export function SuccessRate({ ok, total }: { ok: number; total: number }) {
       name: "labels",
       type: "Partial<TickGaugeLabels>",
       description:
-        'Your own UI strings (the screen-reader target text), for translating. Right-to-left works under `dir="rtl"`; the arc still fills clockwise.',
+        'Your own UI strings (loading announcement and screen-reader target text), for translating. Right-to-left works under `dir="rtl"`; the arc still fills clockwise.',
     },
     {
       name: "locale",

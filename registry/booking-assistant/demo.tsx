@@ -264,6 +264,7 @@ const copy: Record<DemoLocale, Copy> = {
       bookingValue: `אושר · ${ltr("CPH-4821")}`,
     },
     labels: {
+      loading: "טוען את עוזר ההזמנות",
       hideSummary: "הסתרת הסיכום",
       showSummary: "הצגת הסיכום",
       hide: (title) => `הסתרת ${title}`,
@@ -456,6 +457,7 @@ const copy: Record<DemoLocale, Copy> = {
       bookingValue: `مؤكَّد · ${ltr("CPH-4821")}`,
     },
     labels: {
+      loading: "جارٍ تحميل مساعد الحجوزات",
       hideSummary: "إخفاء الملخّص",
       showSummary: "إظهار الملخّص",
       hide: (title) => `إخفاء ${title}`,
@@ -734,7 +736,29 @@ const Text = ({ children }: { children: React.ReactNode }) => (
   <p className="mb-3">{children}</p>
 );
 
-export default function BookingAssistantDemo({
+export default function BookingAssistantDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <BookingAssistantSkeletonDemo {...props} />;
+  return <BookingAssistantLiveDemo {...props} />;
+}
+
+function BookingAssistantSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const t = copy[locale];
+  return (
+    <BookingAssistant
+      data={null}
+      loading
+      skeleton={{ count: 5, items: 5 }}
+      labels={t.labels}
+      locale={t.locale}
+    />
+  );
+}
+
+function BookingAssistantLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

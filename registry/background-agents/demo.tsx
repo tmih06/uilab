@@ -118,6 +118,7 @@ const copy: Record<DemoLocale, Copy> = {
     cancelled: "בוטל על ידך",
     reviewed: "מדלג על חשבוניות בלי מספר עוסק",
     labels: {
+      loading: "טוען סוכנים ברקע",
       status: {
         queued: "בתור",
         running: "רץ",
@@ -190,6 +191,7 @@ const copy: Record<DemoLocale, Copy> = {
     cancelled: "ألغيته",
     reviewed: "تخطي الفواتير التي بلا رقم ضريبي",
     labels: {
+      loading: "جارٍ تحميل الوكلاء في الخلفية",
       status: {
         queued: "في الانتظار",
         running: "قيد التشغيل",
@@ -289,7 +291,29 @@ function script({ actions: { licenses, og, docs } }: Copy): MockStep<State>[] {
   ];
 }
 
-export default function BackgroundAgentsDemo({
+export default function BackgroundAgentsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <BackgroundAgentsSkeletonDemo {...props} />;
+  return <BackgroundAgentsLiveDemo {...props} />;
+}
+
+function BackgroundAgentsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <BackgroundAgents
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      layout="grid"
+      labels={text.labels}
+    />
+  );
+}
+
+function BackgroundAgentsLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

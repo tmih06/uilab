@@ -57,6 +57,8 @@ const copy: Record<
       stats: ["מהר יותר", "בנייה מלאה", "הגדרות"],
     },
     labels: {
+      loading: "טוען את הארטיפקט",
+      empty: "אין גרסאות עדיין",
       version: "גרסה",
       previousVersion: "הגרסה הקודמת",
       nextVersion: "הגרסה הבאה",
@@ -91,6 +93,8 @@ const copy: Record<
       stats: ["أسرع", "بناء كامل", "إعدادات"],
     },
     labels: {
+      loading: "جارٍ تحميل المخرَج",
+      empty: "لا توجد إصدارات بعد",
       version: "الإصدار",
       previousVersion: "الإصدار السابق",
       nextVersion: "الإصدار التالي",
@@ -194,7 +198,30 @@ const versionsFor = ({ notes, hero }: (typeof copy)[DemoLocale]): ArtifactVersio
 
 type State = { versionId: string; tab: ArtifactTab };
 
-export default function ArtifactPanelDemo({
+export default function ArtifactPanelDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ArtifactPanelSkeletonDemo {...props} />;
+  return <ArtifactPanelLiveDemo {...props} />;
+}
+
+function ArtifactPanelSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ArtifactPanel
+      view="versions"
+      data={null}
+      loading
+      skeleton={{ count: 3 }}
+      onOpen={() => {}}
+      labels={text.labels}
+    />
+  );
+}
+
+function ArtifactPanelLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

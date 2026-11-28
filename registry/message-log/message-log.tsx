@@ -28,6 +28,7 @@ import {
 import { Button, IconButton } from "@/components/ui/action-button";
 import { CodeBlock, type CodeLanguage } from "@/components/ui/code-block";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Kbd } from "@/components/ui/key-hint";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -92,6 +93,8 @@ export type MessageAnnotation = {
 };
 
 export type MessageLogLabels = {
+  /** Screen-reader announcement while the message log is loading. */
+  loading: string;
   /** Filter switch. */
   showEvents: string;
   filters: Record<MessageFilter, string>;
@@ -155,6 +158,7 @@ export type MessageLogLabels = {
 };
 
 const defaultLabels: MessageLogLabels = {
+  loading: "Loading message log",
   showEvents: "Show events",
   filters: { all: "All", failed: "Failed", retrying: "Retrying" },
   search: "Search events",
@@ -213,11 +217,22 @@ const defaultLabels: MessageLogLabels = {
 
 const LabelsContext = createContext<MessageLogLabels>(defaultLabels);
 
+export type MessageLogSkeletonOptions = {
+  /** Event-row placeholders before the real cardinality is known. */
+  count?: number;
+  /** Timeline-column placeholders before the real cardinality is known. */
+  columns?: number;
+};
+
 export type MessageLogProps = {
-  /** Events in any order; the log lists them newest first. */
-  events: MessageEvent[];
-  /** Delivery counts per bucket (usually a minute) for the dot timeline. */
-  buckets: MessageBucket[];
+  /** Events in any order; the log lists them newest first. Pass null while loading. */
+  events: MessageEvent[] | null;
+  /** Delivery counts per bucket (usually a minute) for the dot timeline. Pass null while loading. */
+  buckets: MessageBucket[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: MessageLogSkeletonOptions;
   /** Events per dot. Defaults to a round number that keeps columns at most 8 dots tall. */
   perDot?: number;
   /** Controlled brush window. `null` shows every event. */
@@ -340,6 +355,26 @@ function failureRun(buckets: { at: number; failed: number }[]) {
  */
 export function MessageLog({
   events,
+  buckets,
+  loading = false,
+  skeleton,
+  ...props
+}: MessageLogProps) {
+  if (loading || events === null || buckets === null) {
+    return (
+      <MessageLogSkeleton
+        {...props}
+        events={events}
+        buckets={buckets}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <MessageLogLoaded {...props} events={events} buckets={buckets} />;
+}
+
+function MessageLogLoaded({
+  events,
   buckets: rawBuckets,
   perDot: perDotProp,
   window: windowProp,
@@ -366,7 +401,10 @@ export function MessageLog({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: MessageLogProps) {
+}: Omit<MessageLogProps, "events" | "buckets" | "loading" | "skeleton"> & {
+  events: MessageEvent[];
+  buckets: MessageBucket[];
+}) {
   const t = { ...defaultLabels, ...labelOverrides };
   const count = (n: number) => n.toLocaleString(locale);
   const uid = useId();
@@ -1059,6 +1097,141 @@ export function MessageLog({
         </Shell>
       </LabelsContext.Provider>
     </MotionConfig>
+  );
+}
+
+function MessageLogSkeleton({
+  events,
+  buckets,
+  maxAttempts = 8,
+  section = "Webhooks",
+  title = "Message log",
+  totalLabel,
+  labels: labelOverrides,
+  skeleton,
+  className,
+}: Omit<MessageLogProps, "loading">) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const rowCount = skeleton?.count ?? events?.length ?? 6;
+  const columnCount = skeleton?.columns ?? buckets?.length ?? 60;
+  const dotRows = MIN_ROWS;
+  const dotsH = dotRows * PITCH + 4;
+  const attemptDots = Math.min(Math.max(maxAttempts, 1), 4);
+
+  return (
+    <Shell className={cn("max-w-3xl", className)} aria-label={title}>
+      <ShellHeader
+        icon={WebhooksLogo}
+        title={
+          <>
+            <span className="text-muted-foreground @max-sm:hidden">
+              {section}
+              <span aria-hidden="true" className="px-1.5 text-muted-foreground/50">
+                /
+              </span>
+            </span>
+            {title}
+          </>
+        }
+      />
+      <SkeletonGroup label={t.loading}>
+        <div aria-hidden="true">
+          <Panel className="p-2">
+            {/* Brush and search controls are omitted until events exist to filter. */}
+            <div className="px-2 pt-2 pb-1 @2xl:px-3 @2xl:pt-3">
+              <div className="flex min-h-6 items-center gap-x-3">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-3.5 w-20 @max-sm:hidden" />
+                <span className="flex-1" />
+                <Skeleton className="h-3.5 w-28 @max-sm:hidden" />
+              </div>
+
+              <div dir="ltr" className="relative mt-1" style={{ height: LANE + dotsH }}>
+                <div
+                  className="absolute inset-x-0 bottom-0 grid items-end"
+                  style={{
+                    gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {Array.from({ length: columnCount }, (_, c) => (
+                    <div
+                      key={c}
+                      className="flex min-w-0 flex-col-reverse items-center gap-[3px]"
+                    >
+                      {Array.from({ length: dotRows }, (_, r) => (
+                        <Skeleton
+                          key={r}
+                          className="aspect-square w-[70%] max-w-[6px] shrink-0 rounded-full"
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <div className="absolute inset-x-0 bottom-0 border-t border-foreground/10" />
+              </div>
+              <div className="relative mt-1 flex h-4 justify-between">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <Skeleton key={i} className="h-2.5 w-8" />
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <div className="@max-lg:sr-only">
+                <div
+                  className={cn(
+                    "grid gap-x-3 px-3 pb-1.5 text-xs text-muted-foreground",
+                    COLUMNS,
+                  )}
+                >
+                  <span>{t.columns.event}</span>
+                  <span>{t.columns.status}</span>
+                  <span>{t.columns.attempts}</span>
+                  <span>{t.columns.latency}</span>
+                  <span className="text-end">{t.columns.time}</span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {Array.from({ length: rowCount }, (_, r) => (
+                  <div key={r} className={cn("rounded-xl px-3 py-3", CELL_AREAS)}>
+                    <div className="min-w-0 [grid-area:ev]">
+                      <Skeleton className="h-3.5 w-36 max-w-full" />
+                      <Skeleton className="mt-1.5 h-3 w-24 max-w-[80%]" />
+                    </div>
+                    <Skeleton className="h-5 w-14 self-center rounded-full [grid-area:st]" />
+                    <div className="flex items-center gap-1 [grid-area:at]">
+                      {Array.from({ length: attemptDots }, (_, i) => (
+                        <Skeleton key={i} className="size-2 rounded-full" />
+                      ))}
+                    </div>
+                    <div className="flex items-center [grid-area:lt]">
+                      <Skeleton className="h-1.5 w-full max-w-24 rounded-full" />
+                    </div>
+                    <Skeleton className="h-3 w-11 self-center justify-self-end [grid-area:tm]" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Panel>
+
+          <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 ps-3.5 pe-3.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-brand" /> {t.delivered}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-negative" /> {t.failed}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Ring spin={false} /> {t.scheduled}
+            </span>
+            <div className="ms-auto flex items-center gap-1 tabular-nums">
+              <Skeleton className="h-3 w-16" />
+              {totalLabel ? ` · ${totalLabel}` : ""}
+            </div>
+          </footer>
+        </div>
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

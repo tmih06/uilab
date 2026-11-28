@@ -20,6 +20,7 @@ import {
 } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
@@ -52,6 +53,8 @@ export type DeployStat = {
 };
 
 export type DeployTimelineLabels = {
+  /** Screen-reader announcement while deployments are loading. */
+  loading: string;
   /** Header buttons. */
   compare: string;
   rollback: string;
@@ -109,6 +112,7 @@ export type DeployTimelineLabels = {
 };
 
 const defaultLabels: DeployTimelineLabels = {
+  loading: "Loading deployments",
   compare: "Compare",
   rollback: "Roll back",
   compareAria: (target, live) => `Compare ${target} with ${live}`,
@@ -178,9 +182,18 @@ function RollingText({ value, className }: { value: string; className?: string }
   );
 }
 
+export type DeployTimelineSkeletonOptions = {
+  /** Deploy-marker placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type DeployTimelineProps = {
-  /** Deploys in any order; they are sorted by `at`. */
-  deploys: Deploy[];
+  /** Deploys in any order; they are sorted by `at`. Pass null while loading. */
+  deploys: Deploy[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: DeployTimelineSkeletonOptions;
   /** Minimum eval score. Drawn as a dashed line; deploys under it count as regressions. */
   threshold?: number;
   /** Right end of the score line. Defaults to the end of `range`. */
@@ -354,6 +367,18 @@ function analyze(deploys: Deploy[], threshold: number | undefined, now: number) 
  */
 export function DeployTimeline({
   deploys,
+  loading = false,
+  skeleton,
+  ...props
+}: DeployTimelineProps) {
+  if (loading || deploys === null) {
+    return <DeployTimelineSkeleton {...props} deploys={deploys} skeleton={skeleton} />;
+  }
+  return <DeployTimelineLoaded {...props} deploys={deploys} />;
+}
+
+function DeployTimelineLoaded({
+  deploys,
   threshold,
   now: nowProp,
   range,
@@ -372,7 +397,9 @@ export function DeployTimeline({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: DeployTimelineProps) {
+}: Omit<DeployTimelineProps, "deploys" | "loading" | "skeleton"> & {
+  deploys: Deploy[];
+}) {
   const t = { ...defaultLabels, ...labelOverrides };
   const points = (delta: number) => t.points(signed(delta));
   const duration = t.duration;
@@ -1110,6 +1137,113 @@ export function DeployTimeline({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+function DeployTimelineSkeleton({
+  deploys,
+  title = "Deployments",
+  subtitle,
+  stats,
+  aside,
+  labels: labelOverrides,
+  skeleton,
+  className,
+}: Omit<DeployTimelineProps, "loading">) {
+  const t = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? deploys?.length ?? 5;
+  const statCount = stats?.length ?? 4;
+  // Representative wide-card geometry: two rail rows, 112px plot, 26px axis.
+  const railY = 76;
+  const plotTop = railY + 62;
+  const plotBottom = plotTop + 112;
+  const height = plotBottom + 26;
+  const positions = Array.from({ length: count }, (_, i) =>
+    count === 1 ? 50 : 9 + (82 * i) / (count - 1),
+  );
+  const axisPositions = [4, 27, 50, 73, 96];
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader icon={RocketLaunch} title={title} subtitle={subtitle} aside={aside} />
+      <SkeletonGroup label={t.loading}>
+        <div aria-hidden="true">
+          <Panel className="p-4 @max-sm:p-3">
+            <div dir="ltr" className="relative" style={{ height }}>
+              {/* Version rail with staggered labels. */}
+              {positions.map((left, i) => (
+                <div key={i}>
+                  <Skeleton
+                    className="absolute h-3 w-12 -translate-x-1/2"
+                    style={{ left: `${left}%`, top: i % 2 ? 34 : 10 }}
+                  />
+                  <Skeleton
+                    className={cn(
+                      "absolute size-2.5 -translate-x-1/2 -translate-y-1/2",
+                      i % 3 === 1 ? "rotate-45 rounded-[2px]" : "rounded-full",
+                    )}
+                    style={{ left: `${left}%`, top: railY }}
+                  />
+                  <div
+                    className="absolute border-l border-dashed border-foreground/[0.08]"
+                    style={{
+                      left: `${left}%`,
+                      top: railY + 8,
+                      height: plotBottom - railY - 8,
+                    }}
+                  />
+                </div>
+              ))}
+              <div
+                className="absolute inset-x-0 border-t border-foreground/10"
+                style={{ top: railY }}
+              />
+
+              {/* The selected-deploy callout reserves its usual slot. */}
+              <Skeleton
+                className="absolute h-11 w-52 max-w-[70%] rounded-xl"
+                style={{ left: "8%", top: railY + 16 }}
+              />
+
+              {/* Neutral plot strokes hint at the score chart without inventing values. */}
+              <div
+                className="absolute inset-x-0 border-t border-dashed border-foreground/[0.12]"
+                style={{ top: plotTop + 36 }}
+              />
+              <Skeleton
+                className="absolute h-1 w-[24%] -rotate-6 rounded-full"
+                style={{ left: "8%", top: plotTop + 66 }}
+              />
+              <Skeleton
+                className="absolute h-1 w-[22%] rotate-3 rounded-full"
+                style={{ left: "31%", top: plotTop + 57 }}
+              />
+              <Skeleton
+                className="absolute h-1 w-[25%] -rotate-2 rounded-full"
+                style={{ left: "52%", top: plotTop + 62 }}
+              />
+              <div
+                className="absolute inset-x-0 border-t border-foreground/10"
+                style={{ top: plotBottom }}
+              />
+              {axisPositions.map((left, i) => (
+                <Skeleton
+                  key={i}
+                  className="absolute h-2.5 w-9 -translate-x-1/2"
+                  style={{ left: `${left}%`, top: plotBottom + 10 }}
+                />
+              ))}
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {Array.from({ length: statCount }, (_, i) => (
+                <Skeleton key={i} className="h-6 w-24 rounded-lg" />
+              ))}
+            </div>
+          </Panel>
+        </div>
+      </SkeletonGroup>
+    </Shell>
   );
 }
 

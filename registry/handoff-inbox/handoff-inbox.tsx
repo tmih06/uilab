@@ -43,6 +43,7 @@ import {
   type PromptSuggestion,
   type PromptSuggestionsLabels,
 } from "@/components/ui/prompt-suggestions";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -104,6 +105,8 @@ export type HandoffInboxData = {
 export type HandoffStatus = "waiting" | "active" | "returned";
 
 export type HandoffInboxLabels = {
+  /** Screen-reader announcement while the inbox is loading. */
+  loading: string;
   queue: string;
   openQueue: string;
   hideQueue: string;
@@ -160,6 +163,7 @@ export type HandoffInboxLabels = {
 };
 
 const defaultLabels: HandoffInboxLabels = {
+  loading: "Loading the handoff inbox",
   queue: "Handoff queue",
   openQueue: "Open queue",
   hideQueue: "Hide queue",
@@ -199,8 +203,20 @@ const defaultLabels: HandoffInboxLabels = {
   closePane: (pane) => `Close ${pane.toLowerCase()}`,
 };
 
+export type HandoffInboxSkeletonOptions = {
+  /** Escalation rows in the queue before the real cardinality is known. */
+  queue?: number;
+  /** Message rows in the conversation before the real cardinality is known. */
+  messages?: number;
+};
+
 export type HandoffInboxProps = {
-  data: HandoffInboxData;
+  /** Pass null while the inbox data is loading. */
+  data: HandoffInboxData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: HandoffInboxSkeletonOptions;
   /** `waiting`: the bot holds the chat; `active`: the operator has taken over; `returned`: handed back. */
   status?: HandoffStatus;
   onTakeOver?: () => void;
@@ -250,6 +266,18 @@ function usePane(
  */
 export function HandoffInbox({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: HandoffInboxProps) {
+  if (loading || data === null) {
+    return <HandoffInboxSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <HandoffInboxLoaded {...props} data={data} />;
+}
+
+function HandoffInboxLoaded({
+  data,
   status = "waiting",
   onTakeOver,
   onHandBack,
@@ -266,7 +294,9 @@ export function HandoffInbox({
   labels: labelOverrides,
   locale,
   className,
-}: HandoffInboxProps) {
+}: Omit<HandoffInboxProps, "data" | "loading" | "skeleton"> & {
+  data: HandoffInboxData;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const { operator, bot, customer } = data;
   const root = useRef<HTMLDivElement>(null);
@@ -990,5 +1020,260 @@ function Drawer({
         </div>
       )}
     </AnimatePresence>
+  );
+}
+
+// ---- loading skeleton ----
+
+const queueNameWidths = ["w-24", "w-20", "w-28", "w-16", "w-24"];
+const queueReasonWidths = ["w-20", "w-24", "w-16", "w-20", "w-24"];
+const bubbleDims: [string, string][] = [
+  ["h-12", "w-72"],
+  ["h-8", "w-44"],
+  ["h-16", "w-64"],
+  ["h-8", "w-52"],
+  ["h-12", "w-56"],
+  ["h-8", "w-40"],
+];
+
+function QueueListSkeleton({ rows }: { rows: number }) {
+  return (
+    <section className="flex flex-col rounded-[1.375rem] bg-surface p-1.5">
+      <header className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+        <Skeleton className="size-9 shrink-0 rounded-xl" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="h-2.5 w-24" />
+        </div>
+        <Skeleton className="h-3 w-12" />
+      </header>
+      <Skeleton className="mx-1.5 mb-2 h-8 w-44 self-start rounded-full" />
+      <div className="flex flex-col gap-0.5 rounded-2xl bg-surface-inset p-1.5">
+        {Array.from({ length: rows }, (_, i) => (
+          <div
+            key={i}
+            className={cn(
+              "flex gap-2.5 rounded-xl px-2.5 py-2.5",
+              i === 0 && "bg-surface-raised",
+            )}
+          >
+            <Skeleton className="size-7 shrink-0 rounded-full" />
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex items-baseline gap-2">
+                <Skeleton
+                  className={cn("h-3", queueNameWidths[i % queueNameWidths.length])}
+                />
+                <Skeleton className="ms-auto h-2.5 w-8 shrink-0" />
+              </div>
+              <Skeleton className="h-2.5 w-11/12" />
+              <div className="flex gap-1 pt-0.5">
+                <Skeleton
+                  className={cn(
+                    "h-5 rounded-full",
+                    queueReasonWidths[i % queueReasonWidths.length],
+                  )}
+                />
+                {i % 2 === 0 && <Skeleton className="h-5 w-14 rounded-full" />}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function DetailsSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <section className="flex items-center gap-3 rounded-[1.375rem] bg-surface p-3">
+        <Skeleton className="size-11 shrink-0 rounded-full" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="h-2.5 w-20" />
+          <Skeleton className="mt-0.5 h-5 w-16 rounded-full" />
+        </div>
+      </section>
+      <section className="flex flex-col rounded-[1.375rem] bg-surface p-1.5">
+        <header className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+          <Skeleton className="size-9 shrink-0 rounded-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-16" />
+            <Skeleton className="h-2.5 w-24" />
+          </div>
+        </header>
+        <div className="flex flex-col gap-0.5 rounded-2xl bg-surface-inset p-1.5">
+          {[0, 1, 2, 3].map((r) => (
+            <div key={r} className="flex items-center gap-3 px-2.5 py-2.5">
+              <Skeleton className={cn("h-2.5 flex-1", r % 2 ? "max-w-20" : "max-w-28")} />
+              <Skeleton className="h-2.5 w-14" />
+              <Skeleton className="h-4 w-12 rounded-full" />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="flex flex-col rounded-[1.375rem] bg-surface p-1.5">
+        <header className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+          <Skeleton className="size-9 shrink-0 rounded-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-14" />
+            <Skeleton className="h-2.5 w-20" />
+          </div>
+        </header>
+        <div className="flex flex-col gap-0.5 rounded-2xl bg-surface-inset p-1.5">
+          {[0, 1, 2].map((r) => (
+            <div key={r} className="flex items-start gap-2.5 px-2.5 py-2">
+              <Skeleton className="mt-0.5 size-3.5 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Skeleton className={cn("h-2.5", r % 2 ? "w-4/5" : "w-11/12")} />
+                <Skeleton className="h-2 w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * Layout-preserving placeholder for the inbox. Pure and hook-free: the panes
+ * sit at the same breakpoints as the live screen, the composer dock keeps its
+ * shape per `status`, and neither the filtered-empty queue nor the wrong
+ * takeover state ever flashes while loading.
+ */
+function HandoffInboxSkeleton({
+  data,
+  status = "waiting",
+  queueOpen,
+  defaultQueueOpen = true,
+  detailsOpen,
+  defaultDetailsOpen = true,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<HandoffInboxProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const rows = skeleton?.queue ?? data?.queue.length ?? 3;
+  const messageCount = skeleton?.messages ?? data?.messages.length ?? 4;
+  const showQueue = queueOpen ?? defaultQueueOpen;
+  const showDetails = detailsOpen ?? defaultDetailsOpen;
+  const active = status === "active";
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn(
+        "@container relative flex h-full w-full overflow-hidden bg-background text-foreground",
+        className,
+      )}
+    >
+      {showQueue && (
+        <aside className="hidden w-76 shrink-0 overflow-hidden @4xl:block">
+          <div className="h-full overflow-hidden p-3 pe-0">
+            <QueueListSkeleton rows={rows} />
+          </div>
+        </aside>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 px-3 @md:px-5">
+          <Skeleton className="size-8 shrink-0 rounded-full @4xl:hidden" />
+          <Skeleton className="hidden h-8 w-8 shrink-0 rounded-full @4xl:inline-flex" />
+          <Skeleton className="size-7 shrink-0 rounded-full" />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-2.5 w-40" />
+          </div>
+          <Skeleton className="hidden h-5 w-24 shrink-0 rounded-full @2xl:inline-flex" />
+          <div className="ms-auto flex shrink-0 items-center gap-1.5">
+            {active && <Skeleton className="h-8 w-24 rounded-full" />}
+            <Skeleton className="size-8 rounded-full @6xl:hidden" />
+            <Skeleton className="hidden size-8 rounded-full @6xl:inline-flex" />
+          </div>
+        </header>
+
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 pt-5 pb-64 @md:px-5">
+            {Array.from({ length: messageCount }, (_, i) => {
+              const endSide = i % 2 === 1;
+              const [h, w] = bubbleDims[i % bubbleDims.length];
+              const avatar = <Skeleton className="size-7 shrink-0 rounded-full" />;
+              return (
+                <div
+                  key={i}
+                  className={cn("flex items-end gap-2.5", endSide && "justify-end")}
+                >
+                  {!endSide && avatar}
+                  <Skeleton className={cn("rounded-2xl", h, w)} />
+                  {endSide && avatar}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3 pt-1 pb-3 @md:px-5 @md:pb-5">
+              <div className="rounded-xl">
+                <div className="flex items-center gap-3 px-3 py-2.5">
+                  <Skeleton className="size-4 shrink-0 rounded" />
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="ms-auto h-3 w-12" />
+                  <Skeleton className="size-3.5 shrink-0 rounded" />
+                </div>
+                {status === "waiting" && (
+                  <div className="flex flex-col gap-2.5 px-3 pt-0.5 pb-3">
+                    <Skeleton className="h-3 w-4/5" />
+                    {[0, 1, 2].map((step) => (
+                      <div key={step} className="flex items-center gap-2">
+                        <Skeleton className="size-3.5 shrink-0 rounded-full" />
+                        <Skeleton className={cn("h-2.5", step % 2 ? "w-3/5" : "w-2/5")} />
+                      </div>
+                    ))}
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                  </div>
+                )}
+              </div>
+
+              {active ? (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <Skeleton className="mx-1 h-2.5 w-24" />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Skeleton className="h-8 w-32 rounded-full" />
+                      <Skeleton className="h-8 w-40 rounded-full" />
+                      <Skeleton className="h-8 w-24 rounded-full" />
+                    </div>
+                  </div>
+                  <div className="rounded-[1.375rem] bg-surface p-1.5">
+                    <div className="px-3 pt-2.5 pb-1.5">
+                      <Skeleton className="h-3 w-2/5" />
+                      <div className="mt-3 flex items-center gap-1.5 pb-1">
+                        <Skeleton className="size-8 rounded-full" />
+                        <Skeleton className="h-7 w-20 rounded-lg" />
+                        <Skeleton className="ms-auto size-8 rounded-full" />
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+                  <Skeleton className="size-4 shrink-0 rounded-full" />
+                  <Skeleton className="h-3 max-w-64 flex-1" />
+                  <Skeleton className="h-8 w-24 rounded-full" />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {showDetails && (
+        <aside className="hidden w-76 shrink-0 overflow-hidden @6xl:block">
+          <div className="h-full overflow-hidden p-3 ps-0">
+            <DetailsSkeleton />
+          </div>
+        </aside>
+      )}
+    </SkeletonGroup>
   );
 }

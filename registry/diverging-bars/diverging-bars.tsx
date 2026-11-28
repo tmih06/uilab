@@ -6,6 +6,7 @@
 import { ChartBar } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -20,15 +21,28 @@ export type DivergingSeries = {
   color?: string;
 };
 
+export type DivergingBarsSkeletonOptions = {
+  /** Number of column placeholders before the column cardinality is known. */
+  count?: number;
+  /** Number of legend placeholders before the series cardinality is known. */
+  series?: number;
+  /** Whether to reserve the lower hanging-series region. Defaults to whether `below` is configured. */
+  below?: boolean;
+};
+
 export type DivergingBarsProps = {
-  /** One label per column, e.g. a date. Every few are drawn under the chart. */
-  labels: string[];
-  /** Stacked upward, first series at the bottom. */
-  series: DivergingSeries[];
+  /** One label per column, e.g. a date. Every few are drawn under the chart. Pass null while loading. */
+  labels: string[] | null;
+  /** Stacked upward, first series at the bottom. Pass null while loading. */
+  series: DivergingSeries[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: DivergingBarsSkeletonOptions;
   /** Hangs below the zero line on its own, smaller scale, e.g. escalations. */
-  below?: DivergingSeries;
+  below?: DivergingSeries | null;
   /** Big number above the chart, with a caption next to it. Rolls when it changes. */
-  headline?: { value: string; caption?: string };
+  headline?: { value: string; caption?: string } | null;
   /** Right side of the headline row: a secondary stat. */
   aside?: React.ReactNode;
   title: string;
@@ -43,6 +57,8 @@ export type DivergingBarsProps = {
 };
 
 export type DivergingBarsLabels = {
+  /** Screen-reader announcement while the chart is loading. */
+  loading: string;
   /** Legend group name. */
   series: string;
   /** First column of the screen-reader table. */
@@ -64,6 +80,7 @@ export type DivergingBarsLabels = {
 };
 
 const defaultLabels: DivergingBarsLabels = {
+  loading: "Loading diverging bar chart",
   series: "Series",
   label: "Label",
   total: "Total",
@@ -120,6 +137,26 @@ const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
  */
 export function DivergingBars({
   labels,
+  series,
+  loading = false,
+  skeleton,
+  ...props
+}: DivergingBarsProps) {
+  if (loading || labels === null || series === null) {
+    return (
+      <DivergingBarsSkeleton
+        {...props}
+        labels={labels}
+        series={series}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <DivergingBarsLoaded {...props} labels={labels} series={series} />;
+}
+
+function DivergingBarsLoaded({
+  labels,
   series: input,
   below: belowInput,
   headline,
@@ -130,7 +167,10 @@ export function DivergingBars({
   onSelect,
   strings,
   className,
-}: DivergingBarsProps) {
+}: Omit<DivergingBarsProps, "labels" | "series" | "loading" | "skeleton"> & {
+  labels: string[];
+  series: DivergingSeries[];
+}) {
   const text = { ...defaultLabels, ...strings };
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
@@ -529,5 +569,173 @@ export function DivergingBars({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+const upperSegments = [
+  { grow: 0.42, className: "bg-foreground/[0.12]" },
+  { grow: 0.31, className: "bg-foreground/[0.09]" },
+  { grow: 0.27, className: "bg-foreground/[0.07]" },
+];
+
+function DivergingBarsSkeleton({
+  labels,
+  series,
+  below,
+  headline,
+  aside,
+  title,
+  subtitle,
+  skeleton,
+  strings,
+  className,
+}: Omit<DivergingBarsProps, "loading">) {
+  const text = { ...defaultLabels, ...strings };
+  const showBelow = skeleton?.below ?? below !== undefined;
+  const columnCount = Math.max(1, skeleton?.count ?? labels?.length ?? 14);
+  const legendCount = Math.max(
+    0,
+    skeleton?.series ?? (series?.length ?? 4) + (showBelow ? 1 : 0),
+  );
+  const zero = PAD.top + UP_H;
+  const height = zero + (showBelow ? ZERO_GAP + DOWN_H : 0) + PAD.bottom + 4;
+  const labelEvery = Math.max(1, Math.ceil(columnCount / 7));
+  const gridColumns = `repeat(${columnCount}, minmax(0, 1fr))`;
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader icon={ChartBar} title={title} subtitle={subtitle} />
+      <SkeletonGroup label={text.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          {(headline !== undefined || aside !== undefined) && (
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+              {headline !== undefined && (
+                <div className="flex items-baseline gap-2">
+                  <Skeleton className="h-7 w-20" />
+                  <Skeleton className="h-3.5 w-32" />
+                </div>
+              )}
+              {aside !== undefined && <Skeleton className="h-4 w-24" />}
+            </div>
+          )}
+
+          {legendCount > 0 && (
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {Array.from({ length: legendCount }, (_, i) => (
+                <Skeleton key={i} className="h-7 w-20 rounded-full" />
+              ))}
+            </div>
+          )}
+
+          <div
+            dir="ltr"
+            className="relative animate-pulse overflow-hidden rounded-md motion-reduce:animate-none"
+            style={{ height }}
+          >
+            {/* Scale lines preserve the separate upper and lower regions. */}
+            {[0.5, 1].map((t) => (
+              <div
+                key={t}
+                className="absolute border-t border-dashed border-foreground/10"
+                style={{
+                  left: 0,
+                  right: PAD.right,
+                  top: zero - t * (UP_H - ZERO_GAP),
+                }}
+              />
+            ))}
+            <div
+              className="absolute border-t border-foreground/20"
+              style={{ left: 0, right: PAD.right, top: zero }}
+            />
+            {[0.5, 1, 0].map((t, i) => (
+              <div
+                key={i}
+                className="absolute right-0 h-1.5 w-5 rounded-full bg-foreground/[0.08]"
+                style={{
+                  top: i === 2 ? zero - 3 : zero - t * (UP_H - ZERO_GAP) - 3,
+                }}
+              />
+            ))}
+            {showBelow && (
+              <div
+                className="absolute right-0 h-1.5 w-5 rounded-full bg-foreground/[0.08]"
+                style={{ top: zero + ZERO_GAP + DOWN_H - 3 }}
+              />
+            )}
+
+            <div
+              className="absolute grid"
+              style={{
+                left: 0,
+                right: PAD.right,
+                top: PAD.top,
+                height: UP_H,
+                gridTemplateColumns: gridColumns,
+              }}
+            >
+              {Array.from({ length: columnCount }, (_, column) => {
+                const wave = 0.5 + 0.5 * Math.sin(column * 1.37 + 0.8);
+                const upperHeight = Math.round((38 + wave * 42) * 100) / 100;
+                return (
+                  <div key={column} className="relative">
+                    <div
+                      className="absolute left-1/2 flex w-[46%] max-w-[22px] -translate-x-1/2 flex-col-reverse gap-[2px]"
+                      style={{ bottom: ZERO_GAP, height: `${upperHeight}%` }}
+                    >
+                      {upperSegments.map((segment, part) => (
+                        <div
+                          key={part}
+                          className={cn("min-h-2 rounded-[3px]", segment.className)}
+                          style={{ flexGrow: segment.grow, flexBasis: 0 }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {showBelow && (
+              <div
+                className="absolute grid"
+                style={{
+                  left: 0,
+                  right: PAD.right,
+                  top: zero + ZERO_GAP,
+                  height: DOWN_H,
+                  gridTemplateColumns: gridColumns,
+                }}
+              >
+                {Array.from({ length: columnCount }, (_, column) => {
+                  const wave = 0.5 + 0.5 * Math.sin(column * 1.91 + 0.3);
+                  return (
+                    <div key={column} className="relative">
+                      <div
+                        className="absolute left-1/2 w-[46%] max-w-[22px] -translate-x-1/2 rounded-b-[3px] bg-foreground/[0.09]"
+                        style={{ height: `${Math.round((32 + wave * 52) * 100) / 100}%` }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div
+              className="absolute bottom-1 grid"
+              style={{ left: 0, right: PAD.right, gridTemplateColumns: gridColumns }}
+            >
+              {Array.from({ length: columnCount }, (_, column) => (
+                <div key={column} className="flex justify-center">
+                  {column % labelEvery === 0 && (
+                    <div className="h-2 w-6 rounded-full bg-foreground/[0.08]" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

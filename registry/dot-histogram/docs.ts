@@ -17,14 +17,36 @@ export function LatencyAnswer({ runs }: { runs: Run[] }) {
       onSelect={(bin) => openRuns(bin.from, bin.to)}
     />
   );
+}
+
+// Pass null while the runs request is in flight; keep stale values and set
+// loading when refetching.
+export function LatencyState({ query }: { query: RunsQuery }) {
+  return (
+    <DotHistogram
+      title="Response time"
+      values={query.data?.map((r) => r.seconds) ?? null}
+      loading={query.isRefetching}
+      threshold={15}
+      thresholdLabel="timed out"
+      unit="runs"
+    />
+  );
 }`,
   props: [
     {
       name: "values",
-      type: "number[]",
+      type: "number[] | null",
       required: true,
       description:
-        "Raw samples. The component bins them and works out the median and p95.",
+        "Raw samples. The component bins them and works out the median and p95. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the fixed-footprint skeleton while refetching, even when stale samples are available.",
     },
     { name: "title", type: "string", required: true, description: "Header title." },
     { name: "subtitle", type: "string", description: "Secondary line under the title." },
@@ -60,7 +82,7 @@ export function LatencyAnswer({ runs }: { runs: Run[] }) {
       name: "labels",
       type: "Partial<DotHistogramLabels>",
       description:
-        'Your own UI strings (sample count, median, footer note, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the value axis still runs left to right.',
+        'Your own UI strings (loading announcement, sample count, median, footer note, screen-reader text), for translating. Right-to-left works under `dir="rtl"`; the value axis still runs left to right.',
     },
     {
       name: "locale",

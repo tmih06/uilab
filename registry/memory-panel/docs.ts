@@ -12,13 +12,39 @@ export function AgentMemory({ memories }: { memories: Memory[] }) {
       onForget={(memory) => api.memories.delete(memory.id)}
     />
   );
+}
+
+// Pass null while the memories request is in flight; keep stale data and set
+// loading when refetching.
+export function AgentMemoryState({ query }: { query: MemoriesQuery }) {
+  return (
+    <MemoryPanel
+      data={query.data ?? null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "Memory[]",
+      type: "Memory[] | null",
       required: true,
-      description: "Memories in display order. Set isNew on ones added this session.",
+      description:
+        "Memories in display order. Set isNew on ones added this session. Pass null while they load.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of memory row placeholders.",
     },
     {
       name: "onEdit",
@@ -58,7 +84,7 @@ export function AgentMemory({ memories }: { memories: Memory[] }) {
       name: "labels",
       type: "Partial<MemoryPanelLabels>",
       description:
-        'Your own UI strings (scopes, search, empty states, screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading, scopes, search, empty states, screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
     },
     {
       name: "className",

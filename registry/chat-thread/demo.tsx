@@ -39,6 +39,7 @@ const copy: Record<
     locale: "he-IL",
     userName: "אתה",
     labels: {
+      loading: "טוען את השיחה",
       conversation: "שיחה",
       today: "היום",
       yesterday: "אתמול",
@@ -60,6 +61,7 @@ const copy: Record<
     locale: "ar",
     userName: "أنت",
     labels: {
+      loading: "جارٍ تحميل المحادثة",
       conversation: "المحادثة",
       today: "اليوم",
       yesterday: "أمس",
@@ -133,7 +135,32 @@ function script(answer: string, followUp: string): MockStep<State>[] {
   ];
 }
 
-export default function ChatThreadDemo({
+export default function ChatThreadDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ChatThreadSkeletonDemo {...props} />;
+  return <ChatThreadLiveDemo {...props} />;
+}
+
+function ChatThreadSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ChatThread
+      data={null}
+      loading
+      skeleton={{ count: 5 }}
+      agentName="Claude"
+      userName={text.userName}
+      locale={text.locale}
+      labels={text.labels}
+      height={420}
+    />
+  );
+}
+
+function ChatThreadLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

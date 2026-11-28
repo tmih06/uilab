@@ -25,13 +25,40 @@ export function Canvas({ artifact }: { artifact: Artifact }) {
       onOpen={(v) => window.open(\`/artifacts/\${artifact.id}/\${v.id}\`)}
     />
   );
+}
+
+// Pass null while the artifact loads; keep stale data and set loading when
+// refetching. An empty versions array is a loaded empty state, not loading.
+export function ArtifactState({ query }: { query: ArtifactQuery }) {
+  return (
+    <ArtifactPanel
+      view="versions"
+      data={query.data ? toArtifactData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ title: string; kind: string; versions: ArtifactVersion[] }",
+      type: "{ title: string; kind: string; versions: ArtifactVersion[] } | null",
       required: true,
-      description: "Versions oldest first; the last one is current.",
+      description:
+        "Versions oldest first; the last one is current. Pass null while the artifact loads; an empty versions array renders the loaded empty state.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale artifact data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of version placeholders.",
     },
     {
       name: "view",
@@ -71,7 +98,7 @@ export function Canvas({ artifact }: { artifact: Artifact }) {
       name: "labels",
       type: "Partial<ArtifactPanelLabels>",
       description:
-        'Your own UI strings (Preview, Source, Restore this version…), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading and empty announcements, Preview, Source, Restore this version…), for translating. Right-to-left works under `dir="rtl"`.',
     },
     { name: "className", type: "string", description: "Extra classes for the shell." },
   ],

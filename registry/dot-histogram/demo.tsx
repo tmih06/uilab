@@ -79,6 +79,7 @@ const copy: Record<
     },
     intl: "he-IL",
     labels: {
+      loading: "טוען את התפלגות זמני התגובה",
       median: "חציון",
       p95: "p95",
       perDot: (count) => `נקודה = ${count}`,
@@ -118,6 +119,7 @@ const copy: Record<
     },
     intl: "ar",
     labels: {
+      loading: "جارٍ تحميل توزيع أزمنة الاستجابة",
       median: "الوسيط",
       p95: "p95",
       perDot: (count) => `النقطة = ${count}`,
@@ -128,7 +130,35 @@ const copy: Record<
   },
 };
 
-export default function DotHistogramDemo({
+export default function DotHistogramDemo(props: {
+  variant?: string;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <DotHistogramSkeletonDemo {...props} />;
+  return <DotHistogramLiveDemo {...props} />;
+}
+
+function DotHistogramSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  const scenario = text.latency;
+  const labels = scenario.count ? { ...text.labels, count: scenario.count } : text.labels;
+  return (
+    <DotHistogram
+      title={scenario.title}
+      subtitle={scenario.subtitle}
+      values={null}
+      loading
+      threshold={15}
+      thresholdLabel={scenario.threshold}
+      unit={scenario.unit}
+      format={(v) => `${+v.toFixed(1)}s`}
+      labels={labels}
+      locale={text.intl}
+    />
+  );
+}
+
+function DotHistogramLiveDemo({
   variant = "Latency",
   locale = "en",
 }: {

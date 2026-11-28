@@ -23,6 +23,7 @@ import { SearchField } from "@/components/ui/text-field";
 import { enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 
 export type DataRow = { id: string } & Record<string, string | number | null>;
 
@@ -51,8 +52,18 @@ const hideBelow = {
 const priorityOf = (c: { priority?: 1 | 2 | 3 }, i: number) =>
   hideBelow[c.priority ?? (i < 2 ? 1 : i < 4 ? 2 : 3)];
 
+export type DataTableSkeletonOptions = {
+  /** Number of row placeholders on the first page before the real cardinality is known. */
+  count?: number;
+};
+
 export type DataTableProps<R extends DataRow = DataRow> = {
-  data: R[];
+  /** Pass null while the rows are loading. */
+  data: R[] | null;
+  /** Force the skeleton while refetching, even when stale rows are available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: DataTableSkeletonOptions;
   columns: DataColumn<R>[];
   title: string;
   subtitle?: string;
@@ -72,6 +83,8 @@ export type DataTableProps<R extends DataRow = DataRow> = {
 };
 
 export type DataTableLabels = {
+  /** Screen-reader announcement while the rows are loading. */
+  loading: string;
   /** Word after the row count in the header. */
   rows: (count: number) => string;
   copyCsv: string;
@@ -97,6 +110,7 @@ export type DataTableLabels = {
 };
 
 const defaultLabels: DataTableLabels = {
+  loading: "Loading table rows",
   rows: (count) => (count === 1 ? "row" : "rows"),
   copyCsv: "Copy as CSV",
   copiedCsv: "Copied as CSV",
@@ -127,7 +141,177 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
+function DataTableSkeleton<R extends DataRow>({
+  data,
+  columns,
+  title,
+  subtitle,
+  pageSize = 6,
+  searchable = true,
+  selectable = false,
+  selected,
+  actions,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<DataTableProps<R>, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const rowCount = Math.max(
+    1,
+    skeleton?.count ?? (data ? Math.min(data.length, pageSize) : pageSize),
+  );
+  const widths = [72, 58, 46, 64, 52];
+
+  return (
+    <Shell className={cn("max-w-2xl", className)}>
+      <ShellHeader
+        icon={Table}
+        title={title}
+        subtitle={subtitle ?? <Skeleton className="h-4 w-16" />}
+        aside={<Skeleton className="size-8 rounded-full" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-2">
+          {searchable && (
+            <div className="flex items-center gap-2 p-1 pb-2" aria-hidden="true">
+              <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-foreground/[0.05] px-3">
+                <MagnifyingGlass
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground/50"
+                />
+                <Skeleton className="h-3.5 w-28" />
+              </div>
+            </div>
+          )}
+
+          {selectable && selected && selected.length > 0 && (
+            <div
+              aria-hidden="true"
+              className="mx-1 mb-2 flex items-center gap-2 rounded-xl bg-brand/10 py-1.5 ps-3 pe-1.5"
+            >
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-6 w-12 rounded-full" />
+              {actions && <Skeleton className="ms-auto h-7 w-24 rounded-full" />}
+            </div>
+          )}
+
+          <div className="overflow-hidden">
+            <table className="w-full border-separate border-spacing-0 text-[0.8125rem]">
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr className="text-muted-foreground">
+                  {selectable && (
+                    <th scope="col" className="w-9 px-2 py-2">
+                      <span
+                        aria-hidden="true"
+                        className="block size-4 rounded-[5px] bg-foreground/[0.12]"
+                      />
+                    </th>
+                  )}
+                  {columns.map((c, ci) => (
+                    <th
+                      key={c.key}
+                      scope="col"
+                      className={cn(
+                        "px-2 py-2 font-medium",
+                        c.align === "right" ? "text-end" : "text-start",
+                        priorityOf(c, ci),
+                      )}
+                      style={{ width: c.width }}
+                    >
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1",
+                          c.align === "right" && "flex-row-reverse",
+                        )}
+                      >
+                        {c.label}
+                        {c.sortable && (
+                          <CaretDown
+                            weight="bold"
+                            aria-hidden="true"
+                            className="size-3 opacity-30"
+                          />
+                        )}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody aria-hidden="true">
+                {Array.from({ length: rowCount }, (_, rowIndex) => (
+                  <tr
+                    key={rowIndex}
+                    className={cn(
+                      "[&>td:first-child]:rounded-s-xl [&>td:last-child]:rounded-e-xl",
+                      rowIndex % 2 === 1 && "bg-foreground/[0.025]",
+                    )}
+                  >
+                    {selectable && (
+                      <td className="px-2 py-2.5">
+                        <span className="block size-4 rounded-[5px] bg-foreground/[0.12]" />
+                      </td>
+                    )}
+                    {columns.map((c, ci) => (
+                      <td
+                        key={c.key}
+                        className={cn(
+                          "px-2 py-2.5 whitespace-nowrap",
+                          priorityOf(c, ci),
+                          c.align === "right" && "text-end",
+                        )}
+                      >
+                        <Skeleton
+                          className={cn("h-3.5", c.align === "right" && "ms-auto")}
+                          style={{
+                            width: `${Math.max(
+                              28,
+                              Math.min(
+                                96,
+                                widths[(rowIndex + ci) % widths.length] +
+                                  (ci === 0 ? 28 : 0),
+                              ),
+                            )}px`,
+                          }}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+
+        <footer
+          className="flex items-center justify-between gap-3 py-1.5 ps-3.5 pe-1.5 text-xs text-muted-foreground"
+          aria-hidden="true"
+        >
+          <Skeleton className="h-3.5 w-16" />
+          <span className="flex items-center gap-1">
+            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="h-3.5 w-14" />
+            <Skeleton className="size-8 rounded-full" />
+          </span>
+        </footer>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
 export function DataTable<R extends DataRow>({
+  data,
+  loading = false,
+  skeleton,
+  ...props
+}: DataTableProps<R>) {
+  if (loading || data === null) {
+    return <DataTableSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <DataTableLoaded {...props} data={data} />;
+}
+
+function DataTableLoaded<R extends DataRow>({
   data,
   columns,
   title,
@@ -141,7 +325,7 @@ export function DataTable<R extends DataRow>({
   onRowClick,
   labels: labelOverrides,
   className,
-}: DataTableProps<R>) {
+}: Omit<DataTableProps<R>, "data" | "loading" | "skeleton"> & { data: R[] }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(null);

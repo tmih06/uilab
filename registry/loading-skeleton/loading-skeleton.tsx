@@ -25,15 +25,17 @@ export function SkeletonGroup({
   label = "Loading",
   className,
   children,
-}: {
+  ...props
+}: React.ComponentProps<"div"> & {
   label?: string;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div role="status" aria-label={label} aria-busy="true" className={className}>
+    <div role="status" aria-atomic="true" className={className} {...props}>
       <span className="sr-only">{label}</span>
-      {children}
+      <div aria-hidden="true" className="contents">
+        {children}
+      </div>
     </div>
   );
 }

@@ -19,14 +19,42 @@ export function SuiteRace({ run }: { run: EvalRun }) {
       onSelect={(id) => setHighlighted(id)}
     />
   );
+}
+
+// Pass null while the race configuration is in flight. When refetching,
+// keep stale racers for their count and set loading.
+export function SuiteRaceState({ query }: { query: EvalRunQuery }) {
+  return (
+    <EvalRace
+      title="Eval race"
+      total={400}
+      perLap={100}
+      racers={query.data ? toRacers(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 5 }}
+    />
+  );
 }`,
   props: [
     {
       name: "racers",
-      type: "EvalRacer[]",
+      type: "EvalRacer[] | null",
       required: true,
       description:
-        "One per model. Ranked by cases scored, ties broken by total lap time. Order in the array only breaks exact ties.",
+        "One per model. Ranked by cases scored, ties broken by total lap time. Order in the array only breaks exact ties. Pass null while loading.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of racer rows.",
     },
     {
       name: "total",
@@ -88,7 +116,7 @@ export function SuiteRace({ run }: { run: EvalRun }) {
       name: "labels",
       type: "Partial<EvalRaceLabels>",
       description:
-        'Your own UI strings (headline, column heads, lap and gap text, screen reader text), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading announcement, headline, column heads, lap and gap text, screen reader text), for translating. Right-to-left works under `dir="rtl"`.',
     },
     {
       name: "className",

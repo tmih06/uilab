@@ -160,6 +160,7 @@ const copy: Record<DemoLocale, Copy> = {
       acknowledged: "התקלה סומנה כמטופלת",
     },
     labels: {
+      loading: "טוען את הקונסולה",
       sections: {
         agents: "סוכנים",
         runs: "הרצות",
@@ -438,6 +439,7 @@ const copy: Record<DemoLocale, Copy> = {
       acknowledged: "تم تأكيد استلام العطل",
     },
     labels: {
+      loading: "جارٍ تحميل لوحة التحكم",
       sections: {
         agents: "الوكلاء",
         runs: "عمليات التشغيل",
@@ -1000,15 +1002,32 @@ const build = (t: Copy, s: State, failing: boolean): AgentConsoleData => ({
       : undefined,
 });
 
-export default function AgentConsoleDemo({
-  variant,
-  autoplay = true,
-  locale = "en",
-}: {
+type DemoProps = {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
-}) {
+};
+
+/** Hook-free entrypoint: the skeleton never starts the scripted run. */
+export default function AgentConsoleDemo(props: DemoProps) {
+  if (props.variant === "Skeleton") return <AgentConsoleSkeletonDemo {...props} />;
+  return <AgentConsoleLiveDemo {...props} />;
+}
+
+function AgentConsoleSkeletonDemo({ locale = "en" }: DemoProps) {
+  const t = copy[locale];
+  return (
+    <AgentConsole
+      data={null}
+      loading
+      skeleton={{ team: 3, stats: 4, agents: 4 }}
+      locale={t.locale}
+      labels={t.labels}
+    />
+  );
+}
+
+function AgentConsoleLiveDemo({ variant, autoplay = true, locale = "en" }: DemoProps) {
   const t = copy[locale];
   const failing = variant === "Incident";
   const script: MockStep<State>[] = [

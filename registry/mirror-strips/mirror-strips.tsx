@@ -6,6 +6,7 @@
 import { Rows } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -29,10 +30,22 @@ export type MirrorMark = {
   note?: string;
 };
 
+export type MirrorStripsSkeletonOptions = {
+  /** Number of row placeholders before the row cardinality is known. */
+  count?: number;
+  /** Number of column placeholders before the column cardinality is known. */
+  columns?: number;
+};
+
 export type MirrorStripsProps = {
-  /** One label per column; every few are drawn under the chart. */
-  columns: string[];
-  rows: MirrorRow[];
+  /** One label per column; every few are drawn under the chart. Pass null while loading. */
+  columns: string[] | null;
+  /** Rows of mirrored counts. Pass null while loading. */
+  rows: MirrorRow[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: MirrorStripsSkeletonOptions;
   series: {
     up: { label: string; color?: string };
     down: { label: string; color?: string };
@@ -40,7 +53,7 @@ export type MirrorStripsProps = {
   title: string;
   subtitle?: string;
   /** Columns pinned with a label above the chart. */
-  marks?: MirrorMark[];
+  marks?: MirrorMark[] | null;
   onSelect?: (column: number) => void;
   /** Your own UI strings, for translating. */
   labels?: Partial<MirrorStripsLabels>;
@@ -50,6 +63,8 @@ export type MirrorStripsProps = {
 };
 
 export type MirrorStripsLabels = {
+  /** Screen-reader announcement while the strips are loading. */
+  loading: string;
   /** Note under the chart when dots stand for groups. */
   perDot: (count: number) => string;
   /** Screen-reader hint on the chart. */
@@ -57,6 +72,7 @@ export type MirrorStripsLabels = {
 };
 
 const defaultLabels: MirrorStripsLabels = {
+  loading: "Loading comparison",
   perDot: (count) => `1 dot = ${count}`,
   instructions: (title) => `${title}. Use arrow keys to read columns.`,
 };
@@ -92,15 +108,39 @@ function useWidth() {
 export function MirrorStrips({
   columns,
   rows,
+  loading = false,
+  skeleton,
+  ...props
+}: MirrorStripsProps) {
+  if (loading || columns === null || rows === null) {
+    return (
+      <MirrorStripsSkeleton
+        {...props}
+        columns={columns}
+        rows={rows}
+        skeleton={skeleton}
+      />
+    );
+  }
+  return <MirrorStripsLoaded {...props} columns={columns} rows={rows} />;
+}
+
+function MirrorStripsLoaded({
+  columns,
+  rows,
   series,
   title,
   subtitle,
-  marks = [],
+  marks: inputMarks = [],
   onSelect,
   labels: labelOverrides,
   locale = "en-US",
   className,
-}: MirrorStripsProps) {
+}: Omit<MirrorStripsProps, "columns" | "rows" | "loading" | "skeleton"> & {
+  columns: string[];
+  rows: MirrorRow[];
+}) {
+  const marks = inputMarks ?? [];
   const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
@@ -414,5 +454,173 @@ export function MirrorStrips({
         </Panel>
       </Shell>
     </MotionConfig>
+  );
+}
+
+const SKELETON_STEP = 6;
+const SKELETON_ROW_H = STACK * SKELETON_STEP * 2 + SKELETON_STEP;
+const mirrorDotTexture =
+  "radial-gradient(circle, color-mix(in oklab, var(--foreground) 10%, transparent) 1.3px, transparent 1.8px)";
+
+function MirrorStripsSkeleton({
+  columns,
+  rows,
+  series,
+  title,
+  subtitle,
+  marks,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<MirrorStripsProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const upColor = series.up.color ?? "var(--foreground)";
+  const downColor = series.down.color ?? "var(--brand)";
+  const rowCount = Math.max(0, skeleton?.count ?? rows?.length ?? 4);
+  const inferredColumns = Math.max(12, ...(marks ?? []).map((mark) => mark.column + 1));
+  const columnCount = Math.max(
+    1,
+    skeleton?.columns ?? columns?.length ?? inferredColumns,
+  );
+  const height = TOP + rowCount * (SKELETON_ROW_H + ROW_GAP) - ROW_GAP + AXIS;
+  const pinned = new Set(
+    (marks === null
+      ? [Math.floor(columnCount / 2)]
+      : (marks ?? []).map((mark) => mark.column)
+    ).filter((column) => column < columnCount),
+  );
+  const labelEvery = Math.max(1, Math.ceil(columnCount / 8));
+  const gridColumns = `repeat(${columnCount}, minmax(0, 1fr))`;
+  // Grouping is a shape hint, not a value: stale data only decides whether the
+  // scale-note line exists, never what it says.
+  let peak = 1;
+  if (rows) {
+    for (const row of rows) {
+      for (const value of [...row.up, ...row.down]) peak = Math.max(peak, value);
+    }
+  }
+  const showScaleNote = rows === null || peak > STACK;
+
+  return (
+    <Shell className={cn("max-w-3xl", className)}>
+      <ShellHeader
+        icon={Rows}
+        title={title}
+        subtitle={subtitle}
+        aside={
+          <div className="hidden items-center gap-3 text-xs text-muted-foreground @md:flex">
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full"
+                style={{ background: upColor }}
+              />
+              ↑ {series.up.label}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full"
+                style={{ background: downColor }}
+              />
+              ↓ {series.down.label}
+            </span>
+          </div>
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="p-4">
+          <div
+            dir="ltr"
+            className="relative animate-pulse overflow-hidden rounded-md motion-reduce:animate-none"
+            style={{ height }}
+          >
+            {/* Pinned-column footprints span every row, as in the loaded chart. */}
+            <div
+              className="absolute grid"
+              style={{
+                left: LEFT,
+                right: RIGHT,
+                top: TOP - 4,
+                height: Math.max(height - TOP - AXIS + 8, 0),
+                gridTemplateColumns: gridColumns,
+              }}
+            >
+              {Array.from({ length: columnCount }, (_, column) => (
+                <div key={column} className="relative">
+                  {pinned.has(column) && (
+                    <>
+                      <div className="absolute inset-0 rounded-md bg-foreground/[0.05]" />
+                      <div className="absolute -top-4 left-1/2 h-2.5 w-8 -translate-x-1/2 rounded-full bg-foreground/10" />
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {Array.from({ length: rowCount }, (_, row) => {
+              const rowTop = TOP + row * (SKELETON_ROW_H + ROW_GAP);
+              return (
+                <div key={row}>
+                  <div
+                    className="absolute flex w-11 flex-col gap-1.5"
+                    style={{ left: 0, top: rowTop + SKELETON_ROW_H / 2 - 10 }}
+                  >
+                    <div className="h-2.5 w-8 rounded-full bg-foreground/12" />
+                    <div className="h-2 w-10 rounded-full bg-foreground/[0.07]" />
+                  </div>
+                  <div
+                    className="absolute grid"
+                    style={{
+                      left: LEFT,
+                      right: RIGHT,
+                      top: rowTop,
+                      height: SKELETON_ROW_H,
+                      gridTemplateColumns: gridColumns,
+                    }}
+                  >
+                    {Array.from({ length: columnCount }, (_, column) => (
+                      <div key={column} className="relative">
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            backgroundImage: mirrorDotTexture,
+                            backgroundPosition: "center",
+                            backgroundSize: `${SKELETON_STEP * 2}px ${SKELETON_STEP}px`,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div
+                    className="absolute h-2.5 w-8 rounded-full bg-foreground/12"
+                    style={{ right: 0, top: rowTop + SKELETON_ROW_H / 2 - 5 }}
+                  />
+                </div>
+              );
+            })}
+
+            <div
+              className="absolute bottom-1 grid"
+              style={{ left: LEFT, right: RIGHT, gridTemplateColumns: gridColumns }}
+            >
+              {Array.from({ length: columnCount }, (_, column) => (
+                <div key={column} className="flex justify-center">
+                  {column % labelEvery === 0 && (
+                    <div className="h-2 w-5 rounded-full bg-foreground/[0.08]" />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {showScaleNote && (
+            <div className="mt-2 flex justify-end">
+              <Skeleton className="h-3 w-16" />
+            </div>
+          )}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }

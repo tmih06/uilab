@@ -12,6 +12,7 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -29,9 +30,20 @@ export type Checkpoint = {
   files: CheckpointFile[];
 };
 
+export type CheckpointTimelineSkeletonOptions = {
+  /** Number of checkpoint tick placeholders before the real cardinality is known. */
+  count?: number;
+  /** Number of file row placeholders in the preview. */
+  files?: number;
+};
+
 export type CheckpointTimelineProps = {
-  /** Checkpoints oldest first; the last one is the current state. */
-  data: Checkpoint[];
+  /** Checkpoints oldest first; the last one is the current state. Pass null while loading. */
+  data: Checkpoint[] | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: CheckpointTimelineSkeletonOptions;
   /** `timeline` is a scrubber with a preview panel; `compact` is a single row. */
   variant?: "timeline" | "compact";
   /** Controlled selection; defaults to the latest checkpoint. */
@@ -48,6 +60,8 @@ export type CheckpointTimelineProps = {
 };
 
 export type CheckpointTimelineLabels = {
+  /** Screen-reader announcement while the checkpoints are loading. */
+  loading: string;
   title: string;
   turns: (n: number) => string;
   /** Under each tick. */
@@ -75,6 +89,7 @@ export type CheckpointTimelineLabels = {
 };
 
 const defaultLabels: CheckpointTimelineLabels = {
+  loading: "Loading checkpoints",
   title: "Checkpoints",
   turns: (n) => `${n} turns`,
   files: (n) => `${n} file${n === 1 ? "" : "s"}`,
@@ -105,6 +120,18 @@ const sum = (files: CheckpointFile[], key: "additions" | "deletions") =>
 
 export function CheckpointTimeline({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: CheckpointTimelineProps) {
+  if (loading || data === null) {
+    return <CheckpointTimelineSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <CheckpointTimelineLoaded {...props} data={data} />;
+}
+
+function CheckpointTimelineLoaded({
+  data,
   variant = "timeline",
   selectedId,
   onSelect,
@@ -113,7 +140,9 @@ export function CheckpointTimeline({
   onConfirmingChange,
   labels: labelOverrides,
   className,
-}: CheckpointTimelineProps) {
+}: Omit<CheckpointTimelineProps, "data" | "loading" | "skeleton"> & {
+  data: Checkpoint[];
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   // Set from the first tick or button the user touches; flips motion and arrow keys.
   const [rtl, setRtl] = useState(false);
@@ -413,5 +442,112 @@ export function CheckpointTimeline({
         {live}
       </Shell>
     </MotionConfig>
+  );
+}
+
+const checkpointFileWidths = ["w-3/5", "w-1/2", "w-2/3", "w-2/5"];
+
+function CheckpointCompactSkeleton({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string;
+}) {
+  return (
+    <SkeletonGroup
+      label={label}
+      className={cn(
+        "flex w-full max-w-xl items-center gap-2 rounded-full bg-surface py-1.5 ps-2 pe-1.5",
+        className,
+      )}
+    >
+      <Skeleton className="size-8 shrink-0 rounded-full" />
+      <Skeleton className="size-8 shrink-0 rounded-full" />
+      <div className="min-w-0 flex-1 px-1">
+        <Skeleton className="h-3 w-36" />
+      </div>
+      <Skeleton className="h-6 w-24 shrink-0 rounded-full" />
+    </SkeletonGroup>
+  );
+}
+
+function CheckpointFileSkeleton({ index }: { index: number }) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg px-2.5 py-1.5">
+      <Skeleton
+        className={cn("h-2.5", checkpointFileWidths[index % checkpointFileWidths.length])}
+      />
+      <Skeleton className="ms-auto h-2.5 w-6 shrink-0" />
+      <Skeleton className="h-2.5 w-6 shrink-0" />
+    </div>
+  );
+}
+
+function CheckpointTimelineSkeleton({
+  data,
+  variant = "timeline",
+  selectedId,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<CheckpointTimelineProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const count = skeleton?.count ?? data?.length ?? 8;
+  const shapeCheckpoint = selectedId
+    ? (data?.find((checkpoint) => checkpoint.id === selectedId) ?? data?.at(-1))
+    : data?.at(-1);
+  const fileCount = skeleton?.files ?? shapeCheckpoint?.files.length ?? 2;
+
+  if (variant === "compact") {
+    return <CheckpointCompactSkeleton label={labels.loading} className={className} />;
+  }
+
+  return (
+    <Shell aria-label={labels.title} className={cn("max-w-xl", className)}>
+      <ShellHeader
+        icon={ClockCounterClockwise}
+        title={labels.title}
+        aside={<Skeleton className="h-4 w-16" />}
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-4">
+          <div className="relative flex items-start justify-between">
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-6 top-3 h-2 -translate-y-1/2 rounded-full bg-foreground/[0.07]"
+            />
+            {Array.from({ length: count }, (_, i) => (
+              <div key={i} className="relative flex w-12 flex-col items-center gap-1.5">
+                <Skeleton className="size-6 rounded-full" />
+                <Skeleton className="h-2.5 w-8" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-4">
+            <div className="flex items-center justify-between gap-3">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-2.5 w-12" />
+            </div>
+            <Skeleton className="mt-2 h-3.5 w-3/5" />
+            {fileCount > 0 ? (
+              <Inset className="mt-3 p-1">
+                {Array.from({ length: fileCount }, (_, i) => (
+                  <CheckpointFileSkeleton key={i} index={i} />
+                ))}
+              </Inset>
+            ) : (
+              <Inset className="mt-3 px-3 py-2.5">
+                <Skeleton className="h-2.5 w-40" />
+              </Inset>
+            )}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+      <footer className="flex min-h-12 items-center justify-between gap-3 py-1.5 ps-3.5 pe-1.5">
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="h-6 w-24 rounded-full" />
+      </footer>
+    </Shell>
   );
 }

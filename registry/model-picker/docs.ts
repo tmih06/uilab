@@ -29,14 +29,42 @@ export function ComposerModel({ chat, catalog }: Props) {
       }
     />
   );
+}
+
+// Pass null while the model catalog request is in flight. Keep stale models and
+// set loading when refetching; an empty array is a valid empty catalog.
+export function ComposerModelState({ chat, catalogQuery }: Props) {
+  return (
+    <ModelPicker
+      models={catalogQuery.data ? toPickerModels(catalogQuery.data) : null}
+      loading={catalogQuery.isRefetching}
+      skeleton={{ count: 6 }}
+      value={chat.model}
+      onValueChange={chat.setModel}
+      usage={{ input: chat.usage.inputTokens, output: chat.usage.outputTokens }}
+    />
+  );
 }`,
   props: [
     {
       name: "models",
-      type: "PickerModel[]",
+      type: "PickerModel[] | null",
       required: true,
       description:
-        "Every model, grouped by `provider` in the order given. Speed is drawn on a linear scale, price (input and output blended 3:1) and context on log scales, each as five segments across all models.",
+        "Every model, grouped by `provider` in the order given. Speed is drawn on a linear scale, price (input and output blended 3:1) and context on log scales, each as five segments across all models. Pass null while the catalog loads; an empty array is valid empty data.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale models are available. Stale rows contribute only cardinality and grouping hints, never stale values.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description:
+        "Shape hints for the loading state; count is the number of model-row placeholders in the open panel.",
     },
     {
       name: "value",
@@ -119,7 +147,7 @@ export function ComposerModel({ chat, catalog }: Props) {
       name: "labels",
       type: "Partial<ModelPickerLabels>",
       description:
-        'Your own UI strings: capability names, column heads, search, cost line and screen-reader text. Right-to-left works under `dir="rtl"`; the panel opens from the start edge.',
+        'Your own UI strings: loading announcement, capability names, column heads, search, cost line and screen-reader text. Right-to-left works under `dir="rtl"`; the panel opens from the start edge.',
     },
     {
       name: "className",

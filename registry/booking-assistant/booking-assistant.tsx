@@ -21,6 +21,7 @@ import {
   type ChatThreadLabels,
   type ThreadMessage,
 } from "@/components/ui/chat-thread";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Tag } from "@/components/ui/status-pill";
@@ -47,6 +48,8 @@ export type BookingAssistantData = {
 };
 
 export type BookingAssistantLabels = {
+  /** Screen-reader announcement while the planning screen is loading. */
+  loading: string;
   /** Tooltip on the summary toggle. */
   hideSummary: string;
   showSummary: string;
@@ -75,6 +78,7 @@ export type BookingAssistantLabels = {
 };
 
 const defaultLabels: BookingAssistantLabels = {
+  loading: "Loading booking assistant",
   hideSummary: "Hide summary",
   showSummary: "Show summary",
   hide: (title) => `Hide ${title.toLowerCase()}`,
@@ -91,8 +95,20 @@ const defaultLabels: BookingAssistantLabels = {
   estimate: "Estimate",
 };
 
+export type BookingAssistantSkeletonOptions = {
+  /** Number of message placeholders before the thread cardinality is known. */
+  count?: number;
+  /** Number of decision rows in the summary panel. */
+  items?: number;
+};
+
 export type BookingAssistantProps = {
-  data: BookingAssistantData;
+  /** Pass null while the initial screen data is loading. */
+  data: BookingAssistantData | null;
+  /** Force the skeleton while loading, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: BookingAssistantSkeletonOptions;
   status?: "idle" | "streaming";
   onSend?: (text: string) => void;
   onStop?: () => void;
@@ -115,6 +131,18 @@ const PANEL = 288;
  */
 export function BookingAssistant({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: BookingAssistantProps) {
+  if (loading || data === null) {
+    return <BookingAssistantSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <BookingAssistantLoaded {...props} data={data} />;
+}
+
+function BookingAssistantLoaded({
+  data,
   status = "idle",
   onSend,
   onStop,
@@ -123,7 +151,9 @@ export function BookingAssistant({
   labels: labelOverrides,
   locale,
   className,
-}: BookingAssistantProps) {
+}: Omit<BookingAssistantProps, "data" | "loading" | "skeleton"> & {
+  data: BookingAssistantData;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   const [draft, setDraft] = useState("");
@@ -276,6 +306,193 @@ export function BookingAssistant({
         </SummaryDrawer>
       </div>
     </MotionConfig>
+  );
+}
+
+function BookingAssistantSkeleton({
+  data,
+  summaryOpen,
+  labels: labelOverrides,
+  className,
+  skeleton,
+}: Omit<BookingAssistantProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const open = summaryOpen ?? true;
+  const messageCount = skeleton?.count ?? data?.messages.length ?? 4;
+  const itemCount = skeleton?.items ?? data?.summary.items.length ?? 5;
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn(
+        "@container relative flex h-full w-full overflow-hidden bg-background text-foreground",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 px-3 @md:px-5">
+          <Skeleton className="h-4 w-44 max-w-[45%]" />
+          <Skeleton className="hidden h-5 w-20 shrink-0 rounded-full @md:block" />
+          <div className="ms-auto flex items-center gap-1.5">
+            <Skeleton className="hidden h-4 w-16 @md:block @5xl:hidden" />
+            <Skeleton className="size-9 rounded-xl" />
+            <Skeleton className="size-7 rounded-full" />
+          </div>
+        </header>
+
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-x-hidden overflow-y-auto overscroll-contain">
+            <div
+              className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-4 py-5 @md:px-5"
+              style={{ paddingBottom: 164 }}
+            >
+              {Array.from({ length: messageCount }, (_, i) => (
+                <BookingMessageSkeleton key={i} index={i} />
+              ))}
+            </div>
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent">
+            <div className="mx-auto w-full max-w-3xl px-3 pt-1 pb-3 @md:px-5 @md:pb-5">
+              <BookingComposerSkeleton />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside
+        aria-hidden="true"
+        className="hidden shrink-0 overflow-hidden @5xl:block"
+        style={{ width: open ? PANEL : 0 }}
+      >
+        <div className="h-full overflow-hidden py-3 pe-3" style={{ width: PANEL }}>
+          <SummarySkeleton
+            items={itemCount}
+            estimate={data ? data.summary.estimate !== undefined : true}
+          />
+        </div>
+      </aside>
+    </SkeletonGroup>
+  );
+}
+
+const bookingRoles = ["user", "assistant", "assistant", "assistant", "user"] as const;
+const bookingUserWidths = ["w-64", "w-48", "w-56"] as const;
+const bookingLineSets = [
+  ["w-4/5", "w-11/12"],
+  ["w-11/12", "w-3/5", "w-2/5"],
+  ["w-4/5", "w-2/3"],
+] as const;
+
+function BookingMessageSkeleton({ index }: { index: number }) {
+  const user = bookingRoles[index % bookingRoles.length] === "user";
+  if (user) {
+    return (
+      <div aria-hidden="true" className={cn("flex gap-2.5", index > 0 && "mt-4")}>
+        <div className="flex-1" />
+        <div className="flex max-w-[80%] flex-col items-end gap-1">
+          <Skeleton className="h-3 w-20" />
+          <div className="rounded-2xl rounded-se-md bg-surface-raised px-3.5 py-2">
+            <Skeleton
+              className={cn("h-3.5", bookingUserWidths[index % bookingUserWidths.length])}
+            />
+          </div>
+        </div>
+        <Skeleton className="size-7 shrink-0 rounded-full" />
+      </div>
+    );
+  }
+
+  const lines = bookingLineSets[index % bookingLineSets.length];
+  return (
+    <div aria-hidden="true" className={cn("flex gap-2.5", index > 0 && "mt-4")}>
+      <Skeleton className="size-7 shrink-0 rounded-full" />
+      <div className="flex max-w-[92%] flex-1 flex-col items-stretch gap-1">
+        <Skeleton className="h-3 w-24" />
+        <div className="flex flex-col gap-2 pt-1">
+          {lines.map((width, line) => (
+            <Skeleton
+              key={line}
+              className={cn("h-3.5", width)}
+              style={{ animationDelay: `${(line + 1) * 120}ms` }}
+            />
+          ))}
+        </div>
+        {index % 5 === 1 && <Skeleton className="mt-3 h-32 w-full rounded-2xl" />}
+        {index % 5 === 2 && (
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-24 rounded-2xl" />
+          </div>
+        )}
+        {index % 5 === 3 && <Skeleton className="mt-3 h-44 w-full rounded-2xl" />}
+      </div>
+    </div>
+  );
+}
+
+/** Inert composer geometry matching the pinned AgentComposer dock. */
+function BookingComposerSkeleton() {
+  return (
+    <div aria-hidden="true" className="rounded-[1.375rem] bg-surface p-1.5">
+      <div className="rounded-2xl bg-surface-inset">
+        <div className="min-h-16 px-4 pt-3 pb-1">
+          <Skeleton className="h-4 w-44" />
+        </div>
+        <div className="flex items-center gap-2 ps-4 pe-2 pb-2">
+          <Skeleton className="h-3 w-28 flex-1" />
+          <Skeleton className="h-8 w-20 rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const summaryLabelWidths = ["w-16", "w-20", "w-24", "w-20", "w-16"] as const;
+const summaryValueWidths = ["w-32", "w-40", "w-28", "w-36", "w-24"] as const;
+
+/** Decision rows are placeholders here; loaded empty values still mean undecided. */
+function SummarySkeleton({ items, estimate }: { items: number; estimate: boolean }) {
+  return (
+    <section
+      aria-hidden="true"
+      className="flex flex-col gap-1.5 rounded-[1.375rem] bg-surface p-1.5"
+    >
+      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-2">
+        <Skeleton className="size-9 shrink-0 rounded-xl" />
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="mt-1.5 h-3 w-20" />
+        </div>
+      </div>
+      <Skeleton className="mx-1.5 mb-1.5 h-2 rounded-full" />
+      <ul className="flex flex-col gap-1 rounded-2xl bg-surface-inset p-1.5">
+        {Array.from({ length: items }, (_, i) => (
+          <li key={i} className="flex items-start gap-3 rounded-xl px-2.5 py-2">
+            <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <Skeleton
+                className={cn("h-3", summaryLabelWidths[i % summaryLabelWidths.length])}
+              />
+              <Skeleton
+                className={cn(
+                  "mt-1.5 h-4",
+                  summaryValueWidths[i % summaryValueWidths.length],
+                )}
+                style={{ animationDelay: `${(i + 1) * 90}ms` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {estimate && (
+        <div className="flex items-baseline justify-between px-3.5 py-2.5">
+          <Skeleton className="h-3.5 w-16" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+      )}
+    </section>
   );
 }
 

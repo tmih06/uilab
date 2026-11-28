@@ -57,6 +57,7 @@ const copy: Record<
     good: "התוצאה תואמת לתשובת הייחוס על מסד הנתונים לבדיקות.",
     metrics: ["דיוק התאמה מלאה", `זמן תגובה ${ltr("p50")}`, "עלות לבדיקה", "סירובים"],
     labels: {
+      loading: "טוען את תוצאות ההערכה",
       region: (suite) => `תוצאות הערכה: ${suite}`,
       running: (count, total) => (
         <>
@@ -112,6 +113,7 @@ const copy: Record<
       "حالات الرفض",
     ],
     labels: {
+      loading: "جارٍ تحميل نتائج التقييم",
       region: (suite) => `نتائج التقييم: ${suite}`,
       running: (count, total) => (
         <>
@@ -243,7 +245,29 @@ const metrics = ([acc, p50, cost, refusals]: string[]) => [
   },
 ];
 
-export default function EvalResultsDemo({
+export default function EvalResultsDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <EvalResultsSkeletonDemo {...props} />;
+  return <EvalResultsLiveDemo {...props} />;
+}
+
+function EvalResultsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const t = copy[locale];
+  return (
+    <EvalResults
+      data={null}
+      loading
+      skeleton={{ count: COUNT, metrics: 4 }}
+      locale={t.locale}
+      labels={t.labels}
+    />
+  );
+}
+
+function EvalResultsLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

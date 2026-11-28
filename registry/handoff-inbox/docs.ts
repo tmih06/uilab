@@ -31,14 +31,41 @@ export function SupportInbox({ inbox, chat }: { inbox: Inbox; chat: Chat }) {
       />
     </div>
   );
+}
+
+// While the inbox loads, pass null explicitly — the skeleton keeps the queue,
+// conversation and details panes in place, and the dock still matches status.
+// Keep stale data and set loading when refetching.
+export function SupportInboxState({ query }: { query: InboxQuery }) {
+  return (
+    <div className="h-dvh">
+      <HandoffInbox
+        data={query.data ? toInboxData(query.data) : null}
+        loading={query.isRefetching}
+        skeleton={{ queue: 4, messages: 5 }}
+      />
+    </div>
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "HandoffInboxData",
+      type: "HandoffInboxData | null",
       required: true,
       description:
-        "The queue, the open conversation, the bot's summary and drafted replies, and the customer's details.",
+        "The queue, the open conversation, the bot's summary and drafted replies, and the customer's details. Pass null while loading: the three panes render a layout-preserving skeleton instead.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      description:
+        "Force the skeleton while refetching, even when stale data is available. The filtered-empty queue and the wrong takeover state never flash while this or a null `data` is in effect.",
+    },
+    {
+      name: "skeleton",
+      type: "{ queue?: number; messages?: number }",
+      description:
+        "Shape hints for the loading state: how many escalation rows and message bubbles to draw before the real cardinality is known. Falls back to stale data lengths, then to small defaults. `status` is still honored, so the dock matches the composer's or the takeover bar's shape.",
     },
     {
       name: "status",
@@ -90,7 +117,7 @@ export function SupportInbox({ inbox, chat }: { inbox: Inbox; chat: Chat }) {
       name: "labels",
       type: "Partial<HandoffInboxLabels>",
       description:
-        'Your own UI strings (header lines, queue, filters, summary, Take over…), plus `thread`, `composer`, `suggestions`, `toolCall`, `table`, `memory` and `avatar` labels passed to those components, for translating. Right-to-left works under `dir="rtl"`: the queue moves to the right, details to the left.',
+        'Your own UI strings (header lines, queue, filters, summary, Take over, the `loading` screen-reader announcement…), plus `thread`, `composer`, `suggestions`, `toolCall`, `table`, `memory` and `avatar` labels passed to those components, for translating. Right-to-left works under `dir="rtl"`: the queue moves to the right, details to the left.',
     },
     {
       name: "locale",

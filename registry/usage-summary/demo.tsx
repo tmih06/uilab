@@ -25,6 +25,7 @@ const copy: Record<
     monthly: "תקציב חודשי",
     weekly: "תקציב שבועי",
     labels: {
+      loading: "טוען סיכום שימוש",
       title: "שימוש",
       subtitle: (days, tokens) => (
         <>
@@ -49,6 +50,7 @@ const copy: Record<
     monthly: "الميزانية الشهرية",
     weekly: "الميزانية الأسبوعية",
     labels: {
+      loading: "جارٍ تحميل ملخص الاستخدام",
       title: "الاستخدام",
       subtitle: (days, tokens) => (
         <>
@@ -117,7 +119,29 @@ const script: MockStep<State>[] = [
   })),
 ];
 
-export default function UsageSummaryDemo({
+export default function UsageSummaryDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <UsageSummarySkeletonDemo {...props} />;
+  return <UsageSummaryLiveDemo {...props} />;
+}
+
+function UsageSummarySkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <UsageSummary
+      data={null}
+      loading
+      skeleton={{ count: 7, models: models.length }}
+      locale={text.locale}
+      labels={text.labels}
+    />
+  );
+}
+
+function UsageSummaryLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

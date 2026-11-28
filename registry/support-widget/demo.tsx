@@ -163,7 +163,7 @@ const copy: Record<DemoLocale, Copy> = {
       endChat: "סיום הצ׳אט",
       typing: (name) => `${name} מקליד`,
       thinking: "חושב",
-      loading: "טוען",
+      loading: "טוען את צ׳אט התמיכה",
       waiting: (wait) => `ממתינים לנציג${wait ? ` · ${wait}` : ""}`,
       message: "הודעה",
       placeholder: "כתבו הודעה…",
@@ -269,7 +269,7 @@ const copy: Record<DemoLocale, Copy> = {
       endChat: "إنهاء المحادثة",
       typing: (name) => `${name} يكتب`,
       thinking: "يفكّر",
-      loading: "جارٍ التحميل",
+      loading: "جارٍ تحميل محادثة الدعم",
       waiting: (wait) => `بانتظار أحد الموظفين${wait ? ` · ${wait}` : ""}`,
       message: "الرسالة",
       placeholder: "اكتب رسالة…",
@@ -509,7 +509,32 @@ function Storefront({ t }: { t: Copy["store"] }) {
   );
 }
 
-export default function SupportWidgetDemo({
+export default function SupportWidgetDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <SupportWidgetSkeletonDemo {...props} />;
+  return <SupportWidgetLiveDemo {...props} />;
+}
+
+function SupportWidgetSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const t = copy[locale];
+  return (
+    <SupportWidget
+      data={null}
+      loading
+      skeleton={{ count: 4 }}
+      open
+      labels={t.labels}
+      locale={t.locale}
+    >
+      <Storefront t={t.store} />
+    </SupportWidget>
+  );
+}
+
+function SupportWidgetLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

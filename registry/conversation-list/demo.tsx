@@ -48,6 +48,7 @@ const copy: Record<DemoLocale, Copy> = {
     },
     newChat: "שיחה חדשה",
     labels: {
+      loading: "טוען שיחות",
       chats: "שיחות",
       newChat: "שיחה חדשה",
       search: "חיפוש בשיחות",
@@ -91,6 +92,7 @@ const copy: Record<DemoLocale, Copy> = {
     },
     newChat: "محادثة جديدة",
     labels: {
+      loading: "جارٍ تحميل المحادثات",
       chats: "المحادثات",
       newChat: "محادثة جديدة",
       search: "ابحث في المحادثات",
@@ -155,7 +157,30 @@ const script: MockStep<State>[] = [
   },
 ];
 
-export default function ConversationListDemo({
+export default function ConversationListDemo(props: {
+  variant?: string;
+  autoplay?: boolean;
+  locale?: DemoLocale;
+}) {
+  if (props.variant === "Skeleton") return <ConversationListSkeletonDemo {...props} />;
+  return <ConversationListLiveDemo {...props} />;
+}
+
+function ConversationListSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = copy[locale];
+  return (
+    <ConversationList
+      data={null}
+      loading
+      skeleton={{ count: 8 }}
+      labels={text.labels}
+      variant="sidebar"
+      onNew={() => {}}
+    />
+  );
+}
+
+function ConversationListLiveDemo({
   variant,
   autoplay = true,
   locale = "en",

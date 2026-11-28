@@ -6,14 +6,17 @@
 import { Gauge } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { CSS_EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type TickGaugeProps = {
-  /** Current value, 0–1. */
-  value: number;
+  /** Current value, 0–1. Pass null while it loads. */
+  value: number | null;
+  /** Force the skeleton while refetching, even when a stale value is available. */
+  loading?: boolean;
   title: string;
   subtitle?: string;
   /** Goal, 0–1. Ticks between the value and the goal show the shortfall. */
@@ -21,7 +24,7 @@ export type TickGaugeProps = {
   /** Label under the right end, e.g. "SLO 99%". */
   targetLabel?: string;
   /** Line under the big number, e.g. "412 of 5,980 failed". */
-  caption?: string;
+  caption?: string | null;
   /** Formats the big number. Defaults to one decimal percent. */
   format?: (value: number) => string;
   /** BCP 47 locale for the default percent format. */
@@ -36,11 +39,14 @@ export type TickGaugeProps = {
 };
 
 export type TickGaugeLabels = {
+  /** Screen-reader announcement while the gauge is loading. */
+  loading: string;
   /** Screen-reader text for the target, e.g. "target SLO 99%". */
   target: (label: string) => string;
 };
 
 const defaultLabels: TickGaugeLabels = {
+  loading: "Loading gauge",
   target: (label) => `target ${label}`,
 };
 
@@ -64,7 +70,14 @@ const polar = (deg: number, r: number) => {
  * target is set, the ticks between the value and the target turn red, so the
  * gap reads at a glance.
  */
-export function TickGauge({
+export function TickGauge({ value, loading = false, ...props }: TickGaugeProps) {
+  if (loading || value === null) {
+    return <TickGaugeSkeleton {...props} value={value} />;
+  }
+  return <TickGaugeLoaded {...props} value={value} />;
+}
+
+function TickGaugeLoaded({
   value,
   title,
   subtitle,
@@ -82,7 +95,7 @@ export function TickGauge({
   aside,
   labels: labelOverrides,
   className,
-}: TickGaugeProps) {
+}: Omit<TickGaugeProps, "value" | "loading"> & { value: number }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
   // Ticks fill in order on mount; later changes recolor them in place.
@@ -202,6 +215,117 @@ export function TickGauge({
           </div>
         </div>
       </Panel>
+    </Shell>
+  );
+}
+
+function TickGaugeSkeleton({
+  title,
+  subtitle,
+  target,
+  targetLabel,
+  caption,
+  locale = "en-US",
+  format = (v) =>
+    new Intl.NumberFormat(locale, {
+      style: "percent",
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(v),
+  ticks = 44,
+  aside,
+  labels: labelOverrides,
+  className,
+}: Omit<TickGaugeProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const goal = target === undefined ? undefined : Math.min(Math.max(target, 0), 1);
+  const angle = (t: number) => -SWEEP / 2 + SWEEP * t;
+
+  return (
+    <Shell className={cn("max-w-sm", className)}>
+      <ShellHeader
+        icon={Gauge}
+        title={title}
+        subtitle={subtitle}
+        aside={
+          aside !== undefined ? <Skeleton className="h-6 w-20 rounded-full" /> : undefined
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel aria-hidden="true" className="px-4 pt-5 pb-4">
+          <div className="relative mx-auto w-full max-w-72">
+            <svg
+              direction="ltr"
+              viewBox="0 0 240 196"
+              className="block w-full animate-pulse overflow-visible motion-reduce:animate-none"
+            >
+              {Array.from({ length: ticks }, (_, i) => {
+                const t = ticks === 1 ? 0 : i / (ticks - 1);
+                const [x1, y1] = polar(angle(t), INNER);
+                const [x2, y2] = polar(angle(t), OUTER);
+                return (
+                  <line
+                    key={i}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    strokeWidth={3.5}
+                    strokeLinecap="round"
+                    className="stroke-foreground/12"
+                  />
+                );
+              })}
+
+              {goal !== undefined &&
+                (() => {
+                  const [x1, y1] = polar(angle(goal), INNER - 8);
+                  const [x2, y2] = polar(angle(goal), OUTER + 6);
+                  return (
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      strokeWidth={1.5}
+                      strokeDasharray="2 3"
+                      className="stroke-foreground/35"
+                    />
+                  );
+                })()}
+
+              <text
+                x={polar(angle(0), OUTER)[0]}
+                y={polar(angle(0), OUTER)[1] + 22}
+                textAnchor="middle"
+                fontSize="11"
+                className="fill-muted-foreground"
+              >
+                {format(0).replace(/[.,٫]0+(?=\D*$)/, "")}
+              </text>
+              {targetLabel && (
+                <text
+                  x={polar(angle(1), OUTER)[0]}
+                  y={polar(angle(1), OUTER)[1] + 22}
+                  textAnchor="middle"
+                  fontSize="11"
+                  className="fill-muted-foreground"
+                >
+                  {targetLabel}
+                </text>
+              )}
+            </svg>
+
+            <div
+              className="absolute inset-x-0 flex -translate-y-1/2 flex-col items-center text-center"
+              style={{ top: `${((CY - 14) / 196) * 100}%` }}
+            >
+              <Skeleton className="h-8 w-24" />
+              {caption !== undefined && <Skeleton className="mt-2 h-3 w-32" />}
+            </div>
+          </div>
+        </Panel>
+      </SkeletonGroup>
     </Shell>
   );
 }

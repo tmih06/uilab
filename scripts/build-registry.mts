@@ -114,6 +114,28 @@ if (unmarked.length) {
   throw new Error(`Add the license line to the top of:\n  ${unmarked.join("\n  ")}`);
 }
 
+// Skeleton variants are part of the public contract: they must be final in the
+// switcher, have an exact demo branch, and document the loading prop.
+for (const entry of catalog.filter((item) => item.status === "ready")) {
+  const variants = entry.variants;
+  if (new Set(variants).size !== variants.length) {
+    throw new Error(`${entry.slug}: duplicate preview variants`);
+  }
+  const skeletonAt = variants.indexOf("Skeleton");
+  if (skeletonAt === -1) continue;
+  if (skeletonAt === 0 || skeletonAt !== variants.length - 1) {
+    throw new Error(`${entry.slug}: the Skeleton variant must be the final variant`);
+  }
+  const demo = readFileSync(`registry/${entry.slug}/demo.tsx`, "utf8");
+  if (!/variant\s*={2,3}\s*["']Skeleton["']/.test(demo)) {
+    throw new Error(`${entry.slug}: demo.tsx must branch on variant === "Skeleton"`);
+  }
+  const docs = readFileSync(`registry/${entry.slug}/docs.ts`, "utf8");
+  if (!/name:\s*["']loading["']/.test(docs)) {
+    throw new Error(`${entry.slug}: docs.ts must document the loading prop`);
+  }
+}
+
 const registry = {
   $schema: "https://ui.shadcn.com/schema/registry.json",
   name: siteConfig.shortName,

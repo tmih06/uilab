@@ -8,6 +8,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -28,9 +29,29 @@ export type Slot = {
 
 export type SlotZone = { label: string; /** Hours from UTC. */ offset: number };
 
+export type SlotPickerData = {
+  title?: string;
+  slots: Slot[];
+  timeZone: SlotZone;
+  attendeeZone?: SlotZone;
+};
+
+export type SlotPickerSkeletonOptions = {
+  /** Placeholder rows per day column. Defaults to the stale per-day count, then 4. */
+  count?: number;
+};
+
 export type SlotPickerProps = {
-  data: { title?: string; slots: Slot[]; timeZone: SlotZone; attendeeZone?: SlotZone };
+  /**
+   * Slots and zones. Pass null while they load — the picker renders a
+   * layout-preserving skeleton. An empty slots array is valid: no availability.
+   */
+  data: SlotPickerData | null;
   variant?: "week" | "day";
+  /** Force the skeleton while refetching, even with stale data at hand. */
+  loading?: boolean;
+  /** Shape hints for the loading skeleton. */
+  skeleton?: SlotPickerSkeletonOptions;
   selectedId?: string | null;
   onSelect?: (slot: Slot | null) => void;
   onConfirm?: (slot: Slot) => void;
@@ -45,6 +66,8 @@ export type SlotPickerProps = {
 };
 
 export type SlotPickerLabels = {
+  /** Announced while the slots load. */
+  loading: string;
   /** Default title when `data.title` is not set. */
   pickTime: string;
   timesIn: (zone: string) => string;
@@ -69,6 +92,7 @@ export type SlotPickerLabels = {
 };
 
 const defaultLabels: SlotPickerLabels = {
+  loading: "Loading available times",
   pickTime: "Pick a time",
   timesIn: (zone) => `Times in ${zone}`,
   theirTime: "Their time",
@@ -108,6 +132,18 @@ const striped =
 
 export function SlotPicker({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: SlotPickerProps) {
+  if (loading || data === null) {
+    return <SlotPickerSkeleton {...props} data={data} skeleton={skeleton} />;
+  }
+  return <SlotPickerLoaded {...props} data={data} />;
+}
+
+function SlotPickerLoaded({
+  data,
   variant = "week",
   selectedId: selectedProp,
   onSelect,
@@ -117,7 +153,7 @@ export function SlotPicker({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: SlotPickerProps) {
+}: Omit<SlotPickerProps, "data" | "loading" | "skeleton"> & { data: SlotPickerData }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const dayLabel = (day: string) => formatDay(day, locale);
   const [innerSelected, setInnerSelected] = useState<string | null>(null);
@@ -378,5 +414,99 @@ export function SlotPicker({
         </p>
       </Shell>
     </MotionConfig>
+  );
+}
+
+/** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
+function TextLine({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        className,
+      )}
+    />
+  );
+}
+
+function SlotPickerSkeleton({
+  data,
+  variant = "week",
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<SlotPickerProps, "loading">) {
+  const labels = { ...defaultLabels, ...labelOverrides };
+
+  // Refetching with stale slots mirrors the stale shape — same days, same rows
+  // per day — but never the stale times. A first load shows a uniform week.
+  const staleDays = data ? [...new Set(data.slots.map((s) => s.day))].sort() : [];
+  const columns =
+    variant === "week" ? (staleDays.length > 0 ? Math.min(staleDays.length, 5) : 5) : 1;
+  const rows = (col: number) => {
+    if (skeleton?.count != null) return skeleton.count;
+    if (data && staleDays[col]) {
+      const n = data.slots.filter((s) => s.day === staleDays[col]).length;
+      if (n > 0) return Math.min(n, 8);
+    }
+    return 4;
+  };
+
+  return (
+    <Shell aria-label={labels.pickTime} className={cn("max-w-xl", className)}>
+      <ShellHeader
+        icon={CalendarDots}
+        title={labels.pickTime}
+        subtitle={<TextLine className="h-3 w-28" />}
+        aside={
+          data?.attendeeZone ? (
+            <span className="flex items-center gap-2" aria-hidden="true">
+              <TextLine className="h-3 w-12" />
+              <Skeleton className="h-5 w-9 rounded-full" />
+            </span>
+          ) : undefined
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-3">
+          {variant === "day" && <Skeleton className="mb-3 h-8 w-full rounded-full" />}
+          <div
+            className={cn(
+              "grid gap-2",
+              variant === "week" ? "grid-cols-5" : "grid-cols-1",
+            )}
+          >
+            {Array.from({ length: columns }, (_, col) => (
+              <div key={col} className="flex min-w-0 flex-col gap-1.5">
+                {variant === "week" && (
+                  <div
+                    aria-hidden="true"
+                    className="flex flex-col items-center gap-1 pb-1"
+                  >
+                    <Skeleton className="h-3 w-8" />
+                    <Skeleton className="h-2.5 w-4" />
+                  </div>
+                )}
+                {Array.from({ length: rows(col) }, (_, row) => (
+                  <Skeleton key={row} className="h-9 w-full rounded-full" />
+                ))}
+              </div>
+            ))}
+          </div>
+          {/* The legend is static chrome — it means the same loaded or not. */}
+          <p className="mt-3 flex items-center gap-3 px-1 text-[0.6875rem] text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Sparkle weight="fill" aria-hidden="true" className="size-3 text-brand" />{" "}
+              {labels.suggested}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("h-2 w-3 rounded-sm", striped)} />{" "}
+              {labels.busy}
+            </span>
+          </p>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
   );
 }
