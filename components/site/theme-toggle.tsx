@@ -2,11 +2,21 @@
 
 import { Moon, Sun } from "lucide-react";
 
+function withoutCssTransitions(mutate: () => void) {
+  const style = document.createElement("style");
+  style.textContent = "*,*::before,*::after{transition:none!important}";
+  document.head.appendChild(style);
+  mutate();
+  void document.documentElement.offsetWidth;
+  style.remove();
+  void document.documentElement.offsetWidth;
+}
+
 function toggleTheme() {
   const root = document.documentElement;
   const next = root.classList.contains("dark") ? "light" : "dark";
   const apply = () => {
-    root.classList.toggle("dark", next === "dark");
+    withoutCssTransitions(() => root.classList.toggle("dark", next === "dark"));
     try {
       localStorage.setItem("theme", next);
     } catch {}
