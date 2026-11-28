@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd, pageSchemaNodes, schemaIds } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 
-const description = `Thanh Minh maintains uilab, a free open-source React component library for AI chat and agent interfaces, forked from TUFFUI.`;
+const description = `Thanh Minh maintains uilab, a personal UI lab of React components for AI chat and agent interfaces, forked from TUFFUI.`;
 
 const structured = pageSchemaNodes({
   path: "/about",

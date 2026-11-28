@@ -79,7 +79,7 @@ const aboutRoute: AppRoute = {
   path: "/about",
   metadata: pageMetadata({
     title: "About",
-    description: `Thanh Minh maintains uilab, a free open-source React component library for AI chat and agent interfaces, forked from TUFFUI.`,
+    description: `Thanh Minh maintains uilab, a personal UI lab of React components for AI chat and agent interfaces, forked from TUFFUI.`,
     path: "/about",
     image: "/about/opengraph-image.png",
     imageAlt: "About uilab",

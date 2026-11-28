@@ -9,9 +9,9 @@ const links = [
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+    <footer className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-8 text-sm text-muted-foreground sm:px-6">
       <p>
-        {siteConfig.name} · {siteConfig.license} licensed, free forever. Maintained by{" "}
+        {siteConfig.name} · {siteConfig.license} licensed. Maintained by{" "}
         <a
           href={siteConfig.maintainer.url}
           target="_blank"
