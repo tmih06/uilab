@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "registry:build": "bun scripts/build-registry.mts",
-    "cf:deploy": "bun run build && bunx wrangler@4.169.0 deploy"
+    "cf:deploy": "bun run build && bunx wrangler@4.169.0 deploy",
+    "doctor": "react-doctor"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
@@ -44,6 +45,7 @@
     "agentation": "3.1.2",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
+    "react-doctor": "0.9.23",
     "satori": "0.63.2",
     "shadcn": "4.23.1",
     "tailwindcss": "4.3.5",
