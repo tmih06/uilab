@@ -7,7 +7,7 @@ export type PageMetadata = {
   /** Fully formatted document and social title. */
   title: string;
   description: string;
-  /** Canonical path. Screen previews deliberately point at their docs page. */
+  /** Canonical path when it differs from the page's own path. */
   canonicalPath?: string;
   /** Path of the generated PNG social image. */
   image?: string;
@@ -45,9 +45,7 @@ export function pageMetadata({
 
 /** Search snippet title for a component: what it is, for whom, in plain words. */
 export function componentTitle(entry: CatalogEntry) {
-  return entry.category === "screens"
-    ? `${entry.name} — AI interface screen for React`
-    : `${entry.name} — React component for AI agents`;
+  return `${entry.name} — React component for AI agents`;
 }
 
 /** A JSON-serializable value: the only values valid inside a JSON-LD script.
@@ -212,8 +210,7 @@ export const installationDescription =
 
 /** Answer-first sentence visible at the top of every component documentation page. */
 export function componentIntro(entry: CatalogEntry) {
-  const kind = entry.category === "screens" ? "AI interface screen" : "React component";
-  return `${entry.name} is a free, open-source ${kind} for AI agents. ${entry.description}`;
+  return `${entry.name} is a free, open-source React component for AI agents. ${entry.description}`;
 }
 
 /** Type-appropriate schema for the visible component described by a detail page. */

@@ -1,6 +1,5 @@
 export const categories = [
   { id: "foundations", name: "Foundations" },
-  { id: "screens", name: "Screens" },
   { id: "conversation", name: "Conversation" },
   { id: "tools", name: "Tools & Approvals" },
   { id: "generative", name: "Interactive Answers" },
@@ -261,76 +260,6 @@ export const catalog: Array<CatalogEntry> = [
       "Drag-and-drop file target for a chat — accepts types and size limits, shows why a file was rejected.",
     category: "foundations",
     variants: ["Default", "Overlay"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "ai-chat",
-    name: "AI Chat",
-    description:
-      "A complete chat app screen — history sidebar, a thread with tool calls, cited answers and feedback, follow-up chips and a composer with a context meter.",
-    category: "screens",
-    variants: ["Conversation", "New chat", "Skeleton"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "coding-agent",
-    name: "Coding Agent",
-    description:
-      "An agent working in a repo — chat with plan and permission requests on one side, file changes, terminal and a live preview on the other.",
-    category: "screens",
-    variants: ["Working", "Review", "Skeleton"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "data-answer",
-    name: "Data Answer",
-    description:
-      "An analytics question answered with KPI cards, a chart and a table, plus follow-up questions to dig further.",
-    category: "screens",
-    variants: ["Overview", "Drill-down", "Skeleton"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "booking-assistant",
-    name: "Booking Assistant",
-    description:
-      "An assistant that acts — compares options, picks a time, fills a form and confirms before it books.",
-    category: "screens",
-    variants: ["Plan trip", "Confirmed", "Skeleton"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "agent-console",
-    name: "Agent Console",
-    description:
-      "A team view of agents in production — background runs, a trace, eval results, usage and rate limits.",
-    category: "screens",
-    variants: ["Overview", "Incident", "Skeleton"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "support-widget",
-    name: "Support Widget",
-    description:
-      "A support bot embedded on a website — launcher bubble, quick replies, order lookup, handoff to a human and a rating at the end.",
-    category: "screens",
-    variants: ["Bot", "Handoff", "Skeleton"],
-    status: "ready",
-    rtl: true,
-  },
-  {
-    slug: "handoff-inbox",
-    name: "Handoff Inbox",
-    description:
-      "Where people take over from the bot — escalated conversations by urgency, what the bot already did, reply and hand back.",
-    category: "screens",
-    variants: ["Inbox", "Takeover", "Skeleton"],
     status: "ready",
     rtl: true,
   },
@@ -929,9 +858,6 @@ export function isNew(entry: CatalogEntry, now = Date.now()) {
 export function getEntry(slug: string) {
   return catalog.find((entry) => entry.slug === slug);
 }
-
-/** Screens are whole app screens made of components; they preview in a device frame. */
-export const isScreen = (entry: CatalogEntry) => entry.category === "screens";
 
 export function getCategory(id: CategoryId) {
   const category = categories.find((candidate) => candidate.id === id);

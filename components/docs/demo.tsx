@@ -104,13 +104,6 @@ const demos: DemoRegistry = {
   "empty-state": lazyNull(() => import("@/registry/empty-state/demo")),
   "date-field": lazyNull(() => import("@/registry/date-field/demo")),
   "drop-zone": lazyNull(() => import("@/registry/drop-zone/demo")),
-  "ai-chat": lazyNull(() => import("@/registry/ai-chat/demo")),
-  "coding-agent": lazyNull(() => import("@/registry/coding-agent/demo")),
-  "data-answer": lazyNull(() => import("@/registry/data-answer/demo")),
-  "booking-assistant": lazyNull(() => import("@/registry/booking-assistant/demo")),
-  "agent-console": lazyNull(() => import("@/registry/agent-console/demo")),
-  "support-widget": lazyNull(() => import("@/registry/support-widget/demo")),
-  "handoff-inbox": lazyNull(() => import("@/registry/handoff-inbox/demo")),
 };
 
 export function Demo({ slug, ...props }: { slug: string } & DemoProps) {

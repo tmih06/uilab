@@ -1,11 +1,10 @@
 import { ArrowUpRight } from "lucide-react";
-import { ScreenPreview } from "@/components/docs/screen-preview";
 import { CodeBlock } from "@/components/docs/code-block";
 import { ComponentPreview } from "@/components/docs/component-preview";
 import { InstallBlock } from "@/components/docs/install-block";
 import { PropsTable } from "@/components/docs/props-table";
 import { Badge, DocsPage, DocsSection, Placeholder } from "@/components/site/docs-page";
-import { getCategory, getEntry, getNeighbors, isScreen } from "@/lib/catalog";
+import { getCategory, getEntry, getNeighbors } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import {
   absoluteUrl,
@@ -93,20 +92,12 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
         {docs ? (
           <>
             <DocsSection id="preview" title="Preview">
-              {isScreen(entry) ? (
-                <ScreenPreview slug={slug} variants={entry.variants} rtl={entry.rtl} />
-              ) : (
-                <ComponentPreview slug={slug} variants={entry.variants} rtl={entry.rtl} />
-              )}
+              <ComponentPreview slug={slug} variants={entry.variants} rtl={entry.rtl} />
             </DocsSection>
             <DocsSection
               id="installation"
               title="Installation"
-              description={
-                isScreen(entry)
-                  ? "Copies the screen into components/ and installs every component it uses, with their dependencies and theme tokens."
-                  : "Copies the component into components/ui and installs its dependencies and theme tokens."
-              }
+              description="Copies the component into components/ui and installs its dependencies and theme tokens."
             >
               <InstallBlock url={`${siteConfig.url}/r/${slug}.json`} />
               <p className="mt-3 text-sm text-muted-foreground">

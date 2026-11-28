@@ -1,4 +1,4 @@
-import { catalog, getEntry, isScreen } from "@/lib/catalog";
+import { catalog, getEntry } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import {
   componentCatalogDescription,
@@ -17,7 +17,7 @@ type RouteBase = {
 /** Catalog-backed routes always carry their slug; the static ones never do. */
 export type AppRoute =
   | (RouteBase & { kind: "home" | "components" | "installation" | "about" | "not-found" })
-  | (RouteBase & { kind: "component" | "screen"; slug: string });
+  | (RouteBase & { kind: "component"; slug: string });
 
 const componentDescription = (entry: CatalogEntry) =>
   entry.description.length < 110
@@ -36,24 +36,6 @@ function componentRoute(entry: CatalogEntry): AppRoute {
       path: `/components/${slug}`,
       image: `/components/${slug}/opengraph-image.png`,
       imageAlt: `${entry.name} component preview card`,
-    }),
-  };
-}
-
-function screenRoute(entry: CatalogEntry): AppRoute {
-  const { slug } = entry;
-  return {
-    kind: "screen",
-    path: `/screens/${slug}`,
-    slug,
-    metadata: pageMetadata({
-      title: `${entry.name} — full screen`,
-      description: entry.description,
-      // The docs page is the one to rank; this is its full-screen preview.
-      path: `/components/${slug}`,
-      image: `/screens/${slug}/opengraph-image.png`,
-      imageAlt: `${entry.name} screen preview card`,
-      noindex: true,
     }),
   };
 }
@@ -123,7 +105,6 @@ export function getStaticRoutes(): Array<AppRoute> {
     installationRoute,
     aboutRoute,
     ...catalog.map((entry) => componentRoute(entry)),
-    ...catalog.filter(isScreen).map((entry) => screenRoute(entry)),
     notFoundRoute,
   ];
 }
@@ -148,14 +129,6 @@ export function matchRoute(pathname: string): AppRoute {
     const entry = getEntry(component[1]);
     if (entry) {
       return componentRoute(entry);
-    }
-  }
-
-  const screen = path.match(/^\/screens\/([\w-]+)$/);
-  if (screen) {
-    const entry = getEntry(screen[1]);
-    if (entry && isScreen(entry)) {
-      return screenRoute(entry);
     }
   }
 
@@ -204,10 +177,6 @@ export async function routeElement(route: AppRoute) {
           <ComponentDetailPage slug={route.slug} />
         </DocsLayout>
       );
-    }
-    case "screen": {
-      const { ScreenPage } = await import("@/src/pages/screen");
-      return <ScreenPage slug={route.slug} />;
     }
     case "not-found": {
       const { NotFoundPage } = await import("@/src/pages/not-found");

@@ -51,13 +51,6 @@ function dependenciesOf(path: string) {
   return { dependencies: [...npm].sort(), registryDependencies: [...registry] };
 }
 
-function merge(...lists: Array<ReturnType<typeof dependenciesOf>>) {
-  return {
-    dependencies: [...new Set(lists.flatMap((l) => l.dependencies))].sort(),
-    registryDependencies: [...new Set(lists.flatMap((l) => l.registryDependencies))],
-  };
-}
-
 const items = [
   {
     name: "theme",
@@ -87,23 +80,16 @@ const items = [
     .filter((entry) => entry.status === "ready")
     .map((entry) => {
       const path = `registry/${entry.slug}/${entry.slug}.tsx`;
-      // Screens (shadcn's registry:block) install to components/ (not components/ui)
-      // and pull in every component they compose through registryDependencies —
-      // including the ones their demo renders as message content, so the
-      // screen in the preview can be rebuilt right after install.
-      const block = entry.category === "screens";
-      const deps = block
-        ? merge(dependenciesOf(path), dependenciesOf(`registry/${entry.slug}/demo.tsx`))
-        : dependenciesOf(path);
+      const deps = dependenciesOf(path);
       return {
         name: entry.slug,
-        type: block ? "registry:block" : "registry:ui",
+        type: "registry:ui",
         title: entry.name,
         description: entry.description,
         categories: [entry.category],
         dependencies: deps.dependencies,
         registryDependencies: [`${base}/r/theme.json`, ...deps.registryDependencies],
-        files: [{ path, type: block ? "registry:component" : "registry:ui" }],
+        files: [{ path, type: "registry:ui" }],
       };
     }),
 ];

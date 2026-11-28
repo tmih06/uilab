@@ -3,8 +3,7 @@
 import { Link } from "@/lib/navigation";
 import { useState } from "react";
 import type { CatalogEntry } from "@/lib/catalog";
-import { getCategory, isScreen } from "@/lib/catalog";
-import { cn } from "@/lib/utils";
+import { getCategory } from "@/lib/catalog";
 import { ComponentThumbnail } from "./component-thumbnail";
 
 export function ComponentCard({
@@ -15,10 +14,9 @@ export function ComponentCard({
   fresh?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
-  const screen = isScreen(entry);
 
   return (
-    <li className={cn("flex", screen && "sm:col-span-2")}>
+    <li className="flex">
       <Link
         href={`/components/${entry.slug}`}
         // Preview plays on mouse hover and keyboard focus only. On touch, swapping
@@ -34,7 +32,6 @@ export function ComponentCard({
             slug={entry.slug}
             variant={entry.variants[0]}
             playing={playing}
-            screen={screen}
           />
         </div>
         <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
@@ -48,9 +45,7 @@ export function ComponentCard({
               )}
             </h3>
             <span className="font-mono text-xs text-muted-foreground tabular-nums">
-              {screen
-                ? "Screen"
-                : `${entry.variants.length} ${entry.variants.length === 1 ? "variant" : "variants"}`}
+              {`${entry.variants.length} ${entry.variants.length === 1 ? "variant" : "variants"}`}
             </span>
           </div>
           <p className="line-clamp-2 text-sm text-muted-foreground">

@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { catalog, getCategory, isScreen } from "../lib/catalog.ts";
+import { catalog, getCategory } from "../lib/catalog.ts";
 import { highlight } from "../lib/highlight.ts";
 import { llmsFull, llmsTxt } from "../lib/llms.ts";
 import { renderOgImage } from "../lib/og/card.tsx";
@@ -358,12 +358,6 @@ async function writeOgImages() {
     ...catalog.map((entry) => ({
       file: `components/${entry.slug}/opengraph-image.png`,
       eyebrow: getCategory(entry.category).name,
-      title: entry.name,
-      description: entry.description,
-    })),
-    ...catalog.filter(isScreen).map((entry) => ({
-      file: `screens/${entry.slug}/opengraph-image.png`,
-      eyebrow: "Screens",
       title: entry.name,
       description: entry.description,
     })),

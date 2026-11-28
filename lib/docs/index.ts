@@ -79,13 +79,6 @@ import { docs as loader } from "@/registry/loader/docs";
 import { docs as emptyState } from "@/registry/empty-state/docs";
 import { docs as dateField } from "@/registry/date-field/docs";
 import { docs as dropZone } from "@/registry/drop-zone/docs";
-import { docs as aiChat } from "@/registry/ai-chat/docs";
-import { docs as codingAgent } from "@/registry/coding-agent/docs";
-import { docs as dataAnswer } from "@/registry/data-answer/docs";
-import { docs as bookingAssistant } from "@/registry/booking-assistant/docs";
-import { docs as agentConsole } from "@/registry/agent-console/docs";
-import { docs as supportWidget } from "@/registry/support-widget/docs";
-import { docs as handoffInbox } from "@/registry/handoff-inbox/docs";
 import type { ComponentDocs } from "./types";
 
 /** Catalog-slug lookup for per-component docs: keys are runtime strings, so the
@@ -176,11 +169,4 @@ export const componentDocs: ComponentDocsRegistry = {
   "empty-state": emptyState,
   "date-field": dateField,
   "drop-zone": dropZone,
-  "ai-chat": aiChat,
-  "coding-agent": codingAgent,
-  "data-answer": dataAnswer,
-  "booking-assistant": bookingAssistant,
-  "agent-console": agentConsole,
-  "support-widget": supportWidget,
-  "handoff-inbox": handoffInbox,
 };

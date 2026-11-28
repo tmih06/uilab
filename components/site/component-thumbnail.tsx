@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Demo } from "@/components/docs/demo";
 
 const STAGE = 600;
-// Screens render at a desktop size with a fixed height.
-const SCREEN = { width: 1280, height: 800 };
 
 /**
  * The real component, scaled down. It shows the demo's first frame and plays the
@@ -16,12 +14,10 @@ export function ComponentThumbnail({
   slug,
   variant,
   playing,
-  screen = false,
 }: {
   slug: string;
   variant: string;
   playing: boolean;
-  screen?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -35,13 +31,6 @@ export function ComponentThumbnail({
       return;
     }
     const fit = () => {
-      if (screen) {
-        // A screen fills the card edge to edge.
-        setScale(
-          Math.max(frame.clientWidth / SCREEN.width, frame.clientHeight / SCREEN.height),
-        );
-        return;
-      }
       const width = (frame.clientWidth - 32) / STAGE;
       const height = stage.current
         ? (frame.clientHeight - 32) / Math.max(stage.current.offsetHeight, 1)
@@ -54,7 +43,7 @@ export function ComponentThumbnail({
       observer.observe(stage.current);
     }
     return () => observer.disconnect();
-  }, [inView, screen]);
+  }, [inView]);
 
   return (
     <div
@@ -68,8 +57,7 @@ export function ComponentThumbnail({
           ref={stage}
           className="absolute top-1/2 left-1/2 flex justify-center"
           style={{
-            width: screen ? SCREEN.width : STAGE,
-            height: screen ? SCREEN.height : undefined,
+            width: STAGE,
             transform: `translate(-50%, -50%) scale(${scale})`,
             transformOrigin: "50% 50%",
           }}
