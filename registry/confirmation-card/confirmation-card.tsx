@@ -47,9 +47,9 @@ export type ConfirmationCardProps = {
   data: {
     title: string;
     subtitle?: string;
-    items: ConfirmationItem[];
-    fees?: { label: string; amount: number }[];
-    warnings?: string[];
+    items: Array<ConfirmationItem>;
+    fees?: Array<{ label: string; amount: number }>;
+    warnings?: Array<string>;
     /** Shown once done, e.g. a booking or deploy id. */
     reference?: string;
     /** Shown once done, e.g. "Today, 14:32". */
@@ -61,8 +61,8 @@ export type ConfirmationCardProps = {
   skeleton?: ConfirmationCardSkeletonOptions;
   currency?: string;
   status?: ConfirmationStatus;
-  onItemsChange?: (items: ConfirmationItem[]) => void;
-  onConfirm?: (items: ConfirmationItem[]) => void;
+  onItemsChange?: (items: Array<ConfirmationItem>) => void;
+  onConfirm?: (items: Array<ConfirmationItem>) => void;
   onEdit?: () => void;
   onCancel?: () => void;
   /** Shows an undo countdown after confirming. */
@@ -368,7 +368,9 @@ function Done({
 }) {
   const [left, setLeft] = useState(undoSeconds);
   useEffect(() => {
-    if (!onUndo) return;
+    if (!onUndo) {
+      return;
+    }
     const timer = setInterval(() => setLeft((n) => Math.max(n - 1, 0)), 1000);
     return () => clearInterval(timer);
   }, [onUndo]);

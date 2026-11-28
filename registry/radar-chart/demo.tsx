@@ -1,7 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { RadarChart, type RadarChartLabels, type RadarMember } from "./radar-chart";
+import { RadarChart } from "./radar-chart";
+import type { RadarChartLabels, RadarMember } from "./radar-chart";
 
 const skills = [
   "Craft",
@@ -13,14 +14,14 @@ const skills = [
 ];
 
 // Design team review, scored 0–4 against the senior rubric.
-const team: RadarMember[] = [
+const team: Array<RadarMember> = [
   { id: "jr", label: "JR", name: "Jae Rhee", values: [4, 4, 3, 3, 3, 4] },
   { id: "mk", label: "MK", name: "Mira Kovac", values: [4, 4, 4, 2, 3, 3] },
   { id: "lw", label: "LW", name: "Leo Wright", values: [4, 4, 3, 2, 3, 3] },
   { id: "as", label: "AS", name: "Ana Soto", values: [3, 3, 3, 3, 2, 2] },
 ];
 
-const average = (members: RadarMember[], axes: number) =>
+const average = (members: Array<RadarMember>, axes: number) =>
   Array.from(
     { length: axes },
     (_, i) =>
@@ -40,7 +41,7 @@ const evals = [
 ];
 
 // Internal eval suite, 0–100. Latency is scored, so faster is higher.
-const models: RadarMember[] = [
+const models: Array<RadarMember> = [
   { id: "lg", label: "LG", name: "large-2", values: [91, 88, 84, 86, 90, 93, 52] },
   { id: "md", label: "MD", name: "medium-2", values: [82, 80, 79, 78, 86, 90, 74] },
   { id: "sm", label: "SM", name: "small-2", values: [66, 63, 71, 58, 78, 87, 95] },
@@ -54,8 +55,8 @@ const ltr = (text: string) => `⁦${text}⁩`;
 const copy: Record<
   DemoLocale,
   {
-    skills: string[];
-    evals: string[];
+    skills: Array<string>;
+    evals: Array<string>;
     team: {
       title: string;
       subtitle: string;
@@ -172,7 +173,9 @@ export default function RadarChartDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <RadarChartSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <RadarChartSkeletonDemo {...props} />;
+  }
   return <RadarChartLiveDemo {...props} />;
 }
 

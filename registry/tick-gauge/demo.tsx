@@ -2,13 +2,15 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { StatusPill } from "@/components/ui/status-pill";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { TickGauge, type TickGaugeLabels } from "./tick-gauge";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { TickGauge } from "./tick-gauge";
+import type { TickGaugeLabels } from "./tick-gauge";
 
 type State = { ok: number; total: number };
 
 // Requests keep landing, so the rate drifts like a live dashboard.
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   { delay: 1800, apply: (s) => ({ ok: s.ok + 180, total: s.total + 196 }) },
   { delay: 1800, apply: (s) => ({ ok: s.ok + 240, total: s.total + 251 }) },
   { delay: 1800, apply: (s) => ({ ok: s.ok + 210, total: s.total + 214 }) },
@@ -73,7 +75,9 @@ export default function TickGaugeDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <TickGaugeSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <TickGaugeSkeletonDemo {...props} />;
+  }
   return <TickGaugeLiveDemo {...props} />;
 }
 
@@ -111,7 +115,7 @@ function TickGaugeLiveDemo({
   const text = copy[locale];
   const healthy = variant === "Healthy";
   const { state } = useMockRun<State>(
-    healthy ? { ok: 12_418, total: 12_436 } : { ok: 5_568, total: 5_980 },
+    healthy ? { ok: 12_418, total: 12_436 } : { ok: 5568, total: 5980 },
     healthy ? [] : script,
     { autoplay },
   );

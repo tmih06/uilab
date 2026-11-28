@@ -12,7 +12,8 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
-import { ContextMenu, Menu, type MenuGroup } from "@/components/ui/action-menu";
+import { ContextMenu, Menu } from "@/components/ui/action-menu";
+import type { MenuGroup } from "@/components/ui/action-menu";
 import type { DemoLocale } from "@/components/docs/demo";
 
 const copy: Record<
@@ -90,7 +91,7 @@ const copy: Record<
   },
 };
 
-function useGroups(text: (typeof copy)[DemoLocale]): MenuGroup[] {
+function useGroups(text: (typeof copy)[DemoLocale]): Array<MenuGroup> {
   const [reasoning, setReasoning] = useState(true);
   const [model, setModel] = useState("opus");
   return [

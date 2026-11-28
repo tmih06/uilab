@@ -1,14 +1,12 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  BackgroundAgents,
-  type BackgroundAgent,
-  type BackgroundAgentsLabels,
-} from "./background-agents";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { BackgroundAgents } from "./background-agents";
+import type { BackgroundAgent, BackgroundAgentsLabels } from "./background-agents";
 
-type State = BackgroundAgent[];
+type State = Array<BackgroundAgent>;
 
 /** Keeps a Latin path, file name or license in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -274,7 +272,7 @@ const step = (
     ),
 });
 
-function script({ actions: { licenses, og, docs } }: Copy): MockStep<State>[] {
+function script({ actions: { licenses, og, docs } }: Copy): Array<MockStep<State>> {
   return [
     step(900, "og", { progress: 0.68, action: og[1] }),
     step(800, "licenses", { progress: 0.45, action: licenses[1] }),
@@ -296,7 +294,9 @@ export default function BackgroundAgentsDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <BackgroundAgentsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <BackgroundAgentsSkeletonDemo {...props} />;
+  }
   return <BackgroundAgentsLiveDemo {...props} />;
 }
 

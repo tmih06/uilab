@@ -5,37 +5,28 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
-import { ChartCard, type ChartCardLabels } from "@/components/ui/chart-card";
-import {
-  DataTable,
-  type DataColumn,
-  type DataRow,
-  type DataTableLabels,
-  type DataTableProps,
+import { ChartCard } from "@/components/ui/chart-card";
+import type { ChartCardLabels } from "@/components/ui/chart-card";
+import { DataTable } from "@/components/ui/data-table";
+import type {
+  DataColumn,
+  DataRow,
+  DataTableLabels,
+  DataTableProps,
 } from "@/components/ui/data-table";
-import {
-  SourceList,
-  type Source,
-  type SourceListLabels,
-} from "@/components/ui/source-list";
-import { StatGrid, type Stat, type StatGridLabels } from "@/components/ui/stat-grid";
-import {
-  StreamingMessage,
-  type StreamingMessageLabels,
-} from "@/components/ui/streaming-message";
-import {
-  ToolCallBlock,
-  type ToolCall,
-  type ToolCallBlockLabels,
-} from "@/components/ui/tool-call-block";
+import { SourceList } from "@/components/ui/source-list";
+import type { Source, SourceListLabels } from "@/components/ui/source-list";
+import { StatGrid } from "@/components/ui/stat-grid";
+import type { Stat, StatGridLabels } from "@/components/ui/stat-grid";
+import { StreamingMessage } from "@/components/ui/streaming-message";
+import type { StreamingMessageLabels } from "@/components/ui/streaming-message";
+import { ToolCallBlock } from "@/components/ui/tool-call-block";
+import type { ToolCall, ToolCallBlockLabels } from "@/components/ui/tool-call-block";
 import { EASE_OUT } from "@/lib/motion-tokens";
-import {
-  streamText,
-  useMockRun,
-  wait,
-  type MockStep,
-} from "@/registry/use-mock-run/use-mock-run";
-import { DataAnswer, type DataAnswerData, type DataAnswerLabels } from "./data-answer";
+import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { DataAnswer } from "./data-answer";
+import type { DataAnswerData, DataAnswerLabels } from "./data-answer";
 
 /** Keeps Latin fragments next to numbers and punctuation in order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -62,7 +53,7 @@ type Copy = {
   statsSubtitle: string;
   cohortColumns: [string, string, string, string, string, string];
   accountColumns: [string, string, string, string];
-  days: (v: unknown) => string;
+  days: (v: string | number | null) => string;
   cohortsTitle: string;
   cohortsSubtitle: string;
   accountsTitle: string;
@@ -163,7 +154,7 @@ const copy: Record<DemoLocale, Copy> = {
     statsSubtitle: `שבועות ${ltr("41–45")} לעומת ${ltr("36–40")}`,
     cohortColumns: ["קוהורט", "הרשמות", "הופעלו", "שיעור", "הזמינו", "Δ נק׳"],
     accountColumns: ["חשבון", "מושבים", "ימים להפעלה", "אחראי"],
-    days: (v) => String(v),
+    days: String,
     cohortsTitle: "קוהורטים שבועיים",
     cohortsSubtitle: "6 שבועות ההרשמה האחרונים",
     accountsTitle: `חשבונות ${ltr("Team")} שהופעלו בשבוע 45`,
@@ -318,7 +309,7 @@ const copy: Record<DemoLocale, Copy> = {
     statsSubtitle: `الأسابيع ${ltr("41–45")} مقابل ${ltr("36–40")}`,
     cohortColumns: ["الدفعة", "التسجيلات", "المفعّلة", "المعدل", "الدعوات", "Δ نقاط"],
     accountColumns: ["الحساب", "المقاعد", "أيام التفعيل", "المسؤول"],
-    days: (v) => String(v),
+    days: String,
     cohortsTitle: "الدفعات الأسبوعية",
     cohortsSubtitle: "آخر 6 أسابيع تسجيل",
     accountsTitle: `حسابات ${ltr("Team")} المفعّلة في الأسبوع 45`,
@@ -476,7 +467,7 @@ const day = (t: Copy, month: number, date: number) =>
     timeZone: "UTC",
   }).format(new Date(Date.UTC(2026, month, date)));
 
-const statsFor = (t: Copy): Stat[] => [
+const statsFor = (t: Copy): Array<Stat> => [
   {
     id: "act",
     label: t.stats[0],
@@ -517,7 +508,7 @@ type Cohort = DataRow & {
   change: number;
 };
 
-const cohortDays: [number, number][] = [
+const cohortDays: Array<[number, number]> = [
   [9, 5],
   [9, 12],
   [9, 19],
@@ -526,7 +517,7 @@ const cohortDays: [number, number][] = [
   [10, 9],
 ];
 
-const cohortsFor = (t: Copy): Cohort[] =>
+const cohortsFor = (t: Copy): Array<Cohort> =>
   weeks.slice(-6).map((w, i) => {
     const signups = [3260, 3300, 3350, 3390, 3400, 3412][i];
     const rate = [35.2, 38.1, 40.3, 41.2, 42.0, 41.8][i];
@@ -545,7 +536,7 @@ const pct = (v: unknown) => `${Number(v).toFixed(1)}%`;
 const signed = (v: unknown) =>
   Number(v) > 0 ? `+${Number(v).toFixed(1)}` : Number(v).toFixed(1);
 
-const cohortColumnsFor = (t: Copy): DataColumn<Cohort>[] => [
+const cohortColumnsFor = (t: Copy): Array<DataColumn<Cohort>> => [
   { key: "cohort", label: t.cohortColumns[0], sortable: true },
   {
     key: "signups",
@@ -580,7 +571,15 @@ type Account = DataRow & {
   owner: string;
 };
 
-const accounts: Account[] = [
+type AccountSpec = [
+  account: string,
+  plan: string,
+  seats: number,
+  days: number,
+  owner: string,
+];
+
+const accountSpecs: Array<AccountSpec> = [
   ["Northwind Labs", "Team", 24, 1.2, "Ana P."],
   ["Halcyon Health", "Team", 41, 2.8, "Leo M."],
   ["Brightline Freight", "Team", 12, 0.9, "Ana P."],
@@ -588,12 +587,20 @@ const accounts: Account[] = [
   ["Ostrava Robotics", "Team", 33, 3.4, "Leo M."],
   ["Pinecrest Schools", "Team", 18, 2.1, "Sam K."],
   ["Lumen Dental", "Team", 7, 1.1, "Ana P."],
-].map(
-  ([account, plan, seats, days, owner], i) =>
-    ({ id: `a${i}`, account, plan, seats, days, owner }) as Account,
+];
+
+const accounts: Array<Account> = accountSpecs.map(
+  ([account, plan, seats, days, owner], i) => ({
+    id: `a${i}`,
+    account,
+    plan,
+    seats,
+    days,
+    owner,
+  }),
 );
 
-const accountColumnsFor = (t: Copy): DataColumn<Account>[] => [
+const accountColumnsFor = (t: Copy): Array<DataColumn<Account>> => [
   { key: "account", label: t.accountColumns[0], sortable: true },
   { key: "seats", label: t.accountColumns[1], align: "right", sortable: true },
   {
@@ -617,7 +624,9 @@ function useNarrow(px: number) {
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setNarrow(el.clientWidth < px));
     observer.observe(el);
     return () => observer.disconnect();
@@ -648,7 +657,7 @@ function FittedTable<R extends DataRow>({
   columns,
   keep,
   ...props
-}: DataTableProps<R> & { keep: string[] }) {
+}: DataTableProps<R> & { keep: Array<string> }) {
   const [ref, narrow] = useNarrow(520);
   return (
     <div ref={ref} className="min-w-0">
@@ -661,7 +670,7 @@ function FittedTable<R extends DataRow>({
   );
 }
 
-const sourcesFor = (t: Copy): Source[] => [
+const sourcesFor = (t: Copy): Array<Source> => [
   {
     id: "s1",
     title: t.citations[0].title,
@@ -678,14 +687,14 @@ const sourcesFor = (t: Copy): Source[] => [
   },
 ];
 
-const strip = (t: string) => t.replace(/\s?\[\d+(?:,\s?\d+)*\]/g, "");
+const strip = (t: string) => t.replaceAll(/\s?\[\d+(?:,\s?\d+)*\]/g, "");
 
 const query = (status: ToolCall["status"], sql: string): ToolCall => ({
   id: "sql",
   name: "warehouse.query",
   args: { sql },
   status,
-  durationMs: status === "success" ? 2_180 : undefined,
+  durationMs: status === "success" ? 2180 : undefined,
   result: status === "success" ? { rows: 60, bytes_scanned: "1.4 GB" } : undefined,
 });
 
@@ -703,9 +712,9 @@ type Turn = {
   kind: "overview" | "drill";
   phase: Phase;
 };
-type State = { turns: Turn[]; status: "idle" | "streaming" };
+type State = { turns: Array<Turn>; status: "idle" | "streaming" };
 
-const order: Phase[] = ["query", "text", "stats", "chart", "table", "done"];
+const order: Array<Phase> = ["query", "text", "stats", "chart", "table", "done"];
 const reached = (turn: Turn, phase: Phase) =>
   order.indexOf(turn.phase) >= order.indexOf(phase);
 
@@ -722,7 +731,7 @@ const Reveal = ({ children }: { children: React.ReactNode }) => (
 
 function Answer({ turn, t }: { turn: Turn; t: Copy }) {
   const drill = turn.kind === "drill";
-  const [selected, setSelected] = useState<string[]>(["a0", "a2"]);
+  const [selected, setSelected] = useState<Array<string>>(["a0", "a2"]);
   return (
     <div className="flex w-full min-w-0 flex-col gap-3">
       <ToolCallBlock
@@ -863,7 +872,7 @@ const patchLast = (s: State, patch: Partial<Turn>): State => ({
   turns: s.turns.map((t, i) => (i === s.turns.length - 1 ? { ...t, ...patch } : t)),
 });
 
-const answerSteps = (full: string): MockStep<State>[] => [
+const answerSteps = (full: string): Array<MockStep<State>> => [
   wait(1500),
   { delay: 0, apply: (s) => patchLast(s, { phase: "text" }) },
   ...streamText<State>(strip(full), (s, text) => patchLast(s, { text }), {
@@ -876,7 +885,7 @@ const answerSteps = (full: string): MockStep<State>[] => [
   { delay: 400, apply: (s) => ({ ...patchLast(s, { phase: "done" }), status: "idle" }) },
 ];
 
-const overviewDoneFor = (t: Copy): Turn[] => [
+const overviewDoneFor = (t: Copy): Array<Turn> => [
   {
     id: "u0",
     role: "user",
@@ -894,7 +903,7 @@ const overviewDoneFor = (t: Copy): Turn[] => [
     phase: "done",
   },
 ];
-const drillDoneFor = (t: Copy): Turn[] => [
+const drillDoneFor = (t: Copy): Array<Turn> => [
   ...overviewDoneFor(t),
   {
     id: "u2",
@@ -919,7 +928,9 @@ export default function DataAnswerDemo(props: {
   locale?: DemoLocale;
   autoplay?: boolean;
 }) {
-  if (props.variant === "Skeleton") return <DataAnswerSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <DataAnswerSkeletonDemo {...props} />;
+  }
   return <DataAnswerLiveDemo {...props} />;
 }
 
@@ -947,7 +958,7 @@ function DataAnswerLiveDemo({
 }) {
   const t = copy[locale];
   const drill = variant === "Drill-down";
-  const script: MockStep<State>[] = drill
+  const script: Array<MockStep<State>> = drill
     ? [
         wait(900),
         { delay: 0, apply: (s) => ask(s, t.drillQuestion, "drill", 6) },
@@ -964,7 +975,7 @@ function DataAnswerLiveDemo({
     : { turns: drill ? drillDoneFor(t) : overviewDoneFor(t), status: "idle" };
   const { state, setState } = useMockRun<State>(initial, script, { autoplay });
 
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const play = (text: string) => {
     timers.current.forEach(clearTimeout);

@@ -50,12 +50,24 @@ export function componentTitle(entry: CatalogEntry) {
     : `${entry.name} — React component for AI agents`;
 }
 
+/** A JSON-serializable value: the only values valid inside a JSON-LD script.
+ * Object properties may be undefined; JSON.stringify drops them like absent keys. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | Array<JsonValue>
+  | { [key: string]: JsonValue | undefined };
+
 /** JSON-LD as a script tag. Values come from our own catalog, never from users. */
-export function JsonLd({ data }: { data: Record<string, unknown> }) {
+export function JsonLd({ data }: { data: { [key: string]: JsonValue } }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replaceAll("<", String.raw`\u003c`),
+      }}
     />
   );
 }

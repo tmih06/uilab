@@ -32,10 +32,10 @@ export type ToastData = {
 type ToastOptions = Partial<Omit<ToastData, "title" | "tone" | "dismissing">>;
 
 // One module-level store, so `toast()` works from anywhere without context.
-let toasts: ToastData[] = [];
+let toasts: Array<ToastData> = [];
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
-const EMPTY: ToastData[] = [];
+const EMPTY: Array<ToastData> = [];
 let counter = 0;
 
 function upsert(title: React.ReactNode, tone: ToastTone, options: ToastOptions = {}) {
@@ -99,6 +99,11 @@ const tones: Record<ToastTone, { icon: typeof Info; className: string }> = {
 };
 
 const GAP = 8;
+
+/** Structural check for DOM elements; `instanceof` is realm-dependent and disallowed. */
+function isElement(value: EventTarget | null): value is Element {
+  return value !== null && "closest" in value;
+}
 
 export type ToasterLabels = {
   /** Name of the notifications region. */
@@ -174,7 +179,9 @@ export function Toaster({
         onPointerLeave={() => setExpanded(false)}
         onFocus={() => setExpanded(true)}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setExpanded(false);
+          }
         }}
       >
         {items.map((item) => {
@@ -204,7 +211,9 @@ export function Toaster({
       </ol>
       <p role="status" aria-live="polite" className="sr-only">
         {live[0]
-          ? `${typeof live[0].title === "string" ? live[0].title : labels.fallback}`
+          ? typeof live[0].title === "string"
+            ? live[0].title
+            : labels.fallback
           : ""}
       </p>
     </section>
@@ -241,7 +250,9 @@ function ToastItem({
   // Measure for the expanded layout.
   useLayoutEffect(() => {
     const node = ref.current;
-    if (!node) return;
+    if (!node) {
+      return;
+    }
     const observer = new ResizeObserver(() => onHeight(node.offsetHeight));
     observer.observe(node);
     return () => observer.disconnect();
@@ -259,7 +270,9 @@ function ToastItem({
   }, [item.duration, item.tone]);
 
   useEffect(() => {
-    if (paused || item.dismissing || !Number.isFinite(remaining.current)) return;
+    if (paused || item.dismissing || !Number.isFinite(remaining.current)) {
+      return;
+    }
     const start = Date.now();
     const timer = setTimeout(() => dismiss(item.id), remaining.current);
     return () => {
@@ -297,22 +310,32 @@ function ToastItem({
         pointerEvents: hiddenBehind ? "none" : undefined,
       }}
       onPointerDown={(event) => {
-        if (!front && !expanded) return;
-        if ((event.target as HTMLElement).closest("button")) return;
+        if (!front && !expanded) {
+          return;
+        }
+        if (isElement(event.target) && event.target.closest("button")) {
+          return;
+        }
         event.currentTarget.setPointerCapture(event.pointerId);
         setDrag({ y: 0, startY: event.clientY, at: Date.now() });
       }}
       onPointerMove={(event) => {
-        if (!drag) return;
+        if (!drag) {
+          return;
+        }
         const delta = event.clientY - drag.startY;
         // Downward follows the finger; upward meets friction.
         setDrag({ ...drag, y: delta > 0 ? delta : delta * 0.15 });
       }}
       onPointerUp={() => {
-        if (!drag) return;
+        if (!drag) {
+          return;
+        }
         const velocity = Math.abs(drag.y) / Math.max(Date.now() - drag.at, 1);
         setDrag(null);
-        if (drag.y > 45 || (drag.y > 0 && velocity > 0.11)) dismiss(item.id);
+        if (drag.y > 45 || (drag.y > 0 && velocity > 0.11)) {
+          dismiss(item.id);
+        }
       }}
     >
       <div

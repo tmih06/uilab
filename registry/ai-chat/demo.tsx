@@ -9,31 +9,18 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  ResponseFeedback,
-  type ResponseFeedbackLabels,
-} from "@/components/ui/response-feedback";
-import {
-  SourceList,
-  type Source,
-  type SourceListLabels,
-} from "@/components/ui/source-list";
-import {
-  StreamingMessage,
-  type StreamingMessageLabels,
-} from "@/components/ui/streaming-message";
-import {
-  ToolCallBlock,
-  type ToolCall,
-  type ToolCallBlockLabels,
-} from "@/components/ui/tool-call-block";
-import {
-  streamText,
-  useMockRun,
-  wait,
-  type MockStep,
-} from "@/registry/use-mock-run/use-mock-run";
-import { AIChat, type AIChatData, type AIChatLabels } from "./ai-chat";
+import { ResponseFeedback } from "@/components/ui/response-feedback";
+import type { ResponseFeedbackLabels } from "@/components/ui/response-feedback";
+import { SourceList } from "@/components/ui/source-list";
+import type { Source, SourceListLabels } from "@/components/ui/source-list";
+import { StreamingMessage } from "@/components/ui/streaming-message";
+import type { StreamingMessageLabels } from "@/components/ui/streaming-message";
+import { ToolCallBlock } from "@/components/ui/tool-call-block";
+import type { ToolCall, ToolCallBlockLabels } from "@/components/ui/tool-call-block";
+import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { AIChat } from "./ai-chat";
+import type { AIChatData, AIChatLabels } from "./ai-chat";
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
@@ -44,10 +31,10 @@ type Turn = {
   text: string;
   call?: ToolCall;
   phase?: "tool" | "streaming" | "done";
-  sources?: Source[];
+  sources?: Array<Source>;
 };
 
-type State = { turns: Turn[]; status: "idle" | "streaming"; followUps: boolean };
+type State = { turns: Array<Turn>; status: "idle" | "streaming"; followUps: boolean };
 
 const ltr = (text: string) => `⁦${text}⁩`;
 
@@ -59,18 +46,18 @@ type Copy = {
    */
   dir?: "rtl";
   title: string;
-  sources: [title: string, snippet: string, date: string][];
+  sources: Array<[title: string, snippet: string, date: string]>;
   answer: string;
   prompt: string;
   history: [string, string];
   followUps: [string, string, string];
-  starters: [title: string, hint: string][];
+  starters: Array<[title: string, hint: string]>;
   conversations: [string, string, string, string, string, string];
   segments: [conversation: string, notes: string, instructions: string];
   searching: string;
   labels?: Partial<AIChatLabels>;
   feedback?: Partial<ResponseFeedbackLabels>;
-  feedbackReasons?: string[];
+  feedbackReasons?: Array<string>;
   sourceList?: Partial<SourceListLabels>;
   streaming?: Partial<StreamingMessageLabels>;
   toolCall?: Partial<ToolCallBlockLabels>;
@@ -527,14 +514,14 @@ const urls = [
   "https://metrics.acme.app/funnels/onboarding",
 ];
 
-const stripMarkers = (text: string) => text.replace(/\s?\[\d+(?:,\s?\d+)*\]/g, "");
+const stripMarkers = (text: string) => text.replaceAll(/\s?\[\d+(?:,\s?\d+)*\]/g, "");
 
 const search = (status: ToolCall["status"]): ToolCall => ({
   id: "search",
   name: "docs.search",
   args: { query: "onboarding interview notes", since: "7d", limit: 10 },
   status,
-  durationMs: status === "success" ? 1_420 : undefined,
+  durationMs: status === "success" ? 1420 : undefined,
   result:
     status === "success"
       ? { matches: 6, top: ["northwind", "halcyon", "brightline"] }
@@ -566,7 +553,7 @@ const updateLast = (s: State, patch: Partial<Turn>): State => ({
 
 /** Everything the run says, in one language. */
 function script(t: Copy) {
-  const sources: Source[] = t.sources.map(([title, snippet, date], i) => ({
+  const sources: Array<Source> = t.sources.map(([title, snippet, date], i) => ({
     id: `s${i + 1}`,
     title,
     url: urls[i],
@@ -574,12 +561,12 @@ function script(t: Copy) {
     date,
   }));
 
-  const history: Turn[] = [
+  const history: Array<Turn> = [
     { id: "h1", role: "user", at: ago(42), text: t.history[0] },
     { id: "h2", role: "assistant", at: ago(41), phase: "done", text: t.history[1] },
   ];
 
-  const answerSteps: MockStep<State>[] = [
+  const answerSteps: Array<MockStep<State>> = [
     wait(1400),
     {
       delay: 0,
@@ -599,14 +586,17 @@ function script(t: Copy) {
     },
   ];
 
-  const conversationScript: MockStep<State>[] = [
+  const conversationScript: Array<MockStep<State>> = [
     wait(900),
     { delay: 0, apply: (s) => ask(s, t.prompt) },
     ...answerSteps,
   ];
 
   // In "New chat" the starter card is picked, then the same run plays.
-  const newChatScript: MockStep<State>[] = [wait(1600), ...conversationScript.slice(1)];
+  const newChatScript: Array<MockStep<State>> = [
+    wait(1600),
+    ...conversationScript.slice(1),
+  ];
 
   const followUps = t.followUps.map((title, i) => ({ id: `f${i + 1}`, title }));
 
@@ -683,7 +673,9 @@ export default function AIChatDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <AIChatSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <AIChatSkeletonDemo {...props} />;
+  }
   return <AIChatLiveDemo {...props} />;
 }
 
@@ -727,7 +719,7 @@ function AIChatLiveDemo({
   );
 
   // Messages the viewer sends get the same scripted answer.
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const play = (text: string) => {
     timers.current.forEach(clearTimeout);
@@ -753,14 +745,14 @@ function AIChatLiveDemo({
         {
           id: "history",
           label: t.segments[0],
-          tokens: 4_200 + state.turns.length * 2_900,
+          tokens: 4200 + state.turns.length * 2900,
         },
         {
           id: "files",
           label: t.segments[1],
           tokens: state.turns.length > 2 ? 18_400 : 0,
         },
-        { id: "system", label: t.segments[2], tokens: 3_100, pinned: true },
+        { id: "system", label: t.segments[2], tokens: 3100, pinned: true },
       ],
     },
     messages: state.turns.map((turn, i) => ({

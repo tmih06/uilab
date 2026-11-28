@@ -5,8 +5,9 @@ import { motion } from "motion/react";
 import { Direction, Tabs } from "radix-ui";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Demo, type DemoLocale } from "./demo";
-import { loadSource, SourceCode } from "./source-code";
+import { Demo } from "./demo";
+import type { DemoLocale } from "./demo";
+import { prefetchSource, SourceCode } from "./source-code";
 
 export function ComponentPreview({
   slug,
@@ -15,7 +16,7 @@ export function ComponentPreview({
   className,
 }: {
   slug: string;
-  variants: string[];
+  variants: Array<string>;
   /** Shows an LTR/RTL switch for components that support right-to-left. */
   rtl?: boolean;
   className?: string;
@@ -42,7 +43,7 @@ export function ComponentPreview({
             <Tabs.Trigger
               key={value}
               value={value}
-              onPointerEnter={value === "code" ? () => loadSource(slug) : undefined}
+              onPointerEnter={value === "code" ? () => prefetchSource(slug) : undefined}
               className="h-full rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground capitalize transition-colors hover:text-foreground data-[state=active]:bg-surface-raised data-[state=active]:text-foreground"
             >
               {value}
@@ -54,10 +55,10 @@ export function ComponentPreview({
             <Switch
               id={`${slug}-locale`}
               label="Language"
-              options={["en", "he", "ar"]}
+              options={locales}
               value={locale}
               onChange={(next) => {
-                setLocale(next as DemoLocale);
+                setLocale(next);
                 setRun((n) => n + 1);
               }}
               uppercase
@@ -114,8 +115,10 @@ export function ComponentPreview({
   );
 }
 
+const locales: Array<DemoLocale> = ["en", "he", "ar"];
+
 /** Pill radio group with a sliding highlight. */
-function Switch({
+function Switch<Value extends string>({
   id,
   label,
   options,
@@ -125,9 +128,9 @@ function Switch({
 }: {
   id: string;
   label: string;
-  options: string[];
-  value: string;
-  onChange: (value: string) => void;
+  options: Array<Value>;
+  value: Value;
+  onChange: (value: Value) => void;
   uppercase?: boolean;
 }) {
   return (

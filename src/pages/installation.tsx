@@ -13,7 +13,9 @@ const toc = [
 
 export function InstallationPage() {
   const data = useStaticData().installation;
-  if (!data) throw new Error("Missing installation page data");
+  if (!data) {
+    throw new Error("Missing installation page data");
+  }
   const { commands, highlighted, tokensCss, tokensHtml } = data;
 
   return (

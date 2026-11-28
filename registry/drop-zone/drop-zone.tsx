@@ -30,11 +30,17 @@ const formatBytes = (n: number) =>
       : `${(n / 1024 ** 2).toFixed(1)} MB`;
 
 function matches(file: File, accept?: string) {
-  if (!accept) return true;
+  if (!accept) {
+    return true;
+  }
   return accept.split(",").some((rule) => {
     const r = rule.trim().toLowerCase();
-    if (r.startsWith(".")) return file.name.toLowerCase().endsWith(r);
-    if (r.endsWith("/*")) return file.type.startsWith(r.slice(0, -1));
+    if (r.startsWith(".")) {
+      return file.name.toLowerCase().endsWith(r);
+    }
+    if (r.endsWith("/*")) {
+      return file.type.startsWith(r.slice(0, -1));
+    }
     return file.type === r;
   });
 }
@@ -63,20 +69,24 @@ const defaultLabels: DropZoneLabels = {
 
 /** Splits files into accepted and rejected with a reason for each rejection. */
 export function checkFiles(
-  files: File[],
+  files: Array<File>,
   rules: FileRules,
   labelOverrides?: Partial<DropZoneLabels>,
 ) {
   const labels = { ...defaultLabels, ...labelOverrides };
-  const accepted: File[] = [];
-  const rejected: RejectedFile[] = [];
+  const accepted: Array<File> = [];
+  const rejected: Array<RejectedFile> = [];
   const limit = rules.multiple === false ? 1 : (rules.maxFiles ?? Infinity);
   for (const file of files) {
-    if (!matches(file, rules.accept)) rejected.push({ file, reason: labels.unsupported });
-    else if (rules.maxSize && file.size > rules.maxSize)
+    if (!matches(file, rules.accept)) {
+      rejected.push({ file, reason: labels.unsupported });
+    } else if (rules.maxSize && file.size > rules.maxSize) {
       rejected.push({ file, reason: labels.tooLarge(formatBytes(rules.maxSize)) });
-    else if (accepted.length >= limit) rejected.push({ file, reason: labels.tooMany });
-    else accepted.push(file);
+    } else if (accepted.length >= limit) {
+      rejected.push({ file, reason: labels.tooMany });
+    } else {
+      accepted.push(file);
+    }
   }
   return { accepted, rejected };
 }
@@ -84,35 +94,47 @@ export function checkFiles(
 /** "image/*" → "images", "application/pdf" → "PDF", ".csv" → "CSV". */
 function describeType(rule: string) {
   const r = rule.trim();
-  if (r.endsWith("/*")) return `${r.slice(0, -2)}s`;
-  return (r.startsWith(".") ? r.slice(1) : r.split("/").pop()!).toUpperCase();
+  if (r.endsWith("/*")) {
+    return `${r.slice(0, -2)}s`;
+  }
+  // `slice` past the last slash needs no emptiness check: with no slash at all
+  // it yields the whole rule, exactly like the split it replaces.
+  return (r.startsWith(".") ? r.slice(1) : r.slice(r.lastIndexOf("/") + 1)).toUpperCase();
 }
 
 const hasFiles = (e: React.DragEvent) =>
   Array.from(e.dataTransfer.types).includes("Files");
 
 /** Counts nested dragenter / dragleave so the hover state doesn't flicker over children. */
-function useDragging(onDrop: (files: File[]) => void) {
+function useDragging(onDrop: (files: Array<File>) => void) {
   const depth = useRef(0);
   const [dragging, setDragging] = useState(false);
   return {
     dragging,
     handlers: {
       onDragEnter: (e: React.DragEvent) => {
-        if (!hasFiles(e)) return;
+        if (!hasFiles(e)) {
+          return;
+        }
         e.preventDefault();
         depth.current += 1;
         setDragging(true);
       },
       onDragOver: (e: React.DragEvent) => {
-        if (hasFiles(e)) e.preventDefault();
+        if (hasFiles(e)) {
+          e.preventDefault();
+        }
       },
       onDragLeave: () => {
         depth.current = Math.max(0, depth.current - 1);
-        if (depth.current === 0) setDragging(false);
+        if (depth.current === 0) {
+          setDragging(false);
+        }
       },
       onDrop: (e: React.DragEvent) => {
-        if (!hasFiles(e)) return;
+        if (!hasFiles(e)) {
+          return;
+        }
         e.preventDefault();
         depth.current = 0;
         setDragging(false);
@@ -123,8 +145,8 @@ function useDragging(onDrop: (files: File[]) => void) {
 }
 
 export type DropZoneProps = FileRules & {
-  onFiles: (accepted: File[]) => void;
-  onReject?: (rejected: RejectedFile[]) => void;
+  onFiles: (accepted: Array<File>) => void;
+  onReject?: (rejected: Array<RejectedFile>) => void;
   title?: string;
   /** Hint under the title; defaults to the accepted types and size limit. */
   hint?: string;
@@ -147,14 +169,18 @@ export function DropZone({
 }: DropZoneProps) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const input = useRef<HTMLInputElement>(null);
-  const [rejected, setRejected] = useState<RejectedFile[]>([]);
+  const [rejected, setRejected] = useState<Array<RejectedFile>>([]);
   const statusId = useId();
 
-  const take = (files: File[]) => {
+  const take = (files: Array<File>) => {
     const result = checkFiles(files, rules, labels);
     setRejected(result.rejected);
-    if (result.accepted.length) onFiles(result.accepted);
-    if (result.rejected.length) onReject?.(result.rejected);
+    if (result.accepted.length) {
+      onFiles(result.accepted);
+    }
+    if (result.rejected.length) {
+      onReject?.(result.rejected);
+    }
   };
   const { dragging, handlers } = useDragging(take);
   const defaultHint = [
@@ -258,8 +284,8 @@ export function DropZone({
 }
 
 export type DropOverlayProps = FileRules & {
-  onFiles: (accepted: File[]) => void;
-  onReject?: (rejected: RejectedFile[]) => void;
+  onFiles: (accepted: Array<File>) => void;
+  onReject?: (rejected: Array<RejectedFile>) => void;
   /** Text on the overlay. */
   title?: string;
   /** Shows the overlay regardless of dragging, e.g. for a page-level drag you track yourself. */
@@ -286,8 +312,12 @@ export function DropOverlay({
 }: DropOverlayProps) {
   const drag = useDragging((files) => {
     const { accepted, rejected } = checkFiles(files, rules, labels);
-    if (accepted.length) onFiles(accepted);
-    if (rejected.length) onReject?.(rejected);
+    if (accepted.length) {
+      onFiles(accepted);
+    }
+    if (rejected.length) {
+      onReject?.(rejected);
+    }
   });
   const { handlers } = drag;
   const dragging = show ?? drag.dragging;

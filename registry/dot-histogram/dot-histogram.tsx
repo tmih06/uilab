@@ -20,7 +20,7 @@ export type DotHistogramBin = {
 
 export type DotHistogramProps = {
   /** Raw samples, e.g. one response time per run. Pass null while they load. */
-  values: number[] | null;
+  values: Array<number> | null;
   /** Force the skeleton while refetching, even when stale samples are available. */
   loading?: boolean;
   title: string;
@@ -72,7 +72,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -81,8 +83,10 @@ function useWidth() {
   return [ref, width ?? 520, width !== null] as const;
 }
 
-function quantile(sorted: number[], q: number) {
-  if (!sorted.length) return 0;
+function quantile(sorted: Array<number>, q: number) {
+  if (!sorted.length) {
+    return 0;
+  }
   const i = (sorted.length - 1) * q;
   const lo = Math.floor(i);
   return sorted[lo] + (sorted[Math.ceil(i)] - sorted[lo]) * (i - lo);
@@ -113,7 +117,7 @@ function DotHistogramLoaded({
   labels: labelOverrides,
   locale = "en-US",
   className,
-}: Omit<DotHistogramProps, "values" | "loading"> & { values: number[] }) {
+}: Omit<DotHistogramProps, "values" | "loading"> & { values: Array<number> }) {
   const labels: DotHistogramLabels = {
     loading: "Loading distribution",
     count: (_, formatted) => `${formatted} ${unit}`,
@@ -141,13 +145,15 @@ function DotHistogramLoaded({
       ? threshold / Math.max(1, Math.round((binCount * threshold) / top))
       : top / binCount;
 
-  const bins: DotHistogramBin[] = Array.from({ length: binCount }, (_, i) => ({
+  const bins: Array<DotHistogramBin> = Array.from({ length: binCount }, (_, i) => ({
     from: i * size,
     to: (i + 1) * size,
     count: 0,
     flagged: threshold !== undefined && i * size >= threshold - size / 1000,
   }));
-  for (const v of values) bins[Math.min(Math.floor(v / size), binCount - 1)].count++;
+  for (const v of values) {
+    bins[Math.min(Math.floor(v / size), binCount - 1)].count++;
+  }
 
   const peak = Math.max(1, ...bins.map((b) => b.count));
   // Tall columns switch to one dot per group so the chart keeps its height.
@@ -164,23 +170,32 @@ function DotHistogramLoaded({
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(bins[index]);
+    if (index !== null) {
+      onSelect?.(bins[index]);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const filled = bins.flatMap((b, i) => (b.count ? [i] : []));
-    if (!filled.length) return;
+    if (!filled.length) {
+      return;
+    }
     const at = active === null ? -1 : filled.indexOf(active);
-    const keys: Record<string, number> = {
-      ArrowRight: at + 1,
-      ArrowLeft: at === -1 ? filled.length - 1 : at - 1,
-      Home: 0,
-      End: filled.length - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    const keys = new Map([
+      ["ArrowRight", at + 1],
+      ["ArrowLeft", at === -1 ? filled.length - 1 : at - 1],
+      ["Home", 0],
+      ["End", filled.length - 1],
+    ]);
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    const target = keys.get(event.key);
+    if (target === undefined) {
+      return;
+    }
     event.preventDefault();
-    select(filled[(keys[event.key] + filled.length) % filled.length], true);
+    select(filled[(target + filled.length) % filled.length], true);
   };
 
   return (
@@ -230,9 +245,9 @@ function DotHistogramLoaded({
                 />
               ))}
 
-              {activeBin && (
+              {active !== null && activeBin && (
                 <rect
-                  x={active! * colW}
+                  x={active * colW}
                   y={0}
                   width={colW}
                   height={plotH}
@@ -339,7 +354,7 @@ function DotHistogramLoaded({
             </svg>
 
             <AnimatePresence>
-              {activeBin && (
+              {active !== null && activeBin && (
                 <motion.div
                   key="tip"
                   initial={fromKeyboard ? false : { opacity: 0, scale: 0.97 }}
@@ -347,7 +362,7 @@ function DotHistogramLoaded({
                   exit={{ opacity: 0, transition: exit }}
                   className="pointer-events-none absolute top-0 z-10 rounded-xl bg-surface-raised px-3 py-2 text-xs"
                   style={{
-                    left: Math.min(Math.max((active! + 0.5) * colW + 10, 0), width - 132),
+                    left: Math.min(Math.max((active + 0.5) * colW + 10, 0), width - 132),
                     transformOrigin: "top left",
                   }}
                 >
@@ -457,7 +472,9 @@ function DotHistogramSkeleton({
     const counts = Array.from({ length: columns }, () => 0);
     for (const value of values) {
       const index = Math.min(Math.floor(value / size), columns - 1);
-      if (index >= 0) counts[index]++;
+      if (index >= 0) {
+        counts[index]++;
+      }
     }
     const peak = Math.max(1, ...counts);
     const per = Math.max(1, Math.ceil(peak / MAX_ROWS));

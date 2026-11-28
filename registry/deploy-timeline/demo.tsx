@@ -2,15 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  DeployTimeline,
-  type Deploy,
-  type DeployTimelineLabels,
-} from "./deploy-timeline";
+import { DeployTimeline } from "./deploy-timeline";
+import type { Deploy, DeployTimelineLabels } from "./deploy-timeline";
 
 const HOUR = 3_600_000;
 
-const history: Deploy[] = [
+const history: Array<Deploy> = [
   {
     id: "v11",
     version: "v11",
@@ -113,7 +110,9 @@ const copy: Record<
       min: (score) => `מינ׳ ${score}`,
       points: (delta) => `${ltr(delta)} נק׳`,
       duration: (minutes) => {
-        if (minutes < 60) return `${Math.round(minutes)} דק׳`;
+        if (minutes < 60) {
+          return `${Math.round(minutes)} דק׳`;
+        }
         const h = Math.floor(minutes / 60);
         const m = Math.round(minutes % 60);
         return m ? `${h} שע׳ ${m} דק׳` : `${h} שע׳`;
@@ -180,7 +179,9 @@ const copy: Record<
       min: (score) => `الحد ${score}`,
       points: (delta) => `${ltr(delta)} نقطة`,
       duration: (minutes) => {
-        if (minutes < 60) return `${Math.round(minutes)} دقيقة`;
+        if (minutes < 60) {
+          return `${Math.round(minutes)} دقيقة`;
+        }
         const h = Math.floor(minutes / 60);
         const m = Math.round(minutes % 60);
         return m ? `${h} س ${m} د` : `${h} س`;
@@ -244,7 +245,9 @@ export default function DeployTimelineDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <DeployTimelineSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <DeployTimelineSkeletonDemo {...props} />;
+  }
   return <DeployTimelineLiveDemo {...props} />;
 }
 
@@ -278,14 +281,18 @@ function DeployTimelineLiveDemo({
 
   // One frame clock: after the intro, the canary's clock runs to the end.
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay) {
+      return;
+    }
     let frame = 0;
     let start = 0;
     const tick = (now: number) => {
       start ||= now + INTRO;
       const next = Math.min(Math.max((now - start) / GROW, 0), 1);
       setP(next);
-      if (next < 1) frame = requestAnimationFrame(tick);
+      if (next < 1) {
+        frame = requestAnimationFrame(tick);
+      }
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -296,7 +303,7 @@ function DeployTimelineLiveDemo({
   const now = CANARY_AT + 2 * HOUR + t * (END - CANARY_AT - 2 * HOUR);
   const beat = [...beats].reverse().find((b) => p >= b.at) ?? beats[0];
 
-  const deploys: Deploy[] = [
+  const deploys: Array<Deploy> = [
     ...history.map((d) => ({ ...d, label: text.changes?.[d.id] ?? d.label })),
     {
       id: "v15",

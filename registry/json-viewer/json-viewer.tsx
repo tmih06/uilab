@@ -25,7 +25,7 @@ export type JsonValue =
   | number
   | boolean
   | null
-  | JsonValue[]
+  | Array<JsonValue>
   | { [key: string]: JsonValue };
 
 export type JsonViewerSkeletonOptions = {
@@ -101,7 +101,15 @@ type Node = {
   parent: string | null;
 };
 
-const isBranch = (v: JsonValue): v is JsonValue[] | { [k: string]: JsonValue } =>
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
+const isBranch = (v: JsonValue): v is Array<JsonValue> | { [k: string]: JsonValue } =>
   v !== null && typeof v === "object";
 
 const childPath = (parent: string, key: string | number) =>
@@ -117,10 +125,12 @@ function walk(
   key: Node["key"] = null,
   depth = 0,
   parent: string | null = null,
-): Node[] {
+): Array<Node> {
   const node: Node = { path, key, value, depth, parent };
-  if (!isBranch(value)) return [node];
-  const entries: [string | number, JsonValue][] = Array.isArray(value)
+  if (!isBranch(value)) {
+    return [node];
+  }
+  const entries: Array<[string | number, JsonValue]> = Array.isArray(value)
     ? value.map((v, i) => [i, v])
     : Object.entries(value);
   return [
@@ -139,9 +149,13 @@ const valueClass = (v: JsonValue) =>
         : "text-muted-foreground";
 
 function Highlight({ text, query }: { text: string; query: string }) {
-  if (!query) return <>{text}</>;
+  if (!query) {
+    return <>{text}</>;
+  }
   const i = text.toLowerCase().indexOf(query.toLowerCase());
-  if (i < 0) return <>{text}</>;
+  if (i < 0) {
+    return <>{text}</>;
+  }
   return (
     <>
       {text.slice(0, i)}
@@ -193,7 +207,9 @@ function JsonViewerLoaded({
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const matches = useMemo(() => {
-    if (!query) return new Set<string>();
+    if (!query) {
+      return new Set<string>();
+    }
     const q = query.toLowerCase();
     return new Set(
       nodes
@@ -210,7 +226,9 @@ function JsonViewerLoaded({
 
   // While searching, every ancestor of a match is open.
   const open = useMemo(() => {
-    if (!query) return expanded;
+    if (!query) {
+      return expanded;
+    }
     const next = new Set(expanded);
     for (const path of matches) {
       let p = byPath.get(path)?.parent;
@@ -225,7 +243,9 @@ function JsonViewerLoaded({
   const visible = nodes.filter((n) => {
     let p = n.parent;
     while (p) {
-      if (!open.has(p)) return false;
+      if (!open.has(p)) {
+        return false;
+      }
       p = byPath.get(p)?.parent ?? null;
     }
     return true;
@@ -234,15 +254,20 @@ function JsonViewerLoaded({
   const toggle = (path: string, force?: boolean) =>
     setExpanded((s) => {
       const next = new Set(s);
-      if (force ?? !next.has(path)) next.add(path);
-      else next.delete(path);
+      if (force ?? !next.has(path)) {
+        next.add(path);
+      } else {
+        next.delete(path);
+      }
       return next;
     });
 
   const copy = async (kind: "path" | "value", text: string, id: string) => {
     try {
       await navigator.clipboard.writeText(text);
-    } catch {}
+    } catch {
+      // Clipboard access can be denied; the copy affordance still confirms.
+    }
     onCopy?.(kind, text);
     setCopied(id);
     clearTimeout(timer.current);
@@ -257,22 +282,52 @@ function JsonViewerLoaded({
   const onKeyDown = (e: React.KeyboardEvent, n: Node) => {
     const i = visible.findIndex((v) => v.path === n.path);
     const branch = isBranch(n.value);
-    const keys: Record<string, () => void> = {
-      ArrowDown: () => visible[i + 1] && move(visible[i + 1].path),
-      ArrowUp: () => visible[i - 1] && move(visible[i - 1].path),
+    const keys = {
+      ArrowDown: () => {
+        if (visible[i + 1]) {
+          move(visible[i + 1].path);
+        }
+      },
+      ArrowUp: () => {
+        if (visible[i - 1]) {
+          move(visible[i - 1].path);
+        }
+      },
       Home: () => move(visible[0].path),
-      End: () => move(visible[visible.length - 1].path),
-      ArrowRight: () =>
-        branch &&
-        (open.has(n.path)
-          ? visible[i + 1] && move(visible[i + 1].path)
-          : toggle(n.path, true)),
-      ArrowLeft: () =>
-        branch && open.has(n.path) ? toggle(n.path, false) : n.parent && move(n.parent),
-      Enter: () =>
-        branch ? toggle(n.path) : copy("value", JSON.stringify(n.value), n.path),
-    };
-    if (keys[e.key]) {
+      End: () => {
+        const last = visible.at(-1);
+        if (last) {
+          move(last.path);
+        }
+      },
+      ArrowRight: () => {
+        if (!branch) {
+          return;
+        }
+        if (open.has(n.path)) {
+          if (visible[i + 1]) {
+            move(visible[i + 1].path);
+          }
+        } else {
+          toggle(n.path, true);
+        }
+      },
+      ArrowLeft: () => {
+        if (branch && open.has(n.path)) {
+          toggle(n.path, false);
+        } else if (n.parent) {
+          move(n.parent);
+        }
+      },
+      Enter: () => {
+        if (branch) {
+          toggle(n.path);
+        } else {
+          void copy("value", JSON.stringify(n.value), n.path);
+        }
+      },
+    } satisfies Record<string, () => void>;
+    if (isKeyOf(e.key, keys)) {
       e.preventDefault();
       keys[e.key]();
     }
@@ -294,7 +349,7 @@ function JsonViewerLoaded({
                 icon={copied === "$raw" ? Check : Copy}
                 iconWeight={copied === "$raw" ? "bold" : "fill"}
                 label={copied === "$raw" ? labels.copied : labels.copyJson}
-                onClick={() => copy("value", JSON.stringify(data, null, 2), "$raw")}
+                onClick={() => void copy("value", JSON.stringify(data, null, 2), "$raw")}
               />
             ) : (
               <>
@@ -340,10 +395,10 @@ function JsonViewerLoaded({
               {visible.map((n) => {
                 const branch = isBranch(n.value);
                 const isOpen = open.has(n.path);
-                const count = branch
+                const count = isBranch(n.value)
                   ? Array.isArray(n.value)
                     ? n.value.length
-                    : Object.keys(n.value as object).length
+                    : Object.keys(n.value).length
                   : 0;
                 const label = n.key === null ? title : String(n.key);
                 const valueText = branch
@@ -355,8 +410,11 @@ function JsonViewerLoaded({
                   <div
                     key={n.path}
                     ref={(el) => {
-                      if (el) rows.current.set(n.path, el);
-                      else rows.current.delete(n.path);
+                      if (el) {
+                        rows.current.set(n.path, el);
+                      } else {
+                        rows.current.delete(n.path);
+                      }
                     }}
                     role="treeitem"
                     // JSON paths, keys and values read left to right in any language.
@@ -389,7 +447,7 @@ function JsonViewerLoaded({
                       title={labels.copyPath(n.path)}
                       onClick={(e) => {
                         e.stopPropagation();
-                        copy("path", n.path, `p:${n.path}`);
+                        void copy("path", n.path, `p:${n.path}`);
                       }}
                       className="max-w-[45%] shrink-0 truncate rounded px-0.5 text-[#0550ae] transition-colors hover:bg-foreground/[0.06] dark:text-[#79c0ff]"
                     >
@@ -418,7 +476,7 @@ function JsonViewerLoaded({
                         tabIndex={-1}
                         onClick={(e) => {
                           e.stopPropagation();
-                          copy("value", valueText, n.path);
+                          void copy("value", valueText, n.path);
                         }}
                         className="size-6 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                       />
@@ -479,7 +537,9 @@ function JsonViewerSkeleton({
   const labels = { ...defaultLabels, ...labelOverrides };
   // Refetching with stale data sizes the placeholder tree from the stale node
   // count, capped at what the scrollable panel shows.
-  const count = skeleton?.count ?? (data != null ? Math.min(walk(data).length, 12) : 9);
+  const count =
+    skeleton?.count ??
+    (data !== null && data !== undefined ? Math.min(walk(data).length, 12) : 9);
 
   const aside =
     view === "raw" ? (

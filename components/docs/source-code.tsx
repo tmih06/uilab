@@ -17,12 +17,28 @@ export function loadSource(slug: string) {
   return request;
 }
 
+/** Warms the cache on hover; a failure is left for the Code tab to surface. */
+export function prefetchSource(slug: string) {
+  loadSource(slug).catch(() => {
+    // Best-effort prefetch: the shared request is handled again when the tab opens.
+  });
+}
+
 export function SourceCode({ slug, title }: { slug: string; title: string }) {
   const [source, setSource] = useState<Source>();
 
   useEffect(() => {
     let live = true;
-    loadSource(slug).then((s) => live && setSource(s));
+    loadSource(slug).then(
+      (s) => {
+        if (live) {
+          setSource(s);
+        }
+      },
+      () => {
+        // A failed fetch leaves the loading skeleton in place.
+      },
+    );
     return () => {
       live = false;
     };

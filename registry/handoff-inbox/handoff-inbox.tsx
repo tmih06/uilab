@@ -15,43 +15,34 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
-import { AgentComposer, type AgentComposerLabels } from "@/components/ui/agent-composer";
-import { Avatar, type AvatarLabels } from "@/components/ui/agent-avatar";
-import {
-  ChatThread,
-  type ChatThreadLabels,
-  type ThreadMessage,
-} from "@/components/ui/chat-thread";
-import {
-  DataTable,
-  type DataColumn,
-  type DataRow,
-  type DataTableLabels,
-} from "@/components/ui/data-table";
+import { AgentComposer } from "@/components/ui/agent-composer";
+import type { AgentComposerLabels } from "@/components/ui/agent-composer";
+import { Avatar } from "@/components/ui/agent-avatar";
+import type { AvatarLabels } from "@/components/ui/agent-avatar";
+import { ChatThread } from "@/components/ui/chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "@/components/ui/chat-thread";
+import { DataTable } from "@/components/ui/data-table";
+import type { DataColumn, DataRow, DataTableLabels } from "@/components/ui/data-table";
 import { Collapsible } from "@/components/ui/disclosure";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KeyCombo } from "@/components/ui/key-hint";
-import {
-  MemoryPanel,
-  type Memory,
-  type MemoryPanelLabels,
-} from "@/components/ui/memory-panel";
-import {
-  PromptSuggestions,
-  type PromptSuggestion,
-  type PromptSuggestionsLabels,
+import { MemoryPanel } from "@/components/ui/memory-panel";
+import type { Memory, MemoryPanelLabels } from "@/components/ui/memory-panel";
+import { PromptSuggestions } from "@/components/ui/prompt-suggestions";
+import type {
+  PromptSuggestion,
+  PromptSuggestionsLabels,
 } from "@/components/ui/prompt-suggestions";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
-import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
-import {
-  ToolCallBlock,
-  type ToolCall,
-  type ToolCallBlockLabels,
-} from "@/components/ui/tool-call-block";
+import { StatusPill } from "@/components/ui/status-pill";
+import type { StatusTone } from "@/components/ui/status-pill";
+import { ToolCallBlock } from "@/components/ui/tool-call-block";
+import type { ToolCall, ToolCallBlockLabels } from "@/components/ui/tool-call-block";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { EASE_OUT, instant as instantTransition, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -83,22 +74,22 @@ export type HandoffInboxData = {
   team: string;
   operator: { id: string; name: string; avatar?: string };
   bot: { name: string };
-  queue: Escalation[];
+  queue: Array<Escalation>;
   activeId?: string;
-  messages: HandoffMessage[];
+  messages: Array<HandoffMessage>;
   /** What the bot learned and did before handing off. */
-  summary: { wants: string; tried: string[]; calls?: ToolCall[] };
+  summary: { wants: string; tried: Array<string>; calls?: Array<ToolCall> };
   /** Replies the bot drafted for the operator. */
-  suggestions?: PromptSuggestion[];
+  suggestions?: Array<PromptSuggestion>;
   customer: {
     name: string;
     avatar?: string;
     plan: string;
     planTone?: StatusTone;
     since: string;
-    orders: DataRow[];
-    orderColumns: DataColumn[];
-    notes: Memory[];
+    orders: Array<DataRow>;
+    orderColumns: Array<DataColumn>;
+    notes: Array<Memory>;
   };
 };
 
@@ -240,6 +231,11 @@ export type HandoffInboxProps = {
 
 type Filter = "all" | "urgent" | "mine";
 
+/** Structural check for HTML elements; `instanceof` is realm-dependent and disallowed. */
+function isHTMLElement(value: Element | null): value is HTMLElement {
+  return value !== null && "offsetTop" in value;
+}
+
 /** Open/close state that can be controlled, with keyboard toggles skipping the animation. */
 function usePane(
   prop: boolean | undefined,
@@ -327,13 +323,19 @@ function HandoffInboxLoaded({
 
   useEffect(() => {
     const el = dock.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     let first = true;
     const observer = new ResizeObserver(() => {
       setInset(el.offsetHeight);
-      if (root.current) setRtl(getComputedStyle(root.current).direction === "rtl");
+      if (root.current) {
+        setRtl(getComputedStyle(root.current).direction === "rtl");
+      }
       // On a narrow conversation the summary starts folded so the thread stays visible.
-      if (first && el.offsetWidth < 560) setSummaryOpen(false);
+      if (first && el.offsetWidth < 560) {
+        setSummaryOpen(false);
+      }
       first = false;
     });
     observer.observe(el);
@@ -341,12 +343,14 @@ function HandoffInboxLoaded({
   }, []);
 
   const send = (text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      return;
+    }
     onSend?.(text.trim());
     setDraft("");
   };
 
-  const messages: ThreadMessage[] = data.messages.map((m) => ({
+  const messages: Array<ThreadMessage> = data.messages.map((m) => ({
     id: m.id,
     // People on this side (bot and operator) sit at the end; the customer at the start.
     role: m.from === "bot" || m.from === "operator" ? "user" : "assistant",
@@ -485,11 +489,13 @@ function HandoffInboxLoaded({
               contentClassName="mx-auto w-full max-w-3xl @md:px-5"
               renderAvatar={(message) => {
                 const from = byId.get(message.id);
-                if (from === "handoff")
+                if (from === "handoff") {
                   return <span aria-hidden="true" className="w-7 shrink-0" />;
-                if (from === "bot")
+                }
+                if (from === "bot") {
                   return <Avatar name={bot.name} size="sm" kind="agent" />;
-                if (from === "operator")
+                }
+                if (from === "operator") {
                   return (
                     <Avatar
                       name={operator.name}
@@ -500,6 +506,7 @@ function HandoffInboxLoaded({
                       labels={labels.avatar}
                     />
                   );
+                }
                 return (
                   <Avatar
                     name={customer.name}
@@ -763,7 +770,8 @@ function QueueList({
           const options = [
             ...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []),
           ];
-          const index = options.indexOf(document.activeElement as HTMLElement);
+          const focused = document.activeElement;
+          const index = isHTMLElement(focused) ? options.indexOf(focused) : -1;
           const next =
             event.key === "ArrowDown"
               ? index + 1
@@ -774,7 +782,9 @@ function QueueList({
                   : event.key === "End"
                     ? options.length - 1
                     : null;
-          if (next === null) return;
+          if (next === null) {
+            return;
+          }
           event.preventDefault();
           focus(Math.min(Math.max(next, 0), options.length - 1));
         }}
@@ -964,7 +974,9 @@ function Drawer({
   const off = (side === "start") !== rtl ? "-105%" : "105%";
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -1027,7 +1039,7 @@ function Drawer({
 
 const queueNameWidths = ["w-24", "w-20", "w-28", "w-16", "w-24"];
 const queueReasonWidths = ["w-20", "w-24", "w-16", "w-20", "w-24"];
-const bubbleDims: [string, string][] = [
+const bubbleDims: Array<[string, string]> = [
   ["h-12", "w-72"],
   ["h-8", "w-44"],
   ["h-16", "w-64"],

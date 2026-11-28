@@ -65,7 +65,9 @@ const copy: Record<
 function useTicking(autoplay: boolean) {
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay) {
+      return;
+    }
     const timer = setInterval(() => setStep((n) => (n + 1) % 6), 1200);
     return () => clearInterval(timer);
   }, [autoplay]);
@@ -95,7 +97,7 @@ export default function ProgressBarDemo({
             {
               id: "chat",
               label: text.conversation,
-              value: 52_000 + step * 9_000,
+              value: 52_000 + step * 9000,
               color: "var(--brand)",
             },
             { id: "files", label: text.files, value: 31_400, color: "#5e5ce6" },

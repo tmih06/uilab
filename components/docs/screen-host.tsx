@@ -2,7 +2,8 @@
 
 import { Direction } from "radix-ui";
 import { useSyncExternalStore } from "react";
-import { Demo, type DemoLocale } from "./demo";
+import { Demo } from "./demo";
+import type { DemoLocale } from "./demo";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
@@ -14,7 +15,13 @@ const subscribe = (onChange: () => void) => {
  * `?locale=he|ar` a right-to-left language; both are read after hydration (the
  * page is a static export), so the prerender shows the defaults.
  */
-export function ScreenHost({ slug, variants }: { slug: string; variants: string[] }) {
+export function ScreenHost({
+  slug,
+  variants,
+}: {
+  slug: string;
+  variants: Array<string>;
+}) {
   const requested = useSyncExternalStore(
     subscribe,
     () => new URLSearchParams(window.location.search).get("variant"),

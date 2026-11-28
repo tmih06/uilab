@@ -1,15 +1,15 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ClausePlaybook,
-  marketPercentile,
-  type ClausePlaybookLabels,
-  type ClauseBucket,
-  type ClauseSetting,
-  type ClauseThresholds,
-  type ClauseValue,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ClausePlaybook, marketPercentile } from "./clause-playbook";
+import type {
+  ClausePlaybookLabels,
+  ClauseBucket,
+  ClauseSetting,
+  ClauseThresholds,
+  ClauseValue,
 } from "./clause-playbook";
 
 /**
@@ -22,14 +22,15 @@ const SHAPE = [
 ];
 // Seeded so the server and the client draw the same columns.
 let seed = 11;
-const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 0.3 + 0.85;
+const noise = () =>
+  ((seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647) * 0.3 + 0.85;
 const HALVES = SHAPE.flatMap((n, i) =>
   i < SHAPE.length - 1 ? [n, ((n + SHAPE[i + 1]) / 2) * 0.62 * noise()] : [n],
 );
 const RAW = HALVES.reduce((a, b) => a + b, 0);
 const COUNTS = HALVES.map((n) => Math.round((n / RAW) * 2140));
 COUNTS[24] += 2140 - COUNTS.reduce((a, b) => a + b, 0);
-const MARKET: ClauseBucket[] = COUNTS.map((count, i) => ({ value: i / 2, count }));
+const MARKET: Array<ClauseBucket> = COUNTS.map((count, i) => ({ value: i / 2, count }));
 const SIGNED = COUNTS.reduce((a, b) => a + b, 0).toLocaleString("en-US");
 
 const BASELINE: ClauseThresholds = { fallback: 6, preferred: 12 };
@@ -192,7 +193,7 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-function settings(t: ClauseThresholds, c: Copy): ClauseSetting[] {
+function settings(t: ClauseThresholds, c: Copy): Array<ClauseSetting> {
   const option = (value: keyof Copy["options"]) => ({
     value,
     label: c.options[value][0],
@@ -278,7 +279,9 @@ export default function ClausePlaybookDemo(props: {
   thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ClausePlaybookSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ClausePlaybookSkeletonDemo {...props} />;
+  }
   return <ClausePlaybookLiveDemo {...props} />;
 }
 
@@ -322,7 +325,7 @@ function ClausePlaybookLiveDemo({
 }) {
   const c = copy[locale];
   // The agent reads the market, moves the preferred handle, then routes escalations to Legal.
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? [
         wait(1400),
         {

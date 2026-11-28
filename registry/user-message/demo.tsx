@@ -1,12 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  UserMessage,
-  type UserMessageData,
-  type UserMessageLabels,
-} from "./user-message";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { UserMessage } from "./user-message";
+import type { UserMessageData, UserMessageLabels } from "./user-message";
 
 const attachments: UserMessageData["attachments"] = [
   { id: "shot", name: "plan-picker-de.png", kind: "image", size: 284_000 },
@@ -76,7 +74,7 @@ const initial = (content: string, withFiles: boolean): UserMessageData => ({
   sentAt: "14:02",
 });
 
-const script: MockStep<UserMessageData>[] = [
+const script: Array<MockStep<UserMessageData>> = [
   wait(1200),
   { delay: 0, apply: (s) => ({ ...s, status: "failed" }) },
   wait(2200),

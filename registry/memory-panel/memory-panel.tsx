@@ -12,14 +12,8 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -51,7 +45,7 @@ export type MemoryPanelSkeletonOptions = {
 
 export type MemoryPanelProps = {
   /** Pass null while the memories are loading. */
-  data: Memory[] | null;
+  data: Array<Memory> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -132,7 +126,7 @@ const defaultLabels: MemoryPanelLabels = {
 
 const LabelsContext = createContext(defaultLabels);
 
-const scopes: (MemoryScope | "all")[] = ["all", "user", "project", "session"];
+const scopes: Array<MemoryScope | "all"> = ["all", "user", "project", "session"];
 
 const scopeTone = { user: "brand", project: "neutral", session: "neutral" } as const;
 // Project has no status tone of its own: a purple tint on the neutral pill.
@@ -164,7 +158,7 @@ function MemoryPanelLoaded({
   title: titleProp,
   labels: labelOverrides,
   className,
-}: Omit<MemoryPanelProps, "data" | "loading" | "skeleton"> & { data: Memory[] }) {
+}: Omit<MemoryPanelProps, "data" | "loading" | "skeleton"> & { data: Array<Memory> }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const title = titleProp ?? labels.title;
   const compact = variant === "compact";
@@ -173,7 +167,7 @@ function MemoryPanelLoaded({
   const [rtl, setRtl] = useState(false);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<MemoryScope | "all">("all");
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<Array<string>>([]);
   const [undo, setUndo] = useState<Memory | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -188,7 +182,9 @@ function MemoryPanelLoaded({
 
   // The Forget is committed (onForget) only after the undo window closes.
   useEffect(() => {
-    if (!undo) return;
+    if (!undo) {
+      return;
+    }
     const timer = setTimeout(() => {
       onForget?.(undo);
       setUndo(null);
@@ -197,14 +193,18 @@ function MemoryPanelLoaded({
   }, [undo, undoMs, onForget]);
 
   const forget = (memory: Memory) => {
-    if (undo) onForget?.(undo);
+    if (undo) {
+      onForget?.(undo);
+    }
     setHidden((h) => [...h, memory.id]);
     setUndo(memory);
     setAnnouncement(labels.forgot(memory.text));
   };
 
   const restore = () => {
-    if (!undo) return;
+    if (!undo) {
+      return;
+    }
     setHidden((h) => h.filter((id) => id !== undo.id));
     onUndo?.(undo);
     setAnnouncement(labels.restored);
@@ -411,7 +411,9 @@ function MemoryRow({
   const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (!editing) return;
+    if (!editing) {
+      return;
+    }
     const el = field.current;
     el?.focus();
     el?.setSelectionRange(el.value.length, el.value.length);
@@ -437,7 +439,9 @@ function MemoryRow({
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                if (draft.trim()) onSave(draft.trim());
+                if (draft.trim()) {
+                  onSave(draft.trim());
+                }
               } else if (e.key === "Escape") {
                 e.preventDefault();
                 onCancel();

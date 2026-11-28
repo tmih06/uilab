@@ -16,7 +16,9 @@ function useControllable<T>(value: T | undefined, initial: T, onChange?: (v: T) 
   const [inner, setInner] = useState(initial);
   const current = value === undefined ? inner : value;
   const set = (next: T) => {
-    if (value === undefined) setInner(next);
+    if (value === undefined) {
+      setInner(next);
+    }
     onChange?.(next);
   };
   return [current, set] as const;
@@ -37,7 +39,9 @@ function Field({
   className,
   children,
 }: Labelled & { children: React.ReactNode }) {
-  if (!label) return <>{children}</>;
+  if (!label) {
+    return <>{children}</>;
+  }
   return (
     <label className={cn("flex cursor-pointer items-start gap-3 select-none", className)}>
       <span className="flex min-h-5 items-center">{children}</span>
@@ -226,7 +230,9 @@ export function RadioGroup({
   ...props
 }: RadioGroupProps) {
   const [value, setValue] = useControllable(valueProp, defaultValue, (v) => {
-    if (v !== undefined) onValueChange?.(v);
+    if (v !== undefined) {
+      onValueChange?.(v);
+    }
   });
   const ref = useRef<HTMLDivElement>(null);
 
@@ -238,14 +244,19 @@ export function RadioGroup({
       ArrowUp: -1,
       ArrowLeft: rtl ? 1 : -1,
     }[e.key];
-    if (!step) return;
+    if (!step) {
+      return;
+    }
     e.preventDefault();
     const radios = [
       ...(ref.current?.querySelectorAll<HTMLButtonElement>(
         '[role="radio"]:not(:disabled)',
       ) ?? []),
     ];
-    const at = radios.findIndex((r) => r === document.activeElement);
+    // Widening to `Element` compares by reference without `instanceof`: the
+    // radios are buttons, so a non-button active element can never be among them.
+    const active = document.activeElement;
+    const at = active === null ? -1 : (radios as ReadonlyArray<Element>).indexOf(active);
     const next = radios[(at + step + radios.length) % radios.length];
     next?.focus();
     next?.click();
@@ -279,7 +290,9 @@ export function Radio({
   ...props
 }: RadioProps) {
   const group = useContext(RadioCtx);
-  if (!group) throw new Error("<Radio> must be used inside <RadioGroup>");
+  if (!group) {
+    throw new Error("<Radio> must be used inside <RadioGroup>");
+  }
   const checked = group.value === value;
   // The checked radio is the group's tab stop; with none checked, every radio is.
   const tabStop = checked || group.value === undefined;

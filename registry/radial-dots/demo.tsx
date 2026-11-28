@@ -1,7 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { RadialDots, type RadialDotsLabels } from "./radial-dots";
+import { RadialDots } from "./radial-dots";
+import type { RadialDotsLabels } from "./radial-dots";
 
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 
@@ -24,7 +25,7 @@ const copy: Record<
     weekdays: {
       title: string;
       subtitle: string;
-      days: string[];
+      days: Array<string>;
       bot: string;
       human: string;
       caption: string;
@@ -118,7 +119,9 @@ const copy: Record<
 };
 
 export default function RadialDotsDemo(props: { variant?: string; locale?: DemoLocale }) {
-  if (props.variant === "Skeleton") return <RadialDotsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <RadialDotsSkeletonDemo {...props} />;
+  }
   return <RadialDotsLiveDemo {...props} />;
 }
 

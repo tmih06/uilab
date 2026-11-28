@@ -2,14 +2,12 @@
 
 import { Paperclip } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ContextWindowMeter,
-  type ContextSegment,
-  type ContextWindowMeterLabels,
-} from "./context-window-meter";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ContextWindowMeter } from "./context-window-meter";
+import type { ContextSegment, ContextWindowMeterLabels } from "./context-window-meter";
 
-type State = { segments: ContextSegment[]; compacting: boolean };
+type State = { segments: Array<ContextSegment>; compacting: boolean };
 
 const LIMIT = 200_000;
 
@@ -17,6 +15,10 @@ const LIMIT = 200_000;
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
 type Segment = "history" | "files" | "tools" | "system";
+
+/** `copy.segments` is total over `Segment`, so membership validates the type. */
+const isSegment = (id: string): id is Segment =>
+  id === "history" || id === "files" || id === "tools" || id === "system";
 
 /** The same session in each demo language; Hebrew and Arabic show the RTL layout. */
 const copy: Record<
@@ -102,11 +104,11 @@ const copy: Record<
   },
 };
 
-const base = (history: number, files: number): ContextSegment[] => [
+const base = (history: number, files: number): Array<ContextSegment> => [
   { id: "history", label: "", tokens: history },
   { id: "files", label: "", tokens: files },
   { id: "tools", label: "", tokens: 11_840, pinned: true },
-  { id: "system", label: "", tokens: 3_210, pinned: true },
+  { id: "system", label: "", tokens: 3210, pinned: true },
 ];
 
 const set = (id: string, tokens: number) => (s: State) => ({
@@ -115,7 +117,11 @@ const set = (id: string, tokens: number) => (s: State) => ({
 });
 
 /** One conversation turn every ~900ms. */
-const turns = (id: string, from: number, deltas: number[]): MockStep<State>[] => {
+const turns = (
+  id: string,
+  from: number,
+  deltas: Array<number>,
+): Array<MockStep<State>> => {
   let total = from;
   return deltas.map((d) => {
     total += d;
@@ -123,19 +129,19 @@ const turns = (id: string, from: number, deltas: number[]): MockStep<State>[] =>
   });
 };
 
-const compact = (history: number): MockStep<State>[] => [
+const compact = (history: number): Array<MockStep<State>> => [
   { delay: 0, apply: (s) => ({ ...s, compacting: true }) },
   { delay: 1400, apply: (s) => ({ ...set("history", history)(s), compacting: false }) },
 ];
 
-const growing: MockStep<State>[] = [
-  ...turns("history", 18_400, [3_200, 5_800, 2_100, 6_400]),
+const growing: Array<MockStep<State>> = [
+  ...turns("history", 18_400, [3200, 5800, 2100, 6400]),
   { delay: 900, apply: set("files", 31_900) },
-  ...turns("history", 35_900, [4_300, 7_100, 2_600]),
+  ...turns("history", 35_900, [4300, 7100, 2600]),
 ];
 
-const nearLimit: MockStep<State>[] = [
-  ...turns("history", 92_000, [6_200, 9_400, 8_100, 11_300]),
+const nearLimit: Array<MockStep<State>> = [
+  ...turns("history", 92_000, [6200, 9400, 8100, 11_300]),
   wait(1600),
   ...compact(21_600),
 ];
@@ -145,7 +151,9 @@ export default function ContextWindowMeterDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ContextWindowMeterSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ContextWindowMeterSkeletonDemo {...props} />;
+  }
   return <ContextWindowMeterLiveDemo {...props} />;
 }
 
@@ -198,7 +206,7 @@ function ContextWindowMeterLiveDemo({
         // Text is added at render time, so the run itself stays language-free.
         segments: state.segments.map((s) => ({
           ...s,
-          ...text.segments[s.id as Segment],
+          ...(isSegment(s.id) ? text.segments[s.id] : undefined),
         })),
         model: "opus-5.5",
       }}
@@ -210,7 +218,9 @@ function ContextWindowMeterLiveDemo({
     />
   );
 
-  if (variant !== "Inline") return meter;
+  if (variant !== "Inline") {
+    return meter;
+  }
 
   // Inline sits in a composer footer.
   return (

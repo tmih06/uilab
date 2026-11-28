@@ -33,7 +33,7 @@ export type FormField = {
   description?: string;
   placeholder?: string;
   /** For select and radio. */
-  options?: FormFieldOption[];
+  options?: Array<FormFieldOption>;
   min?: number;
   max?: number;
 };
@@ -43,7 +43,7 @@ export type FormValues = Record<string, FormValue>;
 export type FormStatus = "editing" | "submitting" | "submitted";
 
 export type FormCardProps = {
-  data: { title: string; description?: string; fields: FormField[] };
+  data: { title: string; description?: string; fields: Array<FormField> };
   values?: FormValues;
   defaultValues?: FormValues;
   onValuesChange?: (values: FormValues) => void;
@@ -105,20 +105,36 @@ function check(
   labels: FormCardLabels,
 ): string | undefined {
   const empty = value === undefined || value === "" || value === false;
-  if (field.required && empty) return labels.required(field.label);
-  if (empty || typeof value !== "string") return;
-  if (field.type === "email" && !EMAIL.test(value)) return labels.invalidEmail;
+  if (field.required && empty) {
+    return labels.required(field.label);
+  }
+  if (empty || typeof value !== "string") {
+    return;
+  }
+  if (field.type === "email" && !EMAIL.test(value)) {
+    return labels.invalidEmail;
+  }
   if (field.type === "number") {
     const n = Number(value);
-    if (Number.isNaN(n)) return labels.notANumber;
-    if (field.min !== undefined && n < field.min) return labels.atLeast(field.min);
-    if (field.max !== undefined && n > field.max) return labels.atMost(field.max);
+    if (Number.isNaN(n)) {
+      return labels.notANumber;
+    }
+    if (field.min !== undefined && n < field.min) {
+      return labels.atLeast(field.min);
+    }
+    if (field.max !== undefined && n > field.max) {
+      return labels.atMost(field.max);
+    }
   }
 }
 
 function display(field: FormField, value: FormValue, labels: FormCardLabels) {
-  if (typeof value === "boolean") return value ? labels.yes : labels.no;
-  if (!value) return "—";
+  if (typeof value === "boolean") {
+    return value ? labels.yes : labels.no;
+  }
+  if (!value) {
+    return "—";
+  }
   return field.options?.find((o) => o.value === value)?.label ?? value;
 }
 
@@ -145,7 +161,7 @@ export function FormCard({
     setInnerStatus(next);
     onStatusChange?.(next);
   };
-  const [touched, setTouched] = useState<string[]>([]);
+  const [touched, setTouched] = useState<Array<string>>([]);
   const [attempted, setAttempted] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
@@ -158,7 +174,9 @@ export function FormCard({
 
   const set = (name: string, value: FormValue) => {
     const next = { ...values, [name]: value };
-    if (!valuesProp) setInner(next);
+    if (!valuesProp) {
+      setInner(next);
+    }
     onValuesChange?.(next);
   };
   const blur = (name: string) => setTouched((t) => (t.includes(name) ? t : [...t, name]));
@@ -235,7 +253,8 @@ export function FormCard({
               <motion.form
                 key="form"
                 noValidate
-                onSubmit={submit}
+                // submit never rejects: its only await is inside a try/catch.
+                onSubmit={(e) => void submit(e)}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1, transition: enter }}
                 exit={{ opacity: 0, transition: exit }}

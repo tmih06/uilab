@@ -36,18 +36,22 @@ function dependenciesOf(path: string) {
   const registry = new Set<string>();
   for (const spec of specifiers) {
     const ui = spec.match(/^@\/components\/ui\/([\w-]+)$/);
-    if (ui) registry.add(`${base}/r/${ui[1]}.json`);
-    else if (spec === "@/lib/motion-tokens") registry.add(`${base}/r/motion-tokens.json`);
-    else if (spec === "@/lib/utils") registry.add("utils");
-    else if (!spec.startsWith("@/") && !spec.startsWith(".") && !builtIn.test(spec))
+    if (ui) {
+      registry.add(`${base}/r/${ui[1]}.json`);
+    } else if (spec === "@/lib/motion-tokens") {
+      registry.add(`${base}/r/motion-tokens.json`);
+    } else if (spec === "@/lib/utils") {
+      registry.add("utils");
+    } else if (!spec.startsWith("@/") && !spec.startsWith(".") && !builtIn.test(spec)) {
       npm.add(
         spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0],
       );
+    }
   }
   return { dependencies: [...npm].sort(), registryDependencies: [...registry] };
 }
 
-function merge(...lists: ReturnType<typeof dependenciesOf>[]) {
+function merge(...lists: Array<ReturnType<typeof dependenciesOf>>) {
   return {
     dependencies: [...new Set(lists.flatMap((l) => l.dependencies))].sort(),
     registryDependencies: [...new Set(lists.flatMap((l) => l.registryDependencies))],
@@ -122,7 +126,9 @@ for (const entry of catalog.filter((item) => item.status === "ready")) {
     throw new Error(`${entry.slug}: duplicate preview variants`);
   }
   const skeletonAt = variants.indexOf("Skeleton");
-  if (skeletonAt === -1) continue;
+  if (skeletonAt === -1) {
+    continue;
+  }
   if (skeletonAt === 0 || skeletonAt !== variants.length - 1) {
     throw new Error(`${entry.slug}: the Skeleton variant must be the final variant`);
   }

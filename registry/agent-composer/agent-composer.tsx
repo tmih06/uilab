@@ -23,7 +23,7 @@ export type ComposerQueued = { id: string; text: string };
 export type ComposerMessage = {
   text: string;
   mode: ComposerMode;
-  context: ComposerContextItem[];
+  context: Array<ComposerContextItem>;
   model?: string;
 };
 
@@ -35,18 +35,18 @@ export type AgentComposerProps = {
   onModeChange?: (mode: ComposerMode) => void;
   showModes?: boolean;
   /** Files and attachments sent with the message, shown in the context tray. */
-  context?: ComposerContextItem[];
-  onContextChange?: (context: ComposerContextItem[]) => void;
+  context?: Array<ComposerContextItem>;
+  onContextChange?: (context: Array<ComposerContextItem>) => void;
   /** Candidates for the @ mention menu. */
-  files?: ComposerFile[];
-  commands?: ComposerCommand[];
-  models?: ComposerModel[];
+  files?: Array<ComposerFile>;
+  commands?: Array<ComposerCommand>;
+  models?: Array<ComposerModel>;
   model?: string;
   onModelChange?: (model: string) => void;
   status?: "idle" | "streaming";
   /** Messages sent while the agent works. Pop the next one when a run ends. */
-  queue?: ComposerQueued[];
-  onQueueChange?: (queue: ComposerQueued[]) => void;
+  queue?: Array<ComposerQueued>;
+  onQueueChange?: (queue: Array<ComposerQueued>) => void;
   onSubmit?: (message: ComposerMessage) => void;
   onStop?: () => void;
   allowAttachments?: boolean;
@@ -123,7 +123,7 @@ const defaultLabels: AgentComposerLabels = {
   workingStatus: (queued) => `Agent is working${queued ? `, ${queued} queued` : ""}`,
 };
 
-const MODES: ComposerMode[] = ["ask", "plan", "act"];
+const MODES: Array<ComposerMode> = ["ask", "plan", "act"];
 
 // Strong ease-out for things entering; exits are quicker than entrances.
 const pop = {
@@ -150,7 +150,9 @@ function useControllable<T>(
 ) {
   const [inner, setInner] = useState(initial);
   const set = (next: T) => {
-    if (value === undefined) setInner(next);
+    if (value === undefined) {
+      setInner(next);
+    }
     onChange?.(next);
   };
   return [value ?? inner, set] as const;
@@ -204,7 +206,7 @@ export function AgentComposer({
   // One menu at a time: "/word" as the whole input, or "@word" at the end of it.
   const slash = /^\/(\S*)$/.exec(value)?.[1];
   const mention = /(?:^|\s)@(\S*)$/.exec(value)?.[1];
-  const items: MenuItem[] =
+  const items: Array<MenuItem> =
     slash !== undefined
       ? commands
           .filter((c) => c.name.includes(slash.toLowerCase()))
@@ -237,17 +239,21 @@ export function AgentComposer({
 
   useLayoutEffect(() => {
     const el = textarea.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [value]);
 
   const canSend = value.trim().length > 0;
   const submit = () => {
-    if (!canSend) return;
-    if (streaming)
+    if (!canSend) {
+      return;
+    }
+    if (streaming) {
       setQueue([...queue, { id: `${id}-q${++seq.current}`, text: value.trim() }]);
-    else {
+    } else {
       onSubmit?.({ text: value.trim(), mode: showModes ? mode : "act", context, model });
       setContext([]);
     }

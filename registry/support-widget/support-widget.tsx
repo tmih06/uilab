@@ -8,22 +8,17 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
 import { Avatar } from "@/components/ui/agent-avatar";
-import {
-  ChatThread,
-  type ChatThreadLabels,
-  type ThreadMessage,
-} from "@/components/ui/chat-thread";
+import { ChatThread } from "@/components/ui/chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "@/components/ui/chat-thread";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Spinner, Thinking } from "@/components/ui/loader";
-import {
-  PromptSuggestions,
-  type PromptSuggestion,
-  type PromptSuggestionsLabels,
+import { PromptSuggestions } from "@/components/ui/prompt-suggestions";
+import type {
+  PromptSuggestion,
+  PromptSuggestionsLabels,
 } from "@/components/ui/prompt-suggestions";
-import {
-  ResponseFeedback,
-  type ResponseFeedbackLabels,
-} from "@/components/ui/response-feedback";
+import { ResponseFeedback } from "@/components/ui/response-feedback";
+import type { ResponseFeedbackLabels } from "@/components/ui/response-feedback";
 import { TextField } from "@/components/ui/text-field";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -38,9 +33,9 @@ export type SupportWidgetData = {
   /** The visitor, shown on their own messages. */
   visitor: { name: string };
   /** Turns; set `author` to the human's name for messages written by a person. */
-  messages: ThreadMessage[];
+  messages: Array<ThreadMessage>;
   /** Quick replies under the last bot message. */
-  quickReplies?: PromptSuggestion[];
+  quickReplies?: Array<PromptSuggestion>;
   /**
    * `typing` shows the bot composing, `waiting` the queue for a person, `human`
    * switches the header to the person who joined.
@@ -84,7 +79,7 @@ export type SupportWidgetLabels = {
   suggestions?: Partial<PromptSuggestionsLabels>;
   feedback?: Partial<ResponseFeedbackLabels>;
   /** Reasons offered with the rating; the rating component's own list by default. */
-  ratingReasons?: string[];
+  ratingReasons?: Array<string>;
 };
 
 const defaultLabels: SupportWidgetLabels = {
@@ -128,7 +123,7 @@ export type SupportWidgetProps = {
   onSend?: (text: string) => void;
   onRate?: (feedback: {
     rating: number | "up" | "down";
-    reasons: string[];
+    reasons: Array<string>;
     note: string;
   }) => void;
   /** Your own UI strings, plus labels for the inner components, for translating. */
@@ -187,7 +182,9 @@ function SupportWidgetLoaded({
   // The panel grows out of the launcher, which sits bottom left in RTL.
   const [rtl, setRtl] = useState(false);
   useEffect(() => {
-    if (root.current) setRtl(getComputedStyle(root.current).direction === "rtl");
+    if (root.current) {
+      setRtl(getComputedStyle(root.current).direction === "rtl");
+    }
   }, []);
 
   const setOpen = (next: boolean) => {
@@ -205,14 +202,18 @@ function SupportWidgetLoaded({
 
   useEffect(() => {
     const el = dock.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setInset(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
   }, [open]);
 
   const send = (text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      return;
+    }
     onSend?.(text.trim());
     setDraft("");
   };

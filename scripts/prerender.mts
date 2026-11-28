@@ -12,31 +12,47 @@ import { renderOgImage } from "../lib/og/card.tsx";
 import { absoluteUrl } from "../lib/seo.tsx";
 import { siteConfig } from "../lib/site.ts";
 import { readRegistryFile } from "../lib/source.ts";
+import type { AppRoute } from "../src/routes.tsx";
+import type { StaticData } from "../src/static-data.ts";
 
 const dist = path.resolve("dist");
 const headMarker = "<!--tuffer-ui:head-->";
 const htmlMarker = "<!--tuffer-ui:html-->";
 const dataMarker = "<!--tuffer-ui:data-->";
 
-const server = await import(
-  pathToFileURL(path.resolve("dist-server/entry-server.js")).href
-);
-type Route = {
-  kind: string;
-  path: string;
-  metadata: {
-    title: string;
-    description: string;
-    canonicalPath?: string;
-    image?: string;
-    imageAlt?: string;
-    noindex?: boolean;
-  };
+type Route = AppRoute;
+
+/** The exports the prerender consumes from the compiled SSR bundle. Mirrors the
+ * signatures of src/entry-server.tsx, which is type-checked against the same
+ * AppRoute and StaticData domain types. */
+type EntryServerModule = {
+  getStaticRoutes: () => Array<AppRoute>;
+  loadStaticData: (path: string) => Promise<StaticData>;
+  renderApp: (path: string, data: StaticData) => Promise<string>;
 };
 
-const getStaticRoutes = server.getStaticRoutes as () => Route[];
-const loadStaticData = server.loadStaticData as (path: string) => Promise<unknown>;
-const renderApp = server.renderApp as (path: string, data: unknown) => Promise<string>;
+function isEntryServerModule(value: unknown): value is EntryServerModule {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "getStaticRoutes" in value &&
+    typeof value.getStaticRoutes === "function" &&
+    "loadStaticData" in value &&
+    typeof value.loadStaticData === "function" &&
+    "renderApp" in value &&
+    typeof value.renderApp === "function"
+  );
+}
+
+// The bundle is the compiled twin of src/entry-server.tsx, loaded by file URL
+// because it only exists after the SSR build step.
+const serverModule: unknown = await import(
+  pathToFileURL(path.resolve("dist-server/entry-server.js")).href
+);
+if (!isEntryServerModule(serverModule)) {
+  throw new Error("dist-server/entry-server.js is missing the prerender exports");
+}
+const { getStaticRoutes, loadStaticData, renderApp } = serverModule;
 
 function escapeHtml(value: string) {
   return value
@@ -82,21 +98,25 @@ function headForRoute(route: Route) {
 }
 
 function outputPath(route: Route) {
-  if (route.kind === "not-found") return path.join(dist, "404.html");
-  if (route.path === "/") return path.join(dist, "index.html");
+  if (route.kind === "not-found") {
+    return path.join(dist, "404.html");
+  }
+  if (route.path === "/") {
+    return path.join(dist, "index.html");
+  }
   return path.join(dist, `${route.path.replace(/^\//, "")}.html`);
 }
 
 function jsonScript(data: unknown) {
   const json = JSON.stringify(data)
-    .replace(/</g, "\\u003c")
-    .replace(/\u2028/g, "\\u2028")
-    .replace(/\u2029/g, "\\u2029");
+    .replaceAll("<", String.raw`\u003c`)
+    .replaceAll("\u2028", String.raw`\u2028`)
+    .replaceAll("\u2029", String.raw`\u2029`);
   return `<script id="tuffer-ui-data" type="application/json">${json}</script>`;
 }
 
 async function mapLimit<T>(
-  items: T[],
+  items: Array<T>,
   limit: number,
   worker: (item: T, index: number) => Promise<void>,
 ) {
@@ -126,10 +146,13 @@ async function writeHtml(template: string) {
       await mkdir(path.dirname(file), { recursive: true });
       await writeFile(file, html);
       done += 1;
-      if (done % 20 === 0) console.log(`prerendered ${done}/${routes.length} pages`);
+      if (done % 20 === 0) {
+        console.log(`prerendered ${done}/${routes.length} pages`);
+      }
     } catch (error) {
       throw new Error(
-        `Failed to prerender ${route.path}: ${error instanceof Error ? error.stack || error.message : error}`,
+        `Failed to prerender ${route.path}: ${error instanceof Error ? error.stack || error.message : String(error)}`,
+        { cause: error },
       );
     }
   });
@@ -241,8 +264,9 @@ async function writeOgImages() {
 
 const template = await readFile(path.join(dist, "index.html"), "utf8");
 for (const marker of [headMarker, htmlMarker, dataMarker]) {
-  if (!template.includes(marker))
+  if (!template.includes(marker)) {
     throw new Error(`Vite HTML template is missing ${marker}`);
+  }
 }
 
 await writeHtml(template);

@@ -26,7 +26,8 @@ import {
   useState,
 } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
-import { CodeBlock, type CodeLanguage } from "@/components/ui/code-block";
+import { CodeBlock } from "@/components/ui/code-block";
+import type { CodeLanguage } from "@/components/ui/code-block";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Kbd } from "@/components/ui/key-hint";
@@ -65,7 +66,7 @@ export type MessageEvent = {
   /** When the event was sent. The window and the Time column use it. */
   at: Time;
   /** Every try in order. The last one decides the status. */
-  attempts: MessageAttempt[];
+  attempts: Array<MessageAttempt>;
   /** Latency bar value. Defaults to the last finished try's `ms`. */
   latencyMs?: number;
   /** Response body shown when a try has none of its own. */
@@ -226,9 +227,9 @@ export type MessageLogSkeletonOptions = {
 
 export type MessageLogProps = {
   /** Events in any order; the log lists them newest first. Pass null while loading. */
-  events: MessageEvent[] | null;
+  events: Array<MessageEvent> | null;
   /** Delivery counts per bucket (usually a minute) for the dot timeline. Pass null while loading. */
-  buckets: MessageBucket[] | null;
+  buckets: Array<MessageBucket> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -276,15 +277,32 @@ export type MessageLogProps = {
 
 type Status = "delivered" | "failed" | "retrying";
 
-const FILTERS: MessageFilter[] = ["all", "failed", "retrying"];
+const FILTERS: Array<MessageFilter> = ["all", "failed", "retrying"];
 
 const LANE = 30; // flag lane above the dots
 const PITCH = 9; // vertical distance between dots
 const MIN_ROWS = 6; // room to grow, so a burst never pushes the log down
 const MAX_ROWS = 8;
 
+/** Structural check for elements; `instanceof` is realm-dependent and disallowed. */
+function isElement(value: EventTarget | null): value is Element {
+  return value !== null && "closest" in value;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+
+// Fire-and-forget clipboard write; the copy affordance confirms either way.
+const write = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Clipboard access can be denied or unavailable; nothing to recover here.
+  }
+};
+
+// `Date` is the only object type in `Time`, so typeof discriminates it.
 const ms = (v: Time) =>
-  typeof v === "number" ? v : v instanceof Date ? v.getTime() : new Date(v).getTime();
+  typeof v === "number" ? v : typeof v === "object" ? v.getTime() : new Date(v).getTime();
 
 const utc = {
   minute: new Intl.DateTimeFormat("en-GB", {
@@ -312,8 +330,9 @@ function niceStep(raw: number) {
 
 function statusOf(e: MessageEvent): Status {
   const last = e.attempts.at(-1);
-  if (!last || last.status === "scheduled" || last.status === "sending")
+  if (!last || last.status === "scheduled" || last.status === "sending") {
     return "retrying";
+  }
   return last.status;
 }
 
@@ -329,7 +348,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -339,12 +360,18 @@ function useWidth() {
 }
 
 /** Start of the newest run of failing buckets that reaches the live edge. */
-function failureRun(buckets: { at: number; failed: number }[]) {
+function failureRun(buckets: Array<{ at: number; failed: number }>) {
   let i = buckets.length - 1;
   // A quiet last minute still belongs to the run.
-  if (i > 0 && buckets[i].failed === 0) i--;
-  if (i < 0 || buckets[i].failed === 0) return null;
-  while (i > 0 && buckets[i - 1].failed > 0) i--;
+  if (i > 0 && buckets[i].failed === 0) {
+    i--;
+  }
+  if (i < 0 || buckets[i].failed === 0) {
+    return null;
+  }
+  while (i > 0 && buckets[i - 1].failed > 0) {
+    i--;
+  }
   return buckets[i].at;
 }
 
@@ -402,8 +429,8 @@ function MessageLogLoaded({
   labels: labelOverrides,
   className,
 }: Omit<MessageLogProps, "events" | "buckets" | "loading" | "skeleton"> & {
-  events: MessageEvent[];
-  buckets: MessageBucket[];
+  events: Array<MessageEvent>;
+  buckets: Array<MessageBucket>;
 }) {
   const t = { ...defaultLabels, ...labelOverrides };
   const count = (n: number) => n.toLocaleString(locale);
@@ -427,35 +454,48 @@ function MessageLogLoaded({
   const [lastEnd, setLastEnd] = useState(end);
   if (lastEnd !== end) {
     setLastEnd(end);
-    if (ownWindow && ownWindow[1] === lastEnd)
+    if (ownWindow && ownWindow[1] === lastEnd) {
       setOwnWindow([ownWindow[0] + end - lastEnd, end]);
+    }
   }
   const win = windowProp !== undefined ? windowProp : ownWindow;
   const setWindow = (next: MessageWindow | null) => {
-    if (next && win && next[0] === win[0] && next[1] === win[1]) return;
-    if (!next && !win) return;
-    if (windowProp === undefined) setOwnWindow(next);
+    if (next && win && next[0] === win[0] && next[1] === win[1]) {
+      return;
+    }
+    if (!next && !win) {
+      return;
+    }
+    if (windowProp === undefined) {
+      setOwnWindow(next);
+    }
     onWindowChange?.(next);
   };
 
   const [ownFilter, setOwnFilter] = useState(defaultFilter);
   const filter = filterProp ?? ownFilter;
   const setFilter = (next: MessageFilter) => {
-    if (filterProp === undefined) setOwnFilter(next);
+    if (filterProp === undefined) {
+      setOwnFilter(next);
+    }
     onFilterChange?.(next);
   };
 
   const [ownQuery, setOwnQuery] = useState(defaultQuery);
   const query = queryProp ?? ownQuery;
   const setQuery = (next: string) => {
-    if (queryProp === undefined) setOwnQuery(next);
+    if (queryProp === undefined) {
+      setOwnQuery(next);
+    }
     onQueryChange?.(next);
   };
 
   const [ownSelected, setOwnSelected] = useState(defaultSelectedId);
   const selectedId = selectedProp !== undefined ? selectedProp : ownSelected;
   const select = (e: MessageEvent | null) => {
-    if (selectedProp === undefined) setOwnSelected(e?.id ?? null);
+    if (selectedProp === undefined) {
+      setOwnSelected(e?.id ?? null);
+    }
     onSelect?.(e);
   };
 
@@ -465,9 +505,15 @@ function MessageLogLoaded({
   const q = query.trim().toLowerCase();
   const rows = sorted.filter((e) => {
     const t = ms(e.at);
-    if (win && (t < win[0] || t >= win[1])) return false;
-    if (filter !== "all" && statusOf(e) !== filter) return false;
-    if (!q) return true;
+    if (win && (t < win[0] || t >= win[1])) {
+      return false;
+    }
+    if (filter !== "all" && statusOf(e) !== filter) {
+      return false;
+    }
+    if (!q) {
+      return true;
+    }
     return [e.type, e.id, e.endpoint, ...e.attempts.map((a) => String(a.code ?? ""))]
       .join(" ")
       .toLowerCase()
@@ -480,13 +526,20 @@ function MessageLogLoaded({
   const narrowSearch = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (
+        isElement(e.target) &&
+        e.target.closest("input, textarea, select, [contenteditable='true']")
+      ) {
+        return;
+      }
       const wide = wideSearch.current;
       e.preventDefault();
-      if (wide && wide.offsetParent !== null) wide.focus();
-      else {
+      if (wide && wide.offsetParent !== null) {
+        wide.focus();
+      } else {
         setSearchOpen(true);
         requestAnimationFrame(() => narrowSearch.current?.focus());
       }
@@ -506,14 +559,18 @@ function MessageLogLoaded({
 
   const derived = useMemo<MessageAnnotation | null>(() => {
     const from = failureRun(buckets);
-    if (from === null) return null;
+    if (from === null) {
+      return null;
+    }
     const tally = new Map<string, number>();
-    for (const e of events)
-      for (const a of e.attempts)
+    for (const e of events) {
+      for (const a of e.attempts) {
         if (a.status === "failed" && ms(a.at) >= from) {
           const key = `${e.endpoint} · ${a.code ?? "error"}`;
           tally.set(key, (tally.get(key) ?? 0) + 1);
         }
+      }
+    }
     const top = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0];
     return {
       at: from,
@@ -537,14 +594,19 @@ function MessageLogLoaded({
   // oxlint-disable-next-line react/exhaustive-deps
   useLayoutEffect(() => {
     const parent = chart.current?.parentElement;
-    if (parent) setRtl(getComputedStyle(parent).direction === "rtl");
+    if (parent) {
+      setRtl(getComputedStyle(parent).direction === "rtl");
+    }
   });
   const flagLeft = flagX > width * 0.5;
 
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
   const tickStep = 15 * 60_000;
-  for (let t = Math.ceil(start / tickStep) * tickStep; t < end; t += tickStep)
-    if (xOf(t) > 56 && width - xOf(t) > 72) ticks.push(t);
+  for (let t = Math.ceil(start / tickStep) * tickStep; t < end; t += tickStep) {
+    if (xOf(t) > 56 && width - xOf(t) > 72) {
+      ticks.push(t);
+    }
+  }
 
   // --- Brush interaction.
   const drag = useRef<{
@@ -558,17 +620,22 @@ function MessageLogLoaded({
   const [dragging, setDragging] = useState(false);
   const [keyed, setKeyed] = useState(false);
   const floorStep = (t: number) => start + Math.floor((t - start) / step) * step;
-  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-  const timeAt = (clientX: number) => {
-    const rect = chart.current!.getBoundingClientRect();
+  // The pointer handlers live on the chart div itself, so currentTarget is the chart.
+  const timeAt = (box: HTMLDivElement, clientX: number) => {
+    const rect = box.getBoundingClientRect();
     return start + ((clientX - rect.left) / rect.width) * span;
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    const handle = (e.target as HTMLElement).closest<HTMLElement>("[data-brush]")?.dataset
-      .brush as "move" | "start" | "end" | undefined;
-    const t = timeAt(e.clientX);
+    if (e.button !== 0) {
+      return;
+    }
+    const brush = isElement(e.target)
+      ? e.target.closest("[data-brush]")?.getAttribute("data-brush")
+      : null;
+    const handle =
+      brush === "move" || brush === "start" || brush === "end" ? brush : undefined;
+    const t = timeAt(e.currentTarget, e.clientX);
     drag.current = {
       mode: handle && win ? handle : "new",
       x: e.clientX,
@@ -584,10 +651,16 @@ function MessageLogLoaded({
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (!d) return;
-    if (Math.abs(e.clientX - d.x) > 3) d.moved = true;
-    if (!d.moved) return;
-    const t = timeAt(e.clientX);
+    if (!d) {
+      return;
+    }
+    if (Math.abs(e.clientX - d.x) > 3) {
+      d.moved = true;
+    }
+    if (!d.moved) {
+      return;
+    }
+    const t = timeAt(e.currentTarget, e.clientX);
     if (d.mode === "move") {
       const len = d.to - d.from;
       const from = clamp(d.from + Math.round((t - d.t) / step) * step, start, end - len);
@@ -614,13 +687,17 @@ function MessageLogLoaded({
     drag.current = null;
     setDragging(false);
     // A click without a drag clears the brush.
-    if (d && !d.moved && d.mode === "new") setWindow(null);
+    if (d && !d.moved && d.mode === "new") {
+      setWindow(null);
+    }
   };
 
   const onBrushKey = (e: React.KeyboardEvent) => {
     const dir = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
     if (e.key === "Escape" || e.key === "Backspace" || e.key === "Delete") {
-      if (!win) return;
+      if (!win) {
+        return;
+      }
       e.preventDefault();
       setKeyed(true);
       setWindow(null);
@@ -628,17 +705,22 @@ function MessageLogLoaded({
     }
     const base = win ?? [Math.max(end - 5 * step, start), end];
     let next: MessageWindow | null = null;
-    if (e.key === "Home") next = [start, start + base[1] - base[0]];
-    else if (e.key === "End") next = [end - (base[1] - base[0]), end];
-    else if (dir && !win) next = base as MessageWindow;
-    else if (dir && e.shiftKey)
+    if (e.key === "Home") {
+      next = [start, start + base[1] - base[0]];
+    } else if (e.key === "End") {
+      next = [end - (base[1] - base[0]), end];
+    } else if (dir && !win) {
+      next = base;
+    } else if (dir && e.shiftKey) {
       next = [base[0], clamp(base[1] + dir * step, base[0] + step, end)];
-    else if (dir) {
+    } else if (dir) {
       const len = base[1] - base[0];
       const from = clamp(base[0] + dir * step, start, end - len);
       next = [from, from + len];
     }
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     e.preventDefault();
     setKeyed(true);
     setWindow(next);
@@ -656,12 +738,16 @@ function MessageLogLoaded({
   const list = useRef<HTMLDivElement>(null);
   const onRowKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const dir = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (!dir) return;
+    if (!dir) {
+      return;
+    }
     const all = [
       ...(list.current?.querySelectorAll<HTMLButtonElement>("[data-row]") ?? []),
     ];
     const next = all[all.indexOf(e.currentTarget) + dir];
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     e.preventDefault();
     next.focus();
   };
@@ -1428,12 +1514,6 @@ function Detail({
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(null), 1600);
   };
-  const write = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {}
-  };
-
   return (
     <div>
       <div className="grid gap-4 @xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] @xl:gap-5">
@@ -1524,7 +1604,7 @@ function Detail({
                 label={copied === "body" ? t.copied : t.copyBody}
                 className="-me-1.5 size-7"
                 onClick={() => {
-                  write(body);
+                  void write(body);
                   flash("body");
                 }}
               />
@@ -1552,7 +1632,9 @@ function Detail({
               iconWeight="bold"
               onClick={() => {
                 const curl = onCopyCurl(e);
-                if (typeof curl === "string") write(curl);
+                if (typeof curl === "string") {
+                  void write(curl);
+                }
                 flash("curl");
               }}
             >
@@ -1606,21 +1688,30 @@ function Ring({ spin = true, className }: { spin?: boolean; className?: string }
 }
 
 function AttemptIcon({ status }: { status: MessageAttemptStatus }) {
-  if (status === "failed")
+  if (status === "failed") {
     return <XCircle weight="fill" aria-hidden="true" className="size-4 text-negative" />;
-  if (status === "delivered")
+  }
+  if (status === "delivered") {
     return <CheckCircle weight="fill" aria-hidden="true" className="size-4 text-brand" />;
-  if (status === "sending")
+  }
+  if (status === "sending") {
     return (
       <span
         aria-hidden="true"
         className="size-2.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none"
       />
     );
+  }
   return <Ring className="size-3.5" />;
 }
 
-function AttemptDots({ attempts, max }: { attempts: MessageAttempt[]; max: number }) {
+function AttemptDots({
+  attempts,
+  max,
+}: {
+  attempts: Array<MessageAttempt>;
+  max: number;
+}) {
   const t = useContext(LabelsContext);
   const shown = attempts.slice(-max);
   const label = shown.map((a) => t.attemptStatus(a.status, a.code)).join(", ");

@@ -17,7 +17,7 @@ export type CatalogEntry = {
   description: string;
   category: CategoryId;
   /** Variant names shown in the preview switcher; the first is the default. */
-  variants: string[];
+  variants: Array<string>;
   /** `planned` entries show in nav but have no preview yet. */
   status: "ready" | "planned";
   /** Release date (YYYY-MM-DD); dated entries lead the home grid, newest first. */
@@ -26,7 +26,7 @@ export type CatalogEntry = {
   rtl?: boolean;
 };
 
-export const catalog: CatalogEntry[] = [
+export const catalog: Array<CatalogEntry> = [
   {
     slug: "surface",
     name: "Surface",
@@ -934,7 +934,11 @@ export function getEntry(slug: string) {
 export const isScreen = (entry: CatalogEntry) => entry.category === "screens";
 
 export function getCategory(id: CategoryId) {
-  return categories.find((category) => category.id === id)!;
+  const category = categories.find((candidate) => candidate.id === id);
+  if (!category) {
+    throw new Error(`Unknown category: ${id}`);
+  }
+  return category;
 }
 
 export function entriesByCategory() {

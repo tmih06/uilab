@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  MessageLog,
-  type MessageAttempt,
-  type MessageBucket,
-  type MessageEvent,
-  type MessageLogLabels,
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { MessageLog } from "./message-log";
+import type {
+  MessageAttempt,
+  MessageBucket,
+  MessageEvent,
+  MessageLogLabels,
 } from "./message-log";
 
 const MIN = 60_000;
@@ -17,8 +18,8 @@ const at = (hm: string) => Date.parse(`2026-11-10T${hm}Z`);
 // Seeded noise so the server and the client draw the same feed.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -27,7 +28,7 @@ const BURST = at("10:59:00");
 const SERIES_FROM = at("09:00:00");
 
 /** Deliveries per minute from 09:00 to a little past the end of the demo. */
-const SERIES: (MessageBucket & { at: number })[] = (() => {
+const SERIES: Array<MessageBucket & { at: number }> = (() => {
   const next = rng(23);
   return Array.from({ length: 130 }, (_, i) => {
     const t = SERIES_FROM + i * MIN;
@@ -47,9 +48,9 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 const unavailable = json({ error: "service_unavailable", retry_after: 30 });
 
 type Try = { at: number; ms: number; code: number; label: string; body?: string };
-type Plan = Omit<MessageEvent, "attempts" | "at"> & { at: number; tries: Try[] };
+type Plan = Omit<MessageEvent, "attempts" | "at"> & { at: number; tries: Array<Try> };
 
-const QUIET: [string, string, string, number][] = [
+const QUIET: Array<[string, string, string, number]> = [
   ["customer.created", "crm-sync", "10:07:41", 230],
   ["order.created", "billing-svc", "10:12:09", 410],
   ["invoice.paid", "ledger", "10:16:55", 170],
@@ -63,7 +64,7 @@ const QUIET: [string, string, string, number][] = [
 ];
 
 /** Every try each event will make. The clock decides how many have run. */
-const PLANS: Plan[] = [
+const PLANS: Array<Plan> = [
   ...QUIET.map(([type, endpoint, hms, ms], i): Plan => ({
     id: `msg_2Fh${"QwErTyUiOp"[i]}${(i * 7 + 3).toString(36)}${"kLmNbVcXzA"[i]}`,
     type,
@@ -113,9 +114,9 @@ const PLANS: Plan[] = [
     at: at("11:00:12"),
     tries: [
       { at: at("11:00:12"), ms: 15_000, code: 504, label: "Gateway timeout" },
-      { at: at("11:00:42"), ms: 1_300, ...down, body: unavailable },
-      { at: at("11:01:42"), ms: 1_200, ...down, body: unavailable },
-      { at: at("11:03:42"), ms: 1_400, ...down, body: unavailable },
+      { at: at("11:00:42"), ms: 1300, ...down, body: unavailable },
+      { at: at("11:01:42"), ms: 1200, ...down, body: unavailable },
+      { at: at("11:03:42"), ms: 1400, ...down, body: unavailable },
     ],
   },
   {
@@ -124,8 +125,8 @@ const PLANS: Plan[] = [
     endpoint: "billing-svc",
     at: at("11:01:09"),
     tries: [
-      { at: at("11:01:09"), ms: 1_100, ...down, body: unavailable },
-      { at: at("11:01:39"), ms: 1_300, ...down, body: unavailable },
+      { at: at("11:01:09"), ms: 1100, ...down, body: unavailable },
+      { at: at("11:01:39"), ms: 1300, ...down, body: unavailable },
       {
         at: at("11:02:39"),
         ms: 720,
@@ -141,8 +142,8 @@ const PLANS: Plan[] = [
     at: at("11:02:33"),
     tries: [
       { at: at("11:02:33"), ms: 15_000, code: 504, label: "Gateway timeout" },
-      { at: at("11:03:03"), ms: 1_200, ...down, body: unavailable },
-      { at: at("11:04:03"), ms: 1_500, ...down, body: unavailable },
+      { at: at("11:03:03"), ms: 1200, ...down, body: unavailable },
+      { at: at("11:04:03"), ms: 1500, ...down, body: unavailable },
       { at: at("11:06:03"), ms: 600, ...ok() },
     ],
   },
@@ -152,8 +153,8 @@ const PLANS: Plan[] = [
     endpoint: "billing-svc",
     at: at("11:03:52"),
     tries: [
-      { at: at("11:03:52"), ms: 1_200, ...down, body: unavailable },
-      { at: at("11:04:22"), ms: 1_400, ...down, body: unavailable },
+      { at: at("11:03:52"), ms: 1200, ...down, body: unavailable },
+      { at: at("11:04:22"), ms: 1400, ...down, body: unavailable },
       {
         at: at("11:05:18"),
         ms: 640,
@@ -172,12 +173,15 @@ const PLANS: Plan[] = [
 ];
 
 function realize(plan: Plan, now: number): MessageEvent | null {
-  if (plan.at > now) return null;
-  const attempts: MessageAttempt[] = [];
+  if (plan.at > now) {
+    return null;
+  }
+  const attempts: Array<MessageAttempt> = [];
   for (const t of plan.tries) {
     if (t.at > now) {
-      if (attempts.at(-1)?.status !== "delivered")
+      if (attempts.at(-1)?.status !== "delivered") {
         attempts.push({ status: "scheduled", at: t.at });
+      }
       break;
     }
     attempts.push(
@@ -203,13 +207,13 @@ function realize(plan: Plan, now: number): MessageEvent | null {
 }
 
 const START = at("10:58:00");
+const FINAL = at("11:05:19");
 // Minute ticks up to 11:05, then the waiting order.refunded try runs.
 const CLOCK = [
   ...Array.from({ length: 8 }, (_, i) => START + i * MIN),
   at("11:05:18"),
-  at("11:05:19"),
+  FINAL,
 ];
-const FINAL = CLOCK.at(-1)!;
 const TODAY_AT_FINAL = 12_480;
 
 const minuteOf = (t: number) => Math.floor(t / MIN) * MIN;
@@ -392,7 +396,9 @@ export default function MessageLogDemo(props: {
   thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <MessageLogSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <MessageLogSkeletonDemo {...props} />;
+  }
   return <MessageLogLiveDemo {...props} />;
 }
 
@@ -423,7 +429,7 @@ function MessageLogLiveDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? CLOCK.slice(1).map((t, i) => ({
         delay: i < 7 ? 1500 : i === 7 ? 1600 : 900,
         apply: (s) => ({ tick: Math.min(s.tick + 1, CLOCK.length - 1) }),
@@ -436,14 +442,18 @@ function MessageLogLiveDemo({
 
   // Replays run on their own: the try goes out now and lands a moment later.
   const [replays, setReplays] = useState<Record<string, Replay>>({});
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const events = PLANS.flatMap((p) => {
     const e = realize(p, now);
-    if (!e) return [];
+    if (!e) {
+      return [];
+    }
     const r = replays[e.id];
-    if (!r) return [e];
+    if (!r) {
+      return [e];
+    }
     const attempts = e.attempts.filter((a) => a.status !== "scheduled");
     attempts.push(
       r.done

@@ -1,21 +1,18 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ChartCard,
-  type ChartCardLabels,
-  type ChartSeries,
-  type ChartType,
-} from "./chart-card";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ChartCard } from "./chart-card";
+import type { ChartCardLabels, ChartSeries, ChartType } from "./chart-card";
 
 type Dataset = {
   title: string;
   subtitle: string;
-  labels: string[];
-  series: ChartSeries[];
+  labels: Array<string>;
+  series: Array<ChartSeries>;
   format?: (n: number) => string;
-  total: (series: ChartSeries[]) => string;
+  total: (series: Array<ChartSeries>) => string;
   partialLast?: boolean;
 };
 
@@ -30,7 +27,7 @@ const weeks = [
   "Oct 27",
 ];
 const hours = ["09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"];
-const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
+const sum = (values: Array<number>) => values.reduce((n, v) => n + v, 0);
 const money = (n: number) => `$${n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : n}`;
 
 const datasets: Record<ChartType, Dataset> = {
@@ -94,12 +91,15 @@ const datasets: Record<ChartType, Dataset> = {
       { id: "team", label: "Team", values: [48_200] },
       { id: "pro", label: "Pro", values: [31_400] },
       { id: "ent", label: "Enterprise", values: [62_900] },
-      { id: "hobby", label: "Hobby", values: [6_100] },
+      { id: "hobby", label: "Hobby", values: [6100] },
     ],
     format: money,
     total: (s) => money(sum(s.flatMap((x) => x.values))),
   },
 };
+
+/** `datasets` is total over `ChartType`, so key membership validates the type. */
+const isChartType = (key: string): key is ChartType => key in datasets;
 
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -181,7 +181,7 @@ const copy: Record<
 };
 
 /** Day labels from the English ones ("Sep 8"), in the demo's language. */
-const localDays = (labels: string[], intl: string) =>
+const localDays = (labels: Array<string>, intl: string) =>
   labels.map((label) =>
     new Date(`${label}, 2026 12:00`).toLocaleDateString(intl, {
       month: "short",
@@ -190,7 +190,7 @@ const localDays = (labels: string[], intl: string) =>
   );
 
 // The data refreshes once so the chart shows how it animates between values.
-const refresh = (type: ChartType): MockStep<ChartSeries[]>[] => [
+const refresh = (type: ChartType): Array<MockStep<Array<ChartSeries>>> => [
   {
     delay: 2600,
     apply: (series) =>
@@ -212,7 +212,9 @@ export default function ChartCardDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ChartCardSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ChartCardSkeletonDemo {...props} />;
+  }
   return <ChartCardLiveDemo {...props} />;
 }
 
@@ -244,11 +246,12 @@ function ChartCardLiveDemo({
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  const type = (
-    variant.toLowerCase() in datasets ? variant.toLowerCase() : "bar"
-  ) as ChartType;
+  const lower = variant.toLowerCase();
+  const type: ChartType = isChartType(lower) ? lower : "bar";
   const set = datasets[type];
-  const { state } = useMockRun<ChartSeries[]>(set.series, refresh(type), { autoplay });
+  const { state } = useMockRun<Array<ChartSeries>>(set.series, refresh(type), {
+    autoplay,
+  });
   const text = locale === "en" ? null : copy[locale];
   const local = text?.sets[type];
 

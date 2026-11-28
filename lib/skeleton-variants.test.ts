@@ -28,10 +28,11 @@ describe("skeleton variants", () => {
   for (const entry of skeletonEntries) {
     test(`${entry.slug} server-renders an accessible deterministic skeleton`, async () => {
       const module = await import(`../registry/${entry.slug}/demo.tsx`);
-      const Demo = module.default as React.ComponentType<{
+      // Registry demos are plain function components; the render below is the check.
+      const Demo: React.ComponentType<{
         variant?: string;
         autoplay?: boolean;
-      }>;
+      }> = module.default;
       const render = () =>
         renderToString(
           React.createElement(Demo, { variant: "Skeleton", autoplay: false }),

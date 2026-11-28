@@ -13,8 +13,8 @@ import {
   Sparkle,
   WarningCircle,
   Wrench,
-  type Icon,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import {
   createContext,
@@ -45,7 +45,7 @@ export type PickerModel = {
   price: { input: number; output: number };
   /** Context window in tokens. */
   context: number;
-  capabilities?: ModelCapability[];
+  capabilities?: Array<ModelCapability>;
 };
 
 export type ModelRequirement = {
@@ -61,7 +61,7 @@ export type ModelPickerSkeletonOptions = {
 
 export type ModelPickerProps = {
   /** Pass null while the model catalog is loading. */
-  models: PickerModel[] | null;
+  models: Array<PickerModel> | null;
   /** Force the skeleton while refetching, even when stale models are available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -80,7 +80,7 @@ export type ModelPickerProps = {
   /** Tokens this conversation has used so far; prices it per model. */
   usage?: { input: number; output: number };
   /** What this chat needs. Models without it are flagged. */
-  requires?: ModelRequirement[];
+  requires?: Array<ModelRequirement>;
   /** Where the panel opens. A composer at the bottom of a chat opens upward. */
   side?: "top" | "bottom";
   formatCost?: (usd: number) => string;
@@ -128,8 +128,8 @@ export type ModelPickerLabels = {
     input: number;
     output: number;
     context: string;
-    capabilities: string[];
-    missing: string[];
+    capabilities: Array<string>;
+    missing: Array<string>;
   }) => string;
 };
 
@@ -175,8 +175,18 @@ const capabilityIcons: Record<ModelCapability, Icon> = {
   tools: Wrench,
   reasoning: Brain,
 };
-const CAPABILITIES: ModelCapability[] = ["vision", "tools", "reasoning"];
+const CAPABILITIES: Array<ModelCapability> = ["vision", "tools", "reasoning"];
 const SEGMENTS = 5;
+
+/** Structural check for DOM nodes; `instanceof` is realm-dependent and disallowed. */
+function isNode(value: EventTarget | null): value is Node {
+  return value !== null && "nodeType" in value;
+}
+
+/** Structural check for HTML elements; `instanceof` is realm-dependent and disallowed. */
+function isHTMLElement(value: Element | null): value is HTMLElement {
+  return value !== null && "offsetTop" in value;
+}
 
 function useControllable<T>(
   value: T | undefined,
@@ -185,7 +195,9 @@ function useControllable<T>(
 ) {
   const [inner, setInner] = useState(initial);
   const set = (next: T) => {
-    if (value === undefined) setInner(next);
+    if (value === undefined) {
+      setInner(next);
+    }
     onChange?.(next);
   };
   return [value === undefined ? inner : value, set] as const;
@@ -208,7 +220,9 @@ const blended = (m: PickerModel) => (3 * m.price.input + m.price.output) / 4;
 
 /** 1–5 filled segments; log scale for prices and context windows. */
 function segments(value: number, min: number, max: number, log: boolean) {
-  if (max <= min) return SEGMENTS;
+  if (max <= min) {
+    return SEGMENTS;
+  }
   const f = log
     ? (Math.log(value) - Math.log(min)) / (Math.log(max) - Math.log(min))
     : (value - min) / (max - min);
@@ -253,7 +267,7 @@ function ModelPickerLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ModelPickerProps, "models" | "loading" | "skeleton"> & {
-  models: PickerModel[];
+  models: Array<PickerModel>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const reduce = useReducedMotion();
@@ -289,13 +303,16 @@ function ModelPickerLoaded({
   const rec = recommended && models.find((m) => m.id === recommended.id);
   const showRec = !!rec && matches(rec);
 
-  const providers: { name: string; models: PickerModel[] }[] = [];
+  const providers: Array<{ name: string; models: Array<PickerModel> }> = [];
   for (const m of shown) {
     const group = providers.find((p) => p.name === m.provider);
-    if (group) group.models.push(m);
-    else providers.push({ name: m.provider, models: [m] });
+    if (group) {
+      group.models.push(m);
+    } else {
+      providers.push({ name: m.provider, models: [m] });
+    }
   }
-  const options: Option[] = [
+  const options: Array<Option> = [
     ...(showRec && rec ? [{ model: rec, key: `rec-${rec.id}`, recommended: true }] : []),
     ...providers.flatMap((p) =>
       p.models.map((m) => ({ model: m, key: m.id, recommended: false })),
@@ -330,9 +347,13 @@ function ModelPickerLoaded({
 
   const setOpenTo = (next: boolean, byUser: boolean) => {
     userOpened.current = byUser && next;
-    if (!next) setQuery("");
+    if (!next) {
+      setQuery("");
+    }
     setOpen(next);
-    if (next && highlighted === null) setHighlighted(value || null);
+    if (next && highlighted === null) {
+      setHighlighted(value || null);
+    }
   };
 
   const choose = (m: PickerModel) => {
@@ -341,43 +362,62 @@ function ModelPickerLoaded({
     trigger.current?.focus();
   };
 
-  // Close on a press outside.
+  // Close on a press outside. The close path only touches stable setters and
+  // refs, so the open state is the only reactive input.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const onDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpenTo(false, true);
+      if (!isNode(event.target) || !root.current?.contains(event.target)) {
+        userOpened.current = false;
+        setQuery("");
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  });
+    // useControllable returns a fresh `setOpen` per render, so this effect
+    // re-registers after every render — the cadence it has always had.
+  }, [open, setOpen]);
 
   useEffect(() => {
-    if (open && userOpened.current) input.current?.focus();
+    if (open && userOpened.current) {
+      input.current?.focus();
+    }
   }, [open]);
 
   // Keep the active row inside the list without scrolling the page.
   const activeKey = active?.key;
   useLayoutEffect(() => {
     const box = list.current;
-    if (!open || !box || !activeKey) return;
+    if (!open || !box || !activeKey) {
+      return;
+    }
     const row = box.querySelector<HTMLElement>(`[data-key="${activeKey}"]`);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     // Bring a group or "Recommended" label along with the first row under it.
-    const lead = row.previousElementSibling as HTMLElement | null;
-    const anchor = lead?.getAttribute("aria-hidden") === "true" ? lead : row;
+    const lead = row.previousElementSibling;
+    const anchor =
+      isHTMLElement(lead) && lead.getAttribute("aria-hidden") === "true" ? lead : row;
     const top = Math.max(0, anchor.offsetTop - 30);
     const bottom = row.offsetTop + row.offsetHeight + 6;
-    if (top < box.scrollTop)
+    if (top < box.scrollTop) {
       box.scrollTo({ top, behavior: reduce || keyboard ? "auto" : "smooth" });
-    else if (bottom > box.scrollTop + box.clientHeight)
+    } else if (bottom > box.scrollTop + box.clientHeight) {
       box.scrollTo({
         top: bottom - box.clientHeight,
         behavior: reduce || keyboard ? "auto" : "smooth",
       });
+    }
   }, [open, activeKey, reduce, keyboard]);
 
   const move = (to: number) => {
-    if (!options.length) return;
+    if (!options.length) {
+      return;
+    }
     const i = (to + options.length) % options.length;
     setHighlighted(options[i].model.id);
   };
@@ -419,12 +459,16 @@ function ModelPickerLoaded({
     origin: number;
   } | null>(null);
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const fit = () => {
       const el = root.current;
-      if (!el) return;
+      if (!el) {
+        return;
+      }
       const bounds = (
-        el.parentElement?.closest(".\\@container") ?? document.body
+        el.parentElement?.closest(String.raw`.\@container`) ?? document.body
       ).getBoundingClientRect();
       const at = el.getBoundingClientRect();
       const width = Math.min(464, bounds.width - 12);
@@ -507,7 +551,8 @@ function ModelPickerLoaded({
                 }}
                 style={{
                   transformOrigin: `${place?.origin ?? 24}px ${side === "top" ? "100%" : "0%"}`,
-                  ...(place ? { left: place.left, width: place.width } : {}),
+                  left: place?.left,
+                  width: place?.width,
                 }}
                 className={cn(
                   "@container absolute left-0 z-30 flex w-[min(29rem,calc(100cqw-0.75rem))] flex-col rounded-[1.25rem] bg-surface-raised p-1.5 text-foreground",
@@ -852,7 +897,9 @@ function ModelPickerSkeleton({
 
 /** Spread row placeholders over provider-shaped groups without exposing stale names. */
 function distributeRows(count: number, groups: number) {
-  if (count <= 0) return [];
+  if (count <= 0) {
+    return [];
+  }
   const size = Math.floor(count / groups);
   const extra = count % groups;
   return Array.from({ length: groups }, (_, i) => size + (i < extra ? 1 : 0)).filter(
@@ -1008,7 +1055,7 @@ function Row({
   selected: boolean;
   keyboard: boolean;
   scale: Scale;
-  missing: ModelCapability[];
+  missing: Array<ModelCapability>;
   reason?: string;
   onHover: () => void;
   onChoose: () => void;
@@ -1073,33 +1120,34 @@ function Row({
             />
           )}
           <span className="ms-0.5 flex shrink-0 items-center gap-0.5">
-            {CAPABILITIES.filter((c) => caps.includes(c) || missing.includes(c)).map(
-              (c) => {
-                const CapIcon = capabilityIcons[c];
-                const capLabel = labels.capabilities[c];
-                const lacks = missing.includes(c);
-                return (
-                  <span
-                    key={c}
-                    title={lacks ? labels.lacks(capLabel) : capLabel}
-                    className={cn(
-                      "relative inline-flex size-[1.125rem] items-center justify-center rounded-[5px]",
-                      lacks
-                        ? "bg-warning/15 text-warning"
-                        : "bg-foreground/[0.06] text-muted-foreground",
-                    )}
-                  >
-                    <CapIcon weight="fill" aria-hidden="true" className="size-2.5" />
-                    {lacks && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute h-px w-3 -rotate-45 rounded-full bg-current"
-                      />
-                    )}
-                  </span>
-                );
-              },
-            )}
+            {CAPABILITIES.flatMap((c) => {
+              if (!caps.includes(c) && !missing.includes(c)) {
+                return [];
+              }
+              const CapIcon = capabilityIcons[c];
+              const capLabel = labels.capabilities[c];
+              const lacks = missing.includes(c);
+              return [
+                <span
+                  key={c}
+                  title={lacks ? labels.lacks(capLabel) : capLabel}
+                  className={cn(
+                    "relative inline-flex size-[1.125rem] items-center justify-center rounded-[5px]",
+                    lacks
+                      ? "bg-warning/15 text-warning"
+                      : "bg-foreground/[0.06] text-muted-foreground",
+                  )}
+                >
+                  <CapIcon weight="fill" aria-hidden="true" className="size-2.5" />
+                  {lacks && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute h-px w-3 -rotate-45 rounded-full bg-current"
+                    />
+                  )}
+                </span>,
+              ];
+            })}
           </span>
         </span>
         {reason && (

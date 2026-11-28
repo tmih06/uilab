@@ -1,4 +1,5 @@
-import { catalog, getCategory, type CatalogEntry } from "@/lib/catalog";
+import { catalog, getCategory } from "@/lib/catalog";
+import type { CatalogEntry } from "@/lib/catalog";
 import { componentDocs } from "@/lib/docs";
 import { siteConfig } from "@/lib/site";
 
@@ -30,7 +31,9 @@ export function componentSection(entry: CatalogEntry) {
     `- Install: \`${installCommand(entry.slug)}\``,
     "",
   ];
-  if (!docs?.props.length) return lines;
+  if (!docs?.props.length) {
+    return lines;
+  }
   lines.push(
     "### Props",
     "",
@@ -38,13 +41,15 @@ export function componentSection(entry: CatalogEntry) {
     "| --- | --- | --- | --- |",
   );
   for (const prop of docs.props) {
-    const type = prop.type.replaceAll("|", "\\|");
+    const type = prop.type.replaceAll("|", String.raw`\|`);
     lines.push(
       `| ${prop.name}${prop.required ? " (required)" : ""} | \`${type}\` | ${prop.default ? `\`${prop.default}\`` : "—"} | ${prop.description} |`,
     );
   }
   lines.push("", "### Usage", "", "```tsx", docs.usage, "```", "");
-  if (docs.types) lines.push("### Types", "", "```ts", docs.types, "```", "");
+  if (docs.types) {
+    lines.push("### Types", "", "```ts", docs.types, "```", "");
+  }
   return lines;
 }
 

@@ -5,7 +5,7 @@ import { Moon, Sun } from "lucide-react";
 function withoutCssTransitions(mutate: () => void) {
   const style = document.createElement("style");
   style.textContent = "*,*::before,*::after{transition:none!important}";
-  document.head.appendChild(style);
+  document.head.append(style);
   mutate();
   void document.documentElement.offsetWidth;
   style.remove();
@@ -19,12 +19,17 @@ function toggleTheme() {
     withoutCssTransitions(() => root.classList.toggle("dark", next === "dark"));
     try {
       localStorage.setItem("theme", next);
-    } catch {}
+    } catch {
+      // Storage can be blocked; the theme still applies for this session.
+    }
   };
   // Cross-fade where supported; instant swap otherwise or with reduced motion.
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduce && "startViewTransition" in document) document.startViewTransition(apply);
-  else apply();
+  if (!reduce && "startViewTransition" in document) {
+    document.startViewTransition(apply);
+  } else {
+    apply();
+  }
 }
 
 export function ThemeToggle() {

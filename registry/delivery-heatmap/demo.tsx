@@ -2,20 +2,21 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  DeliveryHeatmap,
-  type DeliveryBucket,
-  type DeliveryEndpoint,
-  type DeliveryHeatmapLabels,
-  type DeliveryRange,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { DeliveryHeatmap } from "./delivery-heatmap";
+import type {
+  DeliveryBucket,
+  DeliveryEndpoint,
+  DeliveryHeatmapLabels,
+  DeliveryRange,
 } from "./delivery-heatmap";
 
 // Seeded noise so the server and the client draw the same data.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -40,11 +41,17 @@ const DAYS = ["Oct 29", "Oct 30", "Oct 31", "Nov 1", "Nov 2", "Nov 3", "Nov 4"];
 /** Weekend traffic runs lighter. */
 const DAY_LOAD = [1, 0.97, 0.78, 0.72, 1.02, 0.98, 1];
 
-/** Failures that are there from the start, by endpoint and hour. */
-const INCIDENTS: Record<string, Record<number, { share: number; status: number }>> = {
-  "audit-log": { 3: { share: 0.62, status: 500 } },
-  "slack-relay": { 19: { share: 0.48, status: 429 } },
-};
+/** Failures that are there from the start: a sparse list, since most
+ * endpoint-hours have no incident at all. */
+const INCIDENTS: Array<{
+  endpoint: string;
+  hour: number;
+  share: number;
+  status: number;
+}> = [
+  { endpoint: "audit-log", hour: 3, share: 0.62, status: 500 },
+  { endpoint: "slack-relay", hour: 19, share: 0.48, status: 429 },
+];
 /** The billing outage, hour by hour, in the order it spreads. */
 const SPIKE = [
   { hour: 11, share: 0.8, status: 503 },
@@ -67,10 +74,10 @@ const DAY_NOISE = BASE.map(() => DAYS.map(() => 0.92 + noise() * 0.16));
 
 function failure(id: string, h: number, level: number) {
   const spike = id === "billing-svc" && SPIKE.slice(0, level).find((s) => s.hour === h);
-  return spike || INCIDENTS[id]?.[h];
+  return spike || INCIDENTS.find((x) => x.endpoint === id && x.hour === h);
 }
 
-function hours(level: number): DeliveryEndpoint[] {
+function hours(level: number): Array<DeliveryEndpoint> {
   return ENDPOINTS.map((e, r) => ({
     id: e.id,
     label: e.id,
@@ -85,7 +92,7 @@ function hours(level: number): DeliveryEndpoint[] {
   }));
 }
 
-function minutes(level: number): DeliveryEndpoint[] {
+function minutes(level: number): Array<DeliveryEndpoint> {
   return ENDPOINTS.map((e, r) => ({
     id: e.id,
     label: e.id,
@@ -102,7 +109,7 @@ function minutes(level: number): DeliveryEndpoint[] {
   }));
 }
 
-function days(level: number): DeliveryEndpoint[] {
+function days(level: number): Array<DeliveryEndpoint> {
   const today = hours(level);
   return ENDPOINTS.map((e, r) => {
     const total = today[r].buckets.reduce((a, b) => a + b.attempts, 0);
@@ -117,8 +124,9 @@ function days(level: number): DeliveryEndpoint[] {
         }
         const attempts = Math.round(base * DAY_LOAD[d] * DAY_NOISE[r][d]);
         // crm-sync lost its token over the weekend.
-        if (e.id === "crm-sync" && d === 3)
+        if (e.id === "crm-sync" && d === 3) {
           return { attempts, failed: Math.round(attempts * 0.18), status: 401 };
+        }
         return { attempts, failed: Math.round(attempts * 0.0015) };
       }),
     };
@@ -127,7 +135,11 @@ function days(level: number): DeliveryEndpoint[] {
 
 const VIEWS: Record<
   DeliveryRange,
-  { labels: string[]; date: string; data: (level: number) => DeliveryEndpoint[] }
+  {
+    labels: Array<string>;
+    date: string;
+    data: (level: number) => Array<DeliveryEndpoint>;
+  }
 > = {
   "1h": { labels: MINUTES, date: "Nov 4 · 11:00–12:00 UTC", data: minutes },
   "24h": { labels: HOURS, date: "Nov 4 · UTC", data: hours },
@@ -158,7 +170,7 @@ const copy: Record<
     title?: string;
     section?: string;
     heading?: string;
-    days?: string[];
+    days?: Array<string>;
     dates?: Record<DeliveryRange, string>;
     strings?: Partial<DeliveryHeatmapLabels>;
   }
@@ -239,7 +251,9 @@ export default function DeliveryHeatmapDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <DeliveryHeatmapSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <DeliveryHeatmapSkeletonDemo {...props} />;
+  }
   return <DeliveryHeatmapLiveDemo {...props} />;
 }
 
@@ -273,7 +287,7 @@ function DeliveryHeatmapLiveDemo({
   const text = copy[locale];
   const [range, setRange] = useState<DeliveryRange>("24h");
   // Cells fill in first, then the billing outage spreads hour by hour.
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? [
         wait(1500),
         ...SPIKE.map((_, i) => ({ delay: 750, apply: () => ({ level: i + 1 }) })),

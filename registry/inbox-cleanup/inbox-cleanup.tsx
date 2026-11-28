@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { Broom, Check, Sparkle, type Icon } from "@phosphor-icons/react";
+import { Broom, Check, Sparkle } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
@@ -73,6 +74,14 @@ export type InboxCleanupLabels = {
   unsubscribeLabel: (selected: number) => string;
 };
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const defaultLabels: InboxCleanupLabels = {
@@ -119,7 +128,7 @@ export type InboxCleanupSkeletonOptions = {
 
 export type InboxCleanupProps = {
   /** Pass null while the senders are loading. */
-  senders: InboxSender[] | null;
+  senders: Array<InboxSender> | null;
   /** Force the initial-data skeleton while refetching, even when stale senders are available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -131,18 +140,18 @@ export type InboxCleanupProps = {
   /** Shows the two zone handles. */
   adjustable?: boolean;
   /** Controlled selection. Only ids inside the zone count. */
-  selectedIds?: string[];
+  selectedIds?: Array<string>;
   /** Starting selection when uncontrolled. Omitted, every sender in the zone starts checked. */
-  defaultSelectedIds?: string[];
-  onSelectedChange?: (ids: string[]) => void;
+  defaultSelectedIds?: Array<string>;
+  onSelectedChange?: (ids: Array<string>) => void;
   /** Sender the agent points at: its tooltip shows until someone hovers another dot. */
   highlightedId?: string | null;
   /** Emails a week, `[min, max]` of the x axis. */
   xDomain?: [number, number];
-  xTicks?: number[];
+  xTicks?: Array<number>;
   /** Open rate, `[min, max]` of the log y axis, 0–1. */
   yDomain?: [number, number];
-  yTicks?: number[];
+  yTicks?: Array<number>;
   /** Agent text above the chart. A function gets the live zone stats. */
   summary?: React.ReactNode | ((stats: InboxCleanupStats) => React.ReactNode);
   /** `"analyzing"` plots grey dots only: no zone, list or actions yet. */
@@ -151,9 +160,9 @@ export type InboxCleanupProps = {
   analyzingText?: React.ReactNode;
   /** Shows the list of senders in the zone, with checkboxes. */
   list?: boolean;
-  onUnsubscribe?: (ids: string[]) => void;
+  onUnsubscribe?: (ids: Array<string>) => void;
   onKeep?: () => void;
-  onDigest?: (ids: string[]) => void;
+  onDigest?: (ids: Array<string>) => void;
   icon?: Icon;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -164,7 +173,7 @@ export type InboxCleanupProps = {
   zoneLabel?: string;
   formatPerWeek?: (perWeek: number) => string;
   formatOpenRate?: (openRate: number) => string;
-  formatXTick?: (value: number, index: number, ticks: number[]) => string;
+  formatXTick?: (value: number, index: number, ticks: Array<number>) => string;
   formatYTick?: (value: number) => string;
   /** Dots fade and scale in on mount. Skipped with reduced motion. */
   intro?: boolean;
@@ -178,6 +187,12 @@ export type InboxCleanupProps = {
 const PAD = { top: 14, right: 10, bottom: 24, left: 38 };
 const HIT = 18;
 
+// The pointer handlers live on the svg itself, so currentTarget is the svg element.
+const localPoint = (e: React.PointerEvent) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  return [e.clientX - rect.left, e.clientY - rect.top] as const;
+};
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const n2 = (v: number) => Math.round(v * 100) / 100;
@@ -188,10 +203,12 @@ const percent = (locale: string, v: number) =>
   new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(v);
 const defaultOpenRate = (locale: string) => (v: number) => {
   const p = v * 100;
-  if (p > 0 && p < 1) return `<${percent(locale, 0.01)}`;
+  if (p > 0 && p < 1) {
+    return `<${percent(locale, 0.01)}`;
+  }
   return percent(locale, Math.round(p) / 100);
 };
-const defaultXTick = (v: number, i: number, ticks: number[]) =>
+const defaultXTick = (v: number, i: number, ticks: Array<number>) =>
   i === ticks.length - 1 ? `${num(v)} / wk` : num(v);
 const defaultYTick = (locale: string) => (v: number) =>
   percent(locale, Math.round(v * 100) / 100);
@@ -447,13 +464,13 @@ function InboxCleanupLoaded({
   labels: labelOverrides,
   className,
 }: Omit<InboxCleanupProps, "senders" | "loading" | "skeleton"> & {
-  senders: InboxSender[];
+  senders: Array<InboxSender>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const formatOpenRate = formatOpenRateProp ?? defaultOpenRate(locale);
   const formatYTick = formatYTickProp ?? defaultYTick(locale);
   const reduce = useReducedMotion();
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const uid = useId().replaceAll(/[^a-zA-Z0-9_-]/g, "");
   const hatchId = `ic-hatch-${uid}`;
   const clipId = `ic-clip-${uid}`;
   const summaryId = `ic-summary-${uid}`;
@@ -464,7 +481,9 @@ function InboxCleanupLoaded({
   const [width, setWidth] = useState(520);
   useEffect(() => {
     const el = boxRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const ro = new ResizeObserver(([entry]) => {
       setWidth(Math.round(entry.contentRect.width));
     });
@@ -476,13 +495,15 @@ function InboxCleanupLoaded({
   const [innerZone, setInnerZone] = useState(defaultZone);
   const zone = zoneProp ?? innerZone;
   const setZone = (z: InboxZone) => {
-    if (!zoneProp) setInnerZone(z);
+    if (!zoneProp) {
+      setInnerZone(z);
+    }
     onZoneChange?.(z);
   };
 
   // Uncontrolled selection keeps the unchecked ids, so senders that enter the
   // zone later start checked.
-  const [excluded, setExcluded] = useState<string[]>(() =>
+  const [excluded, setExcluded] = useState<Array<string>>(() =>
     defaultSelectedIds
       ? senders.filter((s) => !defaultSelectedIds.includes(s.id)).map((s) => s.id)
       : [],
@@ -496,7 +517,9 @@ function InboxCleanupLoaded({
   const selected = zoneSenders.filter((s) => isSelected(s.id)).map((s) => s.id);
 
   const toggle = (id: string) => {
-    if (!zoneIds.has(id)) return;
+    if (!zoneIds.has(id)) {
+      return;
+    }
     const next = isSelected(id) ? selected.filter((x) => x !== id) : [...selected, id];
     if (!selectedProp) {
       setExcluded((ex) => (isSelected(id) ? [...ex, id] : ex.filter((x) => x !== id)));
@@ -587,10 +610,6 @@ function InboxCleanupLoaded({
     });
 
   // Pointer: the nearest dot within reach, so small dots stay easy to hit.
-  const local = (e: React.PointerEvent) => {
-    const rect = svgRef.current!.getBoundingClientRect();
-    return [e.clientX - rect.left, e.clientY - rect.top] as const;
-  };
   const nearest = (px: number, py: number) => {
     let best: string | null = null;
     let bestD = HIT * HIT;
@@ -606,32 +625,40 @@ function InboxCleanupLoaded({
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (dragging) {
-      const [px, py] = local(e);
+      const [px, py] = localPoint(e);
       if (dragging === "x") {
         const v = clamp(Math.round(invX(px) * 2) / 2, x0 + 0.5, x1 - 0.5);
-        if (v !== zone.minPerWeek) setZone({ ...zone, minPerWeek: v });
+        if (v !== zone.minPerWeek) {
+          setZone({ ...zone, minPerWeek: v });
+        }
       } else {
         const raw = invY(py);
         const step = raw < 0.1 ? 0.005 : 0.01;
         const v = clamp(Math.round(raw / step) * step, ylo * 1.5, yhi * 0.9);
         const vv = Math.round(v * 1000) / 1000;
-        if (vv !== zone.maxOpenRate) setZone({ ...zone, maxOpenRate: vv });
+        if (vv !== zone.maxOpenRate) {
+          setZone({ ...zone, maxOpenRate: vv });
+        }
       }
       return;
     }
-    if (e.pointerType !== "mouse" && e.type === "pointermove") return;
-    const [px, py] = local(e);
+    if (e.pointerType !== "mouse" && e.type === "pointermove") {
+      return;
+    }
+    const [px, py] = localPoint(e);
     setHoverId(nearest(px, py));
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    const [px, py] = local(e);
+    const [px, py] = localPoint(e);
     const id = nearest(px, py);
     setHoverId(id);
   };
 
   const onClick = () => {
-    if (hoverId) toggle(hoverId);
+    if (hoverId) {
+      toggle(hoverId);
+    }
   };
 
   const focusDot = (id: string) =>
@@ -648,16 +675,18 @@ function InboxCleanupLoaded({
       setHoverId(null);
       return;
     }
-    const moves: Record<string, number> = {
+    const moves = {
       ArrowLeft: i - 1,
       ArrowDown: i - 1,
       ArrowRight: i + 1,
       ArrowUp: i + 1,
       Home: 0,
       End: ordered.length - 1,
-    };
+    } satisfies Record<string, number>;
+    if (!isKeyOf(event.key, moves)) {
+      return;
+    }
     const to = moves[event.key];
-    if (to === undefined) return;
     event.preventDefault();
     focusDot(ordered[clamp(to, 0, ordered.length - 1)].id);
   };
@@ -672,7 +701,9 @@ function InboxCleanupLoaded({
             event.key === "PageDown"
           ? -1
           : 0;
-    if (!dir) return;
+    if (!dir) {
+      return;
+    }
     event.preventDefault();
     if (axis === "x") {
       const v = clamp(zone.minPerWeek + dir * (big ? 2 : 0.5), x0 + 0.5, x1 - 0.5);
@@ -691,7 +722,9 @@ function InboxCleanupLoaded({
     setHoverId(null);
   };
   const endDrag = (e: React.PointerEvent) => {
-    if (!dragging) return;
+    if (!dragging) {
+      return;
+    }
     svgRef.current?.releasePointerCapture(e.pointerId);
     setDragging(null);
   };

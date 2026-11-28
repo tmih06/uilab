@@ -35,7 +35,7 @@ export type UserMessageStatus = "sending" | "sent" | "failed";
 export type UserMessageData = {
   id: string;
   content: string;
-  attachments?: UserMessageAttachment[];
+  attachments?: Array<UserMessageAttachment>;
   /** Display time, e.g. "14:02". */
   sentAt?: string;
   status?: UserMessageStatus;
@@ -114,7 +114,9 @@ export function UserMessage({
   const editButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const timer = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
@@ -130,9 +132,13 @@ export function UserMessage({
   };
   const save = () => {
     const text = draft.trim();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     setEditing(false);
-    if (text !== content) onEdit?.(text);
+    if (text !== content) {
+      onEdit?.(text);
+    }
   };
   const copy = () => {
     navigator.clipboard?.writeText(content).catch(() => {});
@@ -155,7 +161,6 @@ export function UserMessage({
               >
                 <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-foreground/[0.06] text-muted-foreground">
                   {file.previewUrl ? (
-                    // oxlint-disable-next-line nextjs/no-img-element
                     <img
                       src={file.previewUrl}
                       alt=""
@@ -204,7 +209,9 @@ export function UserMessage({
                 onChange={(e) => setDraft(e.target.value)}
                 onFocus={(e) => e.target.setSelectionRange(draft.length, draft.length)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") cancel();
+                  if (e.key === "Escape") {
+                    cancel();
+                  }
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
                     save();
@@ -294,14 +301,15 @@ function Delivery({
   onRetry?: () => void;
   labels: UserMessageLabels;
 }) {
-  if (status === "sending")
+  if (status === "sending") {
     return (
       <span className="flex items-center gap-1 px-1">
         <Spinner size="sm" label={labels.sending} className="text-current" />
         <span aria-hidden="true">{labels.sending}</span>
       </span>
     );
-  if (status === "failed")
+  }
+  if (status === "failed") {
     return (
       <span className="flex items-center gap-1.5 ps-1 text-negative">
         <WarningCircle weight="fill" className="size-3.5" aria-hidden="true" />
@@ -319,6 +327,7 @@ function Delivery({
         )}
       </span>
     );
+  }
   return (
     <span className="px-1 tabular-nums">
       {edited ? labels.edited : labels.sent}

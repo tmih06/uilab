@@ -1,13 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  streamText,
-  useMockRun,
-  wait,
-  type MockStep,
-} from "@/registry/use-mock-run/use-mock-run";
-import { ChatThread, type ChatThreadLabels, type ThreadMessage } from "./chat-thread";
+import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ChatThread } from "./chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "./chat-thread";
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
@@ -81,9 +78,9 @@ const copy: Record<
   },
 };
 
-type State = { messages: ThreadMessage[] };
+type State = { messages: Array<ThreadMessage> };
 
-function history([q1, a1, q2, q3]: string[]): ThreadMessage[] {
+function history([q1, a1, q2, q3]: Array<string>): Array<ThreadMessage> {
   return [
     { id: "y1", role: "user", at: ago(26 * 60), content: q1 },
     { id: "y2", role: "assistant", at: ago(26 * 60 - 1), content: a1 },
@@ -92,7 +89,7 @@ function history([q1, a1, q2, q3]: string[]): ThreadMessage[] {
   ];
 }
 
-function script(answer: string, followUp: string): MockStep<State>[] {
+function script(answer: string, followUp: string): Array<MockStep<State>> {
   return [
     wait(900),
     {
@@ -140,7 +137,9 @@ export default function ChatThreadDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ChatThreadSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ChatThreadSkeletonDemo {...props} />;
+  }
   return <ChatThreadLiveDemo {...props} />;
 }
 

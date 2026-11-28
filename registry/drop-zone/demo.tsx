@@ -3,17 +3,22 @@
 import { Paperclip } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { DropOverlay, DropZone, type DropZoneLabels } from "./drop-zone";
+import { DropOverlay, DropZone } from "./drop-zone";
+import type { DropZoneLabels } from "./drop-zone";
 
 // Fakes a drop so the preview shows accepted and rejected files without a real drag.
-function simulateDrop(target: HTMLElement | null, files: File[]) {
-  if (!target || typeof DataTransfer === "undefined") return;
+// `dispatchEvent` is on every Element, so no narrower target type is needed.
+function simulateDrop(target: Element | null, files: Array<File>) {
+  if (!target || typeof DataTransfer === "undefined") {
+    return;
+  }
   const data = new DataTransfer();
   files.forEach((f) => data.items.add(f));
-  for (const type of ["dragenter", "drop"])
+  for (const type of ["dragenter", "drop"]) {
     target.dispatchEvent(
       new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }),
     );
+  }
 }
 
 const fake = (name: string, type: string, bytes: number) =>
@@ -21,6 +26,13 @@ const fake = (name: string, type: string, bytes: number) =>
 
 /** Keeps a Latin size like "10.0 MB" in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
+
+/** "application/pdf" → "PDF", ".csv" → "CSV". */
+const typeName = (rule: string) => {
+  const bare = rule.replace(/^\./, "");
+  // With no slash at all this slice yields the whole rule, so it never comes out empty.
+  return bare.slice(bare.lastIndexOf("/") + 1).toUpperCase();
+};
 
 const copy: Record<
   DemoLocale,
@@ -53,10 +65,7 @@ const copy: Record<
       unsupported: "סוג קובץ לא נתמך",
       tooLarge: (max) => `גדול מ־${ltr(max)}`,
       tooMany: "יותר מדי קבצים",
-      type: (rule) =>
-        rule === "image/*"
-          ? "תמונות"
-          : rule.replace(/^\./, "").split("/").pop()!.toUpperCase(),
+      type: (rule) => (rule === "image/*" ? "תמונות" : typeName(rule)),
       upTo: (max) => `עד ${ltr(max)}`,
     },
   },
@@ -73,10 +82,7 @@ const copy: Record<
       unsupported: "نوع غير مدعوم",
       tooLarge: (max) => `أكبر من ${ltr(max)}`,
       tooMany: "عدد الملفات كبير جدًا",
-      type: (rule) =>
-        rule === "image/*"
-          ? "الصور"
-          : rule.replace(/^\./, "").split("/").pop()!.toUpperCase(),
+      type: (rule) => (rule === "image/*" ? "الصور" : typeName(rule)),
       upTo: (max) => `حتى ${ltr(max)}`,
     },
   },
@@ -93,11 +99,13 @@ export default function DropZoneDemo({
 }) {
   const text = copy[locale];
   const zone = useRef<HTMLDivElement>(null);
-  const [attached, setAttached] = useState<string[]>([]);
+  const [attached, setAttached] = useState<Array<string>>([]);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay) {
+      return;
+    }
     if (variant === "Overlay") {
       const timers = [
         setTimeout(() => setShow(true), 900),
@@ -110,14 +118,11 @@ export default function DropZoneDemo({
     }
     const timer = setTimeout(
       () =>
-        simulateDrop(
-          (zone.current?.firstElementChild?.firstElementChild as HTMLElement) ?? null,
-          [
-            fake("roadmap.pdf", "application/pdf", 240_000),
-            fake("screen-recording.mov", "video/quicktime", 4_000),
-            fake("dataset.csv", "text/csv", 30 * 1024 * 1024),
-          ],
-        ),
+        simulateDrop(zone.current?.firstElementChild?.firstElementChild ?? null, [
+          fake("roadmap.pdf", "application/pdf", 240_000),
+          fake("screen-recording.mov", "video/quicktime", 4000),
+          fake("dataset.csv", "text/csv", 30 * 1024 * 1024),
+        ]),
       1200,
     );
     return () => clearTimeout(timer);

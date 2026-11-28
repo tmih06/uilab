@@ -5,15 +5,24 @@ import type { DemoLocale } from "@/components/docs/demo";
 import type { DataColumn, DataRow } from "@/components/ui/data-table";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { ToolCall } from "@/components/ui/tool-call-block";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  HandoffInbox,
-  type Escalation,
-  type HandoffInboxData,
-  type HandoffInboxLabels,
-  type HandoffMessage,
-  type HandoffStatus,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { HandoffInbox } from "./handoff-inbox";
+import type {
+  Escalation,
+  HandoffInboxData,
+  HandoffInboxLabels,
+  HandoffMessage,
+  HandoffStatus,
 } from "./handoff-inbox";
+
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
 
 /** Keeps Latin fragments next to numbers and punctuation in order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -38,9 +47,9 @@ type Copy = {
   team: string;
   wants: string;
   tried: [string, string, string];
-  suggestions: [string, string][];
+  suggestions: Array<[string, string]>;
   since: string;
-  notes: [string, string][];
+  notes: Array<[string, string]>;
   labels?: Partial<HandoffInboxLabels>;
 };
 
@@ -483,7 +492,7 @@ const handoff = (t: Copy, reason: string): React.ReactNode => (
   </span>
 );
 
-const threadFor = (t: Copy): HandoffMessage[] => [
+const threadFor = (t: Copy): Array<HandoffMessage> => [
   { id: "m1", from: "customer", at: at(41), content: t.thread[0] },
   { id: "m2", from: "bot", at: at(41), content: t.thread[1] },
   { id: "m3", from: "customer", at: at(46), content: t.thread[2] },
@@ -491,7 +500,7 @@ const threadFor = (t: Copy): HandoffMessage[] => [
   { id: "h1", from: "handoff", at: at(47), content: handoff(t, t.reasons.port) },
 ];
 
-const queueFor = (t: Copy): Escalation[] => [
+const queueFor = (t: Copy): Array<Escalation> => [
   {
     id: "dana",
     customer: { name: "Dana Okafor" },
@@ -539,7 +548,7 @@ const arrivalFor = (t: Copy): Escalation => ({
   waiting: 0,
 });
 
-const calls: ToolCall[] = [
+const calls: Array<ToolCall> = [
   {
     id: "c1",
     name: "telco.port_status",
@@ -553,12 +562,12 @@ const calls: ToolCall[] = [
     name: "telco.port_submit",
     args: { msisdn: "07700900123", pin: "••••" },
     status: "error",
-    durationMs: 1_210,
+    durationMs: 1210,
     error: "Rejected by donor carrier: PIN_MISMATCH",
   },
 ];
 
-const orderColumnsFor = (t: Copy): DataColumn[] => [
+const orderColumnsFor = (t: Copy): Array<DataColumn> => [
   { key: "item", label: t.orderColumns[0] },
   {
     key: "status",
@@ -570,13 +579,15 @@ const orderColumnsFor = (t: Copy): DataColumn[] => [
           value === "Rejected" ? "negative" : value === "Active" ? "positive" : "neutral"
         }
       >
-        {t.orderStatus[value as keyof Copy["orderStatus"]] ?? String(value)}
+        {typeof value === "string" && isKeyOf(value, t.orderStatus)
+          ? t.orderStatus[value]
+          : String(value)}
       </StatusPill>
     ),
   },
 ];
 
-const ordersFor = (t: Copy): DataRow[] => [
+const ordersFor = (t: Copy): Array<DataRow> => [
   { id: "o1", item: t.port("P-2291"), status: "Rejected" },
   { id: "o2", item: t.port("P-2287"), status: "Rejected" },
   { id: "o3", item: t.tempSim, status: "Active" },
@@ -584,8 +595,8 @@ const ordersFor = (t: Copy): DataRow[] => [
 ];
 
 type State = {
-  queue: Escalation[];
-  messages: HandoffMessage[];
+  queue: Array<Escalation>;
+  messages: Array<HandoffMessage>;
   status: HandoffStatus;
   draft: string;
 };
@@ -595,7 +606,7 @@ const tick = (s: State): State => ({
   queue: s.queue.map((e) => ({ ...e, waiting: e.waiting + 1 })),
 });
 
-const type = (text: string): MockStep<State>[] =>
+const type = (text: string): Array<MockStep<State>> =>
   Array.from({ length: Math.ceil(text.length / 4) }, (_, i) => ({
     delay: 40,
     apply: (s: State) => ({ ...s, draft: text.slice(0, (i + 1) * 4) }),
@@ -607,7 +618,7 @@ const add = (message: HandoffMessage) => (s: State) => ({
 });
 
 // A new escalation lands on top while the queue keeps counting.
-const inboxScript = (t: Copy): MockStep<State>[] => [
+const inboxScript = (t: Copy): Array<MockStep<State>> => [
   wait(1800),
   { delay: 0, apply: (s) => ({ ...s, queue: [arrivalFor(t), ...s.queue] }) },
   { delay: 2600, apply: tick },
@@ -615,7 +626,7 @@ const inboxScript = (t: Copy): MockStep<State>[] => [
 ];
 
 // Ari has taken over: types a reply, the customer answers, Ari hands back.
-const takeoverScript = (t: Copy): MockStep<State>[] => [
+const takeoverScript = (t: Copy): Array<MockStep<State>> => [
   wait(1200),
   ...type(t.reply),
   wait(500),
@@ -651,7 +662,9 @@ type DemoProps = {
 
 /** Hook-free entrypoint: the skeleton never starts the scripted conversation. */
 export default function HandoffInboxDemo(props: DemoProps) {
-  if (props.variant === "Skeleton") return <HandoffInboxSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <HandoffInboxSkeletonDemo {...props} />;
+  }
   return <HandoffInboxLiveDemo {...props} />;
 }
 

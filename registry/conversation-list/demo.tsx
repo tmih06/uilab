@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ConversationList,
-  type Conversation,
-  type ConversationListLabels,
-} from "./conversation-list";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ConversationList } from "./conversation-list";
+import type { Conversation, ConversationListLabels } from "./conversation-list";
 
 const hours = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
@@ -125,7 +123,7 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const chats = (titles: Record<string, string>): Conversation[] => [
+const chats = (titles: Record<string, string>): Array<Conversation> => [
   { id: "glossary", title: titles.glossary, updatedAt: hours(70), pinned: true },
   { id: "de", title: titles.de, updatedAt: hours(0.2), running: true },
   { id: "og", title: titles.og, updatedAt: hours(2) },
@@ -136,9 +134,9 @@ const chats = (titles: Record<string, string>): Conversation[] => [
   { id: "invoices", title: titles.invoices, updatedAt: hours(120) },
 ];
 
-type State = { chats: Conversation[]; active: string };
+type State = { chats: Array<Conversation>; active: string };
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   wait(1800),
   {
     delay: 0,
@@ -162,7 +160,9 @@ export default function ConversationListDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ConversationListSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ConversationListSkeletonDemo {...props} />;
+  }
   return <ConversationListLiveDemo {...props} />;
 }
 

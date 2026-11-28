@@ -1,14 +1,12 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ToolApprovalQueue,
-  type ToolApprovalQueueLabels,
-  type ToolApprovalRequest,
-} from "./tool-approval-queue";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ToolApprovalQueue } from "./tool-approval-queue";
+import type { ToolApprovalQueueLabels, ToolApprovalRequest } from "./tool-approval-queue";
 
-const requestsEn: ToolApprovalRequest[] = [
+const requestsEn: Array<ToolApprovalRequest> = [
   {
     id: "changelog",
     tool: "fs.write",
@@ -110,7 +108,9 @@ const copy: Record<
       undo: "ביטול",
       decided: (title, count, decision, scope) => {
         const subject = count === 1 ? title : `${count} בקשות`;
-        if (decision === "denied") return `${subject}: נדחה`;
+        if (decision === "denied") {
+          return `${subject}: נדחה`;
+        }
         return `${subject}: ${{ once: "אושר פעם אחת", session: "אושר לסשן", always: "אושר תמיד" }[scope]}`;
       },
       backInQueue: (title) => `${title} חזר לתור`,
@@ -158,7 +158,9 @@ const copy: Record<
       undo: "تراجع",
       decided: (title, count, decision, scope) => {
         const subject = count === 1 ? title : `${count} طلبات`;
-        if (decision === "denied") return `${subject}: مرفوض`;
+        if (decision === "denied") {
+          return `${subject}: مرفوض`;
+        }
         return `${subject}: ${{ once: "تمت الموافقة لمرة واحدة", session: "تمت الموافقة لهذه الجلسة", always: "تمت الموافقة دائمًا" }[scope]}`;
       },
       backInQueue: (title) => `أُعيد ${title} إلى قائمة الانتظار`,
@@ -166,14 +168,14 @@ const copy: Record<
   },
 };
 
-type State = { data: ToolApprovalRequest[]; selected: string[] };
+type State = { data: Array<ToolApprovalRequest>; selected: Array<string> };
 
-const resolve = (ids: string[], status: "approved" | "denied") => (s: State) => ({
+const resolve = (ids: Array<string>, status: "approved" | "denied") => (s: State) => ({
   data: s.data.map((r) => (ids.includes(r.id) ? { ...r, status } : r)),
   selected: s.selected.filter((id) => !ids.includes(id)),
 });
 
-const script = (requests: ToolApprovalRequest[]): MockStep<State>[] => [
+const script = (requests: Array<ToolApprovalRequest>): Array<MockStep<State>> => [
   // Requests arrive while the agent works.
   ...requests.map((r, i) => ({
     delay: i ? 700 : 400,
@@ -191,7 +193,9 @@ export default function ToolApprovalQueueDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ToolApprovalQueueSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ToolApprovalQueueSkeletonDemo {...props} />;
+  }
   return <ToolApprovalQueueLiveDemo {...props} />;
 }
 

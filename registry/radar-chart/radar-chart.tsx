@@ -15,7 +15,7 @@ export type RadarSeries = {
   id: string;
   label: string;
   /** One value per axis, on the `0…max` scale. */
-  values: number[];
+  values: Array<number>;
   /** Any CSS color. Defaults to the brand color. */
   color?: string;
 };
@@ -27,7 +27,7 @@ export type RadarMember = {
   /** Full name for screen readers. Defaults to `label`. */
   name?: string;
   /** One value per axis, on the `0…max` scale. */
-  values: number[];
+  values: Array<number>;
   /** Any CSS color. Defaults to a categorical palette. */
   color?: string;
 };
@@ -39,7 +39,7 @@ export type RadarChartSkeletonOptions = {
 
 export type RadarChartProps = {
   /** One label per axis, clockwise from the top. Five to eight read best. Pass null while loading. */
-  axes: string[] | null;
+  axes: Array<string> | null;
   /** Top of the scale; the outer ring. */
   max: number;
   /** The filled polygon, e.g. a team average. Pass null while loading. */
@@ -49,9 +49,9 @@ export type RadarChartProps = {
   /** Shape hints for the loading state. */
   skeleton?: RadarChartSkeletonOptions;
   /** A dashed polygon to measure against, e.g. the bar for a level. */
-  baseline?: { label: string; values: number[] } | null;
+  baseline?: { label: string; values: Array<number> } | null;
   /** Individual values drawn as dots on each spoke, without polygons. */
-  members?: RadarMember[] | null;
+  members?: Array<RadarMember> | null;
   title: string;
   subtitle?: string;
   /** Number in the header and the line next to it. */
@@ -90,6 +90,14 @@ const MIN_R = 48;
 const TIP = 196;
 const palette = ["var(--brand)", "#1a9e8c", "#bf5af2", "#b8862b"];
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const round = (n: number) => Math.round(n * 100) / 100;
 
 // Rough text widths at 12px, so labels can be fitted before they render.
@@ -105,7 +113,9 @@ function useWidth() {
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setRtl(getComputedStyle(el).direction === "rtl");
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
@@ -149,7 +159,7 @@ function RadarChartLoaded({
   labels: labelOverrides,
   className,
 }: Omit<RadarChartProps, "axes" | "series" | "loading" | "skeleton"> & {
-  axes: string[];
+  axes: Array<string>;
   series: RadarSeries;
 }) {
   const members = inputMembers ?? [];
@@ -174,11 +184,13 @@ function RadarChartLoaded({
 
   // Narrow cards wrap names by word and put the value on its own line.
   const wrapped = axes.map((label) =>
-    label.split(" ").reduce<string[]>((acc, word) => {
-      const last = acc[acc.length - 1];
-      if (last && sansW(`${last} ${word}`) <= WRAP)
+    label.split(" ").reduce<Array<string>>((acc, word) => {
+      const last = acc.at(-1);
+      if (last && sansW(`${last} ${word}`) <= WRAP) {
         acc[acc.length - 1] = `${last} ${word}`;
-      else acc.push(word);
+      } else {
+        acc.push(word);
+      }
       return acc;
     }, []),
   );
@@ -191,7 +203,9 @@ function RadarChartLoaded({
         const w = stacked
           ? Math.max(...wrapped[i].map(sansW), monoW(values[i]))
           : sansW(axes[i]) + 4 + monoW(values[i]);
-        if (Math.abs(dx) < 0.15) return (width / 2 - PAD) * 2 >= w ? MAX_R : MIN_R;
+        if (Math.abs(dx) < 0.15) {
+          return (width / 2 - PAD) * 2 >= w ? MAX_R : MIN_R;
+        }
         return (width / 2 - w - PAD) / Math.abs(dx) - GAP;
       }),
     );
@@ -218,7 +232,7 @@ function RadarChartLoaded({
   const at = (i: number, r: number) =>
     [round(cx + r * angles[i].dx), round(cy + r * angles[i].dy)] as const;
   const scale = (v: number) => (Math.min(Math.max(v, 0), max) / max) * R;
-  const shape = (vals: number[], k = 1) =>
+  const shape = (vals: Array<number>, k = 1) =>
     axes
       .map((_, i) => {
         const [x, y] = at(i, scale(vals[i] ?? 0) * k);
@@ -255,21 +269,29 @@ function RadarChartLoaded({
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(index);
+    if (index !== null) {
+      onSelect?.(index);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!n) return;
-    const keys: Record<string, number> = {
+    if (!n) {
+      return;
+    }
+    const keys = {
       ArrowRight: (active ?? -1) + 1,
       ArrowDown: (active ?? -1) + 1,
       ArrowLeft: (active ?? n) - 1,
       ArrowUp: (active ?? n) - 1,
       Home: 0,
       End: n - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    } satisfies Record<string, number>;
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    if (!isKeyOf(event.key, keys)) {
+      return;
+    }
     event.preventDefault();
     select((keys[event.key] + n) % n, true);
   };

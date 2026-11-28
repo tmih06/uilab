@@ -51,7 +51,7 @@ export type HexDensitySkeletonOptions = {
 
 export type HexDensityProps = {
   /** Raw [x, y] samples, e.g. one per retrieved chunk. Pass null while loading. */
-  points: [number, number][] | null;
+  points: Array<[number, number]> | null;
   /** Force the skeleton while refetching, even when stale points are available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -113,6 +113,14 @@ export type HexDensityLabels = {
   ) => string;
 };
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const SQRT3 = Math.sqrt(3);
 const COLUMNS = 26;
 const TOP = 20;
@@ -131,7 +139,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -150,7 +160,9 @@ function locate(px: number, py: number, r: number) {
   for (let row = guess - 1; row <= guess + 1; row++) {
     const col = Math.round(px / dx - (row & 1) / 2);
     const d = ((col + (row & 1) / 2) * dx - px) ** 2 + (row * dy - py) ** 2;
-    if (d < best.d) best = { col, row, d };
+    if (d < best.d) {
+      best = { col, row, d };
+    }
   }
   return { col: best.col, row: best.row };
 }
@@ -164,13 +176,19 @@ function hexPath(r: number) {
   );
 }
 
-function extent(values: number[]) {
-  if (!values.length) return [0, 1] as const;
+function extent(values: Array<number>) {
+  if (!values.length) {
+    return [0, 1] as const;
+  }
   let lo = values[0];
   let hi = values[0];
   for (const v of values) {
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
+    if (v < lo) {
+      lo = v;
+    }
+    if (v > hi) {
+      hi = v;
+    }
   }
   return hi > lo ? ([lo, hi] as const) : ([lo - 0.5, hi + 0.5] as const);
 }
@@ -230,7 +248,7 @@ function HexDensityLoaded({
   locale = "en-US",
   className,
 }: Omit<HexDensityProps, "points" | "loading" | "skeleton"> & {
-  points: [number, number][];
+  points: Array<[number, number]>;
 }) {
   const labels: HexDensityLabels = { ...baseLabels(unit), ...labelOverrides };
   const count = (n: number) => labels.count(n, String(n));
@@ -274,14 +292,20 @@ function HexDensityLoaded({
   const map = new Map<string, HexDensityBin & { cx: number; cy: number; key: string }>();
   let above = 0;
   for (const [vx, vy] of points) {
-    if (vx < x0 || vx > x1 || vy < y0 || vy > y1) continue;
+    if (vx < x0 || vx > x1 || vy < y0 || vy > y1) {
+      continue;
+    }
     const px = toPx(vx);
     let py = toPy(vy);
     const up = split ? vy >= split.value : true;
     // A point a hair from the line could land in the row across it; nudge it
     // back to its own side so counts match the colours.
-    if (split) py = up ? Math.min(py, lineY - 0.3 * r) : Math.max(py, lineY + 0.3 * r);
-    if (split && up) above++;
+    if (split) {
+      py = up ? Math.min(py, lineY - 0.3 * r) : Math.max(py, lineY + 0.3 * r);
+    }
+    if (split && up) {
+      above++;
+    }
     const { col, row } = cell(px, py);
     const key = `${col}:${row}`;
     const bin = map.get(key);
@@ -344,7 +368,7 @@ function HexDensityLoaded({
     setFromKeyboard(keyboard);
     setActive(key);
     const bin = key === null ? undefined : map.get(key);
-    if (bin)
+    if (bin) {
       onSelect?.({
         col: bin.col,
         row: bin.row,
@@ -353,6 +377,7 @@ function HexDensityLoaded({
         count: bin.count,
         above: bin.above,
       });
+    }
   };
 
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -362,31 +387,50 @@ function HexDensityLoaded({
       event.clientY - rect.top - TOP - pad,
     );
     const key = `${col}:${row}`;
-    if (key !== active) select(map.has(key) ? key : null, false);
+    if (key !== active) {
+      select(map.has(key) ? key : null, false);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!bins.length) return;
-    if (event.key === "Escape") return select(null, true);
-    const from = activeBin ?? densest!;
-    const dirs: Record<string, [number, number]> = {
+    if (!bins.length) {
+      return;
+    }
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    // Non-empty bins always have a densest bin; the length guard above proves it.
+    const from = activeBin ?? densest;
+    if (from === undefined) {
+      return;
+    }
+    const dirs = {
       ArrowRight: [1, 0],
       ArrowLeft: [-1, 0],
       ArrowDown: [0, 1],
       ArrowUp: [0, -1],
-    };
+    } satisfies Record<string, [number, number]>;
     let next: string | undefined;
-    if (event.key === "Home") next = bins[0].key;
-    else if (event.key === "End") next = bins.at(-1)!.key;
-    else if (event.key in dirs) {
-      if (!activeBin) next = from.key;
-      else {
+    if (event.key === "Home") {
+      next = bins[0].key;
+    } else if (event.key === "End") {
+      const last = bins.at(-1);
+      if (last === undefined) {
+        return;
+      }
+      next = last.key;
+    } else if (isKeyOf(event.key, dirs)) {
+      if (!activeBin) {
+        next = from.key;
+      } else {
         // Nearest filled bin in that direction, preferring the same row or column.
         const [ux, uy] = dirs[event.key];
         let best = Infinity;
         for (const b of bins) {
           const along = (b.cx - from.cx) * ux + (b.cy - from.cy) * uy;
-          if (along <= 1) continue;
+          if (along <= 1) {
+            continue;
+          }
           const across = Math.abs((b.cx - from.cx) * uy - (b.cy - from.cy) * ux);
           const score = along + across * 3;
           if (score < best) {
@@ -396,7 +440,9 @@ function HexDensityLoaded({
         }
         next ??= from.key;
       }
-    } else return;
+    } else {
+      return;
+    }
     event.preventDefault();
     select(next, true);
   };

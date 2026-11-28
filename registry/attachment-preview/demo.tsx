@@ -1,12 +1,10 @@
 "use client";
 
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  AttachmentPreview,
-  type Attachment,
-  type AttachmentPreviewLabels,
-} from "./attachment-preview";
+import { AttachmentPreview } from "./attachment-preview";
+import type { Attachment, AttachmentPreviewLabels } from "./attachment-preview";
 
 /** Keeps a Latin size in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -82,7 +80,7 @@ const shot = (from: string, to: string, label: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="160" height="160" fill="url(#g)"/><rect x="20" y="24" width="120" height="14" rx="7" fill="white" fill-opacity=".5"/><rect x="20" y="48" width="80" height="10" rx="5" fill="white" fill-opacity=".35"/><rect x="20" y="96" width="120" height="40" rx="10" fill="white" fill-opacity=".25"/><text x="20" y="150" font-family="sans-serif" font-size="10" fill="white" fill-opacity=".7">${label}</text></svg>`,
   )}`;
 
-const readyFiles = (text: Copy): Attachment[] => [
+const readyFiles = (text: Copy): Array<Attachment> => [
   {
     id: "a",
     name: "onboarding-de.png",
@@ -103,7 +101,7 @@ const readyFiles = (text: Copy): Attachment[] => [
   { id: "d", name: "e2e-report.pdf", size: 1_240_000, type: "application/pdf" },
 ];
 
-type State = { files: Attachment[] };
+type State = { files: Array<Attachment> };
 
 const progress = (id: string, value: number, delay = 260): MockStep<State> => ({
   delay,
@@ -118,7 +116,7 @@ const progress = (id: string, value: number, delay = 260): MockStep<State> => ({
   }),
 });
 
-const uploadingFiles = (ready: Attachment[]): Attachment[] => [
+const uploadingFiles = (ready: Array<Attachment>): Array<Attachment> => [
   { ...ready[0], status: "uploading", progress: 0 },
   {
     id: "e",
@@ -131,7 +129,7 @@ const uploadingFiles = (ready: Attachment[]): Attachment[] => [
   { ...ready[2], status: "uploading", progress: 0 },
 ];
 
-const script = (text: Copy): MockStep<State>[] => [
+const script = (text: Copy): Array<MockStep<State>> => [
   wait(500),
   progress("a", 0.3),
   progress("c", 0.6, 120),

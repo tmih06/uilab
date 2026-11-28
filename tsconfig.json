@@ -29,7 +29,8 @@
     "registry/**/*.ts",
     "registry/**/*.tsx",
     "scripts/**/*.mts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "oxlint.config.ts"
   ],
   "exclude": ["node_modules", "dist", "dist-server", "out"]
 }

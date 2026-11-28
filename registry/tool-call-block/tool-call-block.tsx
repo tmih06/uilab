@@ -25,16 +25,24 @@ import {
 import { cn } from "@/lib/utils";
 
 export type ToolCallStatus = "pending" | "running" | "success" | "error";
+/** A parsed JSON value, as produced by `JSON.parse` on well-formed input. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | Array<JsonValue>
+  | { [key: string]: JsonValue };
 
 export type ToolCall = {
   id: string;
   /** Tool identifier, e.g. `web.search` or `fs.read`. */
   name: string;
-  args: Record<string, unknown>;
+  args: Record<string, JsonValue>;
   status: ToolCallStatus;
   /** Final duration; while running the block counts up on its own. */
   durationMs?: number;
-  result?: string | Record<string, unknown>;
+  result?: string | Record<string, JsonValue>;
   error?: string;
 };
 
@@ -259,7 +267,9 @@ function Section({
 }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const t = setTimeout(() => setCopied(false), 1400);
     return () => clearTimeout(t);
   }, [copied]);
@@ -272,9 +282,12 @@ function Section({
           icon={copied ? Check : Copy}
           iconWeight={copied ? "bold" : "fill"}
           label={copied ? labels.copied(title) : labels.copy(title)}
-          onClick={async () => {
-            await navigator.clipboard.writeText(copy);
-            setCopied(true);
+          onClick={() => {
+            // Clipboard access can be denied; the checkmark simply never shows then.
+            void navigator.clipboard
+              .writeText(copy)
+              .then(() => setCopied(true))
+              .catch(() => {});
           }}
           className={cn("size-7", copied && "text-positive hover:text-positive")}
         />
@@ -289,11 +302,13 @@ const tokenPattern =
 
 function Json({ value }: { value: unknown }) {
   const text = JSON.stringify(value, null, 2) ?? "";
-  const parts: React.ReactNode[] = [];
+  const parts: Array<React.ReactNode> = [];
   let last = 0;
   for (const match of text.matchAll(tokenPattern)) {
     const index = match.index ?? 0;
-    if (index > last) parts.push(text.slice(last, index));
+    if (index > last) {
+      parts.push(text.slice(last, index));
+    }
     const [token, str, colon, literal] = match;
     const className = colon
       ? "text-muted-foreground"
@@ -307,7 +322,9 @@ function Json({ value }: { value: unknown }) {
         {colon ? str : token}
       </span>,
     );
-    if (colon) parts.push(colon);
+    if (colon) {
+      parts.push(colon);
+    }
     last = index + token.length;
   }
   parts.push(text.slice(last));
@@ -332,7 +349,7 @@ function Elapsed() {
   return <>{formatMs(ms)}</>;
 }
 
-function summarize(args: Record<string, unknown>) {
+function summarize(args: Record<string, JsonValue>) {
   const first = Object.values(args).find(
     (v) => typeof v === "string" || typeof v === "number",
   );

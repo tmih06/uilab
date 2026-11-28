@@ -4,26 +4,24 @@ import { ComponentPreview } from "@/components/docs/component-preview";
 import { InstallBlock } from "@/components/docs/install-block";
 import { PropsTable } from "@/components/docs/props-table";
 import { Badge, DocsPage, DocsSection, Placeholder } from "@/components/site/docs-page";
-import {
-  getCategory,
-  getEntry,
-  getNeighbors,
-  isScreen,
-  type CatalogEntry,
-} from "@/lib/catalog";
+import { getCategory, getEntry, getNeighbors, isScreen } from "@/lib/catalog";
+import type { CatalogEntry } from "@/lib/catalog";
 import { absoluteUrl, JsonLd } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { useStaticData } from "@/src/static-data";
 
+const toLink = (entry?: CatalogEntry) =>
+  entry && { href: `/components/${entry.slug}`, name: entry.name };
+
 export function ComponentDetailPage({ slug }: { slug: string }) {
   const entry = getEntry(slug);
-  if (!entry) throw new Error(`Unknown component: ${slug}`);
+  if (!entry) {
+    throw new Error(`Unknown component: ${slug}`);
+  }
 
   const staticData = useStaticData().component;
   const docs = staticData?.slug === slug ? staticData.docs : undefined;
   const { prev, next } = getNeighbors(slug);
-  const toLink = (e?: CatalogEntry) =>
-    e && { href: `/components/${e.slug}`, name: e.name };
 
   const toc = [
     { id: "preview", title: "Preview" },

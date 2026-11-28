@@ -10,12 +10,10 @@ import type { Stat } from "@/components/ui/stat-grid";
 import { toast } from "@/components/ui/toast-stack";
 import type { ToolApprovalRequest } from "@/components/ui/tool-approval-queue";
 import type { UsageDay } from "@/components/ui/usage-summary";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  AgentConsole,
-  type AgentConsoleData,
-  type AgentConsoleLabels,
-} from "./agent-console";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { AgentConsole } from "./agent-console";
+import type { AgentConsoleData, AgentConsoleLabels } from "./agent-console";
 
 /** Keeps a Latin name or a number run in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -210,7 +208,9 @@ const copy: Record<DemoLocale, Copy> = {
         undo: "ביטול",
         decided: (title, count, decision, scope) => {
           const subject = count === 1 ? title : `${count} בקשות`;
-          if (decision === "denied") return `${subject}: נדחה`;
+          if (decision === "denied") {
+            return `${subject}: נדחה`;
+          }
           return `${subject}: ${{ once: "אושר פעם אחת", session: "אושר לסשן", always: "אושר תמיד" }[scope]}`;
         },
         backInQueue: (title) => `${title} חזר לתור`,
@@ -506,7 +506,9 @@ const copy: Record<DemoLocale, Copy> = {
         undo: "تراجع",
         decided: (title, count, decision, scope) => {
           const subject = count === 1 ? title : `${count} طلبات`;
-          if (decision === "denied") return `${subject}: مرفوض`;
+          if (decision === "denied") {
+            return `${subject}: مرفوض`;
+          }
           return `${subject}: ${{ once: "تمت الموافقة لمرة واحدة", session: "تمت الموافقة لهذه الجلسة", always: "تمت الموافقة دائمًا" }[scope]}`;
         },
         backInQueue: (title) => `أُعيد ${title} إلى قائمة الانتظار`,
@@ -694,7 +696,7 @@ const team: AgentConsoleData["team"] = [
   { id: "docs", name: "docs-agent", status: "away" },
 ];
 
-const stats = (t: Copy, runs: number, failing: boolean): Stat[] => [
+const stats = (t: Copy, runs: number, failing: boolean): Array<Stat> => [
   {
     id: "runs",
     label: t.stats.runs,
@@ -730,7 +732,7 @@ const stats = (t: Copy, runs: number, failing: boolean): Stat[] => [
   },
 ];
 
-const agents = (t: Copy, progress: number, failing: boolean): BackgroundAgent[] => [
+const agents = (t: Copy, progress: number, failing: boolean): Array<BackgroundAgent> => [
   {
     id: "a1",
     name: "invoice-agent",
@@ -773,8 +775,8 @@ const agents = (t: Copy, progress: number, failing: boolean): BackgroundAgent[] 
   },
 ];
 
-const spans = (elapsed: number, failing: boolean): TraceSpan[] => {
-  const all: TraceSpan[] = [
+const spans = (elapsed: number, failing: boolean): Array<TraceSpan> => {
+  const all: Array<TraceSpan> = [
     { id: "root", name: "invoice-backfill", kind: "agent", startMs: 0, endMs: 7400 },
     {
       id: "plan",
@@ -833,9 +835,11 @@ const spans = (elapsed: number, failing: boolean): TraceSpan[] => {
       costUsd: 0.006,
     },
   ];
-  return all
-    .filter((s) => s.startMs <= elapsed && !(failing && s.id === "sum"))
-    .map((s) => (s.endMs && s.endMs > elapsed ? { ...s, endMs: undefined } : s));
+  return all.flatMap((s) =>
+    s.startMs <= elapsed && !(failing && s.id === "sum")
+      ? [s.endMs && s.endMs > elapsed ? { ...s, endMs: undefined } : s]
+      : [],
+  );
 };
 
 const finalCase = (i: number): EvalCase["status"] =>
@@ -847,7 +851,7 @@ const finalCase = (i: number): EvalCase["status"] =>
         ? "improved"
         : "pass";
 
-const cases = (done: number): EvalCase[] =>
+const cases = (done: number): Array<EvalCase> =>
   Array.from({ length: 32 }, (_, i) => ({
     id: `c${i}`,
     name: `invoice/case-${String(i + 1).padStart(2, "0")}`,
@@ -855,7 +859,7 @@ const cases = (done: number): EvalCase[] =>
     score: finalCase(i) === "pass" || finalCase(i) === "improved" ? 0.94 : 0.31,
   }));
 
-const metrics = (t: Copy): EvalMetric[] => [
+const metrics = (t: Copy): Array<EvalMetric> => [
   {
     id: "acc",
     label: t.metrics.acc,
@@ -883,7 +887,7 @@ const metrics = (t: Copy): EvalMetric[] => [
 ];
 
 const dates = ["10-28", "10-29", "10-30", "10-31", "11-01", "11-02", "11-03"];
-const days: UsageDay[] = [42, 51, 47, 63, 58, 71, 66].map((k, i) => ({
+const days: Array<UsageDay> = [42, 51, 47, 63, 58, 71, 66].map((k, i) => ({
   date: `2026-${dates[i]}`,
   byModel: {
     opus: { tokens: k * 90_000, cost: k * 1.4 },
@@ -891,7 +895,7 @@ const days: UsageDay[] = [42, 51, 47, 63, 58, 71, 66].map((k, i) => ({
   },
 }));
 
-const limits = (t: Copy, throttled: boolean): RateLimit[] => [
+const limits = (t: Copy, throttled: boolean): Array<RateLimit> => [
   {
     id: "req",
     label: t.limits.req,
@@ -971,7 +975,7 @@ const build = (t: Copy, s: State, failing: boolean): AgentConsoleData => ({
     queued: failing
       ? [
           { id: "q1", label: t.queued[0], tokens: 41_000 },
-          { id: "q2", label: t.queued[1], tokens: 6_000 },
+          { id: "q2", label: t.queued[1], tokens: 6000 },
         ]
       : [],
     retryAfterMs: failing ? 18_000 : undefined,
@@ -989,7 +993,7 @@ const build = (t: Copy, s: State, failing: boolean): AgentConsoleData => ({
         tokens: 12_400,
         pinned: true,
       },
-      { id: "system", label: t.segments.system, tokens: 3_100, pinned: true },
+      { id: "system", label: t.segments.system, tokens: 3100, pinned: true },
     ],
   },
   incident:
@@ -1010,7 +1014,9 @@ type DemoProps = {
 
 /** Hook-free entrypoint: the skeleton never starts the scripted run. */
 export default function AgentConsoleDemo(props: DemoProps) {
-  if (props.variant === "Skeleton") return <AgentConsoleSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <AgentConsoleSkeletonDemo {...props} />;
+  }
   return <AgentConsoleLiveDemo {...props} />;
 }
 
@@ -1030,7 +1036,7 @@ function AgentConsoleSkeletonDemo({ locale = "en" }: DemoProps) {
 function AgentConsoleLiveDemo({ variant, autoplay = true, locale = "en" }: DemoProps) {
   const t = copy[locale];
   const failing = variant === "Incident";
-  const script: MockStep<State>[] = [
+  const script: Array<MockStep<State>> = [
     wait(600),
     ...Array.from({ length: 10 }, (_, i): MockStep<State> => ({
       delay: 450,
@@ -1046,7 +1052,7 @@ function AgentConsoleLiveDemo({ variant, autoplay = true, locale = "en" }: DemoP
   ];
   const { state } = useMockRun<State>(
     {
-      runs: 1_284,
+      runs: 1284,
       progress: 0.62,
       elapsed: failing ? 7400 : 2000,
       evalDone: failing ? 32 : 4,
@@ -1059,7 +1065,9 @@ function AgentConsoleLiveDemo({ variant, autoplay = true, locale = "en" }: DemoP
   // A toast when the run finishes — only while the demo is playing.
   const told = useRef(false);
   useEffect(() => {
-    if (!autoplay || failing || state.progress < 1 || told.current) return;
+    if (!autoplay || failing || state.progress < 1 || told.current) {
+      return;
+    }
     told.current = true;
     toast.success(t.toasts.finished, { description: t.toasts.finishedDetail });
   }, [autoplay, failing, state.progress, t]);

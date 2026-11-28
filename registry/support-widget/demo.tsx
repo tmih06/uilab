@@ -9,17 +9,16 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { AgentQuestion, type AgentQuestionLabels } from "@/components/ui/agent-question";
+import { AgentQuestion } from "@/components/ui/agent-question";
+import type { AgentQuestionLabels } from "@/components/ui/agent-question";
 import type { ThreadMessage } from "@/components/ui/chat-thread";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset } from "@/components/ui/surface";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  SupportWidget,
-  type SupportWidgetData,
-  type SupportWidgetLabels,
-} from "./support-widget";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { SupportWidget } from "./support-widget";
+import type { SupportWidgetData, SupportWidgetLabels } from "./support-widget";
 
 // Fixed clock so the prerendered page and the browser agree.
 const base = Date.parse("2026-11-03T14:02:00Z");
@@ -36,7 +35,7 @@ type Turn = {
 
 type State = {
   open: boolean;
-  turns: Turn[];
+  turns: Array<Turn>;
   mode: SupportWidgetData["mode"];
   quickReplies: boolean;
   askRating: boolean;
@@ -67,12 +66,12 @@ type Copy = {
     size: string;
     number: string;
     status: string;
-    steps: [label: string, detail: string][];
+    steps: Array<[label: string, detail: string]>;
     progress: string;
     progressText: string;
   };
   store: {
-    nav: string[];
+    nav: Array<string>;
     orders: string;
     kicker: string;
     headline: string;
@@ -361,7 +360,7 @@ function script(t: Copy) {
     at: at(0),
   };
 
-  const tracked: Turn[] = [
+  const tracked: Array<Turn> = [
     { id: "u1", role: "user", kind: "text", text: t.quickReplies[0], at: at(1) },
     { id: "b1", role: "assistant", kind: "text", text: t.found, at: at(1) },
     { id: "b2", role: "assistant", kind: "order", at: at(1) },
@@ -369,7 +368,7 @@ function script(t: Copy) {
 
   const question: Turn = { id: "b3", role: "assistant", kind: "question", at: at(2) };
 
-  const botScript: MockStep<State>[] = [
+  const botScript: Array<MockStep<State>> = [
     wait(700),
     set({ open: true }),
     wait(1600),
@@ -385,7 +384,7 @@ function script(t: Copy) {
     push(question),
   ];
 
-  const handoffScript: MockStep<State>[] = [
+  const handoffScript: Array<MockStep<State>> = [
     wait(1200),
     set({ quickReplies: false }),
     push({ id: "u2", role: "user", kind: "text", text: t.quickReplies[2], at: at(3) }),
@@ -514,7 +513,9 @@ export default function SupportWidgetDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <SupportWidgetSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <SupportWidgetSkeletonDemo {...props} />;
+  }
   return <SupportWidgetLiveDemo {...props} />;
 }
 
@@ -604,7 +605,7 @@ function SupportWidgetLiveDemo({
     );
   };
 
-  const messages: ThreadMessage[] = state.turns.map((turn) => ({
+  const messages: Array<ThreadMessage> = state.turns.map((turn) => ({
     id: turn.id,
     role: turn.role,
     author: turn.author,

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { FileChanges, type FileChange, type FileChangesLabels } from "./file-changes";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { FileChanges } from "./file-changes";
+import type { FileChange, FileChangesLabels } from "./file-changes";
 
 /** Arabic noun after a numeral: 1, 2 and 3–10 pick their forms; 11+ the singular. */
 const arCount = (n: number, one: string, two: string, few: string, many: string) =>
@@ -80,7 +82,7 @@ const labels: Record<DemoLocale, Partial<FileChangesLabels> | undefined> = {
 };
 
 // An agent migrating a CLI from yargs to commander.
-const files: FileChange[] = [
+const files: Array<FileChange> = [
   {
     id: "cli",
     path: "src/cli.ts",
@@ -199,9 +201,9 @@ const files: FileChange[] = [
   },
 ];
 
-type State = { files: FileChange[]; selectedId: string };
+type State = { files: Array<FileChange>; selectedId: string };
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   ...files.slice(1).map((file) => ({
     delay: 500,
     apply: (s: State) => ({ ...s, files: [...s.files, file] }),
@@ -217,7 +219,9 @@ export default function FileChangesDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <FileChangesSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <FileChangesSkeletonDemo {...props} />;
+  }
   return <FileChangesLiveDemo {...props} />;
 }
 

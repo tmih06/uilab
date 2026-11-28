@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { CaretDown, type Icon } from "@phosphor-icons/react";
+import { CaretDown } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 import { EASE_OUT, spring } from "@/lib/motion-tokens";
@@ -119,12 +120,12 @@ export type AccordionItem = {
 };
 
 export type AccordionProps = {
-  items: AccordionItem[];
+  items: Array<AccordionItem>;
   /** `single` keeps at most one item open; `multiple` lets any number open. */
   type?: "single" | "multiple";
-  value?: string[];
-  defaultValue?: string[];
-  onValueChange?: (open: string[]) => void;
+  value?: Array<string>;
+  defaultValue?: Array<string>;
+  onValueChange?: (open: Array<string>) => void;
   className?: string;
 };
 
@@ -149,7 +150,9 @@ export function Accordion({
       : type === "single"
         ? [id]
         : [...open, id];
-    if (valueProp === undefined) setInner(next);
+    if (valueProp === undefined) {
+      setInner(next);
+    }
     onValueChange?.(next);
   };
 
@@ -207,7 +210,9 @@ export function Collapsible({
         instant={instant}
         onToggle={(fromKeyboard) => {
           setInstant(fromKeyboard);
-          if (openProp === undefined) setInner(!open);
+          if (openProp === undefined) {
+            setInner(!open);
+          }
           onOpenChange?.(!open);
         }}
         className={cn("bg-foreground/[0.03]", props.className)}

@@ -2,16 +2,25 @@
 
 import { useEffect, useRef } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ToneRewrite,
-  type ToneRewriteFollowUp,
-  type ToneRewriteLabels,
-  type ToneRewriteStatus,
-  type ToneValue,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ToneRewrite } from "./tone-rewrite";
+import type {
+  ToneRewriteFollowUp,
+  ToneRewriteLabels,
+  ToneRewriteStatus,
+  ToneValue,
 } from "./tone-rewrite";
 
 type RewriteId = "first" | "shorter" | "numbers" | "formal";
+
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
 
 type Copy = {
   source: string;
@@ -20,7 +29,7 @@ type Copy = {
   hints: [string, string, string];
   lengths: [string, string, string];
   followUps: [string, string, string];
-  rewrites: Record<RewriteId, string[]>;
+  rewrites: Record<RewriteId, Array<string>>;
   locale?: string;
   labels?: Partial<ToneRewriteLabels>;
 };
@@ -143,6 +152,7 @@ const copy: Record<DemoLocale, Copy> = {
       copyRewrite: "העתקת השכתוב",
       copied: "הועתק",
       followUps: "המשך",
+      // oxlint-disable-next-line unicorn/no-thenable -- display-label key, not a thenable method
       then: "ואז",
       rewriteReady: (n) => `השכתוב מוכן, ${n} מילים`,
       padHelp: ({ formal, casual, brief, detailed }) =>
@@ -228,6 +238,7 @@ const copy: Record<DemoLocale, Copy> = {
       copyRewrite: "نسخ النص الجديد",
       copied: "تم النسخ",
       followUps: "متابعات",
+      // oxlint-disable-next-line unicorn/no-thenable -- display-label key, not a thenable method
       then: "ثم",
       rewriteReady: (n) => `النص الجديد جاهز، ${arWords(n)}`,
       padHelp: ({ formal, casual, brief, detailed }) =>
@@ -239,7 +250,7 @@ const copy: Record<DemoLocale, Copy> = {
 const MODELS = ["chord-fast", "chord-pro", "chord-mini"] as const;
 const MODEL_NAMES = ["Chord Fast", "Chord Pro", "Chord Mini"];
 const LENGTHS = ["concise", "balanced", "thorough"] as const;
-const FOLLOW_UPS: { id: RewriteId; nudge?: Partial<ToneValue> }[] = [
+const FOLLOW_UPS: Array<{ id: RewriteId; nudge?: Partial<ToneValue> }> = [
   { id: "shorter", nudge: { y: -0.3 } },
   { id: "numbers" },
   { id: "formal", nudge: { x: -0.3 } },
@@ -275,8 +286,8 @@ const settled: State = {
 };
 
 /** One step per word: the bullet being written grows, earlier ones stay. */
-function streamSteps(bullets: string[]): MockStep<State>[] {
-  const steps: MockStep<State>[] = [];
+function streamSteps(bullets: Array<string>): Array<MockStep<State>> {
+  const steps: Array<MockStep<State>> = [];
   bullets.forEach((bullet, b) => {
     const words = bullet.split(" ");
     words.forEach((_, w) => {
@@ -291,13 +302,13 @@ function streamSteps(bullets: string[]): MockStep<State>[] {
   return steps;
 }
 
-function script(c: Copy): MockStep<State>[] {
-  const typing: MockStep<State>[] = Array.from(c.prompt, (_, i) => ({
+function script(c: Copy): Array<MockStep<State>> {
+  const typing: Array<MockStep<State>> = Array.from(c.prompt, (_, i) => ({
     delay: 26 + ((i * 31) % 5) * 9,
     apply: (s) => ({ ...s, typed: i + 1 }),
   }));
   // The handle travels in two glides: toward Formal first, then up toward Brief.
-  const glide: MockStep<State>[] = [
+  const glide: Array<MockStep<State>> = [
     { delay: 450, apply: (s) => ({ ...s, tone: { x: -0.3, y: -0.15 } }) },
     { delay: 320, apply: (s) => ({ ...s, tone: { x: -0.5, y: -0.4 } }) },
     { delay: 300, apply: (s) => ({ ...s, tone: TARGET }) },
@@ -316,9 +327,11 @@ function script(c: Copy): MockStep<State>[] {
 }
 
 /** The bullets on screen: finished ones in full, the current one up to its word count. */
-function visible(s: State, c: Copy): string[] {
+function visible(s: State, c: Copy): Array<string> {
   const bullets = c.rewrites[s.rewrite];
-  if (!s.words) return bullets.slice(0, s.bullet);
+  if (!s.words) {
+    return bullets.slice(0, s.bullet);
+  }
   const partial = bullets[s.bullet]?.split(" ").slice(0, s.words).join(" ") ?? "";
   return [...bullets.slice(0, s.bullet), partial];
 }
@@ -351,7 +364,7 @@ export default function ToneRewriteDemo({
   );
 
   // Reruns after the script: Send and the follow-up chips stream a new version.
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const stop = () => {
     timers.current.forEach(clearTimeout);
@@ -368,7 +381,7 @@ export default function ToneRewriteDemo({
   };
 
   const output = state.status === "idle" && !state.words ? [] : visible(state, c);
-  const followUps: ToneRewriteFollowUp[] = FOLLOW_UPS.map((f, i) => ({
+  const followUps: Array<ToneRewriteFollowUp> = FOLLOW_UPS.map((f, i) => ({
     ...f,
     label: c.followUps[i],
   }));
@@ -405,7 +418,12 @@ export default function ToneRewriteDemo({
       onReplace={() => {}}
       onInsert={() => {}}
       followUps={thumbnail ? [] : followUps}
-      onFollowUp={(f) => run(f.id as RewriteId)}
+      onFollowUp={(f) => {
+        // The chips are built from FOLLOW_UPS, so the id is always a rewrite key.
+        if (isKeyOf(f.id, c.rewrites)) {
+          run(f.id);
+        }
+      }}
       locale={c.locale}
       labels={c.labels}
     />

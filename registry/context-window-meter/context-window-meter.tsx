@@ -32,7 +32,7 @@ export type ContextWindowMeterSkeletonOptions = {
 
 export type ContextWindowMeterProps = {
   /** Pass null while the token counts are loading. */
-  data: { limit: number; segments: ContextSegment[]; model?: string } | null;
+  data: { limit: number; segments: Array<ContextSegment>; model?: string } | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -102,17 +102,21 @@ export const formatTokens = (n: number) =>
 
 /** Splits the limit into `count` cells and colors each by the segment that fills it. */
 function fillCells(
-  segments: { tokens: number; color: string }[],
+  segments: Array<{ tokens: number; color: string }>,
   limit: number,
   count: number,
 ) {
-  const cells: (string | null)[] = [];
+  const cells: Array<string | null> = [];
   for (const s of segments) {
     // Every non-empty segment gets at least one cell, so small ones stay visible.
     const n = s.tokens > 0 ? Math.max(1, Math.round((s.tokens / limit) * count)) : 0;
-    for (let i = 0; i < n && cells.length < count; i++) cells.push(s.color);
+    for (let i = 0; i < n && cells.length < count; i++) {
+      cells.push(s.color);
+    }
   }
-  while (cells.length < count) cells.push(null);
+  while (cells.length < count) {
+    cells.push(null);
+  }
   return cells;
 }
 
@@ -138,7 +142,7 @@ function ContextWindowMeterLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ContextWindowMeterProps, "data" | "loading" | "skeleton"> & {
-  data: { limit: number; segments: ContextSegment[]; model?: string };
+  data: { limit: number; segments: Array<ContextSegment>; model?: string };
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const pct = (n: number) =>

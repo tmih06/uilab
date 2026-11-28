@@ -3,18 +3,15 @@
 import { BellSimple, PencilSimpleLine } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  RenewalRings,
-  type RenewalAction,
-  type RenewalContract,
-  type RenewalRingsLabels,
-} from "./renewal-rings";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { RenewalRings } from "./renewal-rings";
+import type { RenewalAction, RenewalContract, RenewalRingsLabels } from "./renewal-rings";
 
 // Fixed, so the server and the client draw the same clock face.
 const TODAY = "2026-11-04";
 
-const CONTRACTS: RenewalContract[] = [
+const CONTRACTS: Array<RenewalContract> = [
   {
     id: "kestrel",
     name: "Kestrel",
@@ -124,6 +121,14 @@ type Copy = {
   formatMonth?: (date: Date) => string;
   labels?: Partial<RenewalRingsLabels>;
 };
+
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
 
 /** Arabic count of days: 1, 2, 3–10, 11+. */
 const arDays = (d: number) =>
@@ -261,14 +266,14 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const withNotes = (contracts: RenewalContract[], c: Copy) =>
+const withNotes = (contracts: Array<RenewalContract>, c: Copy) =>
   contracts.map((contract) =>
-    contract.id in c.notes
-      ? { ...contract, note: c.notes[contract.id as keyof Copy["notes"]] }
+    isKeyOf(contract.id, c.notes)
+      ? { ...contract, note: c.notes[contract.id] }
       : contract,
   );
 
-const actions = (c: Copy): RenewalAction[] => [
+const actions = (c: Copy): Array<RenewalAction> => [
   {
     label: c.draft,
     icon: PencilSimpleLine,
@@ -286,7 +291,9 @@ export default function RenewalRingsDemo(props: {
   thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <RenewalRingsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <RenewalRingsSkeletonDemo {...props} />;
+  }
   return <RenewalRingsLiveDemo {...props} />;
 }
 
@@ -327,7 +334,7 @@ function RenewalRingsLiveDemo({
   const c = copy[locale];
   // Rings sweep in, the agent points at the first notice deadline, then a new
   // contract syncs in and takes its place among the rings.
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? [
         wait(1500),
         { delay: 0, apply: (s) => ({ ...s, selected: "northvale" }) },

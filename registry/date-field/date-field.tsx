@@ -75,8 +75,8 @@ export function Calendar(props: CalendarProps) {
   const labels = { ...defaultLabels, ...props.labels };
   const range = props.mode === "range";
   const reduce = useReducedMotion();
-  const selected = range ? (props.value as DateRange | undefined) : undefined;
-  const single = range ? undefined : (props.value as Date | null | undefined);
+  const selected = range ? props.value : undefined;
+  const single = range ? undefined : props.value;
   // oxlint-disable-next-line react/purity -- intentional current-date fallback for an uncontrolled calendar
   const anchor = (range ? selected?.from : single) ?? new Date();
 
@@ -102,14 +102,18 @@ export function Calendar(props: CalendarProps) {
   };
 
   const pick = (d: Date) => {
-    if (blocked(d)) return;
+    if (blocked(d)) {
+      return;
+    }
     setFocus(d);
-    if (!range) return (props.onValueChange as ((d: Date) => void) | undefined)?.(d);
+    if (!range) {
+      return props.onValueChange?.(d);
+    }
     const from = selected?.from ?? null;
     const to = selected?.to ?? null;
     const next: DateRange =
       !from || to || d < from ? { from: d, to: null } : { from, to: d };
-    (props.onValueChange as ((r: DateRange) => void) | undefined)?.(next);
+    props.onValueChange?.(next);
   };
 
   // Set by keyboard moves so focus follows the roving day, even into a new month grid.
@@ -117,27 +121,34 @@ export function Calendar(props: CalendarProps) {
   const moveFocus = (d: Date) => {
     keepFocus.current = true;
     setFocus(d);
-    if (d.getMonth() !== month.getMonth() || d.getFullYear() !== month.getFullYear())
+    if (d.getMonth() !== month.getMonth() || d.getFullYear() !== month.getFullYear()) {
       showMonth(d, true);
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     // The grid mirrors under dir="rtl", so left and right swap meaning.
     const back = getComputedStyle(e.currentTarget).direction === "rtl" ? 1 : -1;
-    const moves: Record<string, () => Date> = {
-      ArrowLeft: () => addDays(focus, back),
-      ArrowRight: () => addDays(focus, -back),
-      ArrowUp: () => addDays(focus, -7),
-      ArrowDown: () => addDays(focus, 7),
-      Home: () => addDays(focus, -((focus.getDay() + 6) % 7)),
-      End: () => addDays(focus, 6 - ((focus.getDay() + 6) % 7)),
-      PageUp: () => new Date(focus.getFullYear(), focus.getMonth() - 1, focus.getDate()),
-      PageDown: () =>
-        new Date(focus.getFullYear(), focus.getMonth() + 1, focus.getDate()),
-    };
-    if (moves[e.key]) {
+    const moves = new Map<string, () => Date>([
+      ["ArrowLeft", () => addDays(focus, back)],
+      ["ArrowRight", () => addDays(focus, -back)],
+      ["ArrowUp", () => addDays(focus, -7)],
+      ["ArrowDown", () => addDays(focus, 7)],
+      ["Home", () => addDays(focus, -((focus.getDay() + 6) % 7))],
+      ["End", () => addDays(focus, 6 - ((focus.getDay() + 6) % 7))],
+      [
+        "PageUp",
+        () => new Date(focus.getFullYear(), focus.getMonth() - 1, focus.getDate()),
+      ],
+      [
+        "PageDown",
+        () => new Date(focus.getFullYear(), focus.getMonth() + 1, focus.getDate()),
+      ],
+    ]);
+    const move = moves.get(e.key);
+    if (move) {
       e.preventDefault();
-      moveFocus(moves[e.key]());
+      moveFocus(move());
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       pick(focus);
@@ -146,7 +157,9 @@ export function Calendar(props: CalendarProps) {
 
   // Keep DOM focus on the roving day after keyboard moves.
   useEffect(() => {
-    if (!keepFocus.current) return;
+    if (!keepFocus.current) {
+      return;
+    }
     keepFocus.current = false;
     // Query the live grid by month: during the slide the old grid is still mounted.
     frame.current
@@ -157,7 +170,9 @@ export function Calendar(props: CalendarProps) {
   }, [focus, month]);
 
   const inRange = (d: Date) => {
-    if (!range) return false;
+    if (!range) {
+      return false;
+    }
     const from = selected?.from;
     const end = selected?.to ?? (from && hover && hover > from ? hover : null);
     return !!from && !!end && d > from && d < end;
@@ -363,7 +378,9 @@ export function DatePicker({
           locale={locale}
           value={value}
           onValueChange={(d) => {
-            if (valueProp === undefined) setInner(d);
+            if (valueProp === undefined) {
+              setInner(d);
+            }
             onValueChange?.(d);
             setOpen(false);
           }}

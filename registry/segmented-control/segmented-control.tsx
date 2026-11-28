@@ -15,7 +15,7 @@ export type SegmentedOption<T extends string = string> = {
 };
 
 export type SegmentedProps<T extends string = string> = {
-  options: SegmentedOption<T>[];
+  options: Array<SegmentedOption<T>>;
   value?: T;
   defaultValue?: T;
   onValueChange?: (value: T) => void;
@@ -46,7 +46,9 @@ export function Segmented<T extends string = string>({
 
   const select = (next: T, fromKeyboard: boolean) => {
     setInstant(fromKeyboard);
-    if (valueProp === undefined) setInner(next);
+    if (valueProp === undefined) {
+      setInner(next);
+    }
     onValueChange?.(next);
   };
 
@@ -55,12 +57,16 @@ export function Segmented<T extends string = string>({
     const rtl = !!ref.current && getComputedStyle(ref.current).direction === "rtl";
     const side = rtl ? -1 : 1;
     const step = { ArrowRight: side, ArrowDown: 1, ArrowLeft: -side, ArrowUp: -1 }[e.key];
-    if (!step) return;
+    if (!step) {
+      return;
+    }
     e.preventDefault();
     const enabled = options.filter((o) => !o.disabled);
     const at = enabled.findIndex((o) => o.value === value);
     const next = enabled[(at + step + enabled.length) % enabled.length];
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     select(next.value, true);
     ref.current
       ?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)

@@ -2,12 +2,8 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ArtifactPanel,
-  type ArtifactPanelLabels,
-  type ArtifactTab,
-  type ArtifactVersion,
-} from "./artifact-panel";
+import { ArtifactPanel } from "./artifact-panel";
+import type { ArtifactPanelLabels, ArtifactTab, ArtifactVersion } from "./artifact-panel";
 
 type HeroCopy = {
   headline: string;
@@ -160,7 +156,10 @@ const source = (extra: string) => `export function Hero() {
   );
 }`;
 
-const versionsFor = ({ notes, hero }: (typeof copy)[DemoLocale]): ArtifactVersion[] => [
+const versionsFor = ({
+  notes,
+  hero,
+}: (typeof copy)[DemoLocale]): Array<ArtifactVersion> => [
   {
     id: "v1",
     label: "v1",
@@ -203,7 +202,9 @@ export default function ArtifactPanelDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ArtifactPanelSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ArtifactPanelSkeletonDemo {...props} />;
+  }
   return <ArtifactPanelLiveDemo {...props} />;
 }
 

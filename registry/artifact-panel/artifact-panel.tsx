@@ -12,8 +12,8 @@ import {
   Copy,
   DownloadSimple,
   FileCode,
-  type Icon,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
@@ -47,7 +47,7 @@ export type ArtifactPanelSkeletonOptions = {
 
 export type ArtifactPanelProps = {
   /** Pass null while the artifact is loading. */
-  data: { title: string; kind: string; versions: ArtifactVersion[] } | null;
+  data: { title: string; kind: string; versions: Array<ArtifactVersion> } | null;
   /** Force the skeleton while refetching, even when stale artifact data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -124,7 +124,7 @@ function ArtifactPanelEmpty({
   labels: labelOverrides,
   className,
 }: Omit<ArtifactPanelProps, "data" | "loading" | "skeleton"> & {
-  data: { title: string; kind: string; versions: ArtifactVersion[] };
+  data: { title: string; kind: string; versions: Array<ArtifactVersion> };
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const EmptyIcon = icon;
@@ -270,7 +270,7 @@ function ArtifactPanelLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ArtifactPanelProps, "data" | "loading" | "skeleton"> & {
-  data: { title: string; kind: string; versions: ArtifactVersion[] };
+  data: { title: string; kind: string; versions: Array<ArtifactVersion> };
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -290,7 +290,9 @@ function ArtifactPanelLoaded({
 
   const go = (next: number, fromKeyboard = false) => {
     const clamped = Math.min(Math.max(next, 0), latest);
-    if (clamped === index) return;
+    if (clamped === index) {
+      return;
+    }
     // Slides follow reading order: newer versions enter from the end side.
     const rtl =
       canvasRef.current && getComputedStyle(canvasRef.current).direction === "rtl";
@@ -303,14 +305,18 @@ function ArtifactPanelLoaded({
   const copy = async () => {
     try {
       await navigator.clipboard?.writeText(version.source);
-    } catch {}
+    } catch {
+      // Clipboard access can be denied; copying is best-effort.
+    }
     onCopy?.(version.source);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
 
   const download = () => {
-    if (onDownload) return onDownload(version);
+    if (onDownload) {
+      return onDownload(version);
+    }
     const url = URL.createObjectURL(new Blob([version.source], { type: "text/plain" }));
     const a = Object.assign(document.createElement("a"), {
       href: url,
@@ -432,7 +438,11 @@ function ArtifactPanelLoaded({
               iconWeight={copied ? "bold" : "fill"}
               label={labels.copySource}
               tooltip={copied ? labels.copied : true}
-              onClick={copy}
+              onClick={() => {
+                // Clipboard failures are caught inside `copy`; the click itself
+                // stays synchronous, so the promise is intentionally floating.
+                void copy();
+              }}
             />
             <IconButton
               icon={DownloadSimple}

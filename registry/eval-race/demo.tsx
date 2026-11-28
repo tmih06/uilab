@@ -1,14 +1,16 @@
 "use client";
 
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import type { DemoLocale } from "@/components/docs/demo";
-import { EvalRace, type EvalRaceLabels, type EvalRacer } from "./eval-race";
+import { EvalRace } from "./eval-race";
+import type { EvalRaceLabels, EvalRacer } from "./eval-race";
 
 // Seeded noise so the server and the client draw the same race.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -18,7 +20,7 @@ type Entrant = {
   /** Cases per tick. */
   pace: number;
   /** Pace multiplier per lap — some models slow down on the harder batches. */
-  form: number[];
+  form: Array<number>;
   start: number;
 };
 
@@ -27,7 +29,7 @@ const TICK = 250;
 const SECONDS_PER_TICK = 2;
 
 /** Plays the race out tick by tick until every model has scored the whole set. */
-function simulate(entrants: Entrant[], total: number, perLap: number, seed: number) {
+function simulate(entrants: Array<Entrant>, total: number, perLap: number, seed: number) {
   const next = rng(seed);
   // Runs joined mid-race get the laps they already have on the clock.
   const tickOf = (e: Entrant, lap: number) => perLap / (e.pace * (e.form[lap] ?? 1));
@@ -44,7 +46,7 @@ function simulate(entrants: Entrant[], total: number, perLap: number, seed: numb
       since: ((e.start % perLap) / perLap) * tickOf(e, done),
     };
   });
-  const frames: EvalRacer[][] = [];
+  const frames: Array<Array<EvalRacer>> = [];
   const snap = () =>
     racers.map(({ id, label, scored, laps }) => ({
       id,
@@ -55,7 +57,9 @@ function simulate(entrants: Entrant[], total: number, perLap: number, seed: numb
   frames.push(snap());
   for (let tick = 1; tick < 400 && racers.some((r) => r.scored < total); tick++) {
     racers.forEach((r, i) => {
-      if (r.scored >= total) return;
+      if (r.scored >= total) {
+        return;
+      }
       const e = entrants[i];
       const lap = Math.floor(r.scored / perLap);
       const step = e.pace * (e.form[lap] ?? 1) * (0.88 + next() * 0.24);
@@ -288,7 +292,9 @@ export default function EvalRaceDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <EvalRaceSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <EvalRaceSkeletonDemo {...props} />;
+  }
   return <EvalRaceLiveDemo {...props} />;
 }
 
@@ -327,7 +333,7 @@ function EvalRaceLiveDemo({
   };
   const race = variant === "Standings" ? STANDINGS : RACE;
   const last = race.frames.length - 1;
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? race.frames.slice(1).map(() => ({
         delay: TICK,
         apply: (s) => ({ frame: Math.min(s.frame + 1, last) }),

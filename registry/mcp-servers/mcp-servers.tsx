@@ -14,7 +14,8 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -43,7 +44,7 @@ export type McpServer = {
   status: McpServerStatus;
   /** Shown on error rows, e.g. "ECONNREFUSED 127.0.0.1:5432". */
   error?: string;
-  tools: McpTool[];
+  tools: Array<McpTool>;
 };
 
 export type McpServersSkeletonOptions = {
@@ -56,7 +57,7 @@ export type McpServersSkeletonOptions = {
 
 export type McpServersProps = {
   /** Pass null while the server list is loading. */
-  data: McpServer[] | null;
+  data: Array<McpServer> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -210,7 +211,7 @@ function McpServersLoaded({
   labels: labelOverrides,
   className,
 }: Omit<McpServersProps, "data" | "loading" | "skeleton"> & {
-  data: McpServer[];
+  data: Array<McpServer>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [open, setOpen] = useState<string | null>(defaultExpanded ?? null);
@@ -275,7 +276,9 @@ function McpServersLoaded({
                 const tools = server.tools.filter(
                   (t) => !q || t.name.toLowerCase().includes(q),
                 );
-                if (!tools.length) return null;
+                if (!tools.length) {
+                  return null;
+                }
                 return (
                   <div key={server.id} className="mt-2">
                     <p className="flex items-center justify-between px-3 py-1.5 text-xs text-muted-foreground">

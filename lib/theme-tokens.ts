@@ -22,12 +22,18 @@ export const shippedTokens = [
 ];
 
 export function parseTokens(css: string, selector: ":root" | ".dark") {
-  const pattern = new RegExp(`(?:^|\\n)${selector.replace(".", "\\.")} \\{([^}]*)\\}`);
+  const pattern = new RegExp(
+    `(?:^|\\n)${selector.replace(".", String.raw`\.`)} \\{([^}]*)\\}`,
+  );
   const block = css.match(pattern)?.[1];
-  if (!block) throw new Error(`No ${selector} block in globals.css`);
+  if (!block) {
+    throw new Error(`No ${selector} block in globals.css`);
+  }
   const tokens: Record<string, string> = {};
   for (const [, name, value] of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
-    if (shippedTokens.includes(name)) tokens[name] = value.trim().replace(/\s+/g, " ");
+    if (shippedTokens.includes(name)) {
+      tokens[name] = value.trim().replaceAll(/\s+/g, " ");
+    }
   }
   return tokens;
 }
@@ -39,8 +45,10 @@ export function tokensCss(css: string) {
       .map(([name, value]) => `  --${name}: ${value};`)
       .join("\n")}\n}`;
   const theme = shippedTokens
+    .values()
     .filter((name) => !name.startsWith("button"))
     .map((name) => `  --color-${name}: var(--${name});`)
+    .toArray()
     .join("\n");
   return `${block(":root")}\n\n${block(".dark")}\n\n@theme inline {\n${theme}\n}`;
 }

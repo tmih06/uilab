@@ -1,7 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { CodeBlock, type CodeBlockLabels } from "./code-block";
+import { CodeBlock } from "./code-block";
+import type { CodeBlockLabels } from "./code-block";
 
 /** Only the chrome is translated; code stays as written. */
 const labels: Record<DemoLocale, Partial<CodeBlockLabels> | undefined> = {

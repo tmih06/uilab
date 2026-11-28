@@ -11,16 +11,8 @@ import {
   PencilSimple,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { IconButton } from "@/components/ui/action-button";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
 import { enter, exit, spring as morph } from "@/lib/motion-tokens";
@@ -44,7 +36,7 @@ export type MessageVersion = {
 
 export type MessageBranchesProps = {
   /** `turnsBefore` is how many turns precede the fork, drawn as dots in the map. */
-  data: { versions: MessageVersion[]; turnsBefore?: number };
+  data: { versions: Array<MessageVersion>; turnsBefore?: number };
   /** Controlled version index. */
   index?: number;
   defaultIndex?: number;
@@ -102,6 +94,9 @@ const arrowStep = (key: string, rtl: boolean) =>
 // Arrow buttons inside the switcher track: smaller and on the foreground.
 const step = "size-6 text-foreground hover:bg-surface-raised disabled:opacity-35";
 
+/** Synthetic clicks (`detail` 0) come from the keyboard, real presses do not. */
+const fromKeys = (e: MouseEvent) => e.detail === 0;
+
 export function MessageBranches({
   data,
   index,
@@ -116,7 +111,9 @@ export function MessageBranches({
   const root = useRef<HTMLElement>(null);
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {
-    if (root.current) setRtl(getComputedStyle(root.current).direction === "rtl");
+    if (root.current) {
+      setRtl(getComputedStyle(root.current).direction === "rtl");
+    }
   }, []);
   const { versions, turnsBefore = 2 } = data;
   const [own, setOwn] = useState(defaultIndex ?? versions.length - 1);
@@ -132,22 +129,27 @@ export function MessageBranches({
   }
 
   const go = (next: number, instant: boolean) => {
-    if (next < 0 || next >= versions.length || next === current) return;
+    if (next < 0 || next >= versions.length || next === current) {
+      return;
+    }
     setMove({ dir: next > current ? 1 : -1, instant });
     setShown(next);
     setOwn(next);
     onIndexChange?.(next, versions[next]);
   };
-  const fromKeys = (e: MouseEvent) => e.detail === 0;
 
   const onKeyDown = (e: KeyboardEvent) => {
     const step = arrowStep(e.key, rtl);
-    if (step === undefined) return;
+    if (step === undefined) {
+      return;
+    }
     e.preventDefault();
     go(current + step, true);
   };
 
-  if (!version) return null;
+  if (!version) {
+    return null;
+  }
   // Newer versions enter from the end side: right in LTR, left in RTL.
   const d = move.dir * (rtl ? -1 : 1);
   const t = move.instant ? { duration: 0 } : enter;
@@ -307,18 +309,20 @@ function BranchMap({
   onPick,
   rtl,
 }: {
-  versions: MessageVersion[];
+  versions: Array<MessageVersion>;
   turnsBefore: number;
   current: number;
   onPick: (index: number, instant: boolean) => void;
   rtl: boolean;
 }) {
   const labels = useContext(Labels);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   // Roving focus: arrow keys move the checked radio and the focus together.
   const onKeyDown = (e: KeyboardEvent) => {
     const step = arrowStep(e.key, rtl);
-    if (step === undefined) return;
+    if (step === undefined) {
+      return;
+    }
     e.preventDefault();
     const next = Math.min(Math.max(current + step, 0), versions.length - 1);
     onPick(next, true);

@@ -3,7 +3,8 @@
 import { Info, PencilSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/action-button";
-import { Popover, PopoverClose, type PopoverLabels } from "@/components/ui/popover-panel";
+import { Popover, PopoverClose } from "@/components/ui/popover-panel";
+import type { PopoverLabels } from "@/components/ui/popover-panel";
 import { TextField } from "@/components/ui/text-field";
 import type { DemoLocale } from "@/components/docs/demo";
 
@@ -99,7 +100,9 @@ export default function PopoverPanelDemo({
             onSubmit={(event) => {
               event.preventDefault();
               const value = new FormData(event.currentTarget).get("title");
-              if (typeof value === "string" && value.trim()) setTitle(value.trim());
+              if (typeof value === "string" && value.trim()) {
+                setTitle(value.trim());
+              }
             }}
           >
             <TextField name="title" label={text.title} defaultValue={title} autoFocus />

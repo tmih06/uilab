@@ -2,7 +2,8 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import { SlotPicker, type Slot, type SlotPickerLabels } from "./slot-picker";
+import { SlotPicker } from "./slot-picker";
+import type { Slot, SlotPickerLabels } from "./slot-picker";
 
 const day = (d: number) => `2026-11-${String(9 + d).padStart(2, "0")}`;
 const times = ["09:30", "11:00", "14:30", "16:00"];
@@ -13,7 +14,7 @@ const end = (t: string) => {
 
 // Mon–Fri, four 30-minute slots a day, a few already taken.
 const busy = new Set(["0-0", "1-2", "2-1", "2-3", "3-0", "4-2"]);
-const slots: Slot[] = Array.from({ length: 5 }, (_, d) =>
+const slots: Array<Slot> = Array.from({ length: 5 }, (_, d) =>
   times.map((t, i) => ({
     id: `${d}-${i}`,
     day: day(d),
@@ -103,7 +104,9 @@ export default function SlotPickerDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <SlotPickerSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <SlotPickerSkeletonDemo {...props} />;
+  }
   return <SlotPickerLiveDemo {...props} />;
 }
 

@@ -15,8 +15,14 @@ export type DemoProps = {
   thumbnail?: boolean;
 };
 
+/** Catalog-slug lookup for the demos below: keys are runtime strings, so the
+ * contract is a named registry type rather than an inline open Record. */
+interface DemoRegistry {
+  [slug: string]: ComponentType<DemoProps>;
+}
+
 // One lazy chunk per component, so a page only ships the demos it shows.
-const demos: Record<string, ComponentType<DemoProps>> = {
+const demos: DemoRegistry = {
   surface: lazyNull(() => import("@/registry/surface/demo")),
   "action-button": lazyNull(() => import("@/registry/action-button/demo")),
   "choice-controls": lazyNull(() => import("@/registry/choice-controls/demo")),

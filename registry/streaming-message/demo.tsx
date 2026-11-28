@@ -2,17 +2,10 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  streamText,
-  useMockRun,
-  wait,
-  type MockStep,
-} from "@/registry/use-mock-run/use-mock-run";
-import {
-  StreamingMessage,
-  type StreamingMessageData,
-  type StreamingMessageLabels,
-} from "./streaming-message";
+import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { StreamingMessage } from "./streaming-message";
+import type { StreamingMessageData, StreamingMessageLabels } from "./streaming-message";
 
 /** Keeps a number with a Latin unit in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -114,6 +107,16 @@ Lower \`max_tokens\` to 1024 and cap concurrency at 8. If you still get throttle
 
 type State = StreamingMessageData;
 
+type Script = { initial: State; steps: Array<MockStep<State>> };
+
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const stream = (text: string, from = "") =>
   streamText<State>(
     text.slice(from.length),
@@ -134,7 +137,7 @@ function scripts(locale: DemoLocale) {
   const interrupted = answer.slice(0, answer.indexOf("\n\n")) + "\n\n" + cut;
   const opening = answer.split(" ").slice(0, 9).join(" ") + " ";
 
-  const all: Record<string, { initial: State; steps: MockStep<State>[] }> = {
+  const all = {
     Default: {
       initial: { content: opening, status: "streaming", citations },
       steps: [
@@ -177,7 +180,7 @@ function scripts(locale: DemoLocale) {
         { delay: 0, apply: (s) => ({ ...s, status: "error", error }) },
       ],
     },
-  };
+  } satisfies Record<string, Script>;
   return all;
 }
 
@@ -193,7 +196,7 @@ function Run({
   onRetry?: () => void;
 }) {
   const [all] = useState(() => scripts(locale));
-  const script = all[variant] ?? all.Default;
+  const script = isKeyOf(variant, all) ? all[variant] : all.Default;
   const { state, replay } = useMockRun<State>(script.initial, script.steps, { autoplay });
   return (
     <StreamingMessage
@@ -216,8 +219,9 @@ export default function StreamingMessageDemo({
 }) {
   // Error variant: the first attempt fails, Retry streams a clean answer.
   const [attempt, setAttempt] = useState(0);
-  if (variant === "Error" && attempt > 0)
+  if (variant === "Error" && attempt > 0) {
     return <Run key={attempt} variant="Default" locale={locale} autoplay />;
+  }
   return (
     <Run
       key={locale}

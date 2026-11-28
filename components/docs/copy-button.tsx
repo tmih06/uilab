@@ -9,7 +9,9 @@ export function CopyButton({ value, className }: { value: string; className?: st
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
@@ -18,9 +20,13 @@ export function CopyButton({ value, className }: { value: string; className?: st
     <button
       type="button"
       aria-label={copied ? "Copied" : "Copy to clipboard"}
-      onClick={async () => {
-        await navigator.clipboard.writeText(value);
-        setCopied(true);
+      onClick={() => {
+        navigator.clipboard.writeText(value).then(
+          () => setCopied(true),
+          () => {
+            // Clipboard access can be denied; the button simply stays uncopied.
+          },
+        );
       }}
       className={cn(
         "inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.07] hover:text-foreground active:scale-[0.97]",

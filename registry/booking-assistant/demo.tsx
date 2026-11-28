@@ -9,39 +9,29 @@ import {
 } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
-import {
-  AgentQuestion,
-  type AgentQuestionLabels,
-  type QuestionAnswer,
-} from "@/components/ui/agent-question";
-import {
-  ConfirmationCard,
-  type ConfirmationCardLabels,
-  type ConfirmationItem,
-  type ConfirmationStatus,
+import { AgentQuestion } from "@/components/ui/agent-question";
+import type { AgentQuestionLabels, QuestionAnswer } from "@/components/ui/agent-question";
+import { ConfirmationCard } from "@/components/ui/confirmation-card";
+import type {
+  ConfirmationCardLabels,
+  ConfirmationItem,
+  ConfirmationStatus,
 } from "@/components/ui/confirmation-card";
-import {
-  FormCard,
-  type FormCardLabels,
-  type FormStatus,
-  type FormValues,
+import { FormCard } from "@/components/ui/form-card";
+import type {
+  FormCardLabels,
+  FormStatus,
+  FormValue,
+  FormValues,
 } from "@/components/ui/form-card";
-import {
-  ResultCarousel,
-  type ResultCarouselLabels,
-  type ResultItem,
-} from "@/components/ui/result-carousel";
-import {
-  SlotPicker,
-  type SlotPickerLabels,
-  type Slot,
-} from "@/components/ui/slot-picker";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  BookingAssistant,
-  type BookingAssistantData,
-  type BookingAssistantLabels,
-} from "./booking-assistant";
+import { ResultCarousel } from "@/components/ui/result-carousel";
+import type { ResultCarouselLabels, ResultItem } from "@/components/ui/result-carousel";
+import { SlotPicker } from "@/components/ui/slot-picker";
+import type { SlotPickerLabels, Slot } from "@/components/ui/slot-picker";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { BookingAssistant } from "./booking-assistant";
+import type { BookingAssistantData, BookingAssistantLabels } from "./booking-assistant";
 
 type State = {
   step: number;
@@ -52,7 +42,7 @@ type State = {
   form: FormValues;
   formStatus: FormStatus;
   confirm: ConfirmationStatus;
-  notes: string[];
+  notes: Array<string>;
 };
 
 const at = (minute: number) => `2026-11-03T09:${String(minute).padStart(2, "0")}:00Z`;
@@ -61,6 +51,14 @@ const ltr = (text: string) => `⁦${text}⁩`;
 
 type Pair = [label: string, detail: string];
 type Diet = "standard" | "vegetarian" | "vegan";
+
+/** Translated diet name when the value is a known diet key, else the raw value. */
+const dietLabel = (diets: Record<Diet, string>, diet: FormValue): string => {
+  // Widened to a partial dictionary: missing keys honestly read as undefined.
+  const lookup: Partial<Record<string, string>> = diets;
+  const key = String(diet ?? "standard");
+  return lookup[key] ?? String(diet);
+};
 
 type Copy = {
   locale?: string;
@@ -387,7 +385,7 @@ const copy: Record<DemoLocale, Copy> = {
       undo: "ביטול פעולה",
       undoTimeLeft: "הזמן שנותר לביטול",
       seconds: (n) => `${n} שניות`,
-      secondsShort: (n) => String(n),
+      secondsShort: String,
     },
   },
   ar: {
@@ -598,7 +596,7 @@ const copy: Record<DemoLocale, Copy> = {
             : n >= 3 && n <= 10
               ? `${n} ثوانٍ`
               : `${n} ثانية`,
-      secondsShort: (n) => String(n),
+      secondsShort: String,
     },
   },
 };
@@ -611,12 +609,14 @@ const focusIcons = {
 };
 
 const focusOptions = (t: Copy) =>
-  (Object.keys(focusIcons) as (keyof typeof focusIcons)[]).map((id) => ({
-    id,
-    label: t.focus[id][0],
-    description: t.focus[id][1],
-    icon: focusIcons[id],
-  }));
+  Object.keys(focusIcons)
+    .filter((id): id is keyof typeof focusIcons => id in focusIcons)
+    .map((id) => ({
+      id,
+      label: t.focus[id][0],
+      description: t.focus[id][1],
+      icon: focusIcons[id],
+    }));
 
 const venueBase = [
   { id: "loft", title: "Nordhavn Loft", price: "€2,960", rating: 4.8, tint: "#0a84ff" },
@@ -636,7 +636,7 @@ const venueBase = [
   },
 ];
 
-const venuesFor = (t: Copy): ResultItem[] =>
+const venuesFor = (t: Copy): Array<ResultItem> =>
   venueBase.map((v, i) => ({ ...v, meta: t.metas[i] }));
 
 const plus30 = (time: string) => {
@@ -644,18 +644,22 @@ const plus30 = (time: string) => {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 
-const slots: Slot[] = [
+type SlotSpec = [day: string, start: string, busy?: boolean, suggested?: boolean];
+
+const slotSpecs: Array<SlotSpec> = [
   ["2026-11-10", "10:00"],
   ["2026-11-10", "14:00", true],
   ["2026-11-11", "09:30"],
   ["2026-11-11", "15:00", false, true],
   ["2026-11-12", "11:00"],
   ["2026-11-12", "16:30", true],
-].map(([day, start, busy, suggested], i) => ({
+];
+
+const slots: Array<Slot> = slotSpecs.map(([day, start, busy, suggested], i) => ({
   id: `s${i}`,
-  day: day as string,
-  start: start as string,
-  end: plus30(start as string),
+  day,
+  start,
+  end: plus30(start),
   busy: Boolean(busy),
   suggested: Boolean(suggested),
 }));
@@ -668,8 +672,8 @@ const filled: FormValues = {
   pickup: true,
 };
 
-const itemsFor = (t: Copy): ConfirmationItem[] => [
-  { id: "rooms", label: "Nordhavn Loft", detail: t.confirm.rooms, amount: 2_960 },
+const itemsFor = (t: Copy): Array<ConfirmationItem> => [
+  { id: "rooms", label: "Nordhavn Loft", detail: t.confirm.rooms, amount: 2960 },
   { id: "hall", label: t.confirm.hall[0], detail: t.confirm.hall[1], amount: 640 },
   {
     id: "dinner",
@@ -694,7 +698,7 @@ const step = (delay: number, apply: (s: State) => State = next): MockStep<State>
   apply,
 });
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   step(900), // question
   step(2200, (s) => ({ ...s, focus: { optionIds: ["mix"] } })),
   step(700), // venues
@@ -741,7 +745,9 @@ export default function BookingAssistantDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <BookingAssistantSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <BookingAssistantSkeletonDemo {...props} />;
+  }
   return <BookingAssistantLiveDemo {...props} />;
 }
 
@@ -787,12 +793,12 @@ function BookingAssistantLiveDemo({
   const slot = slots.find((x) => x.id === state.slotConfirmed);
   const total = items.reduce((n, i) => n + i.amount * (i.quantity ?? 1), 0) + 48 + 64;
 
-  const turns: {
+  const turns: Array<{
     id: string;
     role: "user" | "assistant";
     content: React.ReactNode;
     show: boolean;
-  }[] = [
+  }> = [
     {
       id: "u1",
       role: "user",
@@ -964,9 +970,26 @@ function BookingAssistantLiveDemo({
     },
   ];
 
-  const messages = turns
-    .filter((t) => t.show)
-    .map((t, i) => ({ id: t.id, role: t.role, at: at(10 + i * 3), content: t.content }));
+  // `at` is indexed by position among the visible turns, so the single pass
+  // counts only pushed messages — matching the filtered `.map` index.
+  const messages = turns.reduce<
+    Array<{
+      id: string;
+      role: "user" | "assistant";
+      at: string;
+      content: React.ReactNode;
+    }>
+  >((acc, t) => {
+    if (t.show) {
+      acc.push({
+        id: t.id,
+        role: t.role,
+        at: at(10 + acc.length * 3),
+        content: t.content,
+      });
+    }
+    return acc;
+  }, []);
   const extra = state.notes.flatMap((text, i) => [
     { id: `n${i}`, role: "user" as const, at: at(40 + i), content: text },
     {
@@ -1013,8 +1036,7 @@ function BookingAssistantLiveDemo({
               ? t.summary.attendeesValue(
                   String(state.form.headcount ?? 8),
                   String(state.form.diet ?? "standard"),
-                  t.form.diets[(state.form.diet ?? "standard") as Diet] ??
-                    String(state.form.diet),
+                  dietLabel(t.form.diets, state.form.diet),
                 )
               : undefined,
         },
@@ -1044,7 +1066,7 @@ function VenueOptions({
   picked,
   onPick,
 }: {
-  venues: ResultItem[];
+  venues: Array<ResultItem>;
   t: Copy;
   picked?: string;
   onPick: (id: string) => void;

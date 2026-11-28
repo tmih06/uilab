@@ -1,8 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { MemoryPanel, type Memory, type MemoryPanelLabels } from "./memory-panel";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { MemoryPanel } from "./memory-panel";
+import type { Memory, MemoryPanelLabels } from "./memory-panel";
 
 /** Keeps a Latin name, path or code in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -140,14 +142,14 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const memories = (t: Copy): Memory[] => [
+const memories = (t: Copy): Array<Memory> => [
   { id: "pnpm", text: t.memories[0], scope: "user", source: t.sources[0], pinned: true },
   { id: "tests", text: t.memories[1], scope: "project", source: t.sources[1] },
   { id: "glossary", text: t.memories[2], scope: "project", source: t.sources[2] },
   { id: "branch", text: t.memories[3], scope: "session", source: t.sources[3] },
 ];
 
-const script = (t: Copy): MockStep<Memory[]>[] => [
+const script = (t: Copy): Array<MockStep<Array<Memory>>> => [
   wait(1400),
   {
     delay: 0,
@@ -171,7 +173,9 @@ export default function MemoryPanelDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <MemoryPanelSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <MemoryPanelSkeletonDemo {...props} />;
+  }
   return <MemoryPanelLiveDemo {...props} />;
 }
 
@@ -198,7 +202,9 @@ function MemoryPanelLiveDemo({
   locale?: DemoLocale;
 }) {
   const t = copy[locale];
-  const { state, setState } = useMockRun<Memory[]>(memories(t), script(t), { autoplay });
+  const { state, setState } = useMockRun<Array<Memory>>(memories(t), script(t), {
+    autoplay,
+  });
 
   return (
     <MemoryPanel

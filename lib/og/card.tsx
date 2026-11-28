@@ -48,7 +48,7 @@ export async function renderOgImage({
         style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          {/* oxlint-disable-next-line jsx-a11y/alt-text -- rendered by Satori */}
+          {}
           <img src={mark} width={48} height={48} alt="" />
           <div
             style={{

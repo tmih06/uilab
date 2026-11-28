@@ -18,7 +18,7 @@ export type ChartSeries = {
   id: string;
   label: string;
   /** One value per label. For a donut, a slice is the sum of its values. */
-  values: number[];
+  values: Array<number>;
   /** Any CSS color. Defaults to the palette by position, so a series keeps its color. */
   color?: string;
 };
@@ -30,7 +30,7 @@ export type ChartCardSkeletonOptions = {
 
 export type ChartCardProps = {
   /** Pass null while the chart data is loading. */
-  data: { labels: string[]; series: ChartSeries[] } | null;
+  data: { labels: Array<string>; series: Array<ChartSeries> } | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -62,7 +62,7 @@ export type ChartCardLabels = {
   /** Screen-reader hint on the chart. */
   instructions: (title: string) => string;
   /** Screen-reader summary of a bar, line or area chart. */
-  summary: (type: ChartType, series: string[], from: string, to: string) => string;
+  summary: (type: ChartType, series: Array<string>, from: string, to: string) => string;
 };
 
 const defaultLabels: ChartCardLabels = {
@@ -90,10 +90,14 @@ const compact = (n: number) =>
 
 /** A round step (1, 2, 2.5 or 5 × 10ⁿ) so about four ticks cover the value. */
 function niceScale(value: number) {
-  if (value <= 0) return { max: 1, step: 0.25 };
+  if (value <= 0) {
+    return { max: 1, step: 0.25 };
+  }
   const raw = value / 4;
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
+  // `raw` is always below 10× its magnitude, so the last candidate covers the
+  // fallback exactly where `.find` would have used it.
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
   return { max: Math.ceil(value / step - 1e-9) * step, step };
 }
 
@@ -104,7 +108,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -132,13 +138,13 @@ function ChartCardLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ChartCardProps, "data" | "loading" | "skeleton"> & {
-  data: { labels: string[]; series: ChartSeries[] };
+  data: { labels: Array<string>; series: Array<ChartSeries> };
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<Array<string>>([]);
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
@@ -156,23 +162,30 @@ function ChartCardLoaded({
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(index);
+    if (index !== null) {
+      onSelect?.(index);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!count) return;
-    const keys: Record<string, number> = {
-      ArrowRight: (activeIndex ?? -1) + 1,
-      ArrowLeft: (activeIndex ?? count) - 1,
-      Home: 0,
-      End: count - 1,
-    };
-    if (!(event.key in keys)) {
-      if (event.key === "Escape") select(null, true);
+    if (!count) {
+      return;
+    }
+    const keys = new Map([
+      ["ArrowRight", (activeIndex ?? -1) + 1],
+      ["ArrowLeft", (activeIndex ?? count) - 1],
+      ["Home", 0],
+      ["End", count - 1],
+    ]);
+    const target = keys.get(event.key);
+    if (target === undefined) {
+      if (event.key === "Escape") {
+        select(null, true);
+      }
       return;
     }
     event.preventDefault();
-    select((keys[event.key] + count) % count, true);
+    select((target + count) % count, true);
   };
 
   const innerW = Math.max(width - PAD.left - PAD.right, 40);
@@ -625,14 +638,14 @@ function ChartCardSkeleton({
   );
 }
 
-const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
+const sum = (values: Array<number>) => values.reduce((n, v) => n + v, 0);
 
 function TooltipRows({
   title,
   rows,
 }: {
   title?: string;
-  rows: { color?: string; label: string; value: string }[];
+  rows: Array<{ color?: string; label: string; value: string }>;
 }) {
   return (
     <>
@@ -663,7 +676,7 @@ function Donut({
 }: {
   format: (value: number) => string;
   totalLabel: string;
-  series: (ChartSeries & { color: string })[];
+  series: Array<ChartSeries & { color: string }>;
   width: number;
   activeIndex: number | null;
   instant: boolean;

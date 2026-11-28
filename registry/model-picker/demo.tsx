@@ -5,10 +5,12 @@ import { IconButton } from "@/components/ui/action-button";
 import { Panel, Shell } from "@/components/ui/surface";
 import type { DemoLocale } from "@/components/docs/demo";
 import { cn } from "@/lib/utils";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { ModelPicker, type ModelPickerLabels, type PickerModel } from "./model-picker";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ModelPicker } from "./model-picker";
+import type { ModelPickerLabels, PickerModel } from "./model-picker";
 
-const MODELS: PickerModel[] = [
+const MODELS: Array<PickerModel> = [
   {
     id: "halo-3",
     name: "Halo 3",
@@ -195,7 +197,7 @@ const to = (highlighted: string, delay: number): MockStep<State> => ({
   apply: (s) => ({ ...s, highlighted }),
 });
 
-function script(): MockStep<State>[] {
+function script(): Array<MockStep<State>> {
   return [
     wait(700),
     { delay: 0, apply: (s) => ({ ...s, open: true, highlighted: "halo-3" }) },
@@ -217,7 +219,9 @@ export default function ModelPickerDemo(props: {
   thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ModelPickerSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ModelPickerSkeletonDemo {...props} />;
+  }
   return <ModelPickerLiveDemo {...props} />;
 }
 
@@ -239,7 +243,7 @@ function ModelPickerSkeletonDemo({
         recommended={{ id: "vela", reason: text.recommended }}
         requires={[{ capability: "vision", reason: text.requires }]}
         labels={text.labels}
-        usage={{ input: 182_400, output: 9_350 }}
+        usage={{ input: 182_400, output: 9350 }}
       />
     </ComposerScene>
   );
@@ -277,7 +281,7 @@ function ModelPickerLiveDemo({
         recommended={{ id: "vela", reason: text.recommended }}
         requires={[{ capability: "vision", reason: text.requires }]}
         labels={text.labels}
-        usage={{ input: 182_400, output: 9_350 }}
+        usage={{ input: 182_400, output: 9350 }}
       />
     </ComposerScene>
   );

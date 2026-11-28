@@ -6,8 +6,9 @@ import { Link } from "@/lib/navigation";
 import { Direction, Tabs } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Demo, type DemoLocale } from "./demo";
-import { loadSource, SourceCode } from "./source-code";
+import { Demo } from "./demo";
+import type { DemoLocale } from "./demo";
+import { prefetchSource, SourceCode } from "./source-code";
 
 /** Design sizes a screen is rendered at before it is scaled to the column. */
 export const devices = {
@@ -17,6 +18,11 @@ export const devices = {
 } as const;
 
 export type Device = keyof typeof devices;
+
+/** Picker order for the device switch, kept in sync with `devices` by the satisfies check. */
+const deviceOrder = ["desktop", "tablet", "mobile"] satisfies Array<Device>;
+
+const locales: Array<DemoLocale> = ["en", "he", "ar"];
 
 /**
  * A screen rendered at a real device width inside a browser-like frame, scaled
@@ -30,7 +36,7 @@ export function ScreenPreview({
   className,
 }: {
   slug: string;
-  variants: string[];
+  variants: Array<string>;
   /** Shows an EN / HE / AR switch for screens that support right-to-left. */
   rtl?: boolean;
   className?: string;
@@ -39,8 +45,12 @@ export function ScreenPreview({
   const [locale, setLocale] = useState<DemoLocale>("en");
   const dir = locale === "en" ? "ltr" : "rtl";
   const query = new URLSearchParams();
-  if (variant !== variants[0]) query.set("variant", variant);
-  if (locale !== "en") query.set("locale", locale);
+  if (variant !== variants[0]) {
+    query.set("variant", variant);
+  }
+  if (locale !== "en") {
+    query.set("locale", locale);
+  }
   const fullScreen = `/screens/${slug}${query.size ? `?${query}` : ""}`;
   const [device, setDevice] = useState<Device>("desktop");
   const [run, setRun] = useState(0);
@@ -62,7 +72,7 @@ export function ScreenPreview({
             <Tabs.Trigger
               key={value}
               value={value}
-              onPointerEnter={value === "code" ? () => loadSource(slug) : undefined}
+              onPointerEnter={value === "code" ? () => prefetchSource(slug) : undefined}
               className="h-full rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground capitalize transition-colors hover:text-foreground data-[state=active]:bg-surface-raised data-[state=active]:text-foreground"
             >
               {value}
@@ -74,8 +84,8 @@ export function ScreenPreview({
             label="Device"
             id={`${slug}-device`}
             value={device}
-            onChange={(d) => setDevice(d as Device)}
-            options={(Object.keys(devices) as Device[]).map((key) => ({
+            onChange={(d) => setDevice(d)}
+            options={deviceOrder.map((key) => ({
               value: key,
               label: devices[key].label,
               icon: devices[key].icon,
@@ -87,10 +97,10 @@ export function ScreenPreview({
               id={`${slug}-locale`}
               value={locale}
               onChange={(l) => {
-                setLocale(l as DemoLocale);
+                setLocale(l);
                 setRun((n) => n + 1);
               }}
-              options={(["en", "he", "ar"] as const).map((l) => ({
+              options={locales.map((l) => ({
                 value: l,
                 label: l.toUpperCase(),
               }))}
@@ -170,7 +180,9 @@ function DeviceFrame({
 
   useEffect(() => {
     const el = stage.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const fit = () => setScale(Math.min(1, el.clientWidth / width));
     fit();
     const observer = new ResizeObserver(fit);
@@ -208,7 +220,7 @@ function DeviceFrame({
   );
 }
 
-function Pills({
+function Pills<Value extends string>({
   label,
   id,
   value,
@@ -217,9 +229,9 @@ function Pills({
 }: {
   label: string;
   id: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string; icon?: typeof Monitor }[];
+  value: Value;
+  onChange: (value: Value) => void;
+  options: Array<{ value: Value; label: string; icon?: typeof Monitor }>;
 }) {
   return (
     <div

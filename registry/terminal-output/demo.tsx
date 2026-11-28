@@ -1,13 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  TerminalOutput,
-  type TerminalLine,
-  type TerminalOutputLabels,
-  type TerminalRun,
-} from "./terminal-output";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { TerminalOutput } from "./terminal-output";
+import type { TerminalLine, TerminalOutputLabels, TerminalRun } from "./terminal-output";
 
 /** Arabic noun after a numeral: 1, 2 and 3–10 pick their forms; 11+ the singular. */
 const arCount = (n: number, one: string, two: string, few: string, many: string) =>
@@ -56,7 +53,7 @@ const out = (text: string): TerminalLine => ({ text });
 const info = (text: string): TerminalLine => ({ text, stream: "info" });
 const err = (text: string): TerminalLine => ({ text, stream: "stderr" });
 
-const passing: TerminalLine[] = [
+const passing: Array<TerminalLine> = [
   info("> pressd@3.1.0 test"),
   info("> vitest run"),
   out(""),
@@ -76,7 +73,7 @@ const passing: TerminalLine[] = [
   out("   Duration  3.84s"),
 ];
 
-const failing: TerminalLine[] = [
+const failing: Array<TerminalLine> = [
   ...passing.slice(0, 7),
   err(
     " ✗ test/config/load.spec.ts > defaults > resolves outDir relative to the config file",
@@ -91,8 +88,8 @@ const failing: TerminalLine[] = [
   out("   Duration  2.91s"),
 ];
 
-const build = (lines: TerminalLine[], durationMs: number, exitCode: number) => {
-  const steps: MockStep<TerminalRun>[] = [wait(500)];
+const build = (lines: Array<TerminalLine>, durationMs: number, exitCode: number) => {
+  const steps: Array<MockStep<TerminalRun>> = [wait(500)];
   lines.forEach((line, i) =>
     steps.push({
       delay: 140 + ((i * 7) % 5) * 70,
@@ -130,11 +127,11 @@ export default function TerminalOutputDemo({
         lines,
         status: failed ? "failed" : "success",
         exitCode: failed ? 1 : 0,
-        durationMs: 3_840,
+        durationMs: 3840,
       };
   const { state, setState } = useMockRun<TerminalRun>(
     initial,
-    build(lines, failed ? 2_910 : 3_840, failed ? 1 : 0),
+    build(lines, failed ? 2910 : 3840, failed ? 1 : 0),
     { autoplay },
   );
 
@@ -149,7 +146,7 @@ export default function TerminalOutputDemo({
           lines: [...s.lines, info("^C")],
           status: "failed",
           exitCode: 130,
-          durationMs: 1_200,
+          durationMs: 1200,
         }))
       }
     />

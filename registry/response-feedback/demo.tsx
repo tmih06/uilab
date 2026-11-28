@@ -2,13 +2,10 @@
 
 import type { ReactNode } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ResponseFeedback,
-  emptyFeedback,
-  type Feedback,
-  type ResponseFeedbackLabels,
-} from "./response-feedback";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ResponseFeedback, emptyFeedback } from "./response-feedback";
+import type { Feedback, ResponseFeedbackLabels } from "./response-feedback";
 
 const code = (text: string) => (
   <code
@@ -115,13 +112,13 @@ const copy: Record<
 };
 
 /** Types the note one character at a time, starting `from` ms after the last step. */
-const typeNote = (note: string, from: number): MockStep<Feedback>[] =>
+const typeNote = (note: string, from: number): Array<MockStep<Feedback>> =>
   Array.from(note, (_, i) => ({
     delay: i === 0 ? from : 45,
     apply: (s: Feedback) => ({ ...s, note: note.slice(0, i + 1) }),
   }));
 
-const inline = (reasons: string[], note: string): MockStep<Feedback>[] => [
+const inline = (reasons: Array<string>, note: string): Array<MockStep<Feedback>> => [
   { delay: 1400, apply: () => ({ ...emptyFeedback, rating: "down", status: "open" }) },
   { delay: 900, apply: (s) => ({ ...s, reasons: [reasons[0]] }) },
   { delay: 600, apply: (s) => ({ ...s, reasons: [...s.reasons, reasons[1]] }) },
@@ -130,7 +127,7 @@ const inline = (reasons: string[], note: string): MockStep<Feedback>[] => [
   { delay: 0, apply: (s) => ({ ...s, status: "sent" }) },
 ];
 
-const detailed = (reasons: string[], note: string): MockStep<Feedback>[] => [
+const detailed = (reasons: Array<string>, note: string): Array<MockStep<Feedback>> => [
   { delay: 1200, apply: (s) => ({ ...s, rating: 2 }) },
   { delay: 800, apply: (s) => ({ ...s, reasons: [reasons[0]] }) },
   { delay: 600, apply: (s) => ({ ...s, reasons: [...s.reasons, reasons[2]] }) },
@@ -168,7 +165,9 @@ export default function ResponseFeedbackDemo({
     />
   );
 
-  if (isDetailed) return feedback;
+  if (isDetailed) {
+    return feedback;
+  }
 
   return (
     <div className="w-full max-w-xl">

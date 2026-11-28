@@ -28,7 +28,7 @@ export type LapTimerSkeletonOptions = {
 
 export type LapTimerProps = {
   /** Stages in order. The first one without a `split` is the running one. Pass null while loading. */
-  sectors: LapSector[] | null;
+  sectors: Array<LapSector> | null;
   /** Seconds since the lap started. Drives the hand and the clock. Pass null while loading. */
   elapsed: number | null;
   /** Force the skeleton while refetching, even when stale data is available. */
@@ -106,7 +106,7 @@ const MAX_DIAL = 288;
 const DIALS = [10, 15, 20, 30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600];
 
 const round = (n: number) => Math.round(n * 100) / 100;
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const sum = (xs: Array<number>) => xs.reduce((a, b) => a + b, 0);
 
 /** 41.8 → "00:41.8" */
 function clock(seconds: number) {
@@ -119,7 +119,9 @@ function clock(seconds: number) {
 /** Signed delta with a real minus sign: "−0.8", "+0.4". */
 function signed(delta: number) {
   const d = Math.round(delta * 10) / 10;
-  if (d === 0) return "±0.0";
+  if (d === 0) {
+    return "±0.0";
+  }
   return `${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}`;
 }
 
@@ -129,7 +131,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -170,7 +174,7 @@ function LapTimerLoaded({
   labels: labelOverrides,
   className,
 }: Omit<LapTimerProps, "sectors" | "elapsed" | "loading" | "skeleton"> & {
-  sectors: LapSector[];
+  sectors: Array<LapSector>;
   elapsed: number;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
@@ -225,7 +229,9 @@ function LapTimerLoaded({
   const arcs = sectors.flatMap((s, i) => {
     const start = sum(sectors.slice(0, i).map((x) => x.split ?? 0));
     const length = s.split ?? (i === currentIndex ? inSector : 0);
-    if (length <= 0) return [];
+    if (length <= 0) {
+      return [];
+    }
     const a0 = deg(start);
     const a1 = deg(start + length);
     const gap = s.split !== undefined && a1 - a0 > 4 ? 1.2 : 0;

@@ -1,8 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { RunTrace, type RunTraceLabels, type TraceSpan } from "./run-trace";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { RunTrace } from "./run-trace";
+import type { RunTraceLabels, TraceSpan } from "./run-trace";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -61,7 +63,7 @@ const labels: Record<DemoLocale, Partial<RunTraceLabels> | undefined> = {
 };
 
 // A release-notes agent; the demo reveals the run over time.
-const plan: (TraceSpan & { endMs: number })[] = [
+const plan: Array<TraceSpan & { endMs: number }> = [
   { id: "run", name: "release-notes", kind: "agent", startMs: 0, endMs: 8400 },
   { id: "log", parentId: "run", name: "git.log", kind: "tool", startMs: 100, endMs: 900 },
   {
@@ -88,7 +90,7 @@ const plan: (TraceSpan & { endMs: number })[] = [
     model: "claude-sonnet-5-5",
     startMs: 1400,
     endMs: 3000,
-    tokens: { input: 18_400, output: 1_120 },
+    tokens: { input: 18_400, output: 1120 },
     costUsd: 0.0721,
   },
   {
@@ -107,7 +109,7 @@ const plan: (TraceSpan & { endMs: number })[] = [
     model: "claude-haiku-5-5",
     startMs: 3200,
     endMs: 4700,
-    tokens: { input: 6_200, output: 940 },
+    tokens: { input: 6200, output: 940 },
     costUsd: 0.0109,
   },
   {
@@ -118,7 +120,7 @@ const plan: (TraceSpan & { endMs: number })[] = [
     model: "claude-haiku-5-5",
     startMs: 3250,
     endMs: 4400,
-    tokens: { input: 4_800, output: 610 },
+    tokens: { input: 4800, output: 610 },
     costUsd: 0.0078,
   },
   {
@@ -146,7 +148,7 @@ const plan: (TraceSpan & { endMs: number })[] = [
     model: "claude-sonnet-5-5",
     startMs: 6150,
     endMs: 7100,
-    tokens: { input: 3_900, output: 1_480 },
+    tokens: { input: 3900, output: 1480 },
     costUsd: 0.0339,
   },
   {
@@ -159,30 +161,32 @@ const plan: (TraceSpan & { endMs: number })[] = [
   },
 ];
 
-type State = { spans: TraceSpan[]; elapsedMs: number };
+type State = { spans: Array<TraceSpan>; elapsedMs: number };
 
 /** Snapshot of the run at time `t`: started spans only, unfinished ones still open. */
 function at(t: number): State {
   return {
     elapsedMs: Math.min(t, plan[0].endMs),
-    spans: plan
-      .filter((s) => s.startMs <= t)
-      .map((s) =>
-        s.endMs <= t
-          ? s
-          : {
-              ...s,
-              endMs: undefined,
-              tokens: undefined,
-              costUsd: undefined,
-              status: undefined,
-            },
-      ),
+    spans: plan.flatMap((s) =>
+      s.startMs > t
+        ? []
+        : [
+            s.endMs <= t
+              ? s
+              : {
+                  ...s,
+                  endMs: undefined,
+                  tokens: undefined,
+                  costUsd: undefined,
+                  status: undefined,
+                },
+          ],
+    ),
   };
 }
 
 const TICK = 100;
-const script: MockStep<State>[] = Array.from(
+const script: Array<MockStep<State>> = Array.from(
   { length: plan[0].endMs / TICK },
   (_, i) => ({
     delay: TICK,
@@ -195,7 +199,9 @@ export default function RunTraceDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <RunTraceSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <RunTraceSkeletonDemo {...props} />;
+  }
   return <RunTraceLiveDemo {...props} />;
 }
 

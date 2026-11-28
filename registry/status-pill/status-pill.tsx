@@ -8,8 +8,8 @@ import {
   Warning,
   WarningCircle,
   XCircle,
-  type Icon,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +109,8 @@ export function StatusPill({
   children,
   ...props
 }: StatusPillProps) {
+  const glyph =
+    IconComponent && iconWeight === "fill" ? glyphs.get(IconComponent) : undefined;
   return (
     <span
       className={cn(
@@ -119,8 +121,8 @@ export function StatusPill({
       )}
       {...props}
     >
-      {IconComponent && iconWeight === "fill" && glyphs.has(IconComponent) ? (
-        <Glyph glyph={glyphs.get(IconComponent)!} className={sizes[size].icon} />
+      {glyph ? (
+        <Glyph glyph={glyph} className={sizes[size].icon} />
       ) : IconComponent ? (
         <IconComponent
           weight={iconWeight}

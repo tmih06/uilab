@@ -6,12 +6,36 @@ import "./globals.css";
 import { createRoot, hydrateRoot } from "@tanstack/redact/dom-client";
 import { App } from "@/src/app";
 import { matchRoute, routeElement } from "@/src/routes";
-import { emptyStaticData, type StaticData } from "@/src/static-data";
+import { emptyStaticData } from "@/src/static-data";
+import type { StaticData } from "@/src/static-data";
+
+/**
+ * The payload is written by our own prerender or dev middleware from the typed
+ * StaticData object, so the boundary check verifies the shape it can actually
+ * corrupt: that it is an object carrying a well-formed stars field.
+ */
+function isStaticData(value: unknown): value is StaticData {
+  if (typeof value !== "object" || value === null || !("stars" in value)) {
+    return false;
+  }
+  return value.stars === null || typeof value.stars === "number";
+}
+
+function parseStaticData(text: string): StaticData | undefined {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isStaticData(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function embeddedData() {
   const element = document.getElementById("tuffer-ui-data");
-  if (!element?.textContent) return undefined;
-  return JSON.parse(element.textContent) as StaticData;
+  if (!element?.textContent) {
+    return undefined;
+  }
+  return parseStaticData(element.textContent);
 }
 
 async function devData(pathname: string) {
@@ -19,9 +43,13 @@ async function devData(pathname: string) {
     const response = await fetch(
       `/__tuffer-ui-static-data?path=${encodeURIComponent(pathname)}`,
     );
-    if (!response.ok) throw new Error(`static data ${response.status}`);
-    return (await response.json()) as StaticData;
+    if (!response.ok) {
+      throw new Error(`static data ${response.status}`);
+    }
+    const parsed: unknown = await response.json();
+    return isStaticData(parsed) ? parsed : emptyStaticData;
   } catch (error) {
+    // oxlint-disable-next-line no-console -- surfaced boot diagnostics are intentional
     console.error("Failed to load route data", error);
     return emptyStaticData;
   }
@@ -35,14 +63,19 @@ async function start() {
     routeElement(matchRoute(pathname)),
   ]);
   const root = document.getElementById("root");
-  if (!root) throw new Error("Missing #root");
+  if (!root) {
+    throw new Error("Missing #root");
+  }
   const app = (
     <App pathname={pathname} data={data}>
       {element}
     </App>
   );
-  if (root.hasChildNodes()) hydrateRoot(root, app, { identifierStrategy: "react" });
-  else createRoot(root).render(app);
+  if (root.hasChildNodes()) {
+    hydrateRoot(root, app, { identifierStrategy: "react" });
+  } else {
+    createRoot(root).render(app);
+  }
 }
 
-void start();
+await start();

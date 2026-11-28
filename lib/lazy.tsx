@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense } from "react";
+import type { ComponentType } from "react";
 
 /** React.lazy with next/dynamic's null loading fallback. */
 export function lazyNull<Props extends object>(

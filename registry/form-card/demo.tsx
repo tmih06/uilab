@@ -1,14 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  FormCard,
-  type FormCardLabels,
-  type FormField,
-  type FormStatus,
-  type FormValues,
-} from "./form-card";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { FormCard } from "./form-card";
+import type { FormCardLabels, FormField, FormStatus, FormValues } from "./form-card";
 
 /** Keeps a Latin name or a numeric range in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -127,7 +123,7 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const fieldsFor = ({ fields: f }: Copy): FormField[] => [
+const fieldsFor = ({ fields: f }: Copy): Array<FormField> => [
   {
     name: "name",
     label: f.name,
@@ -177,7 +173,7 @@ const fieldsFor = ({ fields: f }: Copy): FormField[] => [
 
 type State = { values: FormValues; status: FormStatus; reveal: boolean };
 
-const type = (name: string, text: string, from = ""): MockStep<State>[] =>
+const type = (name: string, text: string, from = ""): Array<MockStep<State>> =>
   Array.from(text, (_, i) => ({
     delay: 45 + ((i * 7) % 3) * 15,
     apply: (s: State) => ({
@@ -191,7 +187,7 @@ const set = (name: string, value: string | boolean, delay = 500): MockStep<State
   apply: (s) => ({ ...s, values: { ...s.values, [name]: value } }),
 });
 
-const filling: MockStep<State>[] = [
+const filling: Array<MockStep<State>> = [
   wait(700),
   ...type("name", "Mara Ito"),
   wait(300),
@@ -203,7 +199,7 @@ const filling: MockStep<State>[] = [
   { delay: 1200, apply: (s) => ({ ...s, status: "submitted" }) },
 ];
 
-const invalid: MockStep<State>[] = [
+const invalid: Array<MockStep<State>> = [
   wait(700),
   ...type("name", "Mara Ito"),
   wait(300),
@@ -246,7 +242,11 @@ export default function FormCardDemo({
       submitLabel={text.submit}
       labels={text.labels}
       onStatusChange={(status) => setState((s) => ({ ...s, status }))}
-      onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
+      onSubmit={() =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 1000);
+        })
+      }
     />
   );
 }

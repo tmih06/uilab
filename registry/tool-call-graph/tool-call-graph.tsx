@@ -44,7 +44,7 @@ export type ToolCallGraphProps = {
   /** The caller on the left (the graph reads left to right in every direction). `meta` is a short second line, e.g. "agent · 3.1k runs". */
   agent: { label: string; meta?: string };
   /** Tools in the order they are drawn, top to bottom. Pass null while they load. */
-  tools: ToolCallNode[] | null;
+  tools: Array<ToolCallNode> | null;
   /** Force the skeleton while refetching, even when stale tools are available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -60,7 +60,7 @@ export type ToolCallGraphProps = {
   title?: string;
   subtitle?: string;
   /** Footer row. Defaults to total calls, error rate and retries. */
-  stats?: ToolCallStat[];
+  stats?: Array<ToolCallStat>;
   formatLatency?: (ms: number) => string;
   /** Called when a tool node is clicked or pressed. */
   onSelect?: (id: string) => void;
@@ -118,7 +118,7 @@ const defaultLabels: ToolCallGraphLabels = {
   highest: (noun, label) => `Highest ${noun}: ${label}`,
 };
 
-const METRICS: ToolCallMetric[] = ["calls", "latency", "errors"];
+const METRICS: Array<ToolCallMetric> = ["calls", "latency", "errors"];
 
 const ROW = 58;
 const GAP = 8;
@@ -129,6 +129,9 @@ const seconds = (ms: number) =>
 const valueOf = (t: ToolCallNode, metric: ToolCallMetric) =>
   metric === "calls" ? t.calls : metric === "latency" ? t.p50Ms : t.errorRate;
 
+// Text inside the graph follows the page direction; the graph's layout doesn't.
+const textDir = (rtl: boolean) => (rtl ? "rtl" : undefined);
+
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   // null until measured, so the edges draw once at their real size.
@@ -136,7 +139,9 @@ function useWidth() {
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     // The graph itself is forced LTR, so read the direction from outside it.
     const outer = el.parentElement?.parentElement;
@@ -306,7 +311,7 @@ function ToolCallGraphLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ToolCallGraphProps, "tools" | "loading" | "skeleton"> & {
-  tools: ToolCallNode[];
+  tools: Array<ToolCallNode>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const count = (n: number) => Math.round(n).toLocaleString(locale);
@@ -316,8 +321,6 @@ function ToolCallGraphLoaded({
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }).format(r);
-  // Text inside the graph follows the page direction; the graph's layout doesn't.
-  const textDir = (rtl: boolean) => (rtl ? "rtl" : undefined);
   const uid = useId();
   const reduce = useReducedMotion();
   const [inner, setInner] = useState<ToolCallMetric>(defaultMetric);
@@ -326,7 +329,9 @@ function ToolCallGraphLoaded({
   const [ref, width, measured, rtl] = useWidth();
 
   const setMetric = (next: ToolCallMetric) => {
-    if (metricProp === undefined) setInner(next);
+    if (metricProp === undefined) {
+      setInner(next);
+    }
     onMetricChange?.(next);
   };
 
@@ -348,7 +353,7 @@ function ToolCallGraphLoaded({
   const retries = tools.some((t) => t.retries !== undefined)
     ? tools.reduce((a, t) => a + (t.retries ?? 0), 0)
     : null;
-  const footer: ToolCallStat[] = stats ?? [
+  const footer: Array<ToolCallStat> = stats ?? [
     { label: labels.calls, value: count(total) },
     { label: labels.errorRate, value: total ? percent(errors / total) : "–" },
     ...(retries === null ? [] : [{ label: labels.retries, value: count(retries) }]),

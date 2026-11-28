@@ -1,13 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  UsageSummary,
-  type UsageDay,
-  type UsageModel,
-  type UsageSummaryLabels,
-} from "./usage-summary";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { UsageSummary } from "./usage-summary";
+import type { UsageDay, UsageModel, UsageSummaryLabels } from "./usage-summary";
 
 /** Model names stay as they are; Hebrew and Arabic show the RTL layout. */
 const copy: Record<
@@ -72,7 +69,7 @@ const copy: Record<
   },
 };
 
-const models: UsageModel[] = [
+const models: Array<UsageModel> = [
   { id: "opus", name: "Claude Opus 5.5" },
   { id: "sonnet", name: "Claude Sonnet 5.5" },
   { id: "haiku", name: "Claude Haiku 5.5" },
@@ -82,23 +79,23 @@ const models: UsageModel[] = [
 const price = { opus: 0.03, sonnet: 0.008, haiku: 0.002 };
 
 /** Deterministic, weekday-heavy usage ending on Nov 3. */
-function makeDays(count: number): UsageDay[] {
+function makeDays(count: number): Array<UsageDay> {
   return Array.from({ length: count }, (_, i) => {
     const date = new Date(Date.UTC(2026, 10, 3 - (count - 1 - i)));
     const weekend = [0, 6].includes(date.getUTCDay());
     const wave = 0.6 + (((i * 37) % 11) / 11) * 0.8;
     const scale = (weekend ? 0.35 : 1) * wave;
-    const tokens = {
-      opus: Math.round(310_000 * scale * (i % 3 === 0 ? 1.4 : 0.8)),
-      sonnet: Math.round(1_150_000 * scale),
-      haiku: Math.round(2_400_000 * scale * (i % 4 === 1 ? 0.5 : 1)),
-    };
+    const usage: Array<{ id: keyof typeof price; tokens: number }> = [
+      { id: "opus", tokens: Math.round(310_000 * scale * (i % 3 === 0 ? 1.4 : 0.8)) },
+      { id: "sonnet", tokens: Math.round(1_150_000 * scale) },
+      { id: "haiku", tokens: Math.round(2_400_000 * scale * (i % 4 === 1 ? 0.5 : 1)) },
+    ];
     return {
       date: date.toISOString().slice(0, 10),
       byModel: Object.fromEntries(
-        Object.entries(tokens).map(([id, t]) => [
+        usage.map(({ id, tokens }) => [
           id,
-          { tokens: t, cost: (t / 1000) * price[id as keyof typeof price] },
+          { tokens, cost: (tokens / 1000) * price[id] },
         ]),
       ),
     };
@@ -107,7 +104,7 @@ function makeDays(count: number): UsageDay[] {
 
 type State = { grow: number; today: number };
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   ...[0.25, 0.55, 0.85, 1].map((grow) => ({
     delay: 120,
     apply: (s: State) => ({ ...s, grow }),
@@ -124,7 +121,9 @@ export default function UsageSummaryDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <UsageSummarySkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <UsageSummarySkeletonDemo {...props} />;
+  }
   return <UsageSummaryLiveDemo {...props} />;
 }
 

@@ -57,6 +57,9 @@ const CY = 112;
 const OUTER = 96;
 const INNER = 78;
 
+/** Angle in degrees for a 0..1 position along the arc. */
+const angle = (t: number) => -SWEEP / 2 + SWEEP * t;
+
 const round = (n: number) => Math.round(n * 100) / 100;
 
 const polar = (deg: number, r: number) => {
@@ -112,7 +115,6 @@ function TickGaugeLoaded({
 
   const v = Math.min(Math.max(shown, 0), 1);
   const goal = target === undefined ? undefined : Math.min(Math.max(target, 0), 1);
-  const angle = (t: number) => -SWEEP / 2 + SWEEP * t;
 
   return (
     <Shell className={cn("max-w-sm", className)}>
@@ -239,7 +241,6 @@ function TickGaugeSkeleton({
 }: Omit<TickGaugeProps, "loading">) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const goal = target === undefined ? undefined : Math.min(Math.max(target, 0), 1);
-  const angle = (t: number) => -SWEEP / 2 + SWEEP * t;
 
   return (
     <Shell className={cn("max-w-sm", className)}>

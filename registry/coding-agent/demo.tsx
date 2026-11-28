@@ -5,33 +5,24 @@ import type { DemoLocale } from "@/components/docs/demo";
 import type { AgentStatusData } from "@/components/ui/agent-status";
 import type { Checkpoint } from "@/components/ui/checkpoint-timeline";
 import type { FileChange } from "@/components/ui/file-changes";
-import {
-  StreamingMessage,
-  type StreamingMessageLabels,
-} from "@/components/ui/streaming-message";
+import { StreamingMessage } from "@/components/ui/streaming-message";
+import type { StreamingMessageLabels } from "@/components/ui/streaming-message";
 import type { TerminalLine, TerminalRun } from "@/components/ui/terminal-output";
-import {
-  ToolApprovalQueue,
-  type ToolApprovalQueueLabels,
-  type ToolApprovalRequest,
+import { ToolApprovalQueue } from "@/components/ui/tool-approval-queue";
+import type {
+  ToolApprovalQueueLabels,
+  ToolApprovalRequest,
 } from "@/components/ui/tool-approval-queue";
-import {
-  ToolCallBlock,
-  type ToolCall,
-  type ToolCallBlockLabels,
+import { ToolCallBlock } from "@/components/ui/tool-call-block";
+import type {
+  JsonValue,
+  ToolCall,
+  ToolCallBlockLabels,
 } from "@/components/ui/tool-call-block";
-import {
-  streamText,
-  useMockRun,
-  wait,
-  type MockStep,
-} from "@/registry/use-mock-run/use-mock-run";
-import {
-  CodingAgent,
-  type CodingAgentData,
-  type CodingAgentLabels,
-  type WorkTab,
-} from "./coding-agent";
+import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { CodingAgent } from "./coding-agent";
+import type { CodingAgentData, CodingAgentLabels, WorkTab } from "./coding-agent";
 
 /** Keeps a Latin name or a number run in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -334,7 +325,9 @@ const copy: Record<DemoLocale, Copy> = {
       undo: "ביטול",
       decided: (title, count, decision, scope) => {
         const subject = count === 1 ? title : `${count} בקשות`;
-        if (decision === "denied") return `${subject}: נדחה`;
+        if (decision === "denied") {
+          return `${subject}: נדחה`;
+        }
         return `${subject}: ${{ once: "אושר פעם אחת", session: "אושר לסשן", always: "אושר תמיד" }[scope]}`;
       },
       backInQueue: (title) => `${title} חזר לתור`,
@@ -595,7 +588,9 @@ const copy: Record<DemoLocale, Copy> = {
       undo: "تراجع",
       decided: (title, count, decision, scope) => {
         const subject = count === 1 ? title : `${count} طلبات`;
-        if (decision === "denied") return `${subject}: مرفوض`;
+        if (decision === "denied") {
+          return `${subject}: مرفوض`;
+        }
         return `${subject}: ${{ once: "تمت الموافقة لمرة واحدة", session: "تمت الموافقة لهذه الجلسة", always: "تمت الموافقة دائمًا" }[scope]}`;
       },
       backInQueue: (title) => `أُعيد ${title} إلى قائمة الانتظار`,
@@ -606,15 +601,15 @@ const copy: Record<DemoLocale, Copy> = {
 type Phase = "plan" | "note" | "approval" | "testing" | "summary" | "done";
 
 type State = {
-  calls: ToolCall[];
+  calls: Array<ToolCall>;
   note: string;
   approval?: ToolApprovalRequest;
   summary: string;
-  files: FileChange[];
-  lines: TerminalLine[];
+  files: Array<FileChange>;
+  lines: Array<TerminalLine>;
   testStatus: TerminalRun["status"];
   dark: boolean;
-  checkpoints: Checkpoint[];
+  checkpoints: Array<Checkpoint>;
   activity?: Omit<AgentStatusData, "startedAt">;
   tab: WorkTab;
   phase: Phase;
@@ -623,7 +618,7 @@ type State = {
 const call = (
   id: string,
   name: string,
-  args: Record<string, unknown>,
+  args: Record<string, JsonValue>,
   done: boolean,
   result?: ToolCall["result"],
   durationMs?: number,
@@ -710,7 +705,7 @@ const testFile: FileChange = {
   ],
 };
 
-const testOutput: TerminalLine[] = [
+const testOutput: Array<TerminalLine> = [
   { text: "> web@3.2.0 test settings", stream: "info" },
   { text: "" },
   { text: " RUN  v3.2.4 /repo/apps/web", stream: "info" },
@@ -786,7 +781,7 @@ const readCalls = [
   ),
 ];
 
-const script = (text: Copy): MockStep<State>[] => [
+const script = (text: Copy): Array<MockStep<State>> => [
   wait(700),
   set({
     calls: [call("read", "fs.read", { path: "src/settings/appearance.tsx" }, false)],
@@ -864,13 +859,19 @@ const script = (text: Copy): MockStep<State>[] => [
   set({ phase: "done", tab: "changes" }),
 ];
 
-// The finished run, for the Review variant.
-const finished = Object.fromEntries(
-  Object.entries(copy).map(([locale, text]) => [
-    locale,
-    script(text).reduce((s, step) => step.apply(s), initial(text)),
-  ]),
-) as Record<DemoLocale, State>;
+const at = (minutes: number) =>
+  new Date(Date.UTC(2026, 10, 3, 14, minutes)).toISOString();
+
+const finishOne = (text: Copy): State =>
+  script(text).reduce((s, step) => step.apply(s), initial(text));
+
+// The finished run, for the Review variant. `copy` is total over DemoLocale,
+// so the finished states are built key by key with the same coverage checked.
+const finished: Record<DemoLocale, State> = {
+  en: finishOne(copy.en),
+  he: finishOne(copy.he),
+  ar: finishOne(copy.ar),
+};
 
 function WorkTurn({
   state,
@@ -921,7 +922,7 @@ function WorkTurn({
             { command: "pnpm test settings", approved: "once" },
             state.testStatus === "success",
             "6 passed (6)",
-            3_120,
+            3120,
           )}
           labels={text.toolCall}
           className="max-w-none"
@@ -936,7 +937,9 @@ export default function CodingAgentDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <CodingAgentSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <CodingAgentSkeletonDemo {...props} />;
+  }
   return <CodingAgentLiveDemo {...props} />;
 }
 
@@ -974,8 +977,6 @@ function CodingAgentLiveDemo({
   const [startedAt] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
   const [applying, setApplying] = useState(false);
 
-  const at = (minutes: number) =>
-    new Date(Date.UTC(2026, 10, 3, 14, minutes)).toISOString();
   const running = state.phase !== "done";
 
   const data: CodingAgentData = {
@@ -1034,7 +1035,7 @@ function CodingAgentLiveDemo({
       lines: state.lines,
       status: state.lines.length ? state.testStatus : "running",
       exitCode: state.testStatus === "success" ? 0 : undefined,
-      durationMs: state.testStatus === "success" ? 3_120 : undefined,
+      durationMs: state.testStatus === "success" ? 3120 : undefined,
     },
     checkpoints: state.checkpoints,
     preview: {

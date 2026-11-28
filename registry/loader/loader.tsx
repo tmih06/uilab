@@ -60,7 +60,7 @@ export type ThinkingProps = {
    * Words to cycle through next to the dots, e.g. ["Thinking", "Searching", "Writing"].
    * One word stays put; none shows the dots alone.
    */
-  words?: string[];
+  words?: Array<string>;
   /** How long each word stays, in ms. */
   interval?: number;
   /** Spoken label when no words are shown, for translating. */
@@ -82,7 +82,9 @@ export function Thinking({
   const word = words.length ? words[index % words.length] : undefined;
 
   useEffect(() => {
-    if (words.length < 2) return;
+    if (words.length < 2) {
+      return;
+    }
     const timer = setInterval(() => setIndex((i) => i + 1), interval);
     return () => clearInterval(timer);
   }, [words.length, interval]);

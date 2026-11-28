@@ -4,17 +4,13 @@ import { animate } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { EASE_IN_OUT } from "@/lib/motion-tokens";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  InboxCleanup,
-  inZone,
-  type InboxCleanupLabels,
-  type InboxSender,
-  type InboxZone,
-} from "./inbox-cleanup";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { InboxCleanup, inZone } from "./inbox-cleanup";
+import type { InboxCleanupLabels, InboxSender, InboxZone } from "./inbox-cleanup";
 
 /** Newsletters over the last 90 days: emails a week and the share opened. */
-const SENDERS: InboxSender[] = [
+const SENDERS: Array<InboxSender> = [
   // The unsubscribe zone: frequent and rarely opened.
   { id: "daily-brief", name: "The Daily Brief", perWeek: 7, openRate: 0.02 },
   { id: "morning-ping", name: "Morning Ping", perWeek: 10, openRate: 0.03 },
@@ -88,7 +84,7 @@ type Copy = {
   period?: string;
   zoneLabel?: string;
   formatPerWeek?: (v: number) => string;
-  formatXTick?: (v: number, i: number, ticks: number[]) => string;
+  formatXTick?: (v: number, i: number, ticks: Array<number>) => string;
   labels?: Partial<InboxCleanupLabels>;
 };
 
@@ -196,7 +192,7 @@ const copy: Record<DemoLocale, Copy> = {
 type State = {
   ready: boolean;
   pointed: string | null;
-  excluded: string[];
+  excluded: Array<string>;
   /** Where the script drags the zone's top edge to. */
   top: number;
 };
@@ -214,7 +210,9 @@ export default function InboxCleanupDemo(props: {
   thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <InboxCleanupSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <InboxCleanupSkeletonDemo {...props} />;
+  }
   return <InboxCleanupLiveDemo {...props} />;
 }
 
@@ -253,7 +251,7 @@ function InboxCleanupLiveDemo({
   const text = copy[locale];
   // Dots land, the zone draws in and its senders turn accent, the agent points
   // at the worst offender, then keeps one sender off the list.
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? [
         wait(1000),
         { delay: 0, apply: (s) => ({ ...s, ready: true }) },
@@ -280,9 +278,13 @@ function InboxCleanupLiveDemo({
   // The top edge as last drawn, so a new tug starts where the last one ended.
   const topRef = useRef(ZONE.maxOpenRate);
   useEffect(() => {
-    if (zoneTouched) return;
+    if (zoneTouched) {
+      return;
+    }
     const from = topRef.current;
-    if (from === state.top) return;
+    if (from === state.top) {
+      return;
+    }
     // Glide on the log scale the axis uses, so the edge moves evenly.
     const controls = animate(Math.log(from), Math.log(state.top), {
       duration: 0.6,
@@ -295,10 +297,10 @@ function InboxCleanupLiveDemo({
     return () => controls.stop();
   }, [state.top, zoneTouched]);
   // Once someone checks a box, the script stops steering the selection.
-  const [excluded, setExcluded] = useState<string[] | null>(null);
+  const [excluded, setExcluded] = useState<Array<string> | null>(null);
   const off = excluded ?? state.excluded;
-  const selectedIds = SENDERS.filter((s) => inZone(s, zone) && !off.includes(s.id)).map(
-    (s) => s.id,
+  const selectedIds = SENDERS.flatMap((s) =>
+    inZone(s, zone) && !off.includes(s.id) ? [s.id] : [],
   );
 
   return (
@@ -313,7 +315,7 @@ function InboxCleanupLiveDemo({
       selectedIds={selectedIds}
       onSelectedChange={(ids) =>
         setExcluded(
-          SENDERS.filter((s) => inZone(s, zone) && !ids.includes(s.id)).map((s) => s.id),
+          SENDERS.flatMap((s) => (inZone(s, zone) && !ids.includes(s.id) ? [s.id] : [])),
         )
       }
       highlightedId={state.pointed}

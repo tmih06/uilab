@@ -2,12 +2,13 @@
 
 import { ChatsCircle, Megaphone, Newspaper, PaperPlaneTilt } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  AgentQuestion,
-  type AgentQuestionData,
-  type AgentQuestionLabels,
-  type QuestionAnswer,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { AgentQuestion } from "./agent-question";
+import type {
+  AgentQuestionData,
+  AgentQuestionLabels,
+  QuestionAnswer,
 } from "./agent-question";
 
 /** Keeps a Latin name or a number run in reading order inside RTL text. */
@@ -33,12 +34,14 @@ const announce = (
   reason: string,
 ): AgentQuestionData => ({
   question,
-  options: (Object.keys(icons) as (keyof typeof icons)[]).map((id) => ({
-    id,
-    label: options[id][0],
-    description: options[id][1],
-    icon: icons[id],
-  })),
+  options: Object.keys(icons)
+    .filter((id): id is keyof typeof icons => id in icons)
+    .map((id) => ({
+      id,
+      label: options[id][0],
+      description: options[id][1],
+      icon: icons[id],
+    })),
   multiple: true,
   suggested: { optionId: "banner", reason },
 });
@@ -187,12 +190,12 @@ const copy: Record<DemoLocale, Copy> = {
 };
 
 type State = {
-  selected: string[];
+  selected: Array<string>;
   status: "pending" | "answered" | "delegated";
   answer?: QuestionAnswer;
 };
 
-const singleScript: MockStep<State>[] = [
+const singleScript: Array<MockStep<State>> = [
   wait(2400),
   {
     delay: 0,
@@ -200,7 +203,7 @@ const singleScript: MockStep<State>[] = [
   },
 ];
 
-const multipleScript: MockStep<State>[] = [
+const multipleScript: Array<MockStep<State>> = [
   wait(1600),
   { delay: 0, apply: (s) => ({ ...s, selected: ["banner"] }) },
   { delay: 800, apply: (s) => ({ ...s, selected: ["banner", "discord"] }) },

@@ -1,13 +1,14 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { IsoBars, type IsoBarsLabels, type IsoSeries } from "./iso-bars";
+import { IsoBars } from "./iso-bars";
+import type { IsoBarsLabels, IsoSeries } from "./iso-bars";
 
 // Seeded noise so the server and the client draw the same chart.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -26,7 +27,7 @@ const series = (
   };
 };
 
-const sum = (list: IsoSeries[]) =>
+const sum = (list: Array<IsoSeries>) =>
   list.reduce((n, s) => n + s.values.reduce((m, v) => m + v, 0), 0);
 
 const compact = (n: number) =>
@@ -236,7 +237,7 @@ const copy: Record<
 };
 
 /** Day labels from the English ones ("Oct 23"), in the demo's language. */
-const localDays = (labels: string[], intl: string) =>
+const localDays = (labels: Array<string>, intl: string) =>
   labels.map((label) =>
     new Date(`${label}, 2026 12:00`).toLocaleDateString(intl, {
       month: "short",
@@ -249,7 +250,9 @@ export default function IsoBarsDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <IsoBarsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <IsoBarsSkeletonDemo {...props} />;
+  }
   return <IsoBarsLiveDemo {...props} />;
 }
 
@@ -279,9 +282,9 @@ function IsoBarsLiveDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
-  const named = (list: IsoSeries[]) =>
+  const named = (list: Array<IsoSeries>) =>
     list.map((s) => ({ ...s, label: text.names[s.id] ?? s.label }));
-  const dates = (labels: string[]) =>
+  const dates = (labels: Array<string>) =>
     locale === "en" ? labels : localDays(labels, text.intl);
   const percent = (value: number) => {
     const p = `${(value * 100).toFixed(1)}%`;

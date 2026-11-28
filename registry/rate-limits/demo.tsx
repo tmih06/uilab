@@ -1,13 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  RateLimits,
-  type QueuedCall,
-  type RateLimit,
-  type RateLimitsLabels,
-} from "./rate-limits";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { RateLimits } from "./rate-limits";
+import type { QueuedCall, RateLimit, RateLimitsLabels } from "./rate-limits";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -118,10 +115,14 @@ const copy: Record<
   },
 };
 
-type State = { limits: RateLimit[]; queued: QueuedCall[]; retryAfterMs: number };
+type State = {
+  limits: Array<RateLimit>;
+  queued: Array<QueuedCall>;
+  retryAfterMs: number;
+};
 
-const full: RateLimit[] = [
-  { id: "req", label: "Requests", limit: 4_000, remaining: 4_000, resetsInMs: 0 },
+const full: Array<RateLimit> = [
+  { id: "req", label: "Requests", limit: 4000, remaining: 4000, resetsInMs: 0 },
   {
     id: "in",
     label: "Input tokens",
@@ -154,7 +155,7 @@ const call = (input: number, output: number, delay = 700): MockStep<State> => ({
   }),
 });
 
-const refill = (ids: string[]): MockStep<State> => ({
+const refill = (ids: Array<string>): MockStep<State> => ({
   delay: 0,
   apply: (s) => ({
     ...s,
@@ -164,31 +165,31 @@ const refill = (ids: string[]): MockStep<State> => ({
   }),
 });
 
-const healthy: MockStep<State>[] = [
+const healthy: Array<MockStep<State>> = [
   wait(600),
   call(180_000, 38_000),
   call(240_000, 52_000),
   call(120_000, 21_000),
   call(310_000, 64_000),
   call(90_000, 18_000),
-  wait(2_400),
+  wait(2400),
   refill(["req", "in", "out"]),
   call(150_000, 30_000, 900),
 ];
 
-const queue: QueuedCall[] = [
+const queue: Array<QueuedCall> = [
   { id: "q1", label: "summarize release notes", tokens: 42_000 },
   { id: "q2", label: "draft changelog section", tokens: 28_000 },
   { id: "q3", label: "translate announcement", tokens: 19_000 },
 ];
 
-const throttled: MockStep<State>[] = [
+const throttled: Array<MockStep<State>> = [
   wait(700),
   call(380_000, 140_000),
   call(420_000, 160_000),
   call(300_000, 100_000),
-  { delay: 400, apply: (s) => ({ ...s, queued: queue, retryAfterMs: 8_000 }) },
-  wait(8_200),
+  { delay: 400, apply: (s) => ({ ...s, queued: queue, retryAfterMs: 8000 }) },
+  wait(8200),
   refill(["out"]),
   { delay: 0, apply: (s) => ({ ...s, retryAfterMs: 0 }) },
   ...queue.map((q) => ({
@@ -210,7 +211,9 @@ export default function RateLimitsDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <RateLimitsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <RateLimitsSkeletonDemo {...props} />;
+  }
   return <RateLimitsLiveDemo {...props} />;
 }
 

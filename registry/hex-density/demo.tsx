@@ -1,14 +1,16 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { HexDensity, type HexDensityLabels } from "./hex-density";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { HexDensity } from "./hex-density";
+import type { HexDensityLabels } from "./hex-density";
 
 // Seeded noise so the server and the client draw the same chart.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -20,7 +22,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 
 // Chunks from one query batch: relevant ones cluster around 0.82 similarity and
 // a few hundred tokens; long chunks dilute the match and drift lower.
-function chunks(count: number, seed: number): [number, number][] {
+function chunks(count: number, seed: number): Array<[number, number]> {
   const next = rng(seed);
   return Array.from({ length: count }, () => {
     const tokens = clamp(Math.round(260 * Math.exp(gaussian(next) * 0.55)), 20, 1500);
@@ -34,10 +36,10 @@ function chunks(count: number, seed: number): [number, number][] {
 
 // Requests: response time grows with prompt size, plus a slow tail from
 // cold caches and tool calls.
-function requests(count: number, seed: number): [number, number][] {
+function requests(count: number, seed: number): Array<[number, number]> {
   const next = rng(seed);
   return Array.from({ length: count }, () => {
-    const tokens = clamp(Math.round(3200 * Math.exp(gaussian(next) * 0.7)), 200, 32000);
+    const tokens = clamp(Math.round(3200 * Math.exp(gaussian(next) * 0.7)), 200, 32_000);
     const tail = next() < 0.08 ? 2.2 + next() * 3.5 : 0;
     const seconds = (0.7 + tokens / 9000 + tail) * Math.exp(gaussian(next) * 0.22);
     return [tokens, clamp(seconds, 0.2, 11.8)];
@@ -195,7 +197,7 @@ const copy: Record<
 type State = { count: number };
 
 // New batches land every couple of seconds, like a live eval run.
-const script: MockStep<State>[] = [1, 2, 3].map(() => ({
+const script: Array<MockStep<State>> = [1, 2, 3].map(() => ({
   delay: 1800,
   apply: (s) => ({ count: s.count + 1 }),
 }));
@@ -207,7 +209,9 @@ export default function HexDensityDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <HexDensitySkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <HexDensitySkeletonDemo {...props} />;
+  }
   return <HexDensityLiveDemo {...props} />;
 }
 
@@ -266,7 +270,7 @@ function HexDensityLiveDemo({
         title={scenario.title}
         subtitle={scenario.subtitle}
         points={points}
-        x={{ label: scenario.x, min: 200, max: 32000, format: tok }}
+        x={{ label: scenario.x, min: 200, max: 32_000, format: tok }}
         y={{
           label: scenario.y,
           min: 0,

@@ -2,26 +2,23 @@
 
 import { Key } from "@phosphor-icons/react";
 import { StatusPill } from "@/components/ui/status-pill";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  BlastRadius,
-  type BlastKind,
-  type BlastNode,
-  type BlastRadiusLabels,
-} from "./blast-radius";
+import { BlastRadius } from "./blast-radius";
+import type { BlastKind, BlastNode, BlastRadiusLabels } from "./blast-radius";
 
-const kinds: Record<string, BlastKind> = {
+const kinds = {
   service: { label: "Service", color: "var(--brand)" },
   database: { label: "Database", color: "#1a9e8c" },
   bucket: { label: "Bucket", color: "#bf5af2" },
   key: { label: "Secret", color: "#b8862b" },
   person: { label: "Person", color: "#30b0c7" },
-};
+} satisfies Record<string, BlastKind>;
 
 // Everything a freshly issued API key can read, and what that read opens up.
 // `hop` marks when the scan in the demo flags each node.
-const leaked: (BlastNode & { hop?: number })[] = [
+const leaked: Array<BlastNode & { hop?: number }> = [
   {
     id: "warehouse",
     label: "analytics-warehouse",
@@ -114,16 +111,16 @@ const leaked: (BlastNode & { hop?: number })[] = [
   },
 ];
 
-const toolKinds: Record<string, BlastKind> = {
+const toolKinds = {
   tool: { label: "MCP tool", color: "#5e5ce6" },
   database: { label: "Database", color: "#1a9e8c" },
   bucket: { label: "Bucket", color: "#bf5af2" },
   service: { label: "Service", color: "var(--brand)" },
   key: { label: "Secret", color: "#b8862b" },
-};
+} satisfies Record<string, BlastKind>;
 
 // What a support agent's MCP tools can reach. Write and exec tools are the risk.
-const tools: BlastNode[] = [
+const tools: Array<BlastNode> = [
   { id: "gh", label: "github.read_file", kind: "tool", note: "Read-only, two repos" },
   { id: "repo-app", label: "acme/support-app", parent: "gh", kind: "service" },
   { id: "repo-docs", label: "acme/help-center", parent: "gh", kind: "service" },
@@ -199,7 +196,7 @@ const tools: BlastNode[] = [
 ];
 
 // The scan flags the first hop, then follows the grants one hop further.
-const script: MockStep<number>[] = [
+const script: Array<MockStep<number>> = [
   { delay: 900, apply: () => 1 },
   { delay: 700, apply: () => 2 },
 ];
@@ -350,7 +347,7 @@ const copy: Record<Exclude<DemoLocale, "en">, Translation> = {
 /** Swaps kind labels and node notes for the demo's language. */
 const translate = (
   text: Translation | undefined,
-  nodes: BlastNode[],
+  nodes: Array<BlastNode>,
   kindMap: Record<string, BlastKind>,
 ) =>
   text
@@ -370,7 +367,9 @@ export default function BlastRadiusDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <BlastRadiusSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <BlastRadiusSkeletonDemo {...props} />;
+  }
   return <BlastRadiusLiveDemo {...props} />;
 }
 

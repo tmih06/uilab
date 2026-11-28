@@ -16,9 +16,9 @@ export type MirrorRow = {
   label: string;
   sublabel?: string;
   /** One count per column, stacked above the line. */
-  up: number[];
+  up: Array<number>;
   /** One count per column, stacked below the line. */
-  down: number[];
+  down: Array<number>;
   /** Emphasize this row, e.g. the latest round. */
   current?: boolean;
 };
@@ -39,9 +39,9 @@ export type MirrorStripsSkeletonOptions = {
 
 export type MirrorStripsProps = {
   /** One label per column; every few are drawn under the chart. Pass null while loading. */
-  columns: string[] | null;
+  columns: Array<string> | null;
   /** Rows of mirrored counts. Pass null while loading. */
-  rows: MirrorRow[] | null;
+  rows: Array<MirrorRow> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -53,7 +53,7 @@ export type MirrorStripsProps = {
   title: string;
   subtitle?: string;
   /** Columns pinned with a label above the chart. */
-  marks?: MirrorMark[] | null;
+  marks?: Array<MirrorMark> | null;
   onSelect?: (column: number) => void;
   /** Your own UI strings, for translating. */
   labels?: Partial<MirrorStripsLabels>;
@@ -77,6 +77,14 @@ const defaultLabels: MirrorStripsLabels = {
   instructions: (title) => `${title}. Use arrow keys to read columns.`,
 };
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const LEFT = 64;
 const RIGHT = 44;
 const STACK = 5;
@@ -91,7 +99,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -137,8 +147,8 @@ function MirrorStripsLoaded({
   locale = "en-US",
   className,
 }: Omit<MirrorStripsProps, "columns" | "rows" | "loading" | "skeleton"> & {
-  columns: string[];
-  rows: MirrorRow[];
+  columns: Array<string>;
+  rows: Array<MirrorRow>;
 }) {
   const marks = inputMarks ?? [];
   const labels = { ...defaultLabels, ...labelOverrides };
@@ -167,19 +177,27 @@ function MirrorStripsLoaded({
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(index);
+    if (index !== null) {
+      onSelect?.(index);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!n) return;
-    const keys: Record<string, number> = {
+    if (!n) {
+      return;
+    }
+    const keys = {
       ArrowRight: (active ?? -1) + 1,
       ArrowLeft: (active ?? n) - 1,
       Home: 0,
       End: n - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    } satisfies Record<string, number>;
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    if (!isKeyOf(event.key, keys)) {
+      return;
+    }
     event.preventDefault();
     select((keys[event.key] + n) % n, true);
   };
@@ -496,7 +514,9 @@ function MirrorStripsSkeleton({
   let peak = 1;
   if (rows) {
     for (const row of rows) {
-      for (const value of [...row.up, ...row.down]) peak = Math.max(peak, value);
+      for (const value of [...row.up, ...row.down]) {
+        peak = Math.max(peak, value);
+      }
     }
   }
   const showScaleNote = rows === null || peak > STACK;

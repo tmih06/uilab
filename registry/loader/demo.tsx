@@ -10,8 +10,8 @@ const copy: Record<
     thinking: string;
     history: string;
     uploading: string;
-    words: string[];
-    agentWords: string[];
+    words: Array<string>;
+    agentWords: Array<string>;
   }
 > = {
   en: {

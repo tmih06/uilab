@@ -5,15 +5,8 @@
 
 import { CaretRight, Check, Folder } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -30,7 +23,7 @@ export type DiffHunk = {
   id: string;
   oldStart: number;
   newStart: number;
-  lines: DiffLine[];
+  lines: Array<DiffLine>;
 };
 
 export type FileChange = {
@@ -39,11 +32,11 @@ export type FileChange = {
   /** Previous path for renamed files. */
   from?: string;
   status: FileStatus;
-  hunks: DiffHunk[];
+  hunks: Array<DiffHunk>;
 };
 
 /** Hunk ids to keep, per file id. Hunks left out are reverted. */
-export type HunkSelection = Record<string, string[]>;
+export type HunkSelection = Record<string, Array<string>>;
 
 export type FileChangesSkeletonOptions = {
   /** Number of file placeholders in the tree or tab row before the real cardinality is known. */
@@ -52,7 +45,7 @@ export type FileChangesSkeletonOptions = {
 
 export type FileChangesProps = {
   /** Pass null while the changes are loading. */
-  data: FileChange[] | null;
+  data: Array<FileChange> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -159,12 +152,16 @@ const split = (path: string) => {
   const i = path.lastIndexOf("/");
   return { dir: i < 0 ? "." : path.slice(0, i), name: path.slice(i + 1) };
 };
-const counts = (hunks: DiffHunk[]) =>
+const counts = (hunks: Array<DiffHunk>) =>
   hunks.reduce(
     (n, h) => {
       for (const l of h.lines) {
-        if (l.type === "add") n.add++;
-        if (l.type === "remove") n.remove++;
+        if (l.type === "add") {
+          n.add++;
+        }
+        if (l.type === "remove") {
+          n.remove++;
+        }
       }
       return n;
     },
@@ -187,7 +184,7 @@ function StatusBadge({ status }: { status: FileStatus }) {
   );
 }
 
-function Counts({ hunks }: { hunks: DiffHunk[] }) {
+function Counts({ hunks }: { hunks: Array<DiffHunk> }) {
   const { add, remove } = counts(hunks);
   return (
     <span dir="ltr" className="shrink-0 font-mono text-[0.6875rem] tabular-nums">
@@ -243,7 +240,6 @@ function Hunk({
         {hunk.lines.map((line, i) => {
           // oxlint-disable-next-line react/immutability -- render-local old-line counter
           const o = line.type !== "add" ? oldNo++ : null;
-          // oxlint-disable-next-line react/immutability -- render-local new-line counter
           const n = line.type !== "remove" ? newNo++ : null;
           return (
             <div
@@ -313,7 +309,9 @@ function FileChangesLoaded({
   applying = false,
   labels: labelOverrides,
   className,
-}: Omit<FileChangesProps, "data" | "loading" | "skeleton"> & { data: FileChange[] }) {
+}: Omit<FileChangesProps, "data" | "loading" | "skeleton"> & {
+  data: Array<FileChange>;
+}) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [ownId, setOwnId] = useState(defaultSelectedId ?? data[0]?.id);
   const selectedId = controlledId ?? ownId;
@@ -321,10 +319,10 @@ function FileChangesLoaded({
     setOwnId(id);
     onSelectedChange?.(id);
   };
-  const [reverted, setReverted] = useState<string[]>([]);
+  const [reverted, setReverted] = useState<Array<string>>([]);
   // Files opened from the keyboard swap in instantly; clicks animate.
   const [keyboard, setKeyboard] = useState(false);
-  const [closed, setClosed] = useState<string[]>([]);
+  const [closed, setClosed] = useState<Array<string>>([]);
   const [focusKey, setFocusKey] = useState<string>();
   const [message, setMessage] = useState("");
   const tree = useRef<HTMLUListElement>(null);
@@ -337,9 +335,10 @@ function FileChangesLoaded({
   );
 
   const folders = useMemo(() => {
-    const map = new Map<string, FileChange[]>();
-    for (const f of data)
+    const map = new Map<string, Array<FileChange>>();
+    for (const f of data) {
       map.set(split(f.path).dir, [...(map.get(split(f.path).dir) ?? []), f]);
+    }
     return [...map.entries()];
   }, [data]);
 
@@ -359,10 +358,11 @@ function FileChangesLoaded({
 
   const apply = () => {
     const selection: HunkSelection = {};
-    for (const f of data)
+    for (const f of data) {
       selection[f.id] = f.hunks
         .filter((h) => !reverted.includes(key(f.id, h.id)))
         .map((h) => h.id);
+    }
     setMessage(labels.applyingStatus(kept, total));
     onApply(selection);
   };
@@ -377,11 +377,15 @@ function FileChangesLoaded({
     const sep = active.indexOf(":");
     const type = active.slice(0, sep);
     const id = active.slice(sep + 1);
-    if (e.key === "ArrowDown") move(i + 1);
-    else if (e.key === "ArrowUp") move(i - 1);
-    else if (e.key === "Home") move(0);
-    else if (e.key === "End") move(rows.length - 1);
-    else if (type === "dir" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    if (e.key === "ArrowDown") {
+      move(i + 1);
+    } else if (e.key === "ArrowUp") {
+      move(i - 1);
+    } else if (e.key === "Home") {
+      move(0);
+    } else if (e.key === "End") {
+      move(rows.length - 1);
+    } else if (type === "dir" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
       // The arrow toward the start side collapses: left in LTR, right in RTL.
       const rtl = !!tree.current && getComputedStyle(tree.current).direction === "rtl";
       const collapse = (e.key === "ArrowLeft") !== rtl;
@@ -389,7 +393,9 @@ function FileChangesLoaded({
     } else if (type === "file" && (e.key === "Enter" || e.key === " ")) {
       setKeyboard(true);
       setSelectedId(id);
-    } else return;
+    } else {
+      return;
+    }
     e.preventDefault();
   };
 

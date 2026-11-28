@@ -1,14 +1,12 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  MessageBranches,
-  type MessageBranchesLabels,
-  type MessageVersion,
-} from "./message-branches";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { MessageBranches } from "./message-branches";
+import type { MessageBranchesLabels, MessageVersion } from "./message-branches";
 
-type State = { versions: MessageVersion[]; index: number };
+type State = { versions: Array<MessageVersion>; index: number };
 
 /** Renders `code` spans; enough for the demo copy. Code reads left to right. */
 const md = (text: string) =>
@@ -87,7 +85,7 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const build = (text: Copy): MessageVersion[] => [
+const build = (text: Copy): Array<MessageVersion> => [
   { id: "v1", kind: "original", meta: "sonnet-5.5", content: md(text.answers[0]) },
   { id: "v2", kind: "regenerated", meta: "opus-5.5", content: md(text.answers[1]) },
   { id: "v3", kind: "regenerated", meta: "opus-5.5", content: md(text.answers[2]) },
@@ -106,7 +104,7 @@ const add = (v: MessageVersion, delay: number): MockStep<State> => ({
   apply: (s) => ({ versions: [...s.versions, v], index: s.versions.length }),
 });
 
-const script = (versions: MessageVersion[]): MockStep<State>[] => [
+const script = (versions: Array<MessageVersion>): Array<MockStep<State>> => [
   add(versions[0], 1600),
   add(versions[1], 2200),
   wait(1800),

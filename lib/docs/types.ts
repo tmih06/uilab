@@ -9,7 +9,7 @@ export type PropDef = {
 export type ComponentDocs = {
   /** How to pass your own data and wire callbacks. */
   usage: string;
-  props: PropDef[];
+  props: Array<PropDef>;
   /** Extra types worth documenting, shown under the props table. */
   types?: string;
 };

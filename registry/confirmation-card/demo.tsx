@@ -2,11 +2,11 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ConfirmationCard,
-  type ConfirmationCardLabels,
-  type ConfirmationItem,
-  type ConfirmationStatus,
+import { ConfirmationCard } from "./confirmation-card";
+import type {
+  ConfirmationCardLabels,
+  ConfirmationItem,
+  ConfirmationStatus,
 } from "./confirmation-card";
 
 /** Keeps a Latin name or code in reading order inside RTL text. */
@@ -75,7 +75,7 @@ const copy: Record<
       undo: "ביטול פעולה",
       undoTimeLeft: "הזמן שנותר לביטול",
       seconds: (n) => `${n} שניות`,
-      secondsShort: (n) => String(n),
+      secondsShort: String,
     },
   },
   ar: {
@@ -116,12 +116,12 @@ const copy: Record<
             : n >= 3 && n <= 10
               ? `${n} ثوانٍ`
               : `${n} ثانية`,
-      secondsShort: (n) => String(n),
+      secondsShort: String,
     },
   },
 };
 
-function itemsFor(text: (typeof copy)[DemoLocale]): ConfirmationItem[] {
+function itemsFor(text: (typeof copy)[DemoLocale]): Array<ConfirmationItem> {
   const { rooms, venue, dinner, transfer } = text.items;
   return [
     {
@@ -144,14 +144,16 @@ function itemsFor(text: (typeof copy)[DemoLocale]): ConfirmationItem[] {
   ];
 }
 
-type State = { items: ConfirmationItem[]; status: ConfirmationStatus };
+type State = { items: Array<ConfirmationItem>; status: ConfirmationStatus };
 
 export default function ConfirmationCardDemo(props: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ConfirmationCardSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ConfirmationCardSkeletonDemo {...props} />;
+  }
   return <ConfirmationCardLiveDemo {...props} />;
 }
 

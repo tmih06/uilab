@@ -15,7 +15,7 @@ export type IsoSeries = {
   id: string;
   label: string;
   /** One value per period. Series stack upward in order. */
-  values: number[];
+  values: Array<number>;
   /** Any CSS color. Faces are shaded from it, so it works in both themes. */
   color?: string;
 };
@@ -29,15 +29,15 @@ export type IsoBarsSkeletonOptions = {
 
 export type IsoBarsProps = {
   /** One label per period, drawn along the front edge of the floor. Pass null while loading. */
-  labels: string[] | null;
+  labels: Array<string> | null;
   /** The main stack, drawn in the back row. Pass null while loading. */
-  back: IsoSeries[] | null;
+  back: Array<IsoSeries> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
   skeleton?: IsoBarsSkeletonOptions;
   /** A smaller stack in front of it, e.g. rework or failures. Pass null while it loads. */
-  front?: IsoSeries[] | null;
+  front?: Array<IsoSeries> | null;
   title: string;
   subtitle?: string;
   /** Headline in the header, with an optional flag in warning or negative color. */
@@ -67,7 +67,7 @@ export type IsoBarsLabels = {
   /** Screen-reader summary. `highest` is the period with the tallest main stack. */
   summary: (
     title: string,
-    series: string[],
+    series: Array<string>,
     from: string,
     to: string,
     highest?: string,
@@ -98,6 +98,14 @@ const backPalette = [
 ];
 const frontPalette = ["var(--warning)", "var(--negative)", "#b8862b", "#5e5ce6"];
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 /** Screen units per floor cell. The svg scales to its container. */
 const K = 40;
 /** Gap around a prism inside its cell, as a share of the cell. */
@@ -113,7 +121,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const iso = (u: number, v: number, h: number) =>
   [round((u - v) * K), round(((u + v) * K) / 2 - h)] as const;
 
-const path = (points: (readonly [number, number])[]) =>
+const path = (points: Array<readonly [number, number]>) =>
   `M${points.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
 
 const compact = (n: number) =>
@@ -130,7 +138,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -148,7 +158,7 @@ type Prism = {
   u1: number;
   v0: number;
   v1: number;
-  segments: { series: Colored; h0: number; h1: number }[];
+  segments: Array<{ series: Colored; h0: number; h1: number }>;
   total: number;
   height: number;
 };
@@ -211,19 +221,19 @@ function IsoBarsLoaded({
   strings,
   className,
 }: Omit<IsoBarsProps, "labels" | "back" | "loading" | "skeleton"> & {
-  labels: string[];
-  back: IsoSeries[];
+  labels: Array<string>;
+  back: Array<IsoSeries>;
 }) {
   const front = inputFront ?? [];
   const text = { ...defaultLabels, ...strings };
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
   const [active, setActive] = useState<{ row: IsoRow; index: number } | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
   const n = labels.length;
-  const rows: { row: IsoRow; series: Colored[] }[] = [
+  const rows: Array<{ row: IsoRow; series: Array<Colored> }> = [
     {
       row: "back" as const,
       series: back.map((s, i) => ({
@@ -242,7 +252,7 @@ function IsoBarsLoaded({
   const rowNames = rows.map((r) => r.row);
   const depth = (rowNames.includes("front") ? ROW_V.front : 0) + 1;
 
-  const totalOf = (series: Colored[], i: number) =>
+  const totalOf = (series: Array<Colored>, i: number) =>
     series.reduce((sum, s) => sum + Math.max(0, s.values[i] ?? 0), 0);
   const peak = Math.max(
     1,
@@ -251,7 +261,7 @@ function IsoBarsLoaded({
   // Taller plots for longer floors, so prisms keep their proportions.
   const maxH = Math.min(Math.max((n + depth) * K * 0.4, 140), 280);
 
-  const prisms: Prism[] = rows.flatMap(({ row, series }) =>
+  const prisms: Array<Prism> = rows.flatMap(({ row, series }) =>
     labels.map((_, index) => {
       let h = 0;
       const segments = series.map((s) => {
@@ -309,16 +319,22 @@ function IsoBarsLoaded({
   const select = (next: { row: IsoRow; index: number } | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(next);
-    if (next) onSelect?.(next);
+    if (next) {
+      onSelect?.(next);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!n || !rowNames.length) return;
-    if (event.key === "Escape") return select(null, true);
+    if (!n || !rowNames.length) {
+      return;
+    }
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
     const row = active?.row ?? rowNames[0];
     const index = active?.index;
     const at = rowNames.indexOf(row);
-    const moves: Record<string, { row: IsoRow; index: number }> = {
+    const moves = {
       ArrowRight: { row, index: index === undefined ? 0 : (index + 1) % n },
       ArrowLeft: { row, index: index === undefined ? n - 1 : (index - 1 + n) % n },
       ArrowUp: { row: rowNames[Math.max(at - 1, 0)], index: index ?? 0 },
@@ -328,8 +344,10 @@ function IsoBarsLoaded({
       },
       Home: { row, index: 0 },
       End: { row, index: n - 1 },
-    };
-    if (!(event.key in moves)) return;
+    } satisfies Record<string, { row: IsoRow; index: number }>;
+    if (!isKeyOf(event.key, moves)) {
+      return;
+    }
     event.preventDefault();
     select(moves[event.key], true);
   };
@@ -448,7 +466,9 @@ function IsoBarsLoaded({
               <path d={path([...plate])} className="fill-foreground/[0.05]" />
 
               {labels.map((label, i) => {
-                if (i % labelEvery) return null;
+                if (i % labelEvery) {
+                  return null;
+                }
                 const [x, y] = iso(i + 0.5, depth + PLATE + 0.2, -THICK);
                 const on = active?.index === i;
                 return (
@@ -486,7 +506,9 @@ function IsoBarsLoaded({
                     onClick={() => select({ row: p.row, index: p.index }, false)}
                   >
                     {p.segments.map((s, k) => {
-                      if (s.h1 <= s.h0) return null;
+                      if (s.h1 <= s.h0) {
+                        return null;
+                      }
                       const full = faces(p, s.h0, s.h1, k === last, 1);
                       // Rise from a sliver, not from nothing.
                       const from = faces(p, s.h0, s.h1, k === last, 0.04);
@@ -724,7 +746,7 @@ function IsoBarsSkeleton({
   const fontSize = round(10 / scale);
   const maxY = plate[2][1] + THICK + fontSize * 1.6;
   const labelEvery = Math.max(1, Math.ceil(24 / (K * scale)));
-  const rows: IsoRow[] = hasFront ? ["back", "front"] : ["back"];
+  const rows: Array<IsoRow> = hasFront ? ["back", "front"] : ["back"];
 
   // The tallest placeholder sits where stale data had its peak when known.
   // That position is only a layout hint; the heights drawn remain neutral.
@@ -734,8 +756,10 @@ function IsoBarsSkeleton({
   };
   let peak = fallbackPeak;
   let peakTotal = 0;
-  const collectPeak = (row: IsoRow, series: IsoSeries[] | null | undefined) => {
-    if (!series) return;
+  const collectPeak = (row: IsoRow, series: Array<IsoSeries> | null | undefined) => {
+    if (!series) {
+      return;
+    }
     for (let index = 0; index < n; index++) {
       const total = series.reduce(
         (sum, entry) => sum + Math.max(0, entry.values[index] ?? 0),
@@ -837,7 +861,9 @@ function IsoBarsSkeleton({
             })}
 
             {Array.from({ length: n }, (_, index) => {
-              if (index % labelEvery) return null;
+              if (index % labelEvery) {
+                return null;
+              }
               const [x, y] = iso(index + 0.5, depth + PLATE + 0.2, -THICK);
               return (
                 <rect

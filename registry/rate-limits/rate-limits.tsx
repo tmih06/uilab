@@ -5,14 +5,8 @@
 
 import { ArrowClockwise, Check, Clock, Gauge, Hourglass } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -49,9 +43,9 @@ export type RateLimitsProps = {
   data: {
     /** e.g. "opus-5.5 · Tier 3". */
     model?: string;
-    limits: RateLimit[];
+    limits: Array<RateLimit>;
     /** Calls waiting for capacity, oldest first. */
-    queued?: QueuedCall[];
+    queued?: Array<QueuedCall>;
     /** Set when the API answered 429; counts down locally. */
     retryAfterMs?: number;
   } | null;
@@ -421,7 +415,8 @@ function RateLimitsSkeleton({
   // Refetching a throttled card keeps a neutral placeholder for the retry and
   // queue area — never warning-tinted, so it can't be read as a real 429.
   const throttledHint =
-    data != null &&
+    data !== null &&
+    data !== undefined &&
     ((data.retryAfterMs ?? 0) > 0 ||
       (data.queued?.length ?? 0) > 0 ||
       data.limits.some((l) => l.remaining === 0));

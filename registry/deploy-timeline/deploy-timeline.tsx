@@ -127,7 +127,9 @@ const defaultLabels: DeployTimelineLabels = {
   min: (score) => `min ${score}`,
   points: (delta) => `${delta} pts`,
   duration: (minutes) => {
-    if (minutes < 60) return `${Math.round(minutes)} min`;
+    if (minutes < 60) {
+      return `${Math.round(minutes)} min`;
+    }
     const h = Math.floor(minutes / 60);
     const m = Math.round(minutes % 60);
     return m ? `${h} h ${m} min` : `${h} h`;
@@ -171,8 +173,9 @@ const defaultLabels: DeployTimelineLabels = {
 const RTL_SCRIPT = /[\u0590-\u08ff]/;
 
 function RollingText({ value, className }: { value: string; className?: string }) {
-  if (!RTL_SCRIPT.test(value))
+  if (!RTL_SCRIPT.test(value)) {
     return <RollingNumber value={value} className={className} />;
+  }
   return (
     <span className={className}>
       {value
@@ -189,7 +192,7 @@ export type DeployTimelineSkeletonOptions = {
 
 export type DeployTimelineProps = {
   /** Deploys in any order; they are sorted by `at`. Pass null while loading. */
-  deploys: Deploy[] | null;
+  deploys: Array<Deploy> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -205,7 +208,7 @@ export type DeployTimelineProps = {
   title?: string;
   subtitle?: string;
   /** Chips under the chart. Defaults to live version, canary, eval and deploy count; `[]` hides them. */
-  stats?: DeployStat[];
+  stats?: Array<DeployStat>;
   /** Controlled selection. Defaults to internal state. */
   selectedId?: string | null;
   /** Called when a marker is clicked; `null` when the selection is cleared. */
@@ -254,15 +257,19 @@ const REVEAL = 1.5;
 const REVEAL_EASE = [0.3, 0.1, 0.2, 1] as const;
 
 const round = (n: number) => Math.round(n * 100) / 100;
+// String and number are checked first, so the `Date` case needs no runtime
+// test at all: well-typed callers can only pass a Date there.
 const ms = (v: Date | string | number) =>
-  typeof v === "number" ? v : v instanceof Date ? v.getTime() : new Date(v).getTime();
+  typeof v === "number" ? v : typeof v === "string" ? new Date(v).getTime() : v.getTime();
 
 const defaultScore = (score: number) => score.toFixed(3);
 
 /** Delta in points with a real minus sign: "−4.4". */
 function signed(delta: number) {
   const p = Math.round(delta * 1000) / 10;
-  if (p === 0) return "±0";
+  if (p === 0) {
+    return "±0";
+  }
   return `${p < 0 ? "−" : "+"}${Math.abs(p).toFixed(1)}`;
 }
 
@@ -274,7 +281,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -284,14 +293,14 @@ function useWidth() {
 }
 
 /** Walks the deploys in order and works out what was live when. */
-function analyze(deploys: Deploy[], threshold: number | undefined, now: number) {
+function analyze(deploys: Array<Deploy>, threshold: number | undefined, now: number) {
   const sorted = [...deploys]
     .map((d) => ({ d, at: ms(d.at) }))
     .sort((a, b) => a.at - b.at);
   const main = sorted.filter((x) => x.d.canary === undefined);
-  const canary = sorted.filter((x) => x.d.canary !== undefined).at(-1);
+  const canary = sorted.findLast((x) => x.d.canary !== undefined);
 
-  const segments: Segment[] = [];
+  const segments: Array<Segment> = [];
   const before = new Map<string, number | null>();
   let good: (typeof main)[number] | undefined;
   main.forEach((x, i) => {
@@ -307,7 +316,7 @@ function analyze(deploys: Deploy[], threshold: number | undefined, now: number) 
         regression: true,
       });
       // The previous version takes the traffic back.
-      if (good && back < next)
+      if (good && back < next) {
         segments.push({
           owner: good.d.id,
           from: back,
@@ -315,6 +324,7 @@ function analyze(deploys: Deploy[], threshold: number | undefined, now: number) 
           score: good.d.score,
           regression: false,
         });
+      }
     } else {
       segments.push({
         owner: x.d.id,
@@ -327,9 +337,11 @@ function analyze(deploys: Deploy[], threshold: number | undefined, now: number) 
     }
   });
   const live = good?.d;
-  if (canary) before.set(canary.d.id, live?.score ?? null);
+  if (canary) {
+    before.set(canary.d.id, live?.score ?? null);
+  }
 
-  const items: Item[] = sorted.map(({ d, at }) => {
+  const items: Array<Item> = sorted.map(({ d, at }) => {
     const rolled = d.rolledBackAfter !== undefined;
     const below = threshold !== undefined && d.score < threshold;
     const status: Status =
@@ -355,7 +367,7 @@ function analyze(deploys: Deploy[], threshold: number | undefined, now: number) 
   const goodOnes = items.filter(
     (x) => x.d.canary === undefined && !x.regression && x.d.id !== live?.id,
   );
-  const previous = goodOnes.filter((x) => !live || x.at < ms(live.at)).at(-1)?.d;
+  const previous = goodOnes.findLast((x) => !live || x.at < ms(live.at))?.d;
 
   return { items, segments, live, canary: canary?.d, previous };
 }
@@ -398,7 +410,7 @@ function DeployTimelineLoaded({
   labels: labelOverrides,
   className,
 }: Omit<DeployTimelineProps, "deploys" | "loading" | "skeleton"> & {
-  deploys: Deploy[];
+  deploys: Array<Deploy>;
 }) {
   const t = { ...defaultLabels, ...labelOverrides };
   const points = (delta: number) => t.points(signed(delta));
@@ -411,7 +423,7 @@ function DeployTimelineLoaded({
         day: "numeric",
         timeZone: "UTC",
       }).format(date));
-  const uid = useId().replace(/:/g, "");
+  const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
   const [hovered, setHovered] = useState<string | null>(null);
@@ -423,8 +435,12 @@ function DeployTimelineLoaded({
   useMotionValueEvent(progress, "change", setRevealed);
   const introDone = revealed >= 1;
   useEffect(() => {
-    if (!measured) return;
-    if (!playIntro) return progress.jump(1);
+    if (!measured) {
+      return;
+    }
+    if (!playIntro) {
+      return progress.jump(1);
+    }
     const controls = animate(progress, 1, { duration: REVEAL, ease: REVEAL_EASE });
     return () => controls.stop();
   }, [measured, playIntro, progress]);
@@ -458,7 +474,7 @@ function DeployTimelineLoaded({
           : it.status === "below"
             ? t.belowMin
             : t.kinds[it.d.kind];
-  const rowEnds: number[] = [];
+  const rowEnds: Array<number> = [];
   const railLabels = items.map((it) => {
     const w = Math.ceil(
       Math.max(
@@ -470,7 +486,9 @@ function DeployTimelineLoaded({
     );
     const left = Math.min(Math.max(x(it.at) - w / 2, 0), Math.max(width - w, 0));
     let row = rowEnds.findIndex((e) => left >= e + 4);
-    if (row < 0) row = rowEnds.length < 2 ? rowEnds.length : 1;
+    if (row < 0) {
+      row = rowEnds.length < 2 ? rowEnds.length : 1;
+    }
     rowEnds[row] = left + w;
     return { id: it.d.id, left, w, row };
   });
@@ -496,10 +514,11 @@ function DeployTimelineLoaded({
     round(plotBottom - ((Math.min(Math.max(v, y0), y1) - y0) / (y1 - y0)) * plotH);
 
   // Segments in pixels. A rollback gets a minimum width so the dip shows.
-  const px = segments.reduce<(Segment & { a: number; b: number })[]>((out, s) => {
+  const px = segments.reduce<Array<Segment & { a: number; b: number }>>((out, s) => {
     const a = Math.max(x(s.from), out.at(-1)?.b ?? -Infinity);
     const b = Math.max(x(s.to), s.regression && s.owner !== live?.id ? a + MIN_DIP : a);
-    return [...out, { ...s, a, b }];
+    out.push({ ...s, a, b });
+    return out;
   }, []);
   const lineEnd = px.at(-1)?.b ?? x(now);
   const path = px
@@ -515,14 +534,19 @@ function DeployTimelineLoaded({
   });
   const canaryTarget = canary ? y(canary.score) : 0;
   useEffect(() => {
-    if (reduce || !introDone) canaryY.jump(canaryTarget);
-    else canaryY.set(canaryTarget);
+    if (reduce || !introDone) {
+      canaryY.jump(canaryTarget);
+    } else {
+      canaryY.set(canaryTarget);
+    }
   }, [canaryTarget, canaryY, reduce, introDone]);
 
   // Selection, hover and the callout
   const selected = selectedId !== undefined ? selectedId : ownSelected;
   const select = (id: string | null) => {
-    if (selectedId === undefined) setOwnSelected(id);
+    if (selectedId === undefined) {
+      setOwnSelected(id);
+    }
     onSelect?.(id ? (items.find((it) => it.d.id === id)?.d ?? null) : null);
   };
   const emphasis = hovered ?? selected;
@@ -537,25 +561,32 @@ function DeployTimelineLoaded({
   // oxlint-disable-next-line react/exhaustive-deps
   useLayoutEffect(() => {
     const parent = ref.current?.parentElement;
-    if (parent) setRtl(getComputedStyle(parent).direction === "rtl");
+    if (parent) {
+      setRtl(getComputedStyle(parent).direction === "rtl");
+    }
   });
 
   const calloutRef = useRef<HTMLDivElement>(null);
   const [calloutW, setCalloutW] = useState(220);
   useLayoutEffect(() => {
-    if (calloutRef.current) setCalloutW(calloutRef.current.offsetWidth);
+    if (calloutRef.current) {
+      setCalloutW(calloutRef.current.offsetWidth);
+    }
   }, [calloutId, width, measured, deploys]);
 
   const pick = (event: React.PointerEvent) => {
     const box = event.currentTarget.getBoundingClientRect();
     const px0 = event.clientX - box.left;
     const py = event.clientY - box.top;
-    if (py > plotBottom + 6) return setHovered(null);
+    if (py > plotBottom + 6) {
+      return setHovered(null);
+    }
     const nearest = items
       .map((it) => ({ id: it.d.id, dx: Math.abs(x(it.at) - px0) }))
       .sort((a, b) => a.dx - b.dx)[0];
-    if (py < railY + 14)
+    if (py < railY + 14) {
       return setHovered(nearest && nearest.dx < 24 ? nearest.id : null);
+    }
     if (canary && px0 >= canaryX && px0 <= canaryEnd + 8 && live) {
       const toCanary = Math.abs(py - canaryY.get());
       const toLive = Math.abs(py - y(live.score));
@@ -571,31 +602,36 @@ function DeployTimelineLoaded({
   const days = (end - start) / DAY;
   const fit = Math.max(Math.floor(width / (narrow ? 48 : 84)), 2);
   const every = [1, 2, 3, 4, 7, 14, 30, 61, 91].find((n) => days / n <= fit) ?? 182;
-  const ticks: number[] = [];
+  const ticks: Array<number> = [];
   for (let t = Math.ceil(start / DAY) * DAY; t <= end; t += DAY) {
-    if (Math.round((t - Math.ceil(start / DAY) * DAY) / DAY) % every === 0) ticks.push(t);
+    if (Math.round((t - Math.ceil(start / DAY) * DAY) / DAY) % every === 0) {
+      ticks.push(t);
+    }
   }
 
   // Labels stay inside the chart and drop out rather than collide.
-  const axis = ticks.reduce<{ t: number; x: number; text: string; right: number }[]>(
+  const axis = ticks.reduce<Array<{ t: number; x: number; text: string; right: number }>>(
     (out, t) => {
       const text = formatDate(new Date(t));
       const half = (text.length * 6 + 4) / 2;
       const cx = Math.min(Math.max(x(t), half), width - half);
-      if (out.length && cx - half < (out.at(-1)?.right ?? 0) + 8) return out;
-      return [...out, { t, x: cx, text, right: cx + half }];
+      if (out.length && cx - half < (out.at(-1)?.right ?? 0) + 8) {
+        return out;
+      }
+      out.push({ t, x: cx, text, right: cx + half });
+      return out;
     },
     [],
   );
 
   // Stats
   const model = live
-    ? items
-        .filter((it) => it.d.kind === "model" && !it.regression && it.at <= ms(live.at))
-        .at(-1)
+    ? items.findLast(
+        (it) => it.d.kind === "model" && !it.regression && it.at <= ms(live.at),
+      )
     : undefined;
   const rolled = items.filter((it) => it.regression).length;
-  const stats: DeployStat[] = statsProp ?? [
+  const stats: Array<DeployStat> = statsProp ?? [
     ...(live
       ? [
           {
@@ -836,7 +872,9 @@ function DeployTimelineLoaded({
                   const prev = px[i - 1];
                   const nextSeg = px[i + 1];
                   const on = s.owner === emphasis;
-                  if (!on && !s.regression) return null;
+                  if (!on && !s.regression) {
+                    return null;
+                  }
                   // Regressions carry their drop and recovery in the danger tone.
                   const d = s.regression
                     ? `M${s.a} ${prev ? y(prev.score) : y(s.score)}V${y(s.score)}H${s.b}${nextSeg ? `V${y(nextSeg.score)}` : ""}`
@@ -1070,7 +1108,7 @@ function DeployTimelineLoaded({
             <div className="mt-3 flex flex-wrap gap-1.5">
               {stats.map((s) => (
                 <span
-                  key={s.label.replace(/[\d.%]+/g, "")}
+                  key={s.label.replaceAll(/[\d.%]+/g, "")}
                   className={cn(
                     "inline-flex h-6 items-center gap-1.5 rounded-lg px-2 font-mono text-[0.6875rem] whitespace-nowrap",
                     s.tone === "brand"

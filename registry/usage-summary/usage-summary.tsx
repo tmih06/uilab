@@ -5,7 +5,8 @@
 
 import { ArrowDownRight, ArrowUpRight, ChartBar, Warning } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -44,8 +45,8 @@ export type UsageSummarySkeletonOptions = {
 export type UsageSummaryProps = {
   /** Pass null while the usage report is loading. */
   data: {
-    days: UsageDay[];
-    models: UsageModel[];
+    days: Array<UsageDay>;
+    models: Array<UsageModel>;
     /** Total cost of the previous period of the same length, for the delta. */
     previousCost?: number;
     budget?: { limit: number; label?: string };
@@ -119,6 +120,14 @@ const palette = ["var(--brand)", "#bf5af2", "#40b4ff", "#f5c000", "#30c05a", "#8
 
 const spring = { type: "spring", duration: 0.5, bounce: 0 } as const;
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const formatTokens = (n: number) =>
   n < 1000
     ? `${Math.round(n)}`
@@ -184,7 +193,7 @@ function UsageSummaryLoaded({
   // stepping with the keyboard swaps it instantly.
   const [instantTip, setInstantTip] = useState(false);
   const [focusIndex, setFocusIndex] = useState(days.length - 1);
-  const bars = useRef<(HTMLButtonElement | null)[]>([]);
+  const bars = useRef<Array<HTMLButtonElement | null>>([]);
 
   const totalCost = days.reduce((n, d) => n + sum(d, "cost"), 0);
   const totalTokens = days.reduce((n, d) => n + sum(d, "tokens"), 0);
@@ -293,13 +302,13 @@ function UsageSummaryLoaded({
                     onBlur={() => setActive(null)}
                     onClick={() => onSelectDay?.(day)}
                     onKeyDown={(e) => {
-                      const keys: Record<string, number> = {
+                      const keys = {
                         ArrowLeft: i - 1,
                         ArrowRight: i + 1,
                         Home: 0,
                         End: days.length - 1,
-                      };
-                      if (e.key in keys) {
+                      } satisfies Record<string, number>;
+                      if (isKeyOf(e.key, keys)) {
                         e.preventDefault();
                         move(keys[e.key]);
                       }
@@ -513,7 +522,8 @@ function UsageSummarySkeleton({
   const title = titleProp ?? labels.title;
   const count = skeleton?.count ?? data?.days.length ?? 7;
   const modelRows = skeleton?.models ?? data?.models.length ?? 3;
-  const budget = skeleton?.budget ?? (data ? data.budget != null : true);
+  const budget =
+    skeleton?.budget ?? (data ? data.budget !== null && data.budget !== undefined : true);
   const dense = count > 14;
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
-import { Avatar, AvatarGroup, type AvatarLabels } from "@/components/ui/agent-avatar";
+import { Avatar, AvatarGroup } from "@/components/ui/agent-avatar";
+import type { AvatarLabels } from "@/components/ui/agent-avatar";
 import type { DemoLocale } from "@/components/docs/demo";
 
 /** Names stay as they are; only the spoken status and group labels change. */

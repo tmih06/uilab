@@ -27,7 +27,7 @@ export type EvalRacer = {
   /** Cases scored so far, `0…total`. */
   scored: number;
   /** Duration of each completed lap, in seconds. */
-  laps?: number[];
+  laps?: Array<number>;
 };
 
 export type EvalRaceLabels = {
@@ -90,6 +90,14 @@ export type EvalRaceLabels = {
   status: (name: string, final: boolean) => string;
 };
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const defaultLabels: EvalRaceLabels = {
@@ -144,7 +152,7 @@ export type EvalRaceSkeletonOptions = {
 
 export type EvalRaceProps = {
   /** Pass null while the race configuration is loading. */
-  racers: EvalRacer[] | null;
+  racers: Array<EvalRacer> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -182,14 +190,16 @@ type Standing = EvalRacer & {
 
 const ROW = 40;
 const round = (n: number) => Math.round(n * 100) / 100;
-const sum = (xs: number[] = []) => xs.reduce((a, b) => a + b, 0);
+const sum = (xs: Array<number> = []) => xs.reduce((a, b) => a + b, 0);
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   // null until measured, so the track draws once at its real size.
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -212,14 +222,18 @@ function stadium(width: number, height: number, margin: number) {
   /** Point `laps` around, clockwise from the start line at the bottom centre. */
   const at = (laps: number, rad = r): [number, number] => {
     let s = (((laps % 1) + 1) % 1) * perimeter;
-    if (s < straight / 2) return [mid - s, cy + rad];
+    if (s < straight / 2) {
+      return [mid - s, cy + rad];
+    }
     s -= straight / 2;
     if (s < arc) {
       const a = Math.PI / 2 + s / r;
       return [x0 + rad * Math.cos(a), cy + rad * Math.sin(a)];
     }
     s -= arc;
-    if (s < straight) return [x0 + s, cy - rad];
+    if (s < straight) {
+      return [x0 + s, cy - rad];
+    }
     s -= straight;
     if (s < arc) {
       const a = -Math.PI / 2 + s / r;
@@ -240,12 +254,12 @@ function stadium(width: number, height: number, margin: number) {
 type Track = ReturnType<typeof stadium>;
 
 function rankRacers(
-  racers: EvalRacer[],
+  racers: Array<EvalRacer>,
   total: number,
   perLap: number,
   formatTime: (s: number) => string,
   t: EvalRaceLabels,
-): Standing[] {
+): Array<Standing> {
   const laps = Math.ceil(total / perLap);
   const sorted = racers
     .map((r, i) => ({ r, i }))
@@ -266,13 +280,14 @@ function rankRacers(
             : time > 0
               ? `+${formatTime(time)}`
               : "+0";
+    const last = r.laps?.at(-1) ?? null;
     return {
       ...r,
       rank,
       done: r.scored >= total,
       lap: Math.min(Math.floor(r.scored / perLap) + 1, laps),
       best: r.laps?.length ? Math.min(...r.laps) : null,
-      last: r.laps?.length ? r.laps[r.laps.length - 1] : null,
+      last,
       behind,
       gap,
     };
@@ -305,7 +320,7 @@ function EvalRaceLoaded({
   onSelect,
   className,
 }: Omit<EvalRaceProps, "racers" | "loading" | "skeleton"> & {
-  racers: EvalRacer[];
+  racers: Array<EvalRacer>;
 }) {
   const t = { ...defaultLabels, ...labelOverrides };
   const [active, setActive] = useState<string | null>(null);
@@ -347,20 +362,28 @@ function EvalRaceLoaded({
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const n = standings.length;
-    if (!n) return;
+    if (!n) {
+      return;
+    }
     const index = standings.findIndex((s) => s.id === active);
     // Left and right swap meaning in right-to-left layouts.
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const keys: Record<string, number> = {
-      ArrowDown: index + 1,
-      [rtl ? "ArrowLeft" : "ArrowRight"]: index + 1,
-      ArrowUp: (index < 0 ? n : index) - 1,
-      [rtl ? "ArrowRight" : "ArrowLeft"]: (index < 0 ? n : index) - 1,
+    const forward = index + 1;
+    const backward = (index < 0 ? n : index) - 1;
+    const keys = {
+      ArrowDown: forward,
+      ArrowUp: backward,
+      ArrowRight: rtl ? backward : forward,
+      ArrowLeft: rtl ? forward : backward,
       Home: 0,
       End: n - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    } satisfies Record<string, number>;
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    if (!isKeyOf(event.key, keys)) {
+      return;
+    }
     event.preventDefault();
     select(standings[(keys[event.key] + n) % n].id, true);
   };
@@ -499,7 +522,12 @@ function EvalRaceLoaded({
               style={{ height: standings.length * ROW }}
             >
               {racers.map((racer) => {
-                const s = standings.find((x) => x.id === racer.id)!;
+                // rankRacers maps every racer into the standings, so this
+                // always finds one for real data.
+                const s = standings.find((x) => x.id === racer.id);
+                if (!s) {
+                  return null;
+                }
                 return (
                   <motion.div
                     key={racer.id}
@@ -729,7 +757,7 @@ function EvalRaceSkeleton({
   );
 }
 
-function skeletonCount(racers: EvalRacer[] | null, override?: number) {
+function skeletonCount(racers: Array<EvalRacer> | null, override?: number) {
   return override ?? racers?.length ?? 4;
 }
 
@@ -844,7 +872,7 @@ function TrackView({
   onSelect,
   className,
 }: {
-  standings: Standing[];
+  standings: Array<Standing>;
   perLap: number;
   active: string | null;
   mini?: boolean;
@@ -933,7 +961,9 @@ function TrackView({
           {Array.from({ length: 8 }, (_, k) => {
             const col = k % 2;
             const row = Math.floor(k / 2);
-            if ((row + col) % 2) return null;
+            if ((row + col) % 2) {
+              return null;
+            }
             return (
               <rect
                 key={k}
@@ -1016,8 +1046,11 @@ function Marker({
   // Scores land in steps; a critically damped spring turns them into a glide.
   const pos = useSpring(laps, { stiffness: 70, damping: 18, restDelta: 0.0002 });
   useEffect(() => {
-    if (reduce) pos.jump(laps);
-    else pos.set(laps);
+    if (reduce) {
+      pos.jump(laps);
+    } else {
+      pos.set(laps);
+    }
   }, [laps, pos, reduce]);
 
   const velocity = useVelocity(pos);
@@ -1034,7 +1067,9 @@ function Marker({
   const streak = useTransform(tail, (t) => Math.min(t / 0.02, 1));
 
   if (part === "trail") {
-    if (mini || reduce) return null;
+    if (mini || reduce) {
+      return null;
+    }
     return (
       <motion.path
         d={track.path()}

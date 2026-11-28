@@ -1,12 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  CheckpointTimeline,
-  type Checkpoint,
-  type CheckpointTimelineLabels,
-} from "./checkpoint-timeline";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { CheckpointTimeline } from "./checkpoint-timeline";
+import type { Checkpoint, CheckpointTimelineLabels } from "./checkpoint-timeline";
 
 const f = (path: string, additions: number, deletions: number) => ({
   path,
@@ -14,7 +12,7 @@ const f = (path: string, additions: number, deletions: number) => ({
   deletions,
 });
 
-const checkpointsEn: Checkpoint[] = [
+const checkpointsEn: Array<Checkpoint> = [
   { id: "c1", label: "Read the yargs setup in src/cli.ts", at: "18m ago", files: [] },
   {
     id: "c2",
@@ -70,7 +68,7 @@ const arCount = (n: number, one: string, two: string, few: string, many: string)
 /** Turn summaries and times per language; file paths stay as they are. */
 const copy: Record<
   DemoLocale,
-  { turns?: [string, string][]; labels?: Partial<CheckpointTimelineLabels> }
+  { turns?: Array<[string, string]>; labels?: Partial<CheckpointTimelineLabels> }
 > = {
   en: {},
   he: {
@@ -158,14 +156,14 @@ const copy: Record<
   },
 };
 
-type State = { data: Checkpoint[]; selected?: string; confirming: boolean };
+type State = { data: Array<Checkpoint>; selected?: string; confirming: boolean };
 
 const select = (id: string, delay: number): MockStep<State> => ({
   delay,
   apply: (s) => ({ ...s, selected: id }),
 });
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   wait(1200),
   select("c7", 0),
   select("c6", 700),
@@ -186,7 +184,9 @@ export default function CheckpointTimelineDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <CheckpointTimelineSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <CheckpointTimelineSkeletonDemo {...props} />;
+  }
   return <CheckpointTimelineLiveDemo {...props} />;
 }
 

@@ -63,9 +63,11 @@ export function CommandPalette({ onSelect }: { onSelect: (href: string) => void 
 }
 
 // Substring match instead of cmdk's fuzzy scoring — fuzzy matches every long description.
-function filter(value: string, search: string, keywords: string[] = []) {
+function filter(value: string, search: string, keywords: Array<string> = []) {
   const query = search.trim().toLowerCase();
-  if (value.toLowerCase().includes(query)) return 1;
+  if (value.toLowerCase().includes(query)) {
+    return 1;
+  }
   return keywords.some((keyword) => keyword.toLowerCase().includes(query)) ? 0.5 : 0;
 }
 

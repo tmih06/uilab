@@ -5,12 +5,8 @@ import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
-import {
-  Dialog,
-  DialogClose,
-  Sheet,
-  type ModalLabels,
-} from "@/components/ui/modal-sheet";
+import { Dialog, DialogClose, Sheet } from "@/components/ui/modal-sheet";
+import type { ModalLabels } from "@/components/ui/modal-sheet";
 import { TextField } from "@/components/ui/text-field";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
@@ -19,7 +15,7 @@ const ltr = (text: string) => `⁦${text}⁩`;
 const copy: Record<
   DemoLocale,
   {
-    chats: string[];
+    chats: Array<string>;
     chatsTitle: string;
     chatsHint: string;
     openHistory: string;

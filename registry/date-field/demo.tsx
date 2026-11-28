@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { Calendar, DatePicker, type CalendarLabels, type DateRange } from "./date-field";
+import { Calendar, DatePicker } from "./date-field";
+import type { CalendarLabels, DateRange } from "./date-field";
 
 // Fixed dates so the prerendered demo matches the browser.
 const base = new Date(2026, 10, 3);

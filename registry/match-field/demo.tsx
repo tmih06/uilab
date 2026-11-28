@@ -2,9 +2,10 @@
 
 import { Robot } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { MatchField, type MatchFieldLabels, type MatchItem } from "./match-field";
+import { MatchField } from "./match-field";
+import type { MatchFieldLabels, MatchItem } from "./match-field";
 
-const candidates: MatchItem[] = [
+const candidates: Array<MatchItem> = [
   { id: "lh", name: "Lena Hoffmann", sector: 0, score: 0.96 },
   { id: "dp", name: "Dev Patel", sector: 0, score: 0.62 },
   { id: "mk", name: "Malik Kaya", sector: 1, score: 0.91 },
@@ -15,7 +16,7 @@ const candidates: MatchItem[] = [
   { id: "yo", name: "Yuki Ono", sector: 2, score: 0.58 },
 ];
 
-const bots: MatchItem[] = [
+const bots: Array<MatchItem> = [
   { id: "billing", name: "billing-agent", initials: "BA", sector: 0, score: 0.94 },
   { id: "refunds", name: "refunds-bot", initials: "RF", sector: 0, score: 0.71 },
   { id: "triage", name: "support-triage", initials: "ST", sector: 1, score: 0.88 },
@@ -29,8 +30,8 @@ const ltr = (text: string) => `⁦${text}⁩`;
 
 type Copy = {
   locale: string;
-  bots: { title: string; subtitle: string; sectors: string[] };
-  candidates: { title: string; subtitle: string; sectors: string[] };
+  bots: { title: string; subtitle: string; sectors: Array<string> };
+  candidates: { title: string; subtitle: string; sectors: Array<string> };
   labels?: Partial<MatchFieldLabels>;
 };
 
@@ -98,7 +99,9 @@ export default function MatchFieldDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <MatchFieldSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <MatchFieldSkeletonDemo {...props} />;
+  }
   return <MatchFieldLiveDemo {...props} />;
 }
 

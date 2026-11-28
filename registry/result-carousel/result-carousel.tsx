@@ -39,7 +39,7 @@ export type ResultCarouselProps = {
    * Results to show. Pass null while they load — the carousel renders a
    * layout-preserving skeleton. An empty array is a valid empty result set.
    */
-  data: ResultItem[] | null;
+  data: Array<ResultItem> | null;
   title: string;
   subtitle?: string;
   /** Smaller cards without images. */
@@ -101,14 +101,16 @@ function ResultCarouselLoaded({
   onOpen,
   labels: labelOverrides,
   className,
-}: Omit<ResultCarouselProps, "loading" | "skeleton"> & { data: ResultItem[] }) {
+}: Omit<ResultCarouselProps, "loading" | "skeleton"> & { data: Array<ResultItem> }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
   const measure = useCallback(() => {
     const el = track.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     // scrollLeft runs negative in RTL, so measure distance from the start edge.
     const from = Math.abs(el.scrollLeft);
     setEdges({
@@ -120,7 +122,9 @@ function ResultCarouselLoaded({
   useEffect(() => {
     measure();
     const el = track.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
@@ -130,7 +134,9 @@ function ResultCarouselLoaded({
   const page = (dir: 1 | -1) => {
     const el = track.current;
     const card = el?.querySelector<HTMLElement>("[data-card]");
-    if (!el || !card) return;
+    if (!el || !card) {
+      return;
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const rtl = getComputedStyle(el).direction === "rtl";
     el.scrollBy({

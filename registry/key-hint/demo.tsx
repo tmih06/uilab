@@ -1,10 +1,11 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { Kbd, KeyCombo, type KeyHintLabels } from "./key-hint";
+import { Kbd, KeyCombo } from "./key-hint";
+import type { KeyHintLabels } from "./key-hint";
 
 type Copy = {
-  rows: [label: string, keys: string][];
+  rows: Array<[label: string, keys: string]>;
   /** Inline sentences, split around the key chips. */
   press: string;
   toSearch: string;

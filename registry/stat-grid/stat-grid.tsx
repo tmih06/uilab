@@ -24,7 +24,7 @@ export type Stat = {
   /** Whether a rise is good (revenue) or bad (latency, churn). */
   higherIsBetter?: boolean;
   /** Recent values, oldest first, for the sparkline. */
-  trend?: number[];
+  trend?: Array<number>;
   /** Progress toward a target, 0–1, with its label (e.g. "Goal $60k"). */
   goal?: { ratio: number; label: string };
   hint?: string;
@@ -37,7 +37,7 @@ export type StatGridSkeletonOptions = {
 
 export type StatGridProps = {
   /** Pass null while the metrics are loading. */
-  data: Stat[] | null;
+  data: Array<Stat> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -88,7 +88,7 @@ function StatGridLoaded({
   locale = "en-US",
   labels: labelOverrides,
   className,
-}: Omit<StatGridProps, "data" | "loading" | "skeleton"> & { data: Stat[] }) {
+}: Omit<StatGridProps, "data" | "loading" | "skeleton"> & { data: Array<Stat> }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   return (
     <MotionConfig reducedMotion="user">
@@ -273,8 +273,14 @@ const toneColor = {
 };
 
 /** Tiny trend line; the last point is marked so "now" is easy to find. */
-function Sparkline({ values, tone }: { values: number[]; tone: keyof typeof toneColor }) {
-  const id = useId().replace(/:/g, "");
+function Sparkline({
+  values,
+  tone,
+}: {
+  values: Array<number>;
+  tone: keyof typeof toneColor;
+}) {
+  const id = useId().replaceAll(":", "");
   const w = 72;
   const h = 28;
   const min = Math.min(...values);
@@ -289,7 +295,11 @@ function Sparkline({ values, tone }: { values: number[]; tone: keyof typeof tone
   const d = pts
     .map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`)
     .join("");
-  const [lx, ly] = pts[pts.length - 1];
+  const lastPoint = pts.at(-1);
+  if (!lastPoint) {
+    return null;
+  }
+  const [lx, ly] = lastPoint;
   const color = toneColor[tone];
 
   return (
@@ -302,7 +312,7 @@ function Sparkline({ values, tone }: { values: number[]; tone: keyof typeof tone
         </linearGradient>
       </defs>
       <motion.path
-        animate={{ d: `${d}L${pts.at(-1)![0]},${h}L${pts[0][0]},${h}Z` }}
+        animate={{ d: `${d}L${lx},${h}L${pts[0][0]},${h}Z` }}
         transition={{ duration: 0.4, ease: EASE_IN_OUT }}
         fill={`url(#${id})`}
       />

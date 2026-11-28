@@ -13,53 +13,47 @@ import {
   SidebarSimple,
   WarningCircle,
   X,
-  type Icon,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
-import {
-  Avatar,
-  type AvatarLabels,
-  type AvatarStatus,
-} from "@/components/ui/agent-avatar";
-import {
-  BackgroundAgents,
-  type BackgroundAgent,
-  type BackgroundAgentsLabels,
+import { Avatar } from "@/components/ui/agent-avatar";
+import type { AvatarLabels, AvatarStatus } from "@/components/ui/agent-avatar";
+import { BackgroundAgents } from "@/components/ui/background-agents";
+import type {
+  BackgroundAgent,
+  BackgroundAgentsLabels,
 } from "@/components/ui/background-agents";
-import {
-  ContextWindowMeter,
-  type ContextSegment,
-  type ContextWindowMeterLabels,
+import { ContextWindowMeter } from "@/components/ui/context-window-meter";
+import type {
+  ContextSegment,
+  ContextWindowMeterLabels,
 } from "@/components/ui/context-window-meter";
-import {
-  EvalResults,
-  type EvalResultsLabels,
-  type EvalResultsProps,
-} from "@/components/ui/eval-results";
-import {
-  RateLimits,
-  type RateLimitsLabels,
-  type RateLimitsProps,
-} from "@/components/ui/rate-limits";
+import { EvalResults } from "@/components/ui/eval-results";
+import type { EvalResultsLabels, EvalResultsProps } from "@/components/ui/eval-results";
+import { RateLimits } from "@/components/ui/rate-limits";
+import type { RateLimitsLabels, RateLimitsProps } from "@/components/ui/rate-limits";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell } from "@/components/ui/surface";
-import { RunTrace, type RunTraceLabels, type TraceSpan } from "@/components/ui/run-trace";
-import { StatGrid, type Stat, type StatGridLabels } from "@/components/ui/stat-grid";
+import { RunTrace } from "@/components/ui/run-trace";
+import type { RunTraceLabels, TraceSpan } from "@/components/ui/run-trace";
+import { StatGrid } from "@/components/ui/stat-grid";
+import type { Stat, StatGridLabels } from "@/components/ui/stat-grid";
 import { StatusPill, Tag } from "@/components/ui/status-pill";
-import { Toaster, type ToasterLabels } from "@/components/ui/toast-stack";
-import {
-  ToolApprovalQueue,
-  type ToolApprovalQueueLabels,
-  type ToolApprovalQueueProps,
-  type ToolApprovalRequest,
+import { Toaster } from "@/components/ui/toast-stack";
+import type { ToasterLabels } from "@/components/ui/toast-stack";
+import { ToolApprovalQueue } from "@/components/ui/tool-approval-queue";
+import type {
+  ToolApprovalQueueLabels,
+  ToolApprovalQueueProps,
+  ToolApprovalRequest,
 } from "@/components/ui/tool-approval-queue";
 import { Tooltip } from "@/components/ui/tooltip-hint";
-import {
-  UsageSummary,
-  type UsageSummaryLabels,
-  type UsageSummaryProps,
+import { UsageSummary } from "@/components/ui/usage-summary";
+import type {
+  UsageSummaryLabels,
+  UsageSummaryProps,
 } from "@/components/ui/usage-summary";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -71,17 +65,21 @@ export type AgentConsoleData = {
   /** Environment tag next to the title, e.g. "prod". */
   environment?: string;
   /** Agents listed in the nav, with their presence. */
-  team: { id: string; name: string; status?: AvatarStatus }[];
-  stats: Stat[];
-  agents: BackgroundAgent[];
+  team: Array<{ id: string; name: string; status?: AvatarStatus }>;
+  stats: Array<Stat>;
+  agents: Array<BackgroundAgent>;
   /** The selected run, shown as a flame graph. */
-  run: { name: string; spans: TraceSpan[]; elapsedMs: number; failed?: boolean };
+  run: { name: string; spans: Array<TraceSpan>; elapsedMs: number; failed?: boolean };
   evals: EvalResultsProps["data"];
   usage: UsageSummaryProps["data"];
   limits: RateLimitsProps["data"];
-  context: { limit: number; segments: ContextSegment[]; model?: string };
+  context: { limit: number; segments: Array<ContextSegment>; model?: string };
   /** An active incident shows a banner and its pending approvals. */
-  incident?: { title: string; description: string; approvals: ToolApprovalRequest[] };
+  incident?: {
+    title: string;
+    description: string;
+    approvals: Array<ToolApprovalRequest>;
+  };
 };
 
 export type AgentConsoleSkeletonOptions = {
@@ -165,7 +163,7 @@ const defaultLabels: AgentConsoleLabels = {
   trace: (run) => `Trace for ${run}`,
 };
 
-const sections: { id: ConsoleSection; icon: Icon }[] = [
+const sections: Array<{ id: ConsoleSection; icon: Icon }> = [
   { id: "agents", icon: Robot },
   { id: "runs", icon: Pulse },
   { id: "evals", icon: Flask },
@@ -497,7 +495,9 @@ function NavDrawer({
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -559,7 +559,7 @@ const navLineWidths = ["w-16", "w-12", "w-14", "w-[3.25rem]", "w-[4.25rem]"];
 const teamLineWidths = ["w-20", "w-16", "w-24", "w-14", "w-20"];
 const statLabelWidths = ["w-20", "w-24", "w-16", "w-20", "w-24", "w-16"];
 const usageBarHeights = [42, 58, 50, 72, 64, 88, 78];
-const flameRows: { x: number; w: number }[][] = [
+const flameRows: Array<Array<{ x: number; w: number }>> = [
   [{ x: 0, w: 99 }],
   [
     { x: 2, w: 12 },

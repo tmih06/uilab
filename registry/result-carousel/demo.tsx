@@ -2,12 +2,10 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ResultCarousel,
-  type ResultCarouselLabels,
-  type ResultItem,
-} from "./result-carousel";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ResultCarousel } from "./result-carousel";
+import type { ResultCarouselLabels, ResultItem } from "./result-carousel";
 
 const HOTELS = [
   { id: "h1", title: "Casa do Rio", rating: 4.8, tint: "#0a84ff", price: 214 },
@@ -28,7 +26,7 @@ const copy: Record<
     title: string;
     subtitle: string;
     booking: (hotel: string) => string;
-    meta: string[];
+    meta: Array<string>;
     price: (usd: number) => string;
     badge: string;
     action: string;
@@ -103,7 +101,7 @@ const copy: Record<
   },
 };
 
-function hotels(locale: DemoLocale): ResultItem[] {
+function hotels(locale: DemoLocale): Array<ResultItem> {
   const text = copy[locale];
   return HOTELS.map(({ price, ...hotel }, i) => ({
     ...hotel,
@@ -115,7 +113,7 @@ function hotels(locale: DemoLocale): ResultItem[] {
 }
 
 // Results stream in as the search tool returns them.
-const script = (all: ResultItem[]): MockStep<ResultItem[]>[] =>
+const script = (all: Array<ResultItem>): Array<MockStep<Array<ResultItem>>> =>
   all.slice(2).map((hotel) => ({
     delay: 450,
     apply: (s) => [...s, hotel],
@@ -126,7 +124,9 @@ export default function ResultCarouselDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ResultCarouselSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ResultCarouselSkeletonDemo {...props} />;
+  }
   return <ResultCarouselLiveDemo {...props} />;
 }
 
@@ -156,7 +156,7 @@ function ResultCarouselLiveDemo({
 }) {
   const text = copy[locale];
   const all = hotels(locale);
-  const { state } = useMockRun<ResultItem[]>(
+  const { state } = useMockRun<Array<ResultItem>>(
     autoplay ? all.slice(0, 2) : all,
     script(all),
     { autoplay },

@@ -37,23 +37,31 @@ export function useIsMac() {
   return useSyncExternalStore(subscribe, isMac, () => false);
 }
 
-const mac: Record<string, string> = {
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
+const mac = {
   mod: "⌘",
   cmd: "⌘",
   ctrl: "⌃",
   alt: "⌥",
   option: "⌥",
   shift: "⇧",
-};
-const other: Record<string, string> = {
+} satisfies Record<string, string>;
+const other = {
   mod: "Ctrl",
   cmd: "Ctrl",
   ctrl: "Ctrl",
   alt: "Alt",
   option: "Alt",
   shift: "Shift",
-};
-const common: Record<string, string> = {
+} satisfies Record<string, string>;
+const common = {
   enter: "↵",
   return: "↵",
   esc: "Esc",
@@ -65,7 +73,7 @@ const common: Record<string, string> = {
   tab: "Tab",
   space: "Space",
   backspace: "⌫",
-};
+} satisfies Record<string, string>;
 /** Spoken names for the key symbols, read by screen readers. */
 export type KeyHintLabels = {
   command: string;
@@ -93,7 +101,7 @@ const defaultLabels: KeyHintLabels = {
   backspace: "Backspace",
 };
 
-const spoken: Record<string, keyof KeyHintLabels> = {
+const spoken = {
   "⌘": "command",
   "⌃": "control",
   "⌥": "option",
@@ -104,7 +112,7 @@ const spoken: Record<string, keyof KeyHintLabels> = {
   "←": "left",
   "→": "right",
   "⌫": "backspace",
-};
+} satisfies Record<string, keyof KeyHintLabels>;
 
 /** Turns "mod+shift+k" into the keys for this platform. */
 export function formatKeys(combo: string, onMac: boolean) {
@@ -112,7 +120,13 @@ export function formatKeys(combo: string, onMac: boolean) {
     .split("+")
     .map((k) => k.trim().toLowerCase())
     .filter(Boolean)
-    .map((k) => (onMac ? mac : other)[k] ?? common[k] ?? k.toUpperCase());
+    .map((k) => {
+      const platform = onMac ? mac : other;
+      if (isKeyOf(k, platform)) {
+        return platform[k];
+      }
+      return isKeyOf(k, common) ? common[k] : k.toUpperCase();
+    });
 }
 
 export type KeyComboProps = Omit<React.ComponentProps<"span">, "children"> & {
@@ -144,7 +158,7 @@ export function KeyCombo({
       {...props}
     >
       <span className="sr-only">
-        {parts.map((p) => (spoken[p] ? labels[spoken[p]] : p)).join(" ")}
+        {parts.map((p) => (isKeyOf(p, spoken) ? labels[spoken[p]] : p)).join(" ")}
       </span>
       {parts.map((part, i) => (
         <Kbd key={i} size={size} aria-hidden="true">

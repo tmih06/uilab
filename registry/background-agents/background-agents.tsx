@@ -8,18 +8,20 @@ import {
   Check,
   CircleNotch,
   Clock,
-  type Icon as PhosphorIcon,
   Pause,
   Play,
   Prohibit,
   X,
 } from "@phosphor-icons/react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { createContext, useContext, useId, useState, type KeyboardEvent } from "react";
+import { createContext, useContext, useId, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
-import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
+import type { StatusTone } from "@/components/ui/status-pill";
 import { Shell } from "@/components/ui/surface";
 import { EASE_IN_OUT, enter, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -53,7 +55,7 @@ export type BackgroundAgentsSkeletonOptions = {
 
 export type BackgroundAgentsProps = {
   /** Pass null while the agents are loading. */
-  data: BackgroundAgent[] | null;
+  data: Array<BackgroundAgent> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -274,7 +276,7 @@ function BackgroundAgentsLoaded({
   labels: labelOverrides,
   className,
 }: Omit<BackgroundAgentsProps, "data" | "loading" | "skeleton"> & {
-  data: BackgroundAgent[];
+  data: Array<BackgroundAgent>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const base = useId();
@@ -364,7 +366,9 @@ function BackgroundAgentsLoaded({
     const forward = rtl ? "ArrowLeft" : "ArrowRight";
     const back = rtl ? "ArrowRight" : "ArrowLeft";
     const next = e.key === forward ? index + 1 : e.key === back ? index - 1 : null;
-    if (next === null || !data[next]) return;
+    if (next === null || !data[next]) {
+      return;
+    }
     e.preventDefault();
     select(data[next], true);
     document.getElementById(`${base}-tab-${data[next].id}`)?.focus();

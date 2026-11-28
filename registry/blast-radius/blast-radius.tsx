@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { Graph, type Icon } from "@phosphor-icons/react";
+import { Graph } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -37,7 +38,7 @@ export type BlastRadiusProps = {
   /** The entity everything is measured from: a key, an agent, a person. Pass null while loading. */
   center: { label: string; initials?: string; icon?: Icon } | null;
   /** Pass null while the reachable nodes are loading. */
-  nodes: BlastNode[] | null;
+  nodes: Array<BlastNode> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -91,7 +92,7 @@ type Placed = BlastNode & {
   px: number;
   py: number;
   /** Ids from this node back to the centre. */
-  path: string[];
+  path: Array<string>;
   /** Affected, or leads to something affected. */
   reach: boolean;
 };
@@ -112,27 +113,38 @@ const polar = (turn: number, r: number) => {
   return [round(C + r * Math.cos(a)), round(C + r * Math.sin(a))] as const;
 };
 
+const nodeR = (depth: number) => (depth === 1 ? 9 : 6.5);
+
 /**
  * Lays nodes out from data alone: the first hop evenly by angle, every later
  * hop fanned around its parent inside the parent's sector. Returns nodes in
  * clockwise depth-first order, which is also the keyboard order.
  */
-function layout(nodes: BlastNode[]) {
+function layout(nodes: Array<BlastNode>) {
   const ids = new Set(nodes.map((n) => n.id));
-  const children = new Map<string, BlastNode[]>();
+  const children = new Map<string, Array<BlastNode>>();
   for (const node of nodes) {
     const parent = node.parent && ids.has(node.parent) ? node.parent : "";
     children.set(parent, [...(children.get(parent) ?? []), node]);
   }
 
-  const raw: { node: BlastNode; turn: number; depth: number; path: string[] }[] = [];
+  type RawEntry = {
+    node: BlastNode;
+    turn: number;
+    depth: number;
+    path: Array<string>;
+    /** Entry this one is reached through; null exactly when depth is 1. */
+    parent: RawEntry | null;
+  };
+  const raw: Array<RawEntry> = [];
   const seen = new Set<string>();
   const walk = (
     parent: string,
     turn: number,
     span: number,
     depth: number,
-    path: string[],
+    path: Array<string>,
+    parentEntry: RawEntry | null,
   ) => {
     const kids = (children.get(parent) ?? []).filter((k) => !seen.has(k.id));
     kids.forEach((kid, j) => {
@@ -141,24 +153,37 @@ function layout(nodes: BlastNode[]) {
       const t =
         depth === 0 ? j / kids.length : turn + share * ((j + 0.5) / kids.length - 0.5);
       const kidPath = [kid.id, ...path];
-      raw.push({ node: kid, turn: t, depth: depth + 1, path: kidPath });
-      walk(kid.id, t, share / kids.length, depth + 1, kidPath);
+      const entry: RawEntry = {
+        node: kid,
+        turn: t,
+        depth: depth + 1,
+        path: kidPath,
+        parent: parentEntry,
+      };
+      raw.push(entry);
+      walk(kid.id, t, share / kids.length, depth + 1, kidPath, entry);
     });
   };
-  walk("", 0, 1, 0, []);
+  walk("", 0, 1, 0, [], null);
 
   const maxDepth = Math.max(1, ...raw.map((r) => r.depth));
   const radius = (depth: number) => round((OUTER * depth) / maxDepth);
-  const pos = new Map<string, readonly [number, number]>();
-  for (const r of raw) pos.set(r.node.id, polar(r.turn, radius(r.depth)));
 
   // A node is on an affected path when it, or anything reached through it, is affected.
   const reach = new Set<string>();
-  for (const r of raw) if (r.node.affected) r.path.forEach((id) => reach.add(id));
+  for (const r of raw) {
+    if (r.node.affected) {
+      r.path.forEach((id) => reach.add(id));
+    }
+  }
 
-  const placed: Placed[] = raw.map((r) => {
-    const [x, y] = pos.get(r.node.id)!;
-    const [px, py] = r.depth === 1 ? [C, C] : pos.get(r.path[1])!;
+  const placed: Array<Placed> = raw.map((r) => {
+    // Positions are pure in turn and depth, so the parent's coordinates are
+    // recomputed through the entry chain instead of an unchecked map lookup.
+    const [x, y] = polar(r.turn, radius(r.depth));
+    const [px, py] = r.parent
+      ? polar(r.parent.turn, radius(r.parent.depth))
+      : ([C, C] as const);
     return {
       ...r.node,
       x,
@@ -214,7 +239,7 @@ function BlastRadiusLoaded({
   className,
 }: Omit<BlastRadiusProps, "center" | "nodes" | "loading" | "skeleton"> & {
   center: NonNullable<BlastRadiusProps["center"]>;
-  nodes: BlastNode[];
+  nodes: Array<BlastNode>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const hops = labels.hops;
@@ -239,28 +264,36 @@ function BlastRadiusLoaded({
 
   const current = active === null ? undefined : placed[active];
   const onPath = new Set(current?.path ?? []);
-  const nodeR = (depth: number) => (depth === 1 ? 9 : 6.5);
 
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(placed[index]);
+    if (index !== null) {
+      onSelect?.(placed[index]);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!n) return;
-    const keys: Record<string, number> = {
-      ArrowRight: (active ?? -1) + 1,
-      ArrowDown: (active ?? -1) + 1,
-      ArrowLeft: (active ?? n) - 1,
-      ArrowUp: (active ?? n) - 1,
-      Home: 0,
-      End: n - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    if (!n) {
+      return;
+    }
+    const keys = new Map([
+      ["ArrowRight", (active ?? -1) + 1],
+      ["ArrowDown", (active ?? -1) + 1],
+      ["ArrowLeft", (active ?? n) - 1],
+      ["ArrowUp", (active ?? n) - 1],
+      ["Home", 0],
+      ["End", n - 1],
+    ]);
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    const target = keys.get(event.key);
+    if (target === undefined) {
+      return;
+    }
     event.preventDefault();
-    select((keys[event.key] + n) % n, true);
+    select((target + n) % n, true);
   };
 
   // Ring by ring, then clockwise within a ring.

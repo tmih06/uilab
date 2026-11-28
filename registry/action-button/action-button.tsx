@@ -1,7 +1,8 @@
 // TUFFER-UI (https://ui.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
-import { CircleNotch, type Icon } from "@phosphor-icons/react";
+import { CircleNotch } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +52,7 @@ export function Button({
   const glyph = sizes[size].glyph;
   return (
     <button
+      // oxlint-disable-next-line react/button-has-type -- type is destructured with a safe button default
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -104,6 +106,7 @@ export function IconButton({
   const glyph = sizes[size].glyph;
   const button = (
     <button
+      // oxlint-disable-next-line react/button-has-type -- type is destructured with a safe button default
       type={type}
       aria-label={label}
       title={tooltip ? undefined : label}
@@ -119,7 +122,9 @@ export function IconButton({
       )}
     </button>
   );
-  if (!tooltip) return button;
+  if (!tooltip) {
+    return button;
+  }
   return (
     <Tooltip
       content={tooltip === true ? label : tooltip}

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { Slider, type SliderLabels } from "./range-slider";
+import { Slider } from "./range-slider";
+import type { SliderLabels } from "./range-slider";
 
 /** Keeps a Latin amount in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;

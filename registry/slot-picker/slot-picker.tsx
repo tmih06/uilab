@@ -31,7 +31,7 @@ export type SlotZone = { label: string; /** Hours from UTC. */ offset: number };
 
 export type SlotPickerData = {
   title?: string;
-  slots: Slot[];
+  slots: Array<Slot>;
   timeZone: SlotZone;
   attendeeZone?: SlotZone;
 };
@@ -110,6 +110,11 @@ const defaultLabels: SlotPickerLabels = {
   pickAnother: "Pick another time",
   confirmed: (day, time) => `Confirmed ${day} ${time}`,
 };
+
+/** Structural check for HTML elements; `instanceof` is realm-dependent and disallowed. */
+function isHTMLElement(value: Element | null): value is HTMLElement {
+  return value !== null && "offsetTop" in value;
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -194,10 +199,13 @@ function SlotPickerLoaded({
       ArrowLeft: [back, 0],
       ArrowRight: [-back, 0],
     }[e.key];
-    const at = (document.activeElement as HTMLElement | null)?.dataset.cell
-      ?.split(":")
-      .map(Number);
-    if (!move || !at) return;
+    const active = document.activeElement;
+    const at = isHTMLElement(active)
+      ? active.dataset.cell?.split(":").map(Number)
+      : undefined;
+    if (!move || !at) {
+      return;
+    }
     e.preventDefault();
     const col = Math.min(Math.max(at[0] + move[0], 0), columns.length - 1);
     const row = Math.min(Math.max(at[1] + move[1], 0), columns[col].length - 1);
@@ -445,10 +453,14 @@ function SlotPickerSkeleton({
   const columns =
     variant === "week" ? (staleDays.length > 0 ? Math.min(staleDays.length, 5) : 5) : 1;
   const rows = (col: number) => {
-    if (skeleton?.count != null) return skeleton.count;
+    if (skeleton?.count !== null && skeleton?.count !== undefined) {
+      return skeleton.count;
+    }
     if (data && staleDays[col]) {
       const n = data.slots.filter((s) => s.day === staleDays[col]).length;
-      if (n > 0) return Math.min(n, 8);
+      if (n > 0) {
+        return Math.min(n, 8);
+      }
     }
     return 4;
   };

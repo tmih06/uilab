@@ -2,13 +2,14 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  VoiceSession,
-  type VoiceActivity,
-  type VoiceOption,
-  type VoiceSessionLabels,
-  type VoiceTurn,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { VoiceSession } from "./voice-session";
+import type {
+  VoiceActivity,
+  VoiceOption,
+  VoiceSessionLabels,
+  VoiceTurn,
 } from "./voice-session";
 
 const VOICE_IDS = ["ember", "slate", "juniper", "basalt"];
@@ -112,7 +113,7 @@ const copy: Record<
   },
 };
 
-type State = { activity: VoiceActivity; turns: VoiceTurn[] };
+type State = { activity: VoiceActivity; turns: Array<VoiceTurn> };
 
 const count = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -122,8 +123,8 @@ function speak(
   speaker: "user" | "agent",
   text: string,
   { upTo = count(text), pace = 210 } = {},
-): MockStep<State>[] {
-  const steps: MockStep<State>[] = [
+): Array<MockStep<State>> {
+  const steps: Array<MockStep<State>> = [
     {
       delay: 0,
       apply: (s) => ({
@@ -165,7 +166,7 @@ function script({
   cutAt,
   barge,
   fix,
-}: (typeof copy)[DemoLocale]): MockStep<State>[] {
+}: (typeof copy)[DemoLocale]): Array<MockStep<State>> {
   return [
     set("thinking", 600),
     wait(1100),
@@ -198,7 +199,7 @@ function script({
   ];
 }
 
-const earlier = (text: (typeof copy)[DemoLocale]): VoiceTurn[] => [
+const earlier = (text: (typeof copy)[DemoLocale]): Array<VoiceTurn> => [
   { id: "t1", speaker: "agent", text: text.earlier[0] },
   { id: "t2", speaker: "user", text: text.earlier[1] },
 ];
@@ -237,7 +238,7 @@ export default function VoiceSessionDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
-  const voices: VoiceOption[] = VOICE_IDS.map((value, i) => ({
+  const voices: Array<VoiceOption> = VOICE_IDS.map((value, i) => ({
     value,
     label: VOICE_NAMES[i],
     hint: text.hints[i],
@@ -259,8 +260,12 @@ export default function VoiceSessionDemo({
   const [getLevel] = useState(() => () => {
     const t = performance.now();
     const a = activity.current;
-    if (a === "user") return speech(t, 1.7);
-    if (a === "agent") return speech(t, 0.4) * 0.92;
+    if (a === "user") {
+      return speech(t, 1.7);
+    }
+    if (a === "agent") {
+      return speech(t, 0.4) * 0.92;
+    }
     // Room noise on an open mic.
     return 0.12 + Math.random() * 0.1;
   });

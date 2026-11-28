@@ -40,7 +40,7 @@ export type Attachment = {
 };
 
 export type AttachmentPreviewProps = {
-  data: Attachment[];
+  data: Array<Attachment>;
   onRemove?: (attachment: Attachment) => void;
   onRetry?: (attachment: Attachment) => void;
   /** Called with the attachment shown in the enlarged view, or null when it closes. */
@@ -94,11 +94,18 @@ const isImage = (a: Attachment) => a.type.startsWith("image/") && !!a.src;
 
 function FileGlyph({ type, className }: { type: string; className: string }) {
   const props = { weight: "fill" as const, className, "aria-hidden": true };
-  if (type === "application/pdf") return <FilePdf {...props} />;
-  if (/csv|spreadsheet|excel/.test(type)) return <Table {...props} />;
-  if (/json|javascript|typescript|x-python|html|css/.test(type))
+  if (type === "application/pdf") {
+    return <FilePdf {...props} />;
+  }
+  if (/csv|spreadsheet|excel/.test(type)) {
+    return <Table {...props} />;
+  }
+  if (/json|javascript|typescript|x-python|html|css/.test(type)) {
     return <FileCode {...props} />;
-  if (type.startsWith("text/")) return <FileText {...props} />;
+  }
+  if (type.startsWith("text/")) {
+    return <FileText {...props} />;
+  }
   return <File {...props} />;
 }
 
@@ -186,7 +193,6 @@ function ImageTile({
       aria-label={labels.open(a.name)}
       className="relative block size-20 overflow-hidden rounded-2xl bg-foreground/[0.06] transition-[scale] duration-150 ease-out active:scale-[0.97]"
     >
-      {/* oxlint-disable-next-line nextjs/no-img-element -- user-provided URLs, no optimizer */}
       <img src={a.src} alt={a.alt ?? a.name} className="size-full object-cover" />
       {a.status === "uploading" && (
         <span className="absolute inset-x-2 bottom-2">
@@ -274,6 +280,12 @@ function FileTile({
   );
 }
 
+/** The only capability needed to restore focus later; structurally true of
+ * every HTML/SVG/MathML element, which is all `activeElement` can ever be. */
+const canTakeFocus = (
+  el: Element | null,
+): el is Element & Pick<HTMLOrSVGElement, "focus"> => el !== null && "focus" in el;
+
 function Lightbox({
   attachment,
   onClose,
@@ -283,14 +295,19 @@ function Lightbox({
 }) {
   const labels = useContext(Labels);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const returnFocus = useRef<(Element & Pick<HTMLOrSVGElement, "focus">) | null>(null);
 
   useEffect(() => {
-    if (!attachment) return;
-    returnFocus.current = document.activeElement as HTMLElement | null;
+    if (!attachment) {
+      return;
+    }
+    const active = document.activeElement;
+    returnFocus.current = canTakeFocus(active) ? active : null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+      }
       // Only one focusable control inside, so Tab stays on it.
       if (e.key === "Tab") {
         e.preventDefault();
@@ -325,7 +342,6 @@ function Lightbox({
             onClick={(e) => e.stopPropagation()}
             className="relative flex max-h-full max-w-3xl flex-col gap-2 rounded-[1.375rem] bg-surface p-1.5"
           >
-            {/* oxlint-disable-next-line nextjs/no-img-element -- user-provided URLs */}
             <img
               src={attachment.src}
               alt={attachment.alt ?? attachment.name}

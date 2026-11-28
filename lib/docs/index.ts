@@ -88,8 +88,14 @@ import { docs as supportWidget } from "@/registry/support-widget/docs";
 import { docs as handoffInbox } from "@/registry/handoff-inbox/docs";
 import type { ComponentDocs } from "./types";
 
-export const componentDocs: Record<string, ComponentDocs> = {
-  surface: surface,
+/** Catalog-slug lookup for per-component docs: keys are runtime strings, so the
+ * contract is a named registry type rather than an inline open Record. */
+interface ComponentDocsRegistry {
+  [slug: string]: ComponentDocs;
+}
+
+export const componentDocs: ComponentDocsRegistry = {
+  surface,
   "action-button": actionButton,
   "choice-controls": choiceControls,
   "status-pill": statusPill,
@@ -161,12 +167,12 @@ export const componentDocs: Record<string, ComponentDocs> = {
   "toast-stack": toastStack,
   "select-field": selectField,
   "tab-panels": tabPanels,
-  disclosure: disclosure,
+  disclosure,
   "agent-avatar": agentAvatar,
   "loading-skeleton": loadingSkeleton,
   "range-slider": rangeSlider,
   "key-hint": keyHint,
-  loader: loader,
+  loader,
   "empty-state": emptyState,
   "date-field": dateField,
   "drop-zone": dropZone,

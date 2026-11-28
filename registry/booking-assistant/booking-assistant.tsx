@@ -3,24 +3,16 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import {
-  CheckCircle,
-  Circle,
-  ListChecks,
-  SidebarSimple,
-  X,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CheckCircle, Circle, ListChecks, SidebarSimple, X } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
-import { AgentComposer, type AgentComposerLabels } from "@/components/ui/agent-composer";
+import { AgentComposer } from "@/components/ui/agent-composer";
+import type { AgentComposerLabels } from "@/components/ui/agent-composer";
 import { Avatar } from "@/components/ui/agent-avatar";
-import {
-  ChatThread,
-  type ChatThreadLabels,
-  type ThreadMessage,
-} from "@/components/ui/chat-thread";
+import { ChatThread } from "@/components/ui/chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "@/components/ui/chat-thread";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -41,9 +33,9 @@ export type BookingAssistantData = {
   title: string;
   model: string;
   /** Thread turns; `content` holds the interactive answers (questions, pickers, forms). */
-  messages: ThreadMessage[];
+  messages: Array<ThreadMessage>;
   /** The side panel: one row per decision, filled in as the chat goes. */
-  summary: { title: string; items: SummaryItem[]; estimate?: string };
+  summary: { title: string; items: Array<SummaryItem>; estimate?: string };
   user: { name: string; avatar?: string };
 };
 
@@ -168,12 +160,16 @@ function BookingAssistantLoaded({
   // The drawer comes in from the end edge, which is the left in RTL.
   const [rtl, setRtl] = useState(false);
   useEffect(() => {
-    if (root.current) setRtl(getComputedStyle(root.current).direction === "rtl");
+    if (root.current) {
+      setRtl(getComputedStyle(root.current).direction === "rtl");
+    }
   }, []);
 
   useEffect(() => {
     const el = dock.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setInset(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
@@ -187,10 +183,12 @@ function BookingAssistantLoaded({
   const toggle = (event: React.MouseEvent) => {
     setInstant(event.detail === 0 || !!reduce);
     // The same button opens the side panel when there's room, the drawer otherwise.
-    const wide = (event.currentTarget.closest("[data-screen]") as HTMLElement | null)
-      ?.offsetWidth;
-    if (wide && wide >= 1024) setOpen(!open);
-    else setDrawer(true);
+    const wide = event.currentTarget.closest<HTMLElement>("[data-screen]")?.offsetWidth;
+    if (wide && wide >= 1024) {
+      setOpen(!open);
+    } else {
+      setDrawer(true);
+    }
   };
 
   const { items } = data.summary;
@@ -265,7 +263,9 @@ function BookingAssistantLoaded({
                   showModes={false}
                   status={status}
                   onSubmit={(message) => {
-                    if (!message.text.trim()) return;
+                    if (!message.text.trim()) {
+                      return;
+                    }
                     onSend?.(message.text.trim());
                     setDraft("");
                   }}
@@ -605,7 +605,9 @@ function SummaryDrawer({
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

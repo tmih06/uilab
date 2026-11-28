@@ -3,12 +3,8 @@
 import { Brain, Cpu, Lightning, Robot } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  Combobox,
-  Select,
-  type ComboboxLabels,
-  type SelectOption,
-} from "@/components/ui/select-field";
+import { Combobox, Select } from "@/components/ui/select-field";
+import type { ComboboxLabels, SelectOption } from "@/components/ui/select-field";
 
 const copy: Record<
   DemoLocale,
@@ -82,7 +78,7 @@ const copy: Record<
   },
 };
 
-const toolsFor = (builtIn: string): SelectOption[] => [
+const toolsFor = (builtIn: string): Array<SelectOption> => [
   { value: "github", label: "github.create_pull_request", description: "GitHub" },
   { value: "issues", label: "github.list_issues", description: "GitHub" },
   { value: "linear", label: "linear.create_issue", description: "Linear" },
@@ -109,7 +105,9 @@ export default function SelectFieldDemo({
   const [results, setResults] = useState(tools);
 
   useEffect(() => {
-    if (variant !== "Combobox") return;
+    if (variant !== "Combobox") {
+      return;
+    }
     const timer = setTimeout(() => {
       setResults(
         toolsFor(text.builtIn).filter((t) => t.label.includes(query.toLowerCase())),

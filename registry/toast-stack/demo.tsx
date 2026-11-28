@@ -3,9 +3,13 @@
 import { useEffect } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
-import { Toaster, toast, type ToasterLabels } from "@/components/ui/toast-stack";
+import { Toaster, toast } from "@/components/ui/toast-stack";
+import type { ToasterLabels } from "@/components/ui/toast-stack";
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -121,23 +125,26 @@ export default function ToastStackDemo({
 
   // Play a few toasts so the stack is visible without clicking.
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay) {
+      return;
+    }
     const timers = [
       setTimeout(() => toast.success(text.copied), 400),
-      setTimeout(
-        () =>
-          actions
-            ? toast(text.archived, {
-                description: text.chatName,
-                action: { label: text.undo, onClick: () => toast(text.restored) },
-              })
-            : toast.promise(wait(1800), {
-                loading: text.exporting,
-                success: text.exported,
-                error: text.exportFailed,
-              }),
-        1200,
-      ),
+      setTimeout(() => {
+        if (actions) {
+          toast(text.archived, {
+            description: text.chatName,
+            action: { label: text.undo, onClick: () => toast(text.restored) },
+          });
+        } else {
+          // The toast already follows the promise to success or error.
+          void toast.promise(wait(1800), {
+            loading: text.exporting,
+            success: text.exported,
+            error: text.exportFailed,
+          });
+        }
+      }, 1200),
       setTimeout(
         () =>
           actions
@@ -161,13 +168,14 @@ export default function ToastStackDemo({
           {text.buttons.error}
         </Button>
         <Button
-          onClick={() =>
-            toast.promise(wait(1500), {
+          onClick={() => {
+            // The toast already follows the promise to success or error.
+            void toast.promise(wait(1500), {
               loading: text.saving,
               success: text.saved,
               error: text.failed,
-            })
-          }
+            });
+          }}
         >
           {text.buttons.promise}
         </Button>

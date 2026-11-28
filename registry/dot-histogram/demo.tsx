@@ -1,13 +1,14 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { DotHistogram, type DotHistogramLabels } from "./dot-histogram";
+import { DotHistogram } from "./dot-histogram";
+import type { DotHistogramLabels } from "./dot-histogram";
 
 // Seeded noise so the server and the client draw the same chart.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -134,7 +135,9 @@ export default function DotHistogramDemo(props: {
   variant?: string;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <DotHistogramSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <DotHistogramSkeletonDemo {...props} />;
+  }
   return <DotHistogramLiveDemo {...props} />;
 }
 

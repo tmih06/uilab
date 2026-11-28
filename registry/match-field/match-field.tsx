@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { Briefcase, Target, type Icon } from "@phosphor-icons/react";
+import { Briefcase, Target } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -31,9 +32,9 @@ export type MatchFieldSkeletonOptions = {
 
 export type MatchFieldProps = {
   /** Categories around the edge, clockwise from the top. Pass null while loading. */
-  sectors: string[] | null;
+  sectors: Array<string> | null;
   /** Matches placed around the field. Pass null while loading. */
-  items: MatchItem[] | null;
+  items: Array<MatchItem> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -41,7 +42,7 @@ export type MatchFieldProps = {
   title: string;
   subtitle?: string;
   /** Scores drawn as dashed rings. */
-  rings?: number[];
+  rings?: Array<number>;
   /** Score that counts as a strong fit: its ring and everything inside it is tinted. */
   threshold?: number;
   /** Score that sits on the outer edge. Lower scores are clamped to it. */
@@ -84,6 +85,14 @@ const defaultLabels: MatchFieldLabels = {
   status: (name, sector, score) => `${name}, ${sector}, ${score} match`,
 };
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const W = 440;
 const H = 380;
 const CX = W / 2;
@@ -103,10 +112,12 @@ const polar = (turn: number, r: number) => {
 
 /** Integer hash in [0, 1): the same on every engine, unlike Math.random. */
 function hash(a: number, b: number) {
-  let h = Math.imul(a + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  let h =
+    Math.imul(a + 0x9e_37_79_b9, 0x85_eb_ca_6b) ^
+    Math.imul(b + 0x7f_4a_7c_15, 0xc2_b2_ae_35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c_1b_3c_6d);
   h ^= h >>> 13;
-  return (h >>> 0) / 4294967296;
+  return (h >>> 0) / 4_294_967_296;
 }
 
 /** Distance from the middle: a perfect score sits next to the icon. */
@@ -130,7 +141,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -178,8 +191,8 @@ function MatchFieldLoaded({
   labels: labelOverrides,
   className,
 }: Omit<MatchFieldProps, "sectors" | "items" | "loading" | "skeleton"> & {
-  sectors: string[];
-  items: MatchItem[];
+  sectors: Array<string>;
+  items: Array<MatchItem>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const pct = (score: number) =>
@@ -197,7 +210,7 @@ function MatchFieldLoaded({
 
   // Spread each sector's items across its width, best first, then go round.
   const placed = useMemo(() => {
-    const out: (MatchItem & { turn: number; x: number; y: number })[] = [];
+    const out: Array<MatchItem & { turn: number; x: number; y: number }> = [];
     sectors.forEach((_, s) => {
       const group = items
         .filter((item) => item.sector === s)
@@ -219,10 +232,10 @@ function MatchFieldLoaded({
   const field = useMemo(() => {
     const counts = sectors.map((_, s) => items.filter((i) => i.sector === s).length);
     const most = Math.max(1, ...counts);
-    const rows: {
+    const rows: Array<{
       r: number;
-      dots: { x: number; y: number; size: number; on: boolean }[];
-    }[] = [];
+      dots: Array<{ x: number; y: number; size: number; on: boolean }>;
+    }> = [];
     for (let r = INNER + 10, ring = 0; r <= R - 3; r += DOT_STEP, ring++) {
       const count = Math.floor((2 * Math.PI * r) / DOT_STEP);
       const gap = 3 / ((2 * Math.PI * r) / n);
@@ -232,7 +245,9 @@ function MatchFieldLoaded({
         const pos = (((turn + 0.5 / n) % 1) + 1) % 1;
         const s = Math.floor(pos * n) % n;
         const f = pos * n - Math.floor(pos * n);
-        if (f < gap || f > 1 - gap) continue;
+        if (f < gap || f > 1 - gap) {
+          continue;
+        }
         const reach =
           (INNER + (R - INNER) * (0.5 + (0.42 * (counts[s] ?? 0)) / most)) *
           (0.84 + 0.16 * Math.sin(Math.PI * f));
@@ -257,23 +272,31 @@ function MatchFieldLoaded({
     setFromKeyboard(keyboard);
     setActive(id);
     const item = placed.find((p) => p.id === id);
-    if (item) onSelect?.(items.find((i) => i.id === item.id) ?? item);
+    if (item) {
+      onSelect?.(items.find((i) => i.id === item.id) ?? item);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const count = placed.length;
-    if (!count) return;
+    if (!count) {
+      return;
+    }
     const at = placed.findIndex((item) => item.id === active);
-    const keys: Record<string, number> = {
+    const keys = {
       ArrowRight: (at === -1 ? -1 : at) + 1,
       ArrowDown: (at === -1 ? -1 : at) + 1,
       ArrowLeft: (at === -1 ? count : at) - 1,
       ArrowUp: (at === -1 ? count : at) - 1,
       Home: 0,
       End: count - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    } satisfies Record<string, number>;
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    if (!isKeyOf(event.key, keys)) {
+      return;
+    }
     event.preventDefault();
     select(placed[(keys[event.key] + count) % count].id, true);
   };
@@ -545,8 +568,10 @@ function MatchFieldSkeleton({
   const radius = (score: number) => radiusOf(score, min);
   const thresholdR = radius(threshold);
   const scoreRings = [...new Set([...rings, threshold])];
-  const fieldRows: number[] = [];
-  for (let r = INNER + 10; r <= R - 3; r += DOT_STEP) fieldRows.push(r);
+  const fieldRows: Array<number> = [];
+  for (let r = INNER + 10; r <= R - 3; r += DOT_STEP) {
+    fieldRows.push(r);
+  }
 
   return (
     <Shell className={cn("max-w-md", className)}>

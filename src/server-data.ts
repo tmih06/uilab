@@ -4,20 +4,29 @@ import { getEntry } from "@/lib/catalog";
 import { componentDocs } from "@/lib/docs";
 import { buildStars } from "@/lib/github-stars";
 import { highlight } from "@/lib/highlight";
-import { installationCommands, type InstallationCommand } from "@/lib/installation";
+import { installationCommands } from "@/lib/installation";
 import { tokensCss } from "@/lib/theme-tokens";
 import type { StaticData } from "@/src/static-data";
 
+// Every promise starts before the first await, so highlighting stays parallel
+// while each key is resolved by name — no key ordering or casting involved.
 async function installationData() {
-  const keys = Object.keys(installationCommands) as InstallationCommand[];
-  const highlighted = Object.fromEntries(
-    await Promise.all(
-      keys.map(async (key) => [
-        key,
-        await highlight(installationCommands[key], key === "utils" ? "ts" : "bash"),
-      ]),
-    ),
-  ) as Record<InstallationCommand, string>;
+  const pending = {
+    init: highlight(installationCommands.init, "bash"),
+    add: highlight(installationCommands.add, "bash"),
+    theme: highlight(installationCommands.theme, "bash"),
+    manual: highlight(installationCommands.manual, "bash"),
+    utils: highlight(installationCommands.utils, "ts"),
+    mockRun: highlight(installationCommands.mockRun, "bash"),
+  };
+  const highlighted = {
+    init: await pending.init,
+    add: await pending.add,
+    theme: await pending.theme,
+    manual: await pending.manual,
+    utils: await pending.utils,
+    mockRun: await pending.mockRun,
+  };
   const css = tokensCss(
     await readFile(path.join(process.cwd(), "src/globals.css"), "utf8"),
   );
@@ -31,7 +40,9 @@ async function installationData() {
 
 async function componentData(slug: string) {
   const docs = componentDocs[slug];
-  if (!getEntry(slug) || !docs) return undefined;
+  if (!getEntry(slug) || !docs) {
+    return undefined;
+  }
   return {
     slug,
     docs,
@@ -44,14 +55,18 @@ async function componentData(slug: string) {
 
 /** Build-time data needed to render one route identically during hydration. */
 export async function loadStaticData(pathname: string): Promise<StaticData> {
-  const [stars] = await Promise.all([buildStars()]);
+  const stars = await buildStars();
   const data: StaticData = { stars };
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 
-  if (path === "/docs/installation") data.installation = await installationData();
+  if (path === "/docs/installation") {
+    data.installation = await installationData();
+  }
 
   const component = path.match(/^\/components\/([\w-]+)$/)?.[1];
-  if (component) data.component = await componentData(component);
+  if (component) {
+    data.component = await componentData(component);
+  }
 
   return data;
 }

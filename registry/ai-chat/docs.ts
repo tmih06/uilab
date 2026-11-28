@@ -116,8 +116,7 @@ export function ChatScreenState({ chatQuery, run }: { chatQuery: ChatQuery; run:
     {
       name: "sidebarOpen",
       type: "boolean",
-      description:
-        "Controls the history sidebar at wide widths. The header button and mod+\\ toggle it; below 56rem the history opens as a drawer instead.",
+      description: String.raw`Controls the history sidebar at wide widths. The header button and mod+\ toggle it; below 56rem the history opens as a drawer instead.`,
     },
     {
       name: "defaultSidebarOpen",

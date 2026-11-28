@@ -19,7 +19,7 @@ export type CodeBlockData = {
   language?: CodeLanguage;
   filename?: string;
   /** 1-based line numbers to highlight. */
-  highlight?: number[];
+  highlight?: Array<number>;
 };
 
 export type CodeBlockProps = {
@@ -71,7 +71,7 @@ const tokenClass: Record<TokenKind, string> = {
   plain: "",
 };
 
-const keywords: Record<string, string[]> = {
+const keywords = {
   js: "const let var function return if else for while import from export default async await new class extends try catch throw type interface true false null undefined of in typeof".split(
     " ",
   ),
@@ -81,14 +81,16 @@ const keywords: Record<string, string[]> = {
     ),
   bash: "if then else fi for do done case esac function export echo cd sudo".split(" "),
   json: ["true", "false", "null"],
-};
+} satisfies Record<string, Array<string>>;
 
 // Small, line-based tokenizer: good enough for snippets in chat answers.
 function tokenize(
   line: string,
   language: CodeLanguage,
-): { kind: TokenKind; text: string }[] {
-  if (language === "text") return [{ kind: "plain", text: line }];
+): Array<{ kind: TokenKind; text: string }> {
+  if (language === "text") {
+    return [{ kind: "plain", text: line }];
+  }
   const family =
     language === "python"
       ? "python"
@@ -100,18 +102,21 @@ function tokenize(
   const comment = family === "python" || family === "bash" ? "#" : "//";
   const words = new Set(keywords[family]);
   const pattern = new RegExp(
-    `(${comment === "#" ? "#.*" : "\\/\\/.*"})|("(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*'|\`[^\`]*\`)|(\\b\\d+(?:\\.\\d+)?\\b)|([A-Za-z_$][\\w$]*)`,
+    `(${comment === "#" ? "#.*" : String.raw`\/\/.*`})|("(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*'|\`[^\`]*\`)|(\\b\\d+(?:\\.\\d+)?\\b)|([A-Za-z_$][\\w$]*)`,
     "g",
   );
-  const out: { kind: TokenKind; text: string }[] = [];
+  const out: Array<{ kind: TokenKind; text: string }> = [];
   let last = 0;
   for (const m of line.matchAll(pattern)) {
     const index = m.index ?? 0;
-    if (index > last) out.push({ kind: "plain", text: line.slice(last, index) });
+    if (index > last) {
+      out.push({ kind: "plain", text: line.slice(last, index) });
+    }
     const [text, isComment, isString, isNumber, word] = m;
     let kind: TokenKind = "plain";
-    if (isComment) kind = "comment";
-    else if (isString)
+    if (isComment) {
+      kind = "comment";
+    } else if (isString) {
       kind =
         family === "json" &&
         line
@@ -120,12 +125,17 @@ function tokenize(
           .startsWith(":")
           ? "property"
           : "string";
-    else if (isNumber) kind = "number";
-    else if (word && words.has(word)) kind = "keyword";
+    } else if (isNumber) {
+      kind = "number";
+    } else if (word && words.has(word)) {
+      kind = "keyword";
+    }
     out.push({ kind, text });
     last = index + text.length;
   }
-  if (last < line.length) out.push({ kind: "plain", text: line.slice(last) });
+  if (last < line.length) {
+    out.push({ kind: "plain", text: line.slice(last) });
+  }
   return out;
 }
 
@@ -152,7 +162,9 @@ export function CodeBlock({
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = panel.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(([entry]) =>
       setNarrow(entry.contentRect.width < 480),
     );
@@ -172,7 +184,9 @@ export function CodeBlock({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code);
-    } catch {}
+    } catch {
+      // Clipboard access can be denied; copying is best-effort.
+    }
     onCopy?.(code);
     setCopied(true);
     clearTimeout(timer.current);
@@ -205,7 +219,11 @@ export function CodeBlock({
               icon={copied ? Check : Copy}
               iconWeight={copied ? "bold" : "fill"}
               label={copied ? labels.copied : labels.copy}
-              onClick={copy}
+              onClick={() => {
+                // Clipboard failures are caught inside `copy`; the click itself
+                // stays synchronous, so the promise is intentionally floating.
+                void copy();
+              }}
             />
           </div>
         )}

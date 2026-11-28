@@ -23,14 +23,14 @@ export type Source = {
 };
 
 export type SourceListData = {
-  sources: Source[];
+  sources: Array<Source>;
   /**
    * Answer text with citation markers like `[1]` or `[1,3]` (1-based, in
    * `sources` order). Used by the footnotes variant.
    */
   text?: string;
   /** Claims in the answer and the sources behind each, for the panel variant. */
-  claims?: { id: string; text: string; sourceIds: string[] }[];
+  claims?: Array<{ id: string; text: string; sourceIds: Array<string> }>;
 };
 
 export type SourceListSkeletonOptions = {
@@ -91,7 +91,10 @@ export const domainOf = (url: string) => {
 function Favicon({ url, className }: { url: string; className?: string }) {
   const domain = domainOf(url);
   // A letter tile tinted from the domain keeps sources apart without loading favicons.
-  const hue = [...domain].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 0);
+  let hue = 0;
+  for (let i = 0; i < domain.length; i++) {
+    hue = (hue * 31 + domain.charCodeAt(i)) % 360;
+  }
   return (
     <span
       aria-hidden="true"
@@ -134,7 +137,7 @@ function Footnotes({
   const { sources, text = "" } = data;
   const labels = useContext(Labels);
   const [flash, setFlash] = useState<number | null>(null);
-  const refs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const refs = useRef<Array<HTMLAnchorElement | null>>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -152,7 +155,9 @@ function Footnotes({
       <p className="text-[0.9375rem] leading-7">
         {parts.map((part, i) => {
           const match = part.match(/^\[(.+)\]$/);
-          if (!match) return <Fragment key={i}>{part}</Fragment>;
+          if (!match) {
+            return <Fragment key={i}>{part}</Fragment>;
+          }
           const numbers = match[1].split(",").map((n) => Number(n.trim()) - 1);
           return (
             <span key={i} className="mx-0.5 inline-flex gap-0.5 align-[0.1em]">
@@ -219,7 +224,7 @@ function SourcePanel({
 }) {
   const { sources, claims = [] } = data;
   const groups = Object.entries(
-    sources.reduce<Record<string, Source[]>>((acc, s) => {
+    sources.reduce<Record<string, Array<Source>>>((acc, s) => {
       (acc[domainOf(s.url)] ??= []).push(s);
       return acc;
     }, {}),

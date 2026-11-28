@@ -29,7 +29,7 @@ export type AgentStatusData = {
   /** When the run started (ms since epoch); drives the elapsed timer. */
   startedAt: number;
   /** Finished steps, oldest first. The last few show above the current one. */
-  steps?: AgentStatusStep[];
+  steps?: Array<AgentStatusStep>;
   status?: AgentStatusState;
 };
 
@@ -166,7 +166,9 @@ export function AgentStatus({
   const root = useRef<HTMLElement>(null);
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {
-    if (root.current) setRtl(getComputedStyle(root.current).direction === "rtl");
+    if (root.current) {
+      setRtl(getComputedStyle(root.current).direction === "rtl");
+    }
   }, []);
   const slide = rtl ? -6 : 6;
   const working = status === "working";

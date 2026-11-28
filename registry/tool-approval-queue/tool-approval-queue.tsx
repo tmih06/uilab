@@ -17,15 +17,8 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -40,6 +33,14 @@ export type ToolRisk = "low" | "medium" | "high";
 export type GrantScope = "once" | "session" | "always";
 export type ToolDecision = "approved" | "denied";
 export type DiffLine = { type: "add" | "remove" | "context"; text: string };
+/** A parsed JSON value, as produced by `JSON.parse` on well-formed input. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | Array<JsonValue>
+  | { [key: string]: JsonValue };
 
 export type ToolApprovalRequest = {
   id: string;
@@ -55,9 +56,9 @@ export type ToolApprovalRequest = {
   scope?: GrantScope;
   payload:
     | { kind: "shell"; command: string; cwd?: string }
-    | { kind: "diff"; path: string; lines: DiffLine[] }
+    | { kind: "diff"; path: string; lines: Array<DiffLine> }
     | { kind: "email"; to: string; subject: string; body: string }
-    | { kind: "json"; args: Record<string, unknown> };
+    | { kind: "json"; args: Record<string, JsonValue> };
 };
 
 export type ToolApprovalQueueSkeletonOptions = {
@@ -67,7 +68,7 @@ export type ToolApprovalQueueSkeletonOptions = {
 
 export type ToolApprovalQueueProps = {
   /** Pass null while the permission requests are loading. */
-  data: ToolApprovalRequest[] | null;
+  data: Array<ToolApprovalRequest> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -76,7 +77,7 @@ export type ToolApprovalQueueProps = {
   layout?: "grouped" | "flat";
   /** Called for one request (row actions) or several (bulk bar). */
   onDecide?: (
-    requests: ToolApprovalRequest[],
+    requests: Array<ToolApprovalRequest>,
     decision: ToolDecision,
     scope: GrantScope,
   ) => void;
@@ -84,8 +85,8 @@ export type ToolApprovalQueueProps = {
   onUndo?: (request: ToolApprovalRequest) => void;
   undoMs?: number;
   /** Controlled selection of request ids. */
-  selected?: string[];
-  onSelectedChange?: (ids: string[]) => void;
+  selected?: Array<string>;
+  onSelectedChange?: (ids: Array<string>) => void;
   /** Request id to open on mount. */
   defaultExpanded?: string;
   /** UI strings, for translating the queue. */
@@ -173,7 +174,7 @@ const risks = {
   medium: { icon: ShieldWarning, text: "text-warning" },
   low: { icon: ShieldCheck, text: "text-positive" },
 } as const;
-const scopes: GrantScope[] = ["once", "session", "always"];
+const scopes: Array<GrantScope> = ["once", "session", "always"];
 const kindIcons = { shell: TerminalWindow, diff: GitDiff, email: Envelope, json: Wrench };
 // Height morphs on a damped spring; opacity leads on enter and exits faster.
 const reveal = {
@@ -214,11 +215,11 @@ function ToolApprovalQueueLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ToolApprovalQueueProps, "data" | "loading" | "skeleton"> & {
-  data: ToolApprovalRequest[];
+  data: Array<ToolApprovalRequest>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [local, setLocal] = useState<Record<string, Resolution>>({});
-  const [ownSelected, setOwnSelected] = useState<string[]>([]);
+  const [ownSelected, setOwnSelected] = useState<Array<string>>([]);
   const [expanded, setExpanded] = useState<string | null>(defaultExpanded ?? null);
   const [scopeById, setScopeById] = useState<Record<string, GrantScope>>({});
   const [announcement, setAnnouncement] = useState("");
@@ -244,7 +245,7 @@ function ToolApprovalQueueLoaded({
   const selectedIds = (selectedProp ?? ownSelected).filter((id) =>
     pending.some((r) => r.id === id),
   );
-  const setSelected = (ids: string[]) => {
+  const setSelected = (ids: Array<string>) => {
     setOwnSelected(ids);
     onSelectedChange?.(ids);
   };
@@ -256,7 +257,7 @@ function ToolApprovalQueueLoaded({
     );
 
   const decide = (
-    requests: ToolApprovalRequest[],
+    requests: Array<ToolApprovalRequest>,
     decision: ToolDecision,
     scope: GrantScope,
   ) => {
@@ -303,9 +304,10 @@ function ToolApprovalQueueLoaded({
 
   const groups =
     layout === "grouped"
-      ? (["high", "medium", "low"] as const)
-          .map((risk) => ({ risk, items: pending.filter((r) => r.risk === risk) }))
-          .filter((g) => g.items.length)
+      ? (["high", "medium", "low"] as const).flatMap((risk) => {
+          const items = pending.filter((r) => r.risk === risk);
+          return items.length > 0 ? [{ risk, items }] : [];
+        })
       : [{ risk: null, items: pending }];
   const bulk = pending.filter((r) => selectedIds.includes(r.id));
 
@@ -313,11 +315,17 @@ function ToolApprovalQueueLoaded({
     const order = groups.flatMap((g) => g.items);
     const i = order.findIndex((x) => x.id === r.id);
     const move = (to: number) => rows.current.get(order[to]?.id)?.focus();
-    if (e.key === "ArrowDown") move(Math.min(i + 1, order.length - 1));
-    else if (e.key === "ArrowUp") move(Math.max(i - 1, 0));
-    else if (e.key === " ") toggle(r.id);
-    else if (e.key === "Enter") setExpanded(expanded === r.id ? null : r.id);
-    else return;
+    if (e.key === "ArrowDown") {
+      move(Math.min(i + 1, order.length - 1));
+    } else if (e.key === "ArrowUp") {
+      move(Math.max(i - 1, 0));
+    } else if (e.key === " ") {
+      toggle(r.id);
+    } else if (e.key === "Enter") {
+      setExpanded(expanded === r.id ? null : r.id);
+    } else {
+      return;
+    }
     setViaKeys(true);
     e.preventDefault();
   };
@@ -431,8 +439,11 @@ function ToolApprovalQueueLoaded({
                             >
                               <div
                                 ref={(el) => {
-                                  if (el) rows.current.set(r.id, el);
-                                  else rows.current.delete(r.id);
+                                  if (el) {
+                                    rows.current.set(r.id, el);
+                                  } else {
+                                    rows.current.delete(r.id);
+                                  }
                                 }}
                                 role="button"
                                 tabIndex={0}
@@ -566,14 +577,20 @@ function ToolApprovalQueueLoaded({
                   </p>
                   <ul>
                     <AnimatePresence initial={false}>
-                      {resolved.map((r) => (
-                        <ResolvedRow
-                          key={r.id}
-                          request={r}
-                          resolution={resolutionOf(r)!}
-                          onUndo={undo}
-                        />
-                      ))}
+                      {resolved.map((r) => {
+                        const resolution = resolutionOf(r);
+                        if (!resolution) {
+                          return null;
+                        }
+                        return (
+                          <ResolvedRow
+                            key={r.id}
+                            request={r}
+                            resolution={resolution}
+                            onUndo={undo}
+                          />
+                        );
+                      })}
                     </AnimatePresence>
                   </ul>
                 </div>

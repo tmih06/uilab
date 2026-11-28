@@ -25,7 +25,7 @@ export type StreamingMessageData = {
   content: string;
   status: "streaming" | "done" | "error";
   reasoning?: { text: string; durationMs?: number; streaming?: boolean };
-  citations?: Citation[];
+  citations?: Array<Citation>;
   error?: string;
 };
 
@@ -275,15 +275,15 @@ type Segment = { text: string; kind: "text" | "code" | "bold" };
 
 // Unclosed `code` or **bold** at the tail (mid-stream) already renders styled,
 // so markdown markers never flash on screen.
-function parseInline(paragraph: string): Segment[] {
+function parseInline(paragraph: string): Array<Segment> {
   return paragraph
     .split(/(`[^`]*(?:`|$)|\*\*[^*]*(?:\*\*|$))/)
     .filter((part) => part && part !== "`" && part !== "**")
     .map((part) =>
       part.startsWith("`")
-        ? { text: part.replace(/^`|`$/g, ""), kind: "code" }
+        ? { text: part.replaceAll(/^`|`$/g, ""), kind: "code" }
         : part.startsWith("**")
-          ? { text: part.replace(/^\*\*|\*\*$/g, ""), kind: "bold" }
+          ? { text: part.replaceAll(/^\*\*|\*\*$/g, ""), kind: "bold" }
           : { text: part, kind: "text" },
     );
 }
@@ -331,7 +331,7 @@ function Content({
                 </motion.span>
               );
             });
-            if (segment.kind === "code")
+            if (segment.kind === "code") {
               return (
                 <code
                   key={s}
@@ -341,12 +341,14 @@ function Content({
                   {nodes}
                 </code>
               );
-            if (segment.kind === "bold")
+            }
+            if (segment.kind === "bold") {
               return (
                 <strong key={s} className="font-semibold">
                   {nodes}
                 </strong>
               );
+            }
             return <Fragment key={s}>{nodes}</Fragment>;
           })}
           {streaming && p === paragraphs.length - 1 && (
@@ -402,7 +404,9 @@ function CopyAction({
   const [copied, setCopied] = useState(false);
   const labels = useContext(Labels);
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const timer = setTimeout(() => setCopied(false), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
@@ -412,12 +416,15 @@ function CopyAction({
       icon={copied ? Check : Copy}
       iconWeight={copied ? "bold" : "fill"}
       label={copied ? labels.copied : labels.copy}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(content);
-        } catch {}
-        setCopied(true);
-        onCopy?.(content);
+      onClick={() => {
+        // Feedback is optimistic: even a denied clipboard write confirms the copy.
+        void navigator.clipboard
+          .writeText(content)
+          .catch(() => {})
+          .then(() => {
+            setCopied(true);
+            onCopy?.(content);
+          });
       }}
       className={cn("size-7", copied && "text-positive hover:text-positive")}
     />

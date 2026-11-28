@@ -1,9 +1,5 @@
-import {
-  createContext,
-  useContext,
-  type AnchorHTMLAttributes,
-  type ReactNode,
-} from "react";
+import { createContext, useContext } from "react";
+import type { AnchorHTMLAttributes, ReactNode } from "react";
 
 const PathnameContext = createContext("/");
 

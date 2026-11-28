@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { CaretDown, Check, type Icon } from "@phosphor-icons/react";
+import { CaretDown, Check } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
 import { Popover as PopoverPrimitive, Select as SelectPrimitive } from "radix-ui";
 import { useId, useMemo, useState } from "react";
@@ -24,7 +25,7 @@ export type SelectOption = {
   disabled?: boolean;
 };
 
-export type SelectGroup = { label?: string; options: SelectOption[] };
+export type SelectGroup = { label?: string; options: Array<SelectOption> };
 
 type FieldProps = {
   label?: React.ReactNode;
@@ -42,6 +43,11 @@ const surface =
   "z-50 rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
 const row =
   "relative flex cursor-default items-center gap-2.5 rounded-xl py-1.5 ps-2.5 pe-8 text-[0.8125rem] outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-foreground/[0.07] aria-selected:bg-foreground/[0.07]";
+
+/** Structural check for DOM elements; `instanceof` is realm-dependent and disallowed. */
+function isElement(value: EventTarget | null): value is Element {
+  return value !== null && "closest" in value;
+}
 
 function Field({
   label,
@@ -124,7 +130,7 @@ function useMenuMotion() {
 
 export type SelectProps = FieldProps & {
   /** Flat options, or groups with labels. */
-  options: SelectOption[] | SelectGroup[];
+  options: Array<SelectOption> | Array<SelectGroup>;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -132,8 +138,9 @@ export type SelectProps = FieldProps & {
   required?: boolean;
 };
 
-const isGrouped = (options: SelectOption[] | SelectGroup[]): options is SelectGroup[] =>
-  options.length > 0 && "options" in options[0];
+const isGrouped = (
+  options: Array<SelectOption> | Array<SelectGroup>,
+): options is Array<SelectGroup> => options.length > 0 && "options" in options[0];
 
 /** Pick one option from a list. Type to jump to an option. */
 export function Select({
@@ -241,7 +248,7 @@ export function Select({
 }
 
 export type ComboboxProps = FieldProps & {
-  options: SelectOption[];
+  options: Array<SelectOption>;
   value?: string | null;
   onValueChange?: (value: string | null) => void;
   /**
@@ -355,7 +362,9 @@ export function Combobox({
                     );
                   } else if (event.key === "Enter" && open && shown[active]) {
                     event.preventDefault();
-                    if (!shown[active].disabled) choose(shown[active]);
+                    if (!shown[active].disabled) {
+                      choose(shown[active]);
+                    }
                   } else if (event.key === "Escape") {
                     setOpen(false);
                   }
@@ -389,8 +398,12 @@ export function Combobox({
               onOpenAutoFocus={(event) => event.preventDefault()}
               onInteractOutside={(event) => {
                 // Clicks on the input itself shouldn't close and reopen the list.
-                if ((event.target as HTMLElement).closest?.('[role="combobox"]'))
+                if (
+                  isElement(event.target) &&
+                  event.target.closest('[role="combobox"]')
+                ) {
                   event.preventDefault();
+                }
               }}
               className="z-50 w-(--radix-popover-trigger-width) min-w-48 outline-none"
             >

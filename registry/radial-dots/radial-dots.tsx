@@ -15,7 +15,7 @@ export type RadialSeries = {
   id: string;
   label: string;
   /** One value per sector. Series stack outward in order. */
-  values: number[];
+  values: Array<number>;
   /** Any CSS color. Defaults to blue, then foreground, then muted. */
   color?: string;
 };
@@ -27,9 +27,9 @@ export type RadialDotsSkeletonOptions = {
 
 export type RadialDotsProps = {
   /** One label per sector, clockwise from the top: hours, weekdays, months. Pass null while loading. */
-  labels: string[] | null;
+  labels: Array<string> | null;
   /** Stacked series, one value per sector. Pass null while loading. */
-  series: RadialSeries[] | null;
+  series: Array<RadialSeries> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -39,7 +39,7 @@ export type RadialDotsProps = {
   /** Big number in the middle and the line under it. Pass null while loading. */
   center: { value: string; caption?: string } | null;
   /** Which sector labels to draw around the edge. Defaults to the four quarters. */
-  axis?: number[];
+  axis?: Array<number>;
   format?: (value: number) => string;
   onSelect?: (index: number) => void;
   /** Your own UI strings, for translating. `labels` is taken by the sectors. */
@@ -76,6 +76,14 @@ const palette = [
   "var(--foreground)",
   "color-mix(in oklab, var(--foreground) 45%, transparent)",
 ];
+
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -125,8 +133,8 @@ function RadialDotsLoaded({
   strings,
   className,
 }: Omit<RadialDotsProps, "labels" | "series" | "center" | "loading" | "skeleton"> & {
-  labels: string[];
-  series: RadialSeries[];
+  labels: Array<string>;
+  series: Array<RadialSeries>;
   center: { value: string; caption?: string };
 }) {
   const text = { ...defaultLabels, ...strings };
@@ -150,21 +158,29 @@ function RadialDotsLoaded({
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(index);
+    if (index !== null) {
+      onSelect?.(index);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!n) return;
-    const keys: Record<string, number> = {
+    if (!n) {
+      return;
+    }
+    const keys = {
       ArrowRight: (active ?? -1) + 1,
       ArrowDown: (active ?? -1) + 1,
       ArrowLeft: (active ?? n) - 1,
       ArrowUp: (active ?? n) - 1,
       Home: 0,
       End: n - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    } satisfies Record<string, number>;
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    if (!isKeyOf(event.key, keys)) {
+      return;
+    }
     event.preventDefault();
     select((keys[event.key] + n) % n, true);
   };
@@ -242,12 +258,15 @@ function RadialDotsLoaded({
 
               {labels.map((_, i) => {
                 // Fill lanes ring by ring, inner series first.
-                const slots: (string | null)[] = Array(RINGS * LANES).fill(null);
+                const slots: Array<string | null> = Array<string | null>(
+                  RINGS * LANES,
+                ).fill(null);
                 let at = 0;
                 for (const s of colored) {
                   const dots = Math.round((s.values[i] ?? 0) / per);
-                  for (let k = 0; k < dots && at < slots.length; k++)
+                  for (let k = 0; k < dots && at < slots.length; k++) {
                     slots[at++] = s.color;
+                  }
                 }
                 const dim = active !== null && active !== i;
                 return (

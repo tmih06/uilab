@@ -78,7 +78,9 @@ export function Popover({
         {...slot}
         onPointerDown={() => setViaKeyboard(false)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") setViaKeyboard(true);
+          if (event.key === "Enter" || event.key === " ") {
+            setViaKeyboard(true);
+          }
         }}
       >
         {trigger}

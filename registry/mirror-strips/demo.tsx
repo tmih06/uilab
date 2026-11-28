@@ -1,17 +1,18 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { MirrorStrips, type MirrorRow, type MirrorStripsLabels } from "./mirror-strips";
+import { MirrorStrips } from "./mirror-strips";
+import type { MirrorRow, MirrorStripsLabels } from "./mirror-strips";
 
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
 /** Counts that cluster around a few hot spots and shrink each round. */
-function strip(n: number, hot: number[], scale: number, seed: number) {
+function strip(n: number, hot: Array<number>, scale: number, seed: number) {
   const next = rng(seed);
   return Array.from({ length: n }, (_, i) => {
     const heat = hot.reduce((h, c) => h + Math.exp(-((i - c) ** 2) / 6), 0);
@@ -22,7 +23,7 @@ function strip(n: number, hot: number[], scale: number, seed: number) {
 
 const pages = Array.from({ length: 42 }, (_, i) => (i === 0 ? "p. 1" : `${i + 1}`));
 const hot = [6, 13, 20, 27, 34];
-const rounds: MirrorRow[] = [
+const rounds: Array<MirrorRow> = [
   {
     id: "r1",
     label: "R1",
@@ -69,7 +70,7 @@ const dirs = [
   "search",
   "ui",
 ];
-const prs: MirrorRow[] = weeks.map((w, i) => ({
+const prs: Array<MirrorRow> = weeks.map((w, i) => ({
   id: w,
   label: w,
   sublabel: ["Oct 6", "Oct 13", "Oct 20", "Oct 27"][i],
@@ -189,7 +190,9 @@ export default function MirrorStripsDemo(props: {
   variant?: string;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <MirrorStripsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <MirrorStripsSkeletonDemo {...props} />;
+  }
   return <MirrorStripsLiveDemo {...props} />;
 }
 

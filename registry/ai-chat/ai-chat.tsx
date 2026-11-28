@@ -9,28 +9,26 @@ import { useEffect, useId, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
 import { AgentComposer } from "@/components/ui/agent-composer";
 import { Avatar } from "@/components/ui/agent-avatar";
-import { KeyCombo, type KeyHintLabels } from "@/components/ui/key-hint";
+import { KeyCombo } from "@/components/ui/key-hint";
+import type { KeyHintLabels } from "@/components/ui/key-hint";
 import type { AgentComposerLabels } from "@/components/ui/agent-composer";
-import {
-  ChatThread,
-  type ChatThreadLabels,
-  type ThreadMessage,
-} from "@/components/ui/chat-thread";
-import {
-  ContextWindowMeter,
-  type ContextSegment,
-  type ContextWindowMeterLabels,
+import { ChatThread } from "@/components/ui/chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "@/components/ui/chat-thread";
+import { ContextWindowMeter } from "@/components/ui/context-window-meter";
+import type {
+  ContextSegment,
+  ContextWindowMeterLabels,
 } from "@/components/ui/context-window-meter";
-import {
-  ConversationList,
-  type Conversation,
-  type ConversationListLabels,
+import { ConversationList } from "@/components/ui/conversation-list";
+import type {
+  Conversation,
+  ConversationListLabels,
 } from "@/components/ui/conversation-list";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import {
-  PromptSuggestions,
-  type PromptSuggestion,
-  type PromptSuggestionsLabels,
+import { PromptSuggestions } from "@/components/ui/prompt-suggestions";
+import type {
+  PromptSuggestion,
+  PromptSuggestionsLabels,
 } from "@/components/ui/prompt-suggestions";
 import { Tag } from "@/components/ui/status-pill";
 import { Tooltip } from "@/components/ui/tooltip-hint";
@@ -38,18 +36,18 @@ import { EASE_OUT, instant as instantTransition, spring } from "@/lib/motion-tok
 import { cn } from "@/lib/utils";
 
 export type AIChatData = {
-  conversations: Conversation[];
+  conversations: Array<Conversation>;
   activeId?: string;
   /** Title of the open chat, shown in the header. */
   title: string;
   model: string;
   /** Thread turns; `content` can hold any component (tool calls, sources, feedback). */
-  messages: ThreadMessage[];
+  messages: Array<ThreadMessage>;
   /** Follow-up chips under the last answer. */
-  followUps?: PromptSuggestion[];
+  followUps?: Array<PromptSuggestion>;
   /** Starter cards for an empty chat. */
-  starters: PromptSuggestion[];
-  context: { limit: number; segments: ContextSegment[] };
+  starters: Array<PromptSuggestion>;
+  context: { limit: number; segments: Array<ContextSegment> };
   user: { name: string; avatar?: string };
 };
 
@@ -173,7 +171,9 @@ function AIChatLoaded({
   // The closed sidebar slides toward the start edge, which is the right in RTL.
   const [rtl, setRtl] = useState(false);
   useEffect(() => {
-    if (root.current) setRtl(getComputedStyle(root.current).direction === "rtl");
+    if (root.current) {
+      setRtl(getComputedStyle(root.current).direction === "rtl");
+    }
   }, []);
   const dock = useRef<HTMLDivElement>(null);
   const [inset, setInset] = useState(140);
@@ -181,14 +181,18 @@ function AIChatLoaded({
   // The thread keeps this much room free under its last message for the composer.
   useEffect(() => {
     const el = dock.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setInset(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   const send = (text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      return;
+    }
     onSend?.(text.trim());
     setDraft("");
   };
@@ -454,16 +458,16 @@ function AIChatSkeleton({
 
 const historyWidths = ["w-40", "w-32", "w-44", "w-28", "w-36"] as const;
 
+const historyRow = (index: number) => (
+  <div className="flex h-9 items-center rounded-xl px-2.5">
+    <Skeleton className={cn("h-3", historyWidths[index % historyWidths.length])} />
+  </div>
+);
+
 /** Matches ConversationList without creating a second loading announcement. */
 function AIHistorySkeleton({ count }: { count: number }) {
   const firstCount = Math.ceil(count / 2);
   const secondCount = count - firstCount;
-  const row = (index: number) => (
-    <div className="flex h-9 items-center rounded-xl px-2.5">
-      <Skeleton className={cn("h-3", historyWidths[index % historyWidths.length])} />
-    </div>
-  );
-
   return (
     <div aria-hidden="true" className="w-full rounded-[1.375rem] bg-surface p-1.5">
       <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
@@ -483,7 +487,7 @@ function AIHistorySkeleton({ count }: { count: number }) {
         )}
         <div className="flex flex-col gap-px">
           {Array.from({ length: firstCount }, (_, i) => (
-            <div key={i}>{row(i)}</div>
+            <div key={i}>{historyRow(i)}</div>
           ))}
         </div>
         {secondCount > 0 && (
@@ -493,7 +497,7 @@ function AIHistorySkeleton({ count }: { count: number }) {
             </div>
             <div className="flex flex-col gap-px">
               {Array.from({ length: secondCount }, (_, i) => (
-                <div key={i}>{row(firstCount + i)}</div>
+                <div key={i}>{historyRow(firstCount + i)}</div>
               ))}
             </div>
           </>
@@ -591,7 +595,9 @@ function HistoryDrawer({
   const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

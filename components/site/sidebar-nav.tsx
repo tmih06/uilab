@@ -26,16 +26,22 @@ const readSaved = () => {
   }
 };
 
-function useCollapsed() {
-  const raw = useSyncExternalStore(subscribe, readSaved, () => "[]");
-  const collapsed = useMemo<string[]>(() => {
-    try {
-      const saved = JSON.parse(raw);
-      return Array.isArray(saved) ? saved : [];
-    } catch {
+/** Stored shape is a plain string array; anything else means defaults. */
+function parseCollapsed(raw: string): Array<string> {
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (!Array.isArray(saved)) {
       return [];
     }
-  }, [raw]);
+    return saved.filter((title): title is string => typeof title === "string");
+  } catch {
+    return [];
+  }
+}
+
+function useCollapsed() {
+  const raw = useSyncExternalStore(subscribe, readSaved, () => "[]");
+  const collapsed = useMemo<Array<string>>(() => parseCollapsed(raw), [raw]);
   const toggle = (title: string) => {
     const next = collapsed.includes(title)
       ? collapsed.filter((t) => t !== title)
@@ -43,7 +49,9 @@ function useCollapsed() {
     memory = JSON.stringify(next);
     try {
       localStorage.setItem(storageKey, memory);
-    } catch {}
+    } catch {
+      // Storage can be blocked; the in-memory copy above keeps toggling working.
+    }
     listeners.forEach((listener) => listener());
   };
   return { collapsed, toggle };
@@ -56,16 +64,20 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   // closed; that choice resets on the next navigation.
   const [closedHere, setClosedHere] = useState({ path: pathname, title: "" });
   const closedTitle = closedHere.path === pathname ? closedHere.title : "";
-  const sectionProps = (title: string, hrefs: string[]) => {
+  const sectionProps = (title: string, hrefs: Array<string>) => {
     const current = hrefs.includes(pathname);
     const open = current ? closedTitle !== title : !collapsed.includes(title);
     return {
       title,
       open,
       onToggle: () => {
-        if (current) setClosedHere({ path: pathname, title: open ? title : "" });
+        if (current) {
+          setClosedHere({ path: pathname, title: open ? title : "" });
+        }
         // Remember the choice for later visits, when this is no longer the current group.
-        if (collapsed.includes(title) === open) return;
+        if (collapsed.includes(title) === open) {
+          return;
+        }
         toggle(title);
       },
     };

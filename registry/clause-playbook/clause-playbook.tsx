@@ -3,15 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import {
-  CaretUpDown,
-  Check,
-  Minus,
-  Plus,
-  Scales,
-  Sparkle,
-  type Icon,
-} from "@phosphor-icons/react";
+import { CaretUpDown, Check, Minus, Plus, Scales, Sparkle } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { createContext, useContext, useId, useRef, useState } from "react";
@@ -56,7 +49,7 @@ export type ClauseSetting = SettingBase &
         step?: number;
         format?: (value: number) => string;
       }
-    | { kind: "select"; defaultValue: string; options: ClauseSelectOption[] }
+    | { kind: "select"; defaultValue: string; options: Array<ClauseSelectOption> }
     | { kind: "toggle"; defaultValue: boolean }
   );
 
@@ -138,7 +131,7 @@ export type ClausePlaybookProps = {
   subtitle?: React.ReactNode;
   icon?: Icon;
   /** Market distribution, one bucket per value. Pass null while it loads. */
-  distribution: ClauseBucket[] | null;
+  distribution: Array<ClauseBucket> | null;
   /** Force the skeleton while refetching, even when stale distribution data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -149,7 +142,7 @@ export type ClausePlaybookProps = {
   /** Shift+arrow and Page Up/Down move this far. */
   largeStep?: number;
   /** Axis ticks. Defaults to five evenly spaced values. */
-  ticks?: number[];
+  ticks?: Array<number>;
   /** Unit after values, e.g. "mo". */
   unit?: string;
   /** Formats a value without the unit. */
@@ -162,7 +155,7 @@ export type ClausePlaybookProps = {
   /** Zone names. Overrides the same keys in `labels`. */
   zoneLabels?: ClauseZoneLabels;
   /** Rows under the chart: steppers, selects and toggles. */
-  settings?: ClauseSetting[];
+  settings?: Array<ClauseSetting>;
   /** Controlled setting values by id. Missing ids fall back to their `defaultValue`. */
   values?: Record<string, ClauseValue>;
   onValuesChange?: (values: Record<string, ClauseValue>, changedId?: string) => void;
@@ -188,13 +181,16 @@ const DOTTED =
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Percentile of `value` in the market: share of contracts below it, ties counted half. */
-export function marketPercentile(distribution: ClauseBucket[], value: number) {
+export function marketPercentile(distribution: Array<ClauseBucket>, value: number) {
   let total = 0;
   let below = 0;
   for (const b of distribution) {
     total += b.count;
-    if (b.value < value) below += b.count;
-    else if (b.value === value) below += b.count / 2;
+    if (b.value < value) {
+      below += b.count;
+    } else if (b.value === value) {
+      below += b.count / 2;
+    }
   }
   return total ? Math.round((below / total) * 100) : 0;
 }
@@ -437,7 +433,7 @@ function ClausePlaybookLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ClausePlaybookProps, "distribution" | "loading" | "skeleton"> & {
-  distribution: ClauseBucket[];
+  distribution: Array<ClauseBucket>;
 }) {
   const [min, max] = domain;
   const span = max - min || 1;
@@ -478,11 +474,15 @@ function ClausePlaybookLoaded({
     settings.filter((s) => valueOf(s) !== baseOf(s)).length;
 
   const emitThresholds = (next: ClauseThresholds) => {
-    if (thresholdsProp === undefined) setInnerThresholds(next);
+    if (thresholdsProp === undefined) {
+      setInnerThresholds(next);
+    }
     onThresholdsChange?.(next);
   };
   const emitValues = (next: Record<string, ClauseValue>, id?: string) => {
-    if (valuesProp === undefined) setInnerValues(next);
+    if (valuesProp === undefined) {
+      setInnerValues(next);
+    }
     onValuesChange?.(next, id);
   };
   const setValue = (id: string, v: ClauseValue) =>
@@ -515,17 +515,22 @@ function ClausePlaybookLoaded({
       i === 0
         ? { ...t, fallback: clamp(v, min, t.preferred - gap) }
         : { ...t, preferred: clamp(v, t.fallback + gap, max) };
-    if (next.fallback !== t.fallback || next.preferred !== t.preferred)
+    if (next.fallback !== t.fallback || next.preferred !== t.preferred) {
       emitThresholds(next);
+    }
   };
-  const fromPointer = (clientX: number) => {
-    const rect = track.current!.getBoundingClientRect();
+  // The handlers below sit on the track element itself (and pointer capture
+  // keeps them there), so `e.currentTarget` is always the measured element.
+  const fromPointer = (trackEl: Element, clientX: number) => {
+    const rect = trackEl.getBoundingClientRect();
     return min + clamp((clientX - rect.left) / rect.width, 0, 1) * span;
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    const v = fromPointer(e.clientX);
+    if (e.button !== 0) {
+      return;
+    }
+    const v = fromPointer(e.currentTarget, e.clientX);
     const i: 0 | 1 = Math.abs(v - t.fallback) < Math.abs(v - t.preferred) ? 0 : 1;
     setActive(i);
     setMode("press");
@@ -535,9 +540,13 @@ function ClausePlaybookLoaded({
     e.preventDefault();
   };
   const onPointerMove = (e: React.PointerEvent) => {
-    if (active === null) return;
-    if (mode !== "drag") setMode("drag");
-    setHandle(active, fromPointer(e.clientX));
+    if (active === null) {
+      return;
+    }
+    if (mode !== "drag") {
+      setMode("drag");
+    }
+    setHandle(active, fromPointer(e.currentTarget, e.clientX));
   };
   const onPointerUp = () => {
     setActive(null);
@@ -547,25 +556,28 @@ function ClausePlaybookLoaded({
   const onKeyDown = (i: 0 | 1) => (e: React.KeyboardEvent) => {
     const v = i === 0 ? t.fallback : t.preferred;
     const d = e.shiftKey ? big : step;
-    const moves: Record<string, number> = {
-      ArrowRight: v + d,
-      ArrowUp: v + d,
-      ArrowLeft: v - d,
-      ArrowDown: v - d,
-      PageUp: v + big,
-      PageDown: v - big,
-      Home: min,
-      End: max,
-    };
-    if (!(e.key in moves)) return;
+    const moves = new Map([
+      ["ArrowRight", v + d],
+      ["ArrowUp", v + d],
+      ["ArrowLeft", v - d],
+      ["ArrowDown", v - d],
+      ["PageUp", v + big],
+      ["PageDown", v - big],
+      ["Home", min],
+      ["End", max],
+    ]);
+    const target = moves.get(e.key);
+    if (target === undefined) {
+      return;
+    }
     e.preventDefault();
     setMode("key");
-    setHandle(i, moves[e.key]);
+    setHandle(i, target);
   };
 
   // Clicks and agent edits glide; drags and keys follow at once.
   const still = reduce || mode === "drag" || mode === "key";
-  const glide = (...props: string[]) =>
+  const glide = (...props: Array<string>) =>
     still ? "none" : props.map((p) => `${p} 260ms ${CSS_EASE_IN_OUT}`).join(", ");
   const fp = pct(t.fallback);
   const pp = pct(t.preferred);
@@ -968,7 +980,7 @@ function SettingRow({
   );
   const row = "flex items-center gap-3 rounded-xl px-3 py-2.5";
 
-  if (s.kind === "toggle")
+  if (s.kind === "toggle") {
     return (
       <label
         htmlFor={id}
@@ -986,6 +998,7 @@ function SettingRow({
         />
       </label>
     );
+  }
 
   return (
     <div className={row}>
@@ -1062,7 +1075,7 @@ function Menu({
   labelId,
   onChange,
 }: {
-  options: ClauseSelectOption[];
+  options: Array<ClauseSelectOption>;
   value: string;
   labelId: string;
   onChange: (value: string) => void;

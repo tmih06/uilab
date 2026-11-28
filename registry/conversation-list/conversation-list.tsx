@@ -25,7 +25,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { IconButton } from "@/components/ui/action-button";
-import { Menu, type MenuGroup, type MenuItem } from "@/components/ui/action-menu";
+import { Menu } from "@/components/ui/action-menu";
+import type { MenuGroup, MenuItem } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Spinner } from "@/components/ui/loader";
@@ -51,7 +52,7 @@ export type ConversationListSkeletonOptions = {
 
 export type ConversationListProps = {
   /** Pass null while the chats are loading. */
-  data: Conversation[] | null;
+  data: Array<Conversation> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -154,16 +155,24 @@ type Removal = { conversation: Conversation; action: "archive" | "delete" };
 const DAY = 86_400_000;
 
 function groupOf(c: Conversation, now: Date): ConversationGroup {
-  if (c.pinned) return "pinned";
+  if (c.pinned) {
+    return "pinned";
+  }
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   const t = new Date(c.updatedAt).getTime();
-  if (t >= start.getTime()) return "today";
-  if (t >= start.getTime() - DAY) return "yesterday";
-  if (t >= start.getTime() - 7 * DAY) return "week";
+  if (t >= start.getTime()) {
+    return "today";
+  }
+  if (t >= start.getTime() - DAY) {
+    return "yesterday";
+  }
+  if (t >= start.getTime() - 7 * DAY) {
+    return "week";
+  }
   return "older";
 }
-const ORDER: ConversationGroup[] = [
+const ORDER: Array<ConversationGroup> = [
   "pinned",
   "today",
   "yesterday",
@@ -211,7 +220,7 @@ function ConversationListLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ConversationListProps, "data" | "loading" | "skeleton"> & {
-  data: Conversation[];
+  data: Array<Conversation>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const compact = variant === "compact";
@@ -223,7 +232,9 @@ function ConversationListLoaded({
 
   // Commit a removal once its undo window closes.
   useEffect(() => {
-    if (!removed) return;
+    if (!removed) {
+      return;
+    }
     const timer = setTimeout(() => {
       (removed.action === "archive" ? onArchive : onDelete)?.(removed.conversation);
       setRemoved(null);
@@ -233,8 +244,9 @@ function ConversationListLoaded({
 
   const remove = (conversation: Conversation, action: Removal["action"]) => {
     // A pending removal commits right away when another one starts.
-    if (removed)
+    if (removed) {
       (removed.action === "archive" ? onArchive : onDelete)?.(removed.conversation);
+    }
     setRemoved({ conversation, action });
     setMenu(null);
   };
@@ -247,19 +259,23 @@ function ConversationListLoaded({
     .filter((c) => !query || c.title.toLowerCase().includes(query.toLowerCase()));
   const groups = compact
     ? [{ key: "all", name: "", items: visible }]
-    : ORDER.map((key) => ({
-        key,
-        name: labels.groups[key],
-        items: visible.filter(
+    : ORDER.flatMap((key) => {
+        const items = visible.filter(
           (c) => (hydrated || c.pinned ? groupOf(c, ref) : "recent") === key,
-        ),
-      })).filter((g) => g.items.length);
+        );
+        return items.length ? [{ key, name: labels.groups[key], items }] : [];
+      });
 
   // Arrow keys move between rows; Enter opens the focused one (native button).
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+      return;
+    }
     const rows = [...(list.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
-    const i = rows.indexOf(document.activeElement as HTMLElement);
+    // Widening to `Element` compares by reference without narrowing
+    // `activeElement`, which need not be an HTMLElement here.
+    const active = document.activeElement;
+    const i = active === null ? -1 : (rows as ReadonlyArray<Element>).indexOf(active);
     const next =
       e.key === "Home"
         ? 0
@@ -337,7 +353,9 @@ function ConversationListLoaded({
                             initial={c.title}
                             onDone={(title) => {
                               setRenaming(null);
-                              if (title && title !== c.title) onRename?.(c, title);
+                              if (title && title !== c.title) {
+                                onRename?.(c, title);
+                              }
                             }}
                           />
                         ) : (
@@ -531,8 +549,12 @@ function RenameField({
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => onDone(value.trim())}
       onKeyDown={(e) => {
-        if (e.key === "Enter") onDone(value.trim());
-        if (e.key === "Escape") onDone(null);
+        if (e.key === "Enter") {
+          onDone(value.trim());
+        }
+        if (e.key === "Escape") {
+          onDone(null);
+        }
       }}
       className="h-9 w-full rounded-xl bg-foreground/[0.06] px-2.5 text-[0.8125rem] outline-none"
     />
@@ -557,7 +579,7 @@ function RowMenu({
   onDelete?: () => void;
 }) {
   const labels = useContext(Labels);
-  const main: MenuItem[] = [
+  const main: Array<MenuItem> = [
     onPin && {
       id: "pin",
       label: conversation.pinned ? labels.unpin : labels.pin,
@@ -577,7 +599,7 @@ function RowMenu({
       onSelect: onArchive,
     },
   ].filter((item): item is Exclude<typeof item, undefined> => !!item);
-  const groups: MenuGroup[] = [
+  const groups: Array<MenuGroup> = [
     { id: "main", items: main },
     ...(onDelete
       ? [
@@ -597,7 +619,9 @@ function RowMenu({
       : []),
   ].filter((group) => group.items.length);
 
-  if (!groups.length) return null;
+  if (!groups.length) {
+    return null;
+  }
   return (
     <div className="absolute end-1 top-1/2 -translate-y-1/2">
       <Menu

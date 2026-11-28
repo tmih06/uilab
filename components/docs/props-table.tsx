@@ -1,6 +1,6 @@
 import type { PropDef } from "@/lib/docs/types";
 
-export function PropsTable({ props }: { props: PropDef[] }) {
+export function PropsTable({ props }: { props: Array<PropDef> }) {
   return (
     <div className="rounded-[1.375rem] bg-surface p-1.5">
       <div className="overflow-x-auto rounded-2xl bg-surface-inset p-1.5">

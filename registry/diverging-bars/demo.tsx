@@ -1,17 +1,14 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  DivergingBars,
-  type DivergingBarsLabels,
-  type DivergingSeries,
-} from "./diverging-bars";
+import { DivergingBars } from "./diverging-bars";
+import type { DivergingBarsLabels, DivergingSeries } from "./diverging-bars";
 
 // Seeded noise so the server and the client draw the same chart.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
@@ -36,7 +33,7 @@ function daily(base: number, seed: number, spike?: { day: number; boost: number 
   });
 }
 
-const sources: DivergingSeries[] = [
+const sources: Array<DivergingSeries> = [
   { id: "identity", label: "Identity", values: daily(560, 1, { day: 20, boost: 1.5 }) },
   { id: "endpoint", label: "Endpoint", values: daily(310, 2) },
   { id: "cloud", label: "Cloud", values: daily(190, 3) },
@@ -50,7 +47,7 @@ const escalated: DivergingSeries = {
   values: daily(8, 7, { day: 20, boost: 2.6 }),
 };
 
-const channels: DivergingSeries[] = [
+const channels: Array<DivergingSeries> = [
   { id: "chat", label: "Chat", values: daily(420, 11) },
   { id: "email", label: "Email", values: daily(260, 12) },
   { id: "voice", label: "Voice", values: daily(90, 13) },
@@ -164,15 +161,17 @@ const copy: Record<
   },
 };
 
-const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
-const grand = (series: DivergingSeries[]) => sum(series.map((s) => sum(s.values)));
+const sum = (values: Array<number>) => values.reduce((n, v) => n + v, 0);
+const grand = (series: Array<DivergingSeries>) => sum(series.map((s) => sum(s.values)));
 
 export default function DivergingBarsDemo(props: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <DivergingBarsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <DivergingBarsSkeletonDemo {...props} />;
+  }
   return <DivergingBarsLiveDemo {...props} />;
 }
 
@@ -194,6 +193,12 @@ function DivergingBarsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   );
 }
 
+const percent = (value: number) => (
+  <span dir="ltr" className="text-foreground tabular-nums">
+    {(value * 100).toFixed(1)}%
+  </span>
+);
+
 function DivergingBarsLiveDemo({
   variant = "Alerts",
   locale = "en",
@@ -205,12 +210,6 @@ function DivergingBarsLiveDemo({
   const text = copy[locale];
   const labels = locale === "en" ? days : dayLabels(text.intl);
   const named = (s: DivergingSeries) => ({ ...s, label: text.names[s.id] ?? s.label });
-  const percent = (value: number) => (
-    <span dir="ltr" className="text-foreground tabular-nums">
-      {(value * 100).toFixed(1)}%
-    </span>
-  );
-
   if (variant === "Support") {
     const solved = grand(channels);
     const all = solved + sum(handedOff.values);

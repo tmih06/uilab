@@ -24,11 +24,13 @@ const Ctx = createContext<TabsContext | null>(null);
 
 function useTabs() {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("Tab components must be used inside <Tabs>.");
+  if (!ctx) {
+    throw new Error("Tab components must be used inside <Tabs>.");
+  }
   return ctx;
 }
 
-const slug = (value: string) => value.replace(/[^\w-]/g, "_");
+const slug = (value: string) => value.replaceAll(/[^\w-]/g, "_");
 
 export type TabsProps = {
   value?: string;
@@ -58,11 +60,15 @@ export function Tabs({
   const baseId = useId();
   const indicatorId = useId();
 
-  if (!visited.has(value)) setVisited(new Set(visited).add(value));
+  if (!visited.has(value)) {
+    setVisited(new Set(visited).add(value));
+  }
 
   const select = (next: string, fromKeyboard: boolean) => {
     setInstant(fromKeyboard);
-    if (valueProp === undefined) setInner(next);
+    if (valueProp === undefined) {
+      setInner(next);
+    }
     onValueChange?.(next);
   };
 
@@ -106,8 +112,13 @@ export function TabList({
         '[role="tab"]:not(:disabled)',
       ) ?? []),
     ];
-    const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
-    if (at < 0) return;
+    // Widening to `Element` compares by reference without narrowing
+    // `activeElement`, which need not be a button element here.
+    const active = document.activeElement;
+    const at = active === null ? -1 : (tabs as ReadonlyArray<Element>).indexOf(active);
+    if (at < 0) {
+      return;
+    }
     // Under dir="rtl" the tabs run right to left, so the arrows swap.
     const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
     const forward = rtl ? "ArrowLeft" : "ArrowRight";
@@ -122,11 +133,15 @@ export function TabList({
             : e.key === "End"
               ? tabs.length - 1
               : -1;
-    if (nextIndex < 0) return;
+    if (nextIndex < 0) {
+      return;
+    }
     e.preventDefault();
     const next = tabs[nextIndex];
     next.focus();
-    if (activation === "automatic") select(next.dataset.value!, true);
+    if (activation === "automatic" && next.dataset.value !== undefined) {
+      select(next.dataset.value, true);
+    }
   };
 
   return (
@@ -226,7 +241,9 @@ export function TabPanel({
 }) {
   const { value: active, baseId, visited } = useTabs();
   const selected = value === active;
-  if (lazy && !visited.has(value)) return null;
+  if (lazy && !visited.has(value)) {
+    return null;
+  }
 
   return (
     <div

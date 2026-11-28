@@ -27,7 +27,8 @@ import {
   useState,
 } from "react";
 import { Button } from "@/components/ui/action-button";
-import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
+import type { StatusTone } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,7 @@ export type VoiceSessionProps = {
    * a steady half level.
    */
   getLevel?: () => number;
-  turns: VoiceTurn[];
+  turns: Array<VoiceTurn>;
   /** Shown on agent lines, in the legend and in the status pill. */
   agentName?: string;
   title?: string;
@@ -79,7 +80,7 @@ export type VoiceSessionProps = {
   defaultHeld?: boolean;
   onHeldChange?: (held: boolean) => void;
   /** Voices for the selector. Empty hides it. */
-  voices?: VoiceOption[];
+  voices?: Array<VoiceOption>;
   voice?: string;
   defaultVoice?: string;
   onVoiceChange?: (voice: string) => void;
@@ -155,7 +156,9 @@ function useControllable<T>(
 ) {
   const [inner, setInner] = useState(initial);
   const set = (next: T) => {
-    if (value === undefined) setInner(next);
+    if (value === undefined) {
+      setInner(next);
+    }
     onChange?.(next);
   };
   return [value ?? inner, set] as const;
@@ -171,10 +174,12 @@ function clock(seconds: number) {
 
 /** Seconds since `startedAt`, ticking once a second. 0 until mounted, so SSR matches. */
 function useElapsed(startedAt: number | Date | null | undefined) {
-  const start = startedAt == null ? null : +startedAt;
+  const start = startedAt === null || startedAt === undefined ? null : +startedAt;
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    if (start === null) return;
+    if (start === null) {
+      return;
+    }
     const tick = () => setNow(Date.now());
     const first = setTimeout(tick, 0);
     const id = setInterval(tick, 1000);
@@ -183,7 +188,9 @@ function useElapsed(startedAt: number | Date | null | undefined) {
       clearInterval(id);
     };
   }, [start]);
-  if (start === null || now === null) return 0;
+  if (start === null || now === null) {
+    return 0;
+  }
   return Math.max(0, Math.floor((now - start) / 1000));
 }
 
@@ -261,7 +268,9 @@ export function VoiceSession({
   const spokenKey = turns.map((t) => `${t.id}:${t.spoken ?? "-"}`).join(",");
   useEffect(() => {
     const el = scroller.current;
-    if (!el || !stick.current) return;
+    if (!el || !stick.current) {
+      return;
+    }
     el.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" });
   }, [spokenKey, reduce]);
 
@@ -485,7 +494,7 @@ function Line({ turn, agentName }: { turn: VoiceTurn; agentName: string }) {
 
 /** Stable pseudo-random 0–1 per column, so server and client agree. */
 const hash = (n: number) => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  const x = Math.sin(n * 127.1 + 311.7) * 43_758.5453;
   return x - Math.floor(x);
 };
 
@@ -507,7 +516,7 @@ function Levels({ mode, getLevel }: { mode: Mode; getLevel?: () => number }) {
   const reduce = useReducedMotion();
   const maskId = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const lines = useRef<(SVGLineElement | null)[]>([]);
+  const lines = useRef<Array<SVGLineElement | null>>([]);
   const [width, setWidth] = useState<number | null>(null);
   const modeRef = useRef(mode);
   const levelRef = useRef(getLevel);
@@ -518,7 +527,9 @@ function Levels({ mode, getLevel }: { mode: Mode; getLevel?: () => number }) {
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -529,10 +540,14 @@ function Levels({ mode, getLevel }: { mode: Mode; getLevel?: () => number }) {
   const x0 = width === null ? 0 : (width - cols * COL) / 2 + COL / 2;
 
   useEffect(() => {
-    if (!cols) return;
+    if (!cols) {
+      return;
+    }
     const shown = new Int8Array(cols).fill(-1);
     const draw = (c: number, n: number) => {
-      if (shown[c] === n) return;
+      if (shown[c] === n) {
+        return;
+      }
       shown[c] = n;
       const line = lines.current[c];
       line?.setAttribute("y1", String(CY - n * ROW));
@@ -580,8 +595,9 @@ function Levels({ mode, getLevel }: { mode: Mode; getLevel?: () => number }) {
 
       for (let c = 0; c < cols; c++) {
         let h = 0;
-        if (m === "user" || m === "idle") h = history[c];
-        else if (m === "agent") {
+        if (m === "user" || m === "idle") {
+          h = history[c];
+        } else if (m === "agent") {
           const speed = 0.004 + 0.006 * hash(c);
           const wobble = 0.45 + 0.55 * Math.abs(Math.sin(t * speed + hash(c + 99) * 6));
           h = env(c) * level * wobble * 1.6;
@@ -684,7 +700,7 @@ function VoiceSelect({
   value,
   onChange,
 }: {
-  options: VoiceOption[];
+  options: Array<VoiceOption>;
   value: string;
   onChange: (value: string) => void;
 }) {

@@ -1,13 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  EvalResults,
-  type EvalCase,
-  type EvalResultsLabels,
-  type EvalStatus,
-} from "./eval-results";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { EvalResults } from "./eval-results";
+import type { EvalCase, EvalResultsLabels, EvalStatus } from "./eval-results";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -20,7 +17,7 @@ const copy: Record<
   {
     locale: string;
     runLabel: string;
-    asks: string[];
+    asks: Array<string>;
     bad: string;
     good: string;
     metrics: [string, string, string, string];
@@ -187,15 +184,15 @@ const initial = Array.from({ length: COUNT }, (_, i) => makeCase(i));
 const finished = initial.map((c, i) => ({ ...c, status: finalStatus(i) }));
 
 /** Text is added at render time, so switching language keeps the run going. */
-const translate = (cases: EvalCase[], t: (typeof copy)[DemoLocale]) =>
+const translate = (cases: Array<EvalCase>, t: (typeof copy)[DemoLocale]) =>
   cases.map((c, i) => {
     const bad = finalStatus(i) === "fail" || finalStatus(i) === "regressed";
     return { ...c, input: t.asks[i % t.asks.length], reason: bad ? t.bad : t.good };
   });
 
-type State = { cases: EvalCase[]; selected: string | null };
+type State = { cases: Array<EvalCase>; selected: string | null };
 
-const setStatus = (ids: number[], status?: EvalStatus) => (s: State) => ({
+const setStatus = (ids: Array<number>, status?: EvalStatus) => (s: State) => ({
   ...s,
   cases: s.cases.map((c, i) =>
     ids.includes(i) ? { ...c, status: status ?? finalStatus(i) } : c,
@@ -203,15 +200,17 @@ const setStatus = (ids: number[], status?: EvalStatus) => (s: State) => ({
 });
 
 // Batches of four start running, then resolve.
-const script: MockStep<State>[] = [wait(500)];
+const script: Array<MockStep<State>> = [wait(500)];
 for (let i = 0; i < COUNT; i += 4) {
   const batch = [i, i + 1, i + 2, i + 3].filter((n) => n < COUNT);
-  script.push({ delay: 90, apply: setStatus(batch, "running") });
-  script.push({ delay: 160, apply: setStatus(batch) });
+  script.push(
+    { delay: 90, apply: setStatus(batch, "running") },
+    { delay: 160, apply: setStatus(batch) },
+  );
 }
 script.push(wait(500), { delay: 0, apply: (s) => ({ ...s, selected: "case-23" }) });
 
-const metrics = ([acc, p50, cost, refusals]: string[]) => [
+const metrics = ([acc, p50, cost, refusals]: Array<string>) => [
   {
     id: "acc",
     label: acc,
@@ -250,7 +249,9 @@ export default function EvalResultsDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <EvalResultsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <EvalResultsSkeletonDemo {...props} />;
+  }
   return <EvalResultsLiveDemo {...props} />;
 }
 

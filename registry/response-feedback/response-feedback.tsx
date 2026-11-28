@@ -12,7 +12,8 @@ import {
   ThumbsUp,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Panel, Shell } from "@/components/ui/surface";
 import { TextArea } from "@/components/ui/text-field";
@@ -24,7 +25,7 @@ export type FeedbackRating = "up" | "down" | 1 | 2 | 3 | 4 | 5;
 
 export type Feedback = {
   rating: FeedbackRating | null;
-  reasons: string[];
+  reasons: Array<string>;
   note: string;
   /** `open` shows the reasons form, `sent` the thank-you. */
   status: "idle" | "open" | "sent";
@@ -38,7 +39,7 @@ export type ResponseFeedbackProps = {
   onRate?: (rating: FeedbackRating) => void;
   onSubmit?: (feedback: {
     rating: FeedbackRating;
-    reasons: string[];
+    reasons: Array<string>;
     note: string;
   }) => void;
   /** Shown for `undoMs` after a submit. */
@@ -46,7 +47,7 @@ export type ResponseFeedbackProps = {
   undoMs?: number;
   onCopy?: () => void;
   onRegenerate?: () => void;
-  reasons?: string[];
+  reasons?: Array<string>;
   /** `inline` thumbs under an answer; `detailed` a 1–5 rating with reasons always shown. */
   variant?: "inline" | "detailed";
   /** UI strings, for translating. Reasons come from the `reasons` prop. */
@@ -115,6 +116,28 @@ export const emptyFeedback: Feedback = {
 const press =
   "transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]";
 
+/** Small round icon button for the inline action row. */
+const iconButton = (
+  label: string,
+  pressed: boolean | undefined,
+  onClick: (e: MouseEvent) => void,
+  icon: ReactNode,
+) => (
+  <button
+    type="button"
+    aria-label={label}
+    aria-pressed={pressed}
+    onClick={onClick}
+    className={cn(
+      "flex size-8 items-center justify-center rounded-full hover:bg-foreground/[0.06] hover:text-foreground",
+      pressed ? "bg-foreground/[0.08] text-foreground" : "text-muted-foreground",
+      press,
+    )}
+  >
+    {icon}
+  </button>
+);
+
 export function ResponseFeedback({
   value,
   onValueChange,
@@ -133,7 +156,9 @@ export function ResponseFeedback({
   const [own, setOwn] = useState<Feedback>(emptyFeedback);
   const fb = value ?? own;
   const set = (next: Feedback) => {
-    if (!value) setOwn(next);
+    if (!value) {
+      setOwn(next);
+    }
     onValueChange?.(next);
   };
   const reduce = useReducedMotion();
@@ -147,12 +172,16 @@ export function ResponseFeedback({
   const Root = detailed ? Shell : "div";
 
   useEffect(() => {
-    if (!copied) return;
+    if (!copied) {
+      return;
+    }
     const t = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(t);
   }, [copied]);
   useEffect(() => {
-    if (!undoable) return;
+    if (!undoable) {
+      return;
+    }
     const t = setTimeout(() => setUndoable(false), undoMs);
     return () => clearTimeout(t);
   }, [undoable, undoMs]);
@@ -162,7 +191,9 @@ export function ResponseFeedback({
       set(emptyFeedback); // a second press clears the vote
       return;
     }
-    if (e.detail !== 0) setPop((n) => n + 1); // no pop from the keyboard
+    if (e.detail !== 0) {
+      setPop((n) => n + 1);
+    } // no pop from the keyboard
     setRtl(getComputedStyle(e.currentTarget).direction === "rtl");
     onRate?.(rating);
     set({ ...emptyFeedback, rating, status: rating === "down" ? "open" : "idle" });
@@ -175,7 +206,9 @@ export function ResponseFeedback({
         : [...fb.reasons, reason],
     });
   const submit = () => {
-    if (fb.rating === null) return;
+    if (fb.rating === null) {
+      return;
+    }
     onSubmit?.({ rating: fb.rating, reasons: fb.reasons, note: fb.note.trim() });
     set({ ...fb, status: "sent" });
     setUndoable(true);
@@ -189,27 +222,6 @@ export function ResponseFeedback({
   const open = detailed ? fb.status !== "sent" : fb.status === "open";
   const sent = fb.status === "sent";
   const canSend = fb.rating !== null && (fb.reasons.length > 0 || fb.note.trim() !== "");
-
-  const iconButton = (
-    label: string,
-    pressed: boolean | undefined,
-    onClick: (e: MouseEvent) => void,
-    icon: ReactNode,
-  ) => (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        "flex size-8 items-center justify-center rounded-full hover:bg-foreground/[0.06] hover:text-foreground",
-        pressed ? "bg-foreground/[0.08] text-foreground" : "text-muted-foreground",
-        press,
-      )}
-    >
-      {icon}
-    </button>
-  );
 
   const popIcon = (Icon: typeof ThumbsUp, on: boolean) => (
     <motion.span
@@ -319,12 +331,12 @@ export function ResponseFeedback({
                     aria-label={labels.rating}
                     className="mt-3 grid grid-cols-5 gap-1.5"
                   >
-                    {labels.scale.map((label, i) => {
-                      const n = (i + 1) as FeedbackRating;
+                    {([1, 2, 3, 4, 5] as const).map((n) => {
+                      const label = labels.scale[n - 1];
                       const on = fb.rating === n;
                       return (
                         <button
-                          key={i}
+                          key={n}
                           type="button"
                           role="radio"
                           aria-checked={on}

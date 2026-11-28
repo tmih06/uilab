@@ -5,14 +5,8 @@
 
 import { CaretRight } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -49,7 +43,7 @@ export type RunTraceSkeletonOptions = {
 
 export type RunTraceProps = {
   /** Pass null while the trace is loading. */
-  data: { spans: TraceSpan[]; elapsedMs: number } | null;
+  data: { spans: Array<TraceSpan>; elapsedMs: number } | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -156,16 +150,18 @@ export const formatCost = (usd: number, locale = "en-US") => {
 const tokensOf = (s: TraceSpan) => (s.tokens ? s.tokens.input + s.tokens.output : 0);
 
 /** Row per span: one below its parent, pushed further down while it overlaps a sibling. */
-function lanes(spans: TraceSpan[], elapsedMs: number) {
+function lanes(spans: Array<TraceSpan>, elapsedMs: number) {
   const row = new Map<string, number>();
-  const taken: { row: number; from: number; to: number }[] = [];
+  const taken: Array<{ row: number; from: number; to: number }> = [];
   const place = (parentId: string | undefined, min: number) => {
     for (const s of spans
       .filter((x) => x.parentId === parentId)
       .sort((a, b) => a.startMs - b.startMs)) {
       const to = s.endMs ?? elapsedMs;
       let r = min;
-      while (taken.some((t) => t.row === r && t.from < to && s.startMs < t.to)) r++;
+      while (taken.some((t) => t.row === r && t.from < to && s.startMs < t.to)) {
+        r++;
+      }
       taken.push({ row: r, from: s.startMs, to });
       row.set(s.id, r);
       place(s.id, r + 1);
@@ -181,7 +177,7 @@ function Flame({
   zoomId,
   onZoom,
 }: {
-  spans: TraceSpan[];
+  spans: Array<TraceSpan>;
   elapsedMs: number;
   zoomId: string | null;
   onZoom: (id: string | null) => void;
@@ -196,7 +192,9 @@ function Flame({
   const [boxWidth, setBoxWidth] = useState(0);
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setRtl(!!el.parentElement && getComputedStyle(el.parentElement).direction === "rtl");
     const observer = new ResizeObserver(([entry]) =>
       setBoxWidth(entry.contentRect.width),
@@ -206,23 +204,30 @@ function Flame({
   }, []);
   const byId = new Map(spans.map((s) => [s.id, s]));
   const endOf = (s: TraceSpan) => s.endMs ?? elapsedMs;
-  const inside = (s: TraceSpan, root: string): boolean =>
-    s.id === root ||
-    (!!s.parentId && byId.has(s.parentId) && inside(byId.get(s.parentId)!, root));
+  const inside = (s: TraceSpan, root: string): boolean => {
+    if (s.id === root) {
+      return true;
+    }
+    const parent = s.parentId ? byId.get(s.parentId) : undefined;
+    return parent !== undefined && inside(parent, root);
+  };
 
   const zoom = zoomId ? byId.get(zoomId) : undefined;
   const from = zoom?.startMs ?? 0;
   const to = Math.max(zoom ? endOf(zoom) : elapsedMs, from + 1);
   const lane = lanes(spans, elapsedMs);
+  // A span with a dangling parent chain never gets a lane; fall back to row 0.
+  const laneOf = (id: string) => lane.get(id) ?? 0;
   const visible = spans.filter((s) => !zoom || inside(s, zoom.id));
-  const top = zoom ? lane.get(zoom.id)! : 0;
-  const rows = Math.max(1, ...visible.map((s) => lane.get(s.id)! - top + 1));
+  const top = zoom ? laneOf(zoom.id) : 0;
+  const rows = Math.max(1, ...visible.map((s) => laneOf(s.id) - top + 1));
   const hover = hoverId ? byId.get(hoverId) : undefined;
   const pct = (ms: number) => ((ms - from) / (to - from)) * 100;
 
-  const trail: TraceSpan[] = [];
-  for (let s = zoom; s; s = s.parentId ? byId.get(s.parentId) : undefined)
+  const trail: Array<TraceSpan> = [];
+  for (let s = zoom; s; s = s.parentId ? byId.get(s.parentId) : undefined) {
     trail.unshift(s);
+  }
   const focus = hover ?? zoom;
 
   return (
@@ -299,7 +304,7 @@ function Flame({
               animate={{
                 left: `${left}%`,
                 width: `${width}%`,
-                top: (lane.get(s.id)! - top) * 30,
+                top: (laneOf(s.id) - top) * 30,
               }}
               transition={keyboard ? instant : zoomMove}
               onClick={(e) => {
@@ -340,7 +345,7 @@ function Flame({
             dir={rtl ? "rtl" : undefined}
             className="pointer-events-none absolute z-10 rounded-lg bg-surface-raised px-2 py-1 font-mono text-[0.6875rem] whitespace-nowrap"
             style={{
-              top: Math.max((lane.get(hover.id)! - top) * 30 - 26, 0),
+              top: Math.max((laneOf(hover.id) - top) * 30 - 26, 0),
               left: `${Math.min(Math.max(pct(hover.startMs), 0), 70)}%`,
             }}
           >
@@ -372,7 +377,7 @@ function Flame({
   );
 }
 
-function Breakdown({ spans, elapsedMs }: { spans: TraceSpan[]; elapsedMs: number }) {
+function Breakdown({ spans, elapsedMs }: { spans: Array<TraceSpan>; elapsedMs: number }) {
   const labels = useContext(LabelsContext);
   const [metric, setMetric] = useState<Metric>("time");
   const groups = new Map<
@@ -400,7 +405,9 @@ function Breakdown({ spans, elapsedMs }: { spans: TraceSpan[]; elapsedMs: number
       cost: 0,
     };
     g.calls++;
-    if (s.status === "error") g.errors++;
+    if (s.status === "error") {
+      g.errors++;
+    }
     g.time += (s.endMs ?? elapsedMs) - s.startMs;
     g.tokens += tokensOf(s);
     g.cost += s.costUsd ?? 0;
@@ -496,7 +503,7 @@ function RunTraceLoaded({
   labels: labelOverrides,
   className,
 }: Omit<RunTraceProps, "data" | "loading" | "skeleton"> & {
-  data: { spans: TraceSpan[]; elapsedMs: number };
+  data: { spans: Array<TraceSpan>; elapsedMs: number };
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const { spans, elapsedMs } = data;
@@ -512,13 +519,14 @@ function RunTraceLoaded({
       {labels.waiting}
     </p>
   );
-  if (spans.length > 0)
+  if (spans.length > 0) {
     body =
       view === "flame" ? (
         <Flame spans={spans} elapsedMs={elapsedMs} zoomId={zoomId} onZoom={zoom} />
       ) : (
         <Breakdown spans={spans} elapsedMs={elapsedMs} />
       );
+  }
 
   return (
     <LabelsContext.Provider value={{ ...labels, locale }}>
@@ -547,8 +555,10 @@ function RunTraceLoaded({
   );
 }
 
-function staleFlameShape(data: { spans: TraceSpan[]; elapsedMs: number }) {
-  if (data.spans.length === 0) return { rows: 1, blocks: [] };
+function staleFlameShape(data: { spans: Array<TraceSpan>; elapsedMs: number }) {
+  if (data.spans.length === 0) {
+    return { rows: 1, blocks: [] };
+  }
   const elapsed = Math.max(data.elapsedMs, 1);
   const lane = lanes(data.spans, data.elapsedMs);
   const rows = Math.max(1, ...data.spans.map((s) => (lane.get(s.id) ?? 0) + 1));

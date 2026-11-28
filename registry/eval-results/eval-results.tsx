@@ -5,19 +5,14 @@
 
 import { ArrowDown, ArrowUp, Check, CircleNotch, Flask, X } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
-import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
+import { StatusPill } from "@/components/ui/status-pill";
+import type { StatusTone } from "@/components/ui/status-pill";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -68,10 +63,10 @@ export type EvalResultsProps = {
     suite: string;
     /** e.g. "opus-5.5 vs sonnet-5.5". */
     label?: string;
-    cases: EvalCase[];
+    cases: Array<EvalCase>;
     /** Baseline pass rate (0–1) for the delta next to the big number. */
     baselinePassRate?: number;
-    metrics?: EvalMetric[];
+    metrics?: Array<EvalMetric>;
   } | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
@@ -162,6 +157,14 @@ const LabelsContext = createContext<{ labels: EvalResultsLabels; locale: string 
   locale: "en-US",
 });
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 const COLS = 12;
 
 const statuses: Record<
@@ -199,12 +202,17 @@ const statuses: Record<
   },
 };
 
-const filters: { id: EvalFilter; match: (s: EvalStatus) => boolean }[] = [
-  { id: "all", match: () => true },
-  { id: "failed", match: (s) => s === "fail" || s === "regressed" },
-  { id: "regressed", match: (s) => s === "regressed" },
-  { id: "improved", match: (s) => s === "improved" },
-];
+const filterMatch = {
+  all: () => true,
+  failed: (s: EvalStatus) => s === "fail" || s === "regressed",
+  regressed: (s: EvalStatus) => s === "regressed",
+  improved: (s: EvalStatus) => s === "improved",
+} satisfies Record<EvalFilter, (s: EvalStatus) => boolean>;
+
+const filterOrder = ["all", "failed", "regressed", "improved"] as const;
+
+const filters: Array<{ id: EvalFilter; match: (s: EvalStatus) => boolean }> =
+  filterOrder.map((id) => ({ id, match: filterMatch[id] }));
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
@@ -239,11 +247,11 @@ function EvalResultsLoaded({
   const [selectedState, setSelected] = useState<string | null>(null);
   const [focus, setFocus] = useState(0);
   const [animateDetail, setAnimateDetail] = useState(true);
-  const cells = useRef<(HTMLButtonElement | null)[]>([]);
+  const cells = useRef<Array<HTMLButtonElement | null>>([]);
   const filter = filterProp ?? filterState;
   const selectedId = selectedProp !== undefined ? selectedProp : selectedState;
   const selected = cases.find((c) => c.id === selectedId);
-  const match = filters.find((f) => f.id === filter)!.match;
+  const match = filterMatch[filter];
 
   const finished = cases.filter((c) => c.status !== "pending" && c.status !== "running");
   const passed = finished.filter((c) => c.status === "pass" || c.status === "improved");
@@ -261,17 +269,22 @@ function EvalResultsLoaded({
   const onGridKey = (e: KeyboardEvent) => {
     // The grid mirrors under RTL, so left and right follow the reading direction.
     const side = getComputedStyle(e.currentTarget).direction === "rtl" ? -1 : 1;
-    const moves: Record<string, number> = {
+    const moves = {
       ArrowRight: side,
       ArrowLeft: -side,
       ArrowDown: COLS,
       ArrowUp: -COLS,
-    };
-    let next = focus;
-    if (e.key in moves) next = focus + moves[e.key];
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = cases.length - 1;
-    else return;
+    } satisfies Record<string, number>;
+    let next: number;
+    if (isKeyOf(e.key, moves)) {
+      next = focus + moves[e.key];
+    } else if (e.key === "Home") {
+      next = 0;
+    } else if (e.key === "End") {
+      next = cases.length - 1;
+    } else {
+      return;
+    }
     e.preventDefault();
     next = Math.max(0, Math.min(cases.length - 1, next));
     setFocus(next);
@@ -567,8 +580,8 @@ function Compare({
   regressed,
   onSelect,
 }: {
-  metrics: EvalMetric[];
-  regressed: EvalCase[];
+  metrics: Array<EvalMetric>;
+  regressed: Array<EvalCase>;
   onSelect: (c: EvalCase, viaKeyboard: boolean) => void;
 }) {
   const { labels, locale } = useContext(LabelsContext);

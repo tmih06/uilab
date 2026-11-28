@@ -2,12 +2,8 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import {
-  SearchField,
-  TextArea,
-  TextField,
-  type SearchFieldLabels,
-} from "@/components/ui/text-field";
+import { SearchField, TextArea, TextField } from "@/components/ui/text-field";
+import type { SearchFieldLabels } from "@/components/ui/text-field";
 
 const copy: Record<
   DemoLocale,

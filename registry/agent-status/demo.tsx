@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  AgentStatus,
-  type AgentStatusData,
-  type AgentStatusLabels,
-  type AgentStatusStep,
-} from "./agent-status";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { AgentStatus } from "./agent-status";
+import type { AgentStatusData, AgentStatusLabels, AgentStatusStep } from "./agent-status";
 
 type State = Omit<AgentStatusData, "startedAt">;
 
@@ -20,7 +17,7 @@ const files = [
 ];
 
 /** Rotates the detail line through `details`, one every `every` ms. */
-const browse = (details: string[], every = 650): MockStep<State>[] =>
+const browse = (details: Array<string>, every = 650): Array<MockStep<State>> =>
   details.map((detail) => ({ delay: every, apply: (s) => ({ ...s, detail }) }));
 
 /** Finishes the current step and starts the next. */
@@ -98,18 +95,18 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const script = (text: Copy): MockStep<State>[] => [
+const script = (text: Copy): Array<MockStep<State>> => [
   ...browse(files),
-  next(text.profiling, 3_100, "pressd build --profile"),
+  next(text.profiling, 3100, "pressd build --profile"),
   wait(900),
   { delay: 0, apply: (s) => ({ ...s, detail: text.share }) },
   wait(800),
-  next(text.caching, 2_200, "src/site/cache.ts"),
+  next(text.caching, 2200, "src/site/cache.ts"),
   ...browse(["src/site/cache.ts", "src/site/images.ts"], 1100),
-  next(text.testing, 2_900, "vitest run site"),
+  next(text.testing, 2900, "vitest run site"),
   ...browse(["✓ build.spec.ts", "✓ images.spec.ts", "✓ cache.spec.ts"], 800),
   wait(600),
-  next(text.result, 3_000),
+  next(text.result, 3000),
   { delay: 0, apply: (s) => ({ ...s, status: "done" }) },
 ];
 

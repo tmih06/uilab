@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { ErrorBoundary } from "@/components/site/error-boundary";
 import { PathnameProvider } from "@/lib/navigation";
-import { StaticDataProvider, type StaticData } from "@/src/static-data";
+import { StaticDataProvider } from "@/src/static-data";
+import type { StaticData } from "@/src/static-data";
 
 export function App({
   pathname,

@@ -1,7 +1,8 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { TableOfContents, type TocItem } from "./toc";
+import { TableOfContents } from "./toc";
+import type { TocItem } from "./toc";
 
 type PagerLink = { href: string; name: string };
 
@@ -19,7 +20,7 @@ export function DocsPage({
   title: string;
   description: string;
   meta?: React.ReactNode;
-  toc?: TocItem[];
+  toc?: Array<TocItem>;
   prev?: PagerLink;
   next?: PagerLink;
   children: React.ReactNode;

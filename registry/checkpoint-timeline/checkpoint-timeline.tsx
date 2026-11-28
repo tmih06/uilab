@@ -10,7 +10,8 @@ import {
   ClockCounterClockwise,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -27,7 +28,7 @@ export type Checkpoint = {
   label: string;
   /** Display time, e.g. "4m ago" or "14:02". */
   at: string;
-  files: CheckpointFile[];
+  files: Array<CheckpointFile>;
 };
 
 export type CheckpointTimelineSkeletonOptions = {
@@ -39,7 +40,7 @@ export type CheckpointTimelineSkeletonOptions = {
 
 export type CheckpointTimelineProps = {
   /** Checkpoints oldest first; the last one is the current state. Pass null while loading. */
-  data: Checkpoint[] | null;
+  data: Array<Checkpoint> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -115,7 +116,7 @@ const defaultLabels: CheckpointTimelineLabels = {
   restored: (n, label) => `Restored to checkpoint ${n}: ${label}`,
 };
 
-const sum = (files: CheckpointFile[], key: "additions" | "deletions") =>
+const sum = (files: Array<CheckpointFile>, key: "additions" | "deletions") =>
   files.reduce((n, f) => n + f[key], 0);
 
 export function CheckpointTimeline({
@@ -141,15 +142,19 @@ function CheckpointTimelineLoaded({
   labels: labelOverrides,
   className,
 }: Omit<CheckpointTimelineProps, "data" | "loading" | "skeleton"> & {
-  data: Checkpoint[];
+  data: Array<Checkpoint>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   // Set from the first tick or button the user touches; flips motion and arrow keys.
   const [rtl, setRtl] = useState(false);
   const readDir = (el: Element | null) => {
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const next = getComputedStyle(el).direction === "rtl";
-    if (next !== rtl) setRtl(next);
+    if (next !== rtl) {
+      setRtl(next);
+    }
   };
   const [ownSelected, setOwnSelected] = useState<string>();
   const [hovered, setHovered] = useState<string>();
@@ -160,7 +165,7 @@ function CheckpointTimelineLoaded({
     onConfirmingChange?.(next);
   };
   const [announcement, setAnnouncement] = useState("");
-  const ticks = useRef<(HTMLButtonElement | null)[]>([]);
+  const ticks = useRef<Array<HTMLButtonElement | null>>([]);
 
   const latest = data.length - 1;
   const chosen = selectedId ?? ownSelected;
@@ -181,11 +186,15 @@ function CheckpointTimelineLoaded({
 
   const select = (i: number, focus = false) => {
     const next = data[Math.min(Math.max(i, 0), latest)];
-    if (!next) return;
+    if (!next) {
+      return;
+    }
     setConfirming(false);
     setOwnSelected(next.id);
     onSelect?.(next);
-    if (focus) ticks.current[data.indexOf(next)]?.focus();
+    if (focus) {
+      ticks.current[data.indexOf(next)]?.focus();
+    }
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -197,7 +206,9 @@ function CheckpointTimelineLoaded({
       Home: 0,
       End: latest,
     }[e.key];
-    if (to === undefined) return;
+    if (to === undefined) {
+      return;
+    }
     e.preventDefault();
     select(to, true);
   };
@@ -209,7 +220,9 @@ function CheckpointTimelineLoaded({
     onRestore?.(selected);
   };
 
-  if (!selected) return null;
+  if (!selected) {
+    return null;
+  }
 
   const restoreControls = (
     <AnimatePresence mode="popLayout" initial={false}>

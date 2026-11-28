@@ -1,7 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { SourceList, type Source, type SourceListLabels } from "./source-list";
+import { SourceList } from "./source-list";
+import type { Source, SourceListLabels } from "./source-list";
 
 /** Keeps a header name or path in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -31,7 +32,7 @@ const copy: Record<
   {
     locale: string;
     /** Title and snippet per source, in `SOURCES` order. */
-    sources: [string, string][];
+    sources: Array<[string, string]>;
     text: string;
     claims: [string, string, string];
     labels?: Partial<SourceListLabels>;
@@ -148,7 +149,9 @@ const copy: Record<
 };
 
 export default function SourceListDemo(props: { variant?: string; locale?: DemoLocale }) {
-  if (props.variant === "Skeleton") return <SourceListSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <SourceListSkeletonDemo {...props} />;
+  }
   return <SourceListLiveDemo {...props} />;
 }
 
@@ -173,7 +176,7 @@ function SourceListLiveDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
-  const sources: Source[] = SOURCES.map((s, i) => ({
+  const sources: Array<Source> = SOURCES.map((s, i) => ({
     id: s.id,
     url: s.url,
     title: text.sources[i][0],

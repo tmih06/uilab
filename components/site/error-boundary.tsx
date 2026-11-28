@@ -1,28 +1,37 @@
-import { Component, type ReactNode } from "react";
+import { Component } from "react";
+import type { ReactNode } from "react";
 
 const isStaleChunk = (error: Error) =>
   /ChunkLoadError|Failed to load chunk|Loading chunk|error loading dynamically imported module/i.test(
     `${error.name} ${error.message}`,
   );
 
+type ErrorBoundaryState = { error: Error | null };
+
 /** Last-resort render boundary; stale deploy chunks reload onto the current build. */
 export class ErrorBoundary extends Component<
   { children: ReactNode },
-  { error: Error | null }
+  ErrorBoundaryState
 > {
-  override state: { error: Error | null } = { error: null };
+  override state: ErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
 
   override componentDidCatch(error: Error) {
-    if (!isStaleChunk(error)) return;
+    if (!isStaleChunk(error)) {
+      return;
+    }
     try {
       const key = "tuffer-ui:reloaded";
-      if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 60_000) return;
+      if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 60_000) {
+        return;
+      }
       sessionStorage.setItem(key, String(Date.now()));
-    } catch {}
+    } catch {
+      // Storage can be blocked in private browsing; reloading is still safe.
+    }
     location.reload();
   }
 
@@ -30,7 +39,9 @@ export class ErrorBoundary extends Component<
 
   override render() {
     const { error } = this.state;
-    if (!error) return this.props.children;
+    if (!error) {
+      return this.props.children;
+    }
     return (
       <main
         style={{

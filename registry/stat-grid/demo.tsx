@@ -1,8 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { StatGrid, type Stat, type StatGridLabels } from "./stat-grid";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { StatGrid } from "./stat-grid";
+import type { Stat, StatGridLabels } from "./stat-grid";
 
 type State = {
   mrr: number;
@@ -13,7 +15,7 @@ type State = {
 };
 
 const money = (n: number) => `$${(n / 1000).toFixed(1)}k`;
-const trendOf = (base: number[], last: number) => [...base.slice(1), last];
+const trendOf = (base: Array<number>, last: number) => [...base.slice(1), last];
 
 const mrrTrend = [41.2, 42.0, 41.8, 43.5, 44.1, 45.9, 46.4, 47.1].map((v) => v * 1000);
 const activeTrend = [980, 1012, 1005, 1060, 1101, 1094, 1150, 1188];
@@ -23,7 +25,7 @@ const churnTrend = [2.4, 2.3, 2.5, 2.2, 2.1, 2.3, 2.0, 1.9];
 const initial: State = { mrr: 47_100, active: 1188, latency: 1.38, churn: 1.9, tick: 0 };
 
 // New data lands every couple of seconds, like a live dashboard answer.
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   { delay: 1600, apply: (s) => ({ ...s, mrr: 47_920, active: 1204, tick: 1 }) },
   { delay: 1800, apply: (s) => ({ ...s, latency: 1.31, churn: 1.8, tick: 2 }) },
   { delay: 1800, apply: (s) => ({ ...s, mrr: 48_260, active: 1231, tick: 3 }) },
@@ -114,7 +116,9 @@ export default function StatGridDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <StatGridSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <StatGridSkeletonDemo {...props} />;
+  }
   return <StatGridLiveDemo {...props} />;
 }
 
@@ -146,7 +150,7 @@ function StatGridLiveDemo({
   const { state } = useMockRun<State>(initial, script, { autoplay });
   const sparklines = variant === "Sparklines";
 
-  const stats: Stat[] = [
+  const stats: Array<Stat> = [
     {
       id: "mrr",
       label: text.stats.mrr,

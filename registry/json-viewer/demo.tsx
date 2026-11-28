@@ -1,7 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { JsonViewer, type JsonValue, type JsonViewerLabels } from "./json-viewer";
+import { JsonViewer } from "./json-viewer";
+import type { JsonValue, JsonViewerLabels } from "./json-viewer";
 
 const order: JsonValue = {
   id: "ord_7Kq2",
@@ -68,7 +69,9 @@ const labels: Record<DemoLocale, Partial<JsonViewerLabels> | undefined> = {
 };
 
 export default function JsonViewerDemo(props: { variant?: string; locale?: DemoLocale }) {
-  if (props.variant === "Skeleton") return <JsonViewerSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <JsonViewerSkeletonDemo {...props} />;
+  }
   return <JsonViewerLiveDemo {...props} />;
 }
 

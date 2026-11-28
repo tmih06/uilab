@@ -15,7 +15,7 @@ export type MockStep<S> = { delay: number; apply: (state: S) => S };
  */
 export function useMockRun<S>(
   initial: S,
-  steps: MockStep<S>[],
+  steps: Array<MockStep<S>>,
   { autoplay = true } = {},
 ) {
   const [state, setState] = useState(initial);
@@ -24,7 +24,9 @@ export function useMockRun<S>(
   const script = useRef({ initial, steps });
 
   useEffect(() => {
-    if (!run) return;
+    if (!run) {
+      return;
+    }
     let at = 0;
     const timers = script.current.steps.map((step) => {
       at += step.delay;
@@ -56,7 +58,7 @@ export function streamText<S>(
   text: string,
   apply: (state: S, partial: string) => S,
   { interval = 32, startDelay = 0 } = {},
-): MockStep<S>[] {
+): Array<MockStep<S>> {
   const tokens = text.match(/\S+\s*|\s+/g) ?? [];
   let end = 0;
   return tokens.map((token, i) => {

@@ -1,7 +1,8 @@
 "use client";
 
 import { ChatsCircle, MagnifyingGlass, Plus } from "@phosphor-icons/react";
-import { EmptyState, type EmptyStateLabels } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { EmptyStateLabels } from "@/components/ui/empty-state";
 import type { DemoLocale } from "@/components/docs/demo";
 
 const copy: Record<

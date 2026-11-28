@@ -1,12 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ToolCallGraph,
-  type ToolCallGraphLabels,
-  type ToolCallNode,
-} from "./tool-call-graph";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ToolCallGraph } from "./tool-call-graph";
+import type { ToolCallGraphLabels, ToolCallNode } from "./tool-call-graph";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -97,15 +95,15 @@ const copy: Record<
 // Seeded noise so the server and the client draw the same feed.
 function rng(seed: number) {
   return () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+    seed = (seed * 16_807) % 2_147_483_647;
+    return seed / 2_147_483_647;
   };
 }
 
 type Tool = ToolCallNode & { retries: number };
 
 /** Where the 24 h window ends up; the feed counts its way here. */
-const FINAL: Tool[] = [
+const FINAL: Array<Tool> = [
   {
     id: "crm",
     label: "crm.lookup",
@@ -153,14 +151,15 @@ const TICK = 1400;
 // The refund provider starts failing a third of the way in and settles high.
 const SPIKE = [12, 20];
 
-function simulate(): Tool[][] {
+const ramp = (k: number) =>
+  Math.min(Math.max((k - SPIKE[0]) / (SPIKE[1] - SPIKE[0]), 0), 1);
+const ease = (x: number) => x * x * (3 - 2 * x);
+
+function simulate(): Array<Array<Tool>> {
   const next = rng(11);
   // Uneven but monotonic: each tool's share of the remaining calls per tick.
   const steps = FINAL.map(() => Array.from({ length: TICKS }, () => 0.6 + next() * 0.8));
   const sums = steps.map((s) => s.reduce((a, b) => a + b, 0));
-  const ramp = (k: number) =>
-    Math.min(Math.max((k - SPIKE[0]) / (SPIKE[1] - SPIKE[0]), 0), 1);
-  const ease = (x: number) => x * x * (3 - 2 * x);
 
   return Array.from({ length: TICKS + 1 }, (_, k) =>
     FINAL.map((t, i) => {
@@ -192,7 +191,9 @@ export default function ToolCallGraphDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <ToolCallGraphSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <ToolCallGraphSkeletonDemo {...props} />;
+  }
   return <ToolCallGraphLiveDemo {...props} />;
 }
 
@@ -220,7 +221,7 @@ function ToolCallGraphLiveDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
-  const steps: MockStep<State>[] = autoplay
+  const steps: Array<MockStep<State>> = autoplay
     ? FRAMES.slice(1).map(() => ({
         delay: TICK,
         apply: (s) => ({ frame: Math.min(s.frame + 1, LAST) }),

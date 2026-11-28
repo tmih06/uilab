@@ -7,20 +7,13 @@ import {
   ArrowUUpLeft,
   ChatCircleDots,
   Check,
-  type Icon as PhosphorIcon,
   PencilSimpleLine,
   Sparkle,
 } from "@phosphor-icons/react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/action-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Shell } from "@/components/ui/surface";
@@ -36,7 +29,7 @@ export type QuestionOption = {
 
 export type AgentQuestionData = {
   question: string;
-  options: QuestionOption[];
+  options: Array<QuestionOption>;
   /** Allow several answers instead of one. */
   multiple?: boolean;
   /** Adds a "Something else…" card that turns into a text field. */
@@ -47,7 +40,7 @@ export type AgentQuestionData = {
 
 export type QuestionAnswer = {
   /** Ids of the picked options. */
-  optionIds: string[];
+  optionIds: Array<string>;
   /** Free text from "Something else…". */
   other?: string;
 };
@@ -64,8 +57,8 @@ export type AgentQuestionProps = {
   onUndo?: () => void;
   undoMs?: number;
   /** Controlled selection for multiple-choice questions. */
-  selected?: string[];
-  onSelectedChange?: (ids: string[]) => void;
+  selected?: Array<string>;
+  onSelectedChange?: (ids: Array<string>) => void;
   /** Name shown above the question. */
   agent?: string;
   /** UI strings, for translating. */
@@ -145,7 +138,7 @@ export function AgentQuestion({
   }>({
     status: "pending",
   });
-  const [ownSelected, setOwnSelected] = useState<string[]>([]);
+  const [ownSelected, setOwnSelected] = useState<Array<string>>([]);
   const [writing, setWriting] = useState(false);
   const [other, setOther] = useState("");
   const grid = useRef<HTMLDivElement>(null);
@@ -156,7 +149,7 @@ export function AgentQuestion({
   const selected = selectedProp ?? ownSelected;
   const suggested = data.options.find((o) => o.id === data.suggested?.optionId);
 
-  const setSelected = (ids: string[]) => {
+  const setSelected = (ids: Array<string>) => {
     setOwnSelected(ids);
     onSelectedChange?.(ids);
   };
@@ -165,7 +158,9 @@ export function AgentQuestion({
     onSubmit?.(a);
   };
   const pick = (optionId: string) => {
-    if (!data.multiple) return submit({ optionIds: [optionId] });
+    if (!data.multiple) {
+      return submit({ optionIds: [optionId] });
+    }
     setSelected(
       selected.includes(optionId)
         ? selected.filter((x) => x !== optionId)
@@ -181,10 +176,22 @@ export function AgentQuestion({
 
   // Roving focus: arrows move between cards, following the grid's column count.
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const cards = [...(grid.current?.querySelectorAll<HTMLElement>("[data-card]") ?? [])];
-    const i = cards.indexOf(document.activeElement as HTMLElement);
-    if (i < 0) return;
-    const style = getComputedStyle(grid.current!);
+    const gridEl = grid.current;
+    if (!gridEl) {
+      return;
+    }
+    const cards = [...gridEl.querySelectorAll<HTMLElement>("[data-card]")];
+    const active = document.activeElement;
+    if (!active) {
+      return;
+    }
+    // Widening to `Element` lets `indexOf` compare by reference without
+    // narrowing `activeElement`, which need not be an HTMLElement here.
+    const i = (cards as ReadonlyArray<Element>).indexOf(active);
+    if (i < 0) {
+      return;
+    }
+    const style = getComputedStyle(gridEl);
     const cols = style.gridTemplateColumns.split(" ").length;
     // In RTL the next card sits to the left.
     const side = style.direction === "rtl" ? -1 : 1;
@@ -194,7 +201,9 @@ export function AgentQuestion({
       ArrowDown: cols,
       ArrowUp: -cols,
     }[e.key];
-    if (!step) return;
+    if (!step) {
+      return;
+    }
     e.preventDefault();
     cards[Math.min(Math.max(i + step, 0), cards.length - 1)]?.focus();
   };
@@ -262,8 +271,9 @@ export function AgentQuestion({
                       transition={morph}
                       onSubmit={(e) => {
                         e.preventDefault();
-                        if (!data.multiple && other.trim())
+                        if (!data.multiple && other.trim()) {
                           submit({ optionIds: [], other: other.trim() });
+                        }
                       }}
                       className="flex items-center gap-2 rounded-2xl bg-surface-inset p-2 @md:col-span-2"
                     >

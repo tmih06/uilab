@@ -37,7 +37,7 @@ export type ChatThreadSkeletonOptions = {
 
 export type ChatThreadProps = {
   /** Pass null while the messages are loading. */
-  data: { messages: ThreadMessage[]; unreadFrom?: string } | null;
+  data: { messages: Array<ThreadMessage>; unreadFrom?: string } | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -102,8 +102,12 @@ function dayLabel(iso: string, locale: string, labels: ChatThreadLabels) {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return labels.today;
-  if (date.toDateString() === yesterday.toDateString()) return labels.yesterday;
+  if (date.toDateString() === today.toDateString()) {
+    return labels.today;
+  }
+  if (date.toDateString() === yesterday.toDateString()) {
+    return labels.yesterday;
+  }
   return date.toLocaleDateString(locale, { month: "long", day: "numeric" });
 }
 
@@ -144,7 +148,7 @@ function ChatThreadLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ChatThreadProps, "data" | "loading" | "skeleton"> & {
-  data: { messages: ThreadMessage[]; unreadFrom?: string };
+  data: { messages: Array<ThreadMessage>; unreadFrom?: string };
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const hydrated = useHydrated();
@@ -164,20 +168,25 @@ function ChatThreadLoaded({
 
   const toBottom = (smooth: boolean) => {
     const el = scroller.current;
-    if (el)
+    if (el) {
       el.scrollTo({
         top: el.scrollHeight,
         behavior: smooth && !reduce ? "smooth" : "auto",
       });
+    }
   };
 
   // Stick to the bottom while following, including as a streamed answer grows.
   useLayoutEffect(() => {
-    if (following.current) toBottom(false);
+    if (following.current) {
+      toBottom(false);
+    }
   });
   useEffect(() => {
     const node = content.current;
-    if (!node) return;
+    if (!node) {
+      return;
+    }
     const observer = new ResizeObserver(() => following.current && toBottom(false));
     observer.observe(node);
     return () => observer.disconnect();
@@ -186,12 +195,16 @@ function ChatThreadLoaded({
 
   const onScroll = () => {
     const el = scroller.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
     following.current = atBottom;
     if (atBottom !== !away) {
       setAway(!atBottom);
-      if (!atBottom) setSeen(messages.length);
+      if (!atBottom) {
+        setSeen(messages.length);
+      }
     }
   };
 
@@ -492,8 +505,9 @@ function Frame({
   className?: string;
   children: React.ReactNode;
 }) {
-  if (bare)
+  if (bare) {
     return <div className={cn("relative h-full w-full", className)}>{children}</div>;
+  }
   return (
     <Shell className={cn("w-full max-w-2xl", className)}>
       <Panel className="relative overflow-hidden">{children}</Panel>

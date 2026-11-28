@@ -15,7 +15,9 @@ export default function RollingNumberDemo({
 }) {
   const [n, setN] = useState(0);
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay) {
+      return;
+    }
     const timer = setInterval(() => setN((v) => v + 1), 1400);
     return () => clearInterval(timer);
   }, [autoplay]);
@@ -35,7 +37,7 @@ export default function RollingNumberDemo({
   return (
     <div className="flex flex-col items-center gap-1">
       <RollingNumber
-        value={tokens(48_200 + n * 6_350)}
+        value={tokens(48_200 + n * 6350)}
         className="font-mono text-4xl font-medium tracking-tight"
       />
       <span className="text-[0.8125rem] text-muted-foreground">of 200k tokens</span>

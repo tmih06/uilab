@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { CaretRight, Check, type Icon } from "@phosphor-icons/react";
+import { CaretRight, Check } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ContextMenu as ContextPrimitive, DropdownMenu } from "radix-ui";
 import { useState } from "react";
@@ -36,21 +37,37 @@ export type MenuItem =
       id: string;
       value: string;
       onValueChange: (value: string) => void;
-      options: {
+      options: Array<{
         value: string;
         label: React.ReactNode;
         icon?: Icon;
         disabled?: boolean;
-      }[];
+      }>;
     }
-  | (Base & { type: "submenu"; items: MenuItem[] });
+  | (Base & { type: "submenu"; items: Array<MenuItem> });
 
 /** Items separated by spacing, optionally under a small label. */
-export type MenuGroup = { id?: string; label?: string; items: MenuItem[] };
+export type MenuGroup = { id?: string; label?: string; items: Array<MenuItem> };
 
 // Both Radix menus share the same part names, so one renderer serves both.
-type Parts = typeof DropdownMenu;
-const contextParts = ContextPrimitive as unknown as Parts;
+// Only the parts consumed below are required, which keeps `contextParts` a
+// plain typed assignment: the context-menu namespace is structurally
+// compatible with these dropdown-menu parts.
+type Parts = Pick<
+  typeof DropdownMenu,
+  | "CheckboxItem"
+  | "Group"
+  | "Item"
+  | "ItemIndicator"
+  | "Label"
+  | "Portal"
+  | "RadioGroup"
+  | "RadioItem"
+  | "Sub"
+  | "SubContent"
+  | "SubTrigger"
+>;
+const contextParts: Parts = ContextPrimitive;
 
 const surface =
   "z-50 min-w-48 rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
@@ -60,19 +77,20 @@ const row =
 // When any row in a group has an icon, rows without one keep an empty icon
 // column so every label starts on the same line.
 function Glyph({ icon: IconComponent, reserve }: { icon?: Icon; reserve?: boolean }) {
-  if (IconComponent)
+  if (IconComponent) {
     return (
       <IconComponent weight="fill" className="size-4 shrink-0 text-muted-foreground" />
     );
+  }
   return reserve ? <span aria-hidden="true" className="size-4 shrink-0" /> : null;
 }
 
-const hasIcons = (items: MenuItem[]) =>
+const hasIcons = (items: Array<MenuItem>) =>
   items.some((item) =>
     item.type === "radio" ? item.options.some((o) => o.icon) : !!item.icon,
   );
 
-function Items({ parts: P, groups }: { parts: Parts; groups: MenuGroup[] }) {
+function Items({ parts: P, groups }: { parts: Parts; groups: Array<MenuGroup> }) {
   return groups.map((group, g) => (
     <P.Group key={group.id ?? g} className={cn(g > 0 && "mt-1 pt-1")}>
       {group.label && (
@@ -225,7 +243,7 @@ function useOpenMotion() {
 export type MenuProps = {
   /** A single button-like element that opens the menu. */
   trigger: React.ReactElement;
-  groups: MenuGroup[];
+  groups: Array<MenuGroup>;
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
   open?: boolean;
@@ -257,8 +275,9 @@ export function Menu({
         {...slot}
         onPointerDown={() => setViaKeyboard(false)}
         onKeyDown={(event) => {
-          if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key))
+          if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) {
             setViaKeyboard(true);
+          }
         }}
       >
         {trigger}
@@ -291,7 +310,7 @@ export function Menu({
 export type ContextMenuProps = {
   /** The area that opens the menu on right-click or long-press. */
   children: React.ReactElement;
-  groups: MenuGroup[];
+  groups: Array<MenuGroup>;
   onOpenChange?: (open: boolean) => void;
   className?: string;
 };
@@ -317,8 +336,9 @@ export function ContextMenu({
         {...slot}
         onPointerDown={() => setViaKeyboard(false)}
         onKeyDown={(event) => {
-          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))
+          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
             setViaKeyboard(true);
+          }
         }}
       >
         {children}

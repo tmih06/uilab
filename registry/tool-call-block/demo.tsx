@@ -1,12 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  ToolCallBlock,
-  type ToolCall,
-  type ToolCallBlockLabels,
-} from "./tool-call-block";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { ToolCallBlock } from "./tool-call-block";
+import type { ToolCall, ToolCallBlockLabels } from "./tool-call-block";
 
 /** Tool names, arguments and results stay as they are; Hebrew and Arabic show the RTL layout. */
 const copy: Record<DemoLocale, { intro: string; labels?: Partial<ToolCallBlockLabels> }> =
@@ -47,7 +45,7 @@ const copy: Record<DemoLocale, { intro: string; labels?: Partial<ToolCallBlockLa
     },
   };
 
-type State = ToolCall[];
+type State = Array<ToolCall>;
 
 const search: ToolCall = {
   id: "search",
@@ -87,14 +85,14 @@ const set = (id: string, patch: Partial<ToolCall>, delay: number): MockStep<Stat
   apply: (s) => s.map((c) => (c.id === id ? { ...c, ...patch } : c)),
 });
 
-const inlineScript: MockStep<State>[] = [
+const inlineScript: Array<MockStep<State>> = [
   wait(900),
   set("search", { status: "running" }, 0),
   set("search", { status: "success", durationMs: 1840 }, 1840),
   wait(2500),
 ];
 
-const chatScript: MockStep<State>[] = [
+const chatScript: Array<MockStep<State>> = [
   set("read", { status: "running" }, 900),
   set("read", { status: "success", durationMs: 380 }, 380),
   set("query", { status: "running" }, 300),

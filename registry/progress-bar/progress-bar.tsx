@@ -105,7 +105,7 @@ export type BarSegment = {
 };
 
 export type SegmentedBarProps = Omit<React.ComponentProps<"div">, "role"> & {
-  segments: BarSegment[];
+  segments: Array<BarSegment>;
   max: number;
   size?: keyof typeof heights;
   striped?: boolean;

@@ -32,7 +32,7 @@ export type SliderProps<V extends Value> = {
   min?: number;
   max?: number;
   step?: number;
-  marks?: SliderMark[];
+  marks?: Array<SliderMark>;
   /** Diagonal stripes on the filled part of the track. */
   striped?: boolean;
   /** Accessible name; also shown above the track. */
@@ -47,6 +47,14 @@ export type SliderProps<V extends Value> = {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
 /** One or two thumbs on a track. The thumb is the same silver knob as the Switch. */
 export function Slider<V extends Value>({
   value: valueProp,
@@ -59,7 +67,7 @@ export function Slider<V extends Value>({
   marks,
   striped,
   label,
-  format = (v) => String(v),
+  format = String,
   disabled,
   labels: labelOverrides,
   className,
@@ -68,7 +76,7 @@ export function Slider<V extends Value>({
   const [inner, setInner] = useState<V>(defaultValue);
   const value = valueProp ?? inner;
   const range = Array.isArray(value);
-  const values: number[] = range ? [...(value as [number, number])] : [value as number];
+  const values: Array<number> = range ? [...value] : [value];
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -80,11 +88,24 @@ export function Slider<V extends Value>({
     return clamp(Number(snapped.toFixed(6)), min, max);
   };
 
-  const emit = (next: number[], commit = false) => {
-    const out = (range ? [next[0], next[1]] : next[0]) as V;
-    if (valueProp === undefined) setInner(out);
-    onValueChange?.(out);
-    if (commit) onValueCommit?.(out);
+  // Rebuilt values keep the shape of the current one: a pair for a range, a single
+  // number otherwise. The type parameter is erased at runtime, so validate that
+  // invariant against the value already in hand before trusting the rebuild.
+  const isShapedLikeValue = (candidate: Value): candidate is V =>
+    Array.isArray(candidate) === Array.isArray(value);
+
+  const emit = (next: Array<number>, commit = false) => {
+    const candidate: Value = range ? [next[0], next[1]] : next[0];
+    if (!isShapedLikeValue(candidate)) {
+      return;
+    }
+    if (valueProp === undefined) {
+      setInner(candidate);
+    }
+    onValueChange?.(candidate);
+    if (commit) {
+      onValueCommit?.(candidate);
+    }
   };
 
   const setThumb = (i: number, v: number, commit = false) => {
@@ -95,35 +116,39 @@ export function Slider<V extends Value>({
         ? Math.min(snap(v), values[1])
         : Math.max(snap(v), values[0])
       : snap(v);
-    if (next[i] !== values[i] || commit) emit(next, commit);
+    if (next[i] !== values[i] || commit) {
+      emit(next, commit);
+    }
   };
 
   // Under dir="rtl" the track runs right to left: min sits at the right end.
   const isRtl = () =>
     !!track.current && getComputedStyle(track.current).direction === "rtl";
 
-  const fromPointer = (clientX: number) => {
-    const rect = track.current!.getBoundingClientRect();
+  const fromPointer = (el: HTMLDivElement, clientX: number) => {
+    const rect = el.getBoundingClientRect();
     const along = isRtl() ? rect.right - clientX : clientX - rect.left;
     return min + clamp(along / rect.width, 0, 1) * (max - min);
   };
 
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (disabled || e.button !== 0) return;
-    const v = fromPointer(e.clientX);
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || e.button !== 0) {
+      return;
+    }
+    const v = fromPointer(e.currentTarget, e.clientX);
     // Grab the nearer thumb in a range.
     const i = range ? (Math.abs(v - values[0]) <= Math.abs(v - values[1]) ? 0 : 1) : 0;
     setActive(i);
     setDragging(true);
     setThumb(i, v);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    track.current?.querySelectorAll<HTMLElement>("[role=slider]")[i]?.focus();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.querySelectorAll<HTMLElement>("[role=slider]")[i]?.focus();
   };
 
   const onKeyDown = (i: number) => (e: React.KeyboardEvent) => {
     const big = Math.max(step, (max - min) / 10);
     const right = isRtl() ? -step : step;
-    const moves: Record<string, number> = {
+    const moves = {
       ArrowRight: values[i] + right,
       ArrowUp: values[i] + step,
       ArrowLeft: values[i] - right,
@@ -132,8 +157,10 @@ export function Slider<V extends Value>({
       PageDown: values[i] - big,
       Home: min,
       End: max,
-    };
-    if (!(e.key in moves)) return;
+    } satisfies Record<string, number>;
+    if (!isKeyOf(e.key, moves)) {
+      return;
+    }
     e.preventDefault();
     setThumb(i, moves[e.key], true);
   };
@@ -157,10 +184,14 @@ export function Slider<V extends Value>({
         ref={track}
         onPointerDown={onPointerDown}
         onPointerMove={(e) =>
-          dragging && active !== null && setThumb(active, fromPointer(e.clientX))
+          dragging &&
+          active !== null &&
+          setThumb(active, fromPointer(e.currentTarget, e.clientX))
         }
         onPointerUp={() => {
-          if (dragging && active !== null) setThumb(active, values[active], true);
+          if (dragging && active !== null) {
+            setThumb(active, values[active], true);
+          }
           setDragging(false);
         }}
         className={cn(

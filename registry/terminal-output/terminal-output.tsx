@@ -14,7 +14,8 @@ import {
   XCircle,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -31,7 +32,7 @@ export type TerminalLine = {
 export type TerminalRun = {
   command: string;
   cwd?: string;
-  lines: TerminalLine[];
+  lines: Array<TerminalLine>;
   status: "running" | "success" | "failed";
   exitCode?: number;
   /** Final duration; while running the header counts up on its own. */
@@ -102,7 +103,9 @@ const formatDuration = (ms: number) =>
 function useElapsed(running: boolean) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      return;
+    }
     const start = performance.now();
     const timer = setInterval(() => setElapsed(performance.now() - start), 100);
     return () => clearInterval(timer);
@@ -137,19 +140,29 @@ export function TerminalOutput({
   // Follow new output unless the reader has scrolled up.
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && stick) el.scrollTop = el.scrollHeight;
+    if (el && stick) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [lines.length, stick]);
   const unseen = !stick && lines.length > seen;
 
   const onScroll = () => {
-    const el = scroller.current!;
+    const el = scroller.current;
+    if (!el) {
+      return;
+    }
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-    if (stick && !atBottom) setSeen(lines.length);
+    if (stick && !atBottom) {
+      setSeen(lines.length);
+    }
     setStick(atBottom);
   };
 
   const jump = () => {
-    const el = scroller.current!;
+    const el = scroller.current;
+    if (!el) {
+      return;
+    }
     el.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" });
     setStick(true);
   };
@@ -263,7 +276,7 @@ export function TerminalOutput({
             <Button
               icon={copied ? Check : Copy}
               iconWeight={copied ? "bold" : "fill"}
-              onClick={copy}
+              onClick={() => void copy()}
               disabled={!lines.length}
             >
               {copied ? labels.copied : labels.copy}

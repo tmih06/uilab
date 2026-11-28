@@ -1,29 +1,33 @@
 import { catalog, getEntry, isScreen } from "@/lib/catalog";
-import { componentTitle, pageMetadata, type PageMetadata } from "@/lib/seo";
+import type { CatalogEntry } from "@/lib/catalog";
+import { componentTitle, pageMetadata } from "@/lib/seo";
+import type { PageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
-export type AppRoute = {
-  kind: "home" | "components" | "installation" | "component" | "screen" | "not-found";
+
+type RouteBase = {
   path: string;
-  slug?: string;
   metadata: PageMetadata;
 };
 
-const componentDescription = (slug: string) => {
-  const entry = getEntry(slug)!;
-  return entry.description.length < 110
+/** Catalog-backed routes always carry their slug; the static ones never do. */
+export type AppRoute =
+  | (RouteBase & { kind: "home" | "components" | "installation" | "not-found" })
+  | (RouteBase & { kind: "component" | "screen"; slug: string });
+
+const componentDescription = (entry: CatalogEntry) =>
+  entry.description.length < 110
     ? `${entry.description} Free and open source, installs with the shadcn CLI.`
     : entry.description;
-};
 
-function componentRoute(slug: string): AppRoute {
-  const entry = getEntry(slug)!;
+function componentRoute(entry: CatalogEntry): AppRoute {
+  const { slug } = entry;
   return {
     kind: "component",
     path: `/components/${slug}`,
     slug,
     metadata: pageMetadata({
       title: componentTitle(entry),
-      description: componentDescription(slug),
+      description: componentDescription(entry),
       path: `/components/${slug}`,
       image: `/components/${slug}/opengraph-image.png`,
       imageAlt: "Component preview card",
@@ -31,8 +35,8 @@ function componentRoute(slug: string): AppRoute {
   };
 }
 
-function screenRoute(slug: string): AppRoute {
-  const entry = getEntry(slug)!;
+function screenRoute(entry: CatalogEntry): AppRoute {
+  const { slug } = entry;
   return {
     kind: "screen",
     path: `/screens/${slug}`,
@@ -95,30 +99,43 @@ const notFoundRoute: AppRoute = {
   },
 };
 
-export function getStaticRoutes(): AppRoute[] {
+export function getStaticRoutes(): Array<AppRoute> {
   return [
     homeRoute,
     componentsRoute,
     installationRoute,
-    ...catalog.map((entry) => componentRoute(entry.slug)),
-    ...catalog.filter(isScreen).map((entry) => screenRoute(entry.slug)),
+    ...catalog.map((entry) => componentRoute(entry)),
+    ...catalog.filter(isScreen).map((entry) => screenRoute(entry)),
     notFoundRoute,
   ];
 }
 
 export function matchRoute(pathname: string): AppRoute {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  if (path === homeRoute.path) return homeRoute;
-  if (path === componentsRoute.path) return componentsRoute;
-  if (path === installationRoute.path) return installationRoute;
+  if (path === homeRoute.path) {
+    return homeRoute;
+  }
+  if (path === componentsRoute.path) {
+    return componentsRoute;
+  }
+  if (path === installationRoute.path) {
+    return installationRoute;
+  }
 
   const component = path.match(/^\/components\/([\w-]+)$/);
-  if (component && getEntry(component[1])) return componentRoute(component[1]);
+  if (component) {
+    const entry = getEntry(component[1]);
+    if (entry) {
+      return componentRoute(entry);
+    }
+  }
 
   const screen = path.match(/^\/screens\/([\w-]+)$/);
   if (screen) {
     const entry = getEntry(screen[1]);
-    if (entry && isScreen(entry)) return screenRoute(screen[1]);
+    if (entry && isScreen(entry)) {
+      return screenRoute(entry);
+    }
   }
 
   return notFoundRoute;
@@ -159,13 +176,13 @@ export async function routeElement(route: AppRoute) {
       ]);
       return (
         <DocsLayout>
-          <ComponentDetailPage slug={route.slug!} />
+          <ComponentDetailPage slug={route.slug} />
         </DocsLayout>
       );
     }
     case "screen": {
       const { ScreenPage } = await import("@/src/pages/screen");
-      return <ScreenPage slug={route.slug!} />;
+      return <ScreenPage slug={route.slug} />;
     }
     case "not-found": {
       const { NotFoundPage } = await import("@/src/pages/not-found");

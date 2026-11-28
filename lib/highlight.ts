@@ -1,5 +1,6 @@
 import { transformerStyleToClass } from "@shikijs/transformers";
-import { createHighlighter, type Highlighter } from "shiki";
+import { createHighlighter } from "shiki";
+import type { Highlighter } from "shiki";
 
 let highlighter: Promise<Highlighter> | undefined;
 

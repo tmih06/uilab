@@ -5,25 +5,31 @@ import { cn } from "@/lib/utils";
 
 export type TocItem = { id: string; title: string };
 
-export function TableOfContents({ items }: { items: TocItem[] }) {
+export function TableOfContents({ items }: { items: Array<TocItem> }) {
   const [active, setActive] = useState(items[0]?.id);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((entry) => entry.isIntersecting);
-        if (visible.length) setActive(visible[0].target.id);
+        if (visible.length) {
+          setActive(visible[0].target.id);
+        }
       },
       { rootMargin: "-72px 0px -70% 0px" },
     );
     for (const item of items) {
       const el = document.getElementById(item.id);
-      if (el) observer.observe(el);
+      if (el) {
+        observer.observe(el);
+      }
     }
     return () => observer.disconnect();
   }, [items]);
 
-  if (!items.length) return null;
+  if (!items.length) {
+    return null;
+  }
 
   return (
     <nav aria-label="On this page" className="text-sm">

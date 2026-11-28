@@ -32,7 +32,7 @@ export type AvatarLabels = {
   /** The "+N" chip's accessible name. */
   more: (count: number, names: string) => string;
   /** Joins the hidden names for the "+N" tooltip. */
-  list: (names: string[]) => string;
+  list: (names: Array<string>) => string;
 };
 
 const defaultLabels: AvatarLabels = {
@@ -80,7 +80,9 @@ export function initials(name: string) {
 
 export function tintFor(name: string) {
   let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  for (const char of name) {
+    hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  }
   return tints[Math.abs(hash) % tints.length];
 }
 
@@ -105,7 +107,6 @@ export function Avatar({
       className={cn("relative inline-flex shrink-0", s.box, className)}
     >
       {src ? (
-        // oxlint-disable-next-line nextjs/no-img-element -- plain img keeps the primitive framework-agnostic
         <img src={src} alt="" className={cn("size-full object-cover", shape)} />
       ) : (
         <span
@@ -152,7 +153,7 @@ export function Avatar({
 }
 
 export type AvatarGroupProps = {
-  people: Omit<AvatarProps, "size" | "className">[];
+  people: Array<Omit<AvatarProps, "size" | "className">>;
   size?: AvatarSize;
   /** Avatars shown before collapsing the rest into "+N". */
   max?: number;

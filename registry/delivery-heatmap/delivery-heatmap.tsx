@@ -31,7 +31,7 @@ export type DeliveryEndpoint = {
   /** Endpoint name, e.g. `billing-svc`. */
   label: string;
   /** One bucket per column, in the same order as `labels`. */
-  buckets: DeliveryBucket[];
+  buckets: Array<DeliveryBucket>;
 };
 
 export type DeliveryStat = {
@@ -81,7 +81,7 @@ export type DeliveryHeatmapLabels = {
     columns: number;
     attempts: string;
     failed: string;
-    failing: { endpoint: string; column: string }[];
+    failing: Array<{ endpoint: string; column: string }>;
   }) => string;
 };
 
@@ -114,15 +114,15 @@ export type DeliveryHeatmapSkeletonOptions = {
 
 export type DeliveryHeatmapProps = {
   /** One row per endpoint, top to bottom. Pass null while loading. */
-  endpoints: DeliveryEndpoint[] | null;
+  endpoints: Array<DeliveryEndpoint> | null;
   /** Column labels, e.g. "11:00" or "Nov 4". Used on the axis and in the tooltip. Pass null while loading. */
-  labels: string[] | null;
+  labels: Array<string> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
   skeleton?: DeliveryHeatmapSkeletonOptions;
   /** Column indexes to label on the axis. Defaults to an even spread that fits the width. */
-  ticks?: number[];
+  ticks?: Array<number>;
   /** Controlled range. Pair with `onRangeChange` and swap `endpoints` and `labels`. */
   range?: DeliveryRange;
   defaultRange?: DeliveryRange;
@@ -140,7 +140,7 @@ export type DeliveryHeatmapProps = {
   /** Window shown next to the heading, e.g. "Nov 4 · UTC". */
   date?: string;
   /** Footer row. Defaults to attempts, delivered and failed; `[]` hides it. */
-  stats?: DeliveryStat[];
+  stats?: Array<DeliveryStat>;
   /** Fills the cells in on mount. Off renders the finished chart. */
   intro?: boolean;
   formatCount?: (n: number) => string;
@@ -153,7 +153,7 @@ export type DeliveryHeatmapProps = {
   className?: string;
 };
 
-const RANGES: DeliveryRange[] = ["1h", "24h", "7d"];
+const RANGES: Array<DeliveryRange> = ["1h", "24h", "7d"];
 
 /** Bar height per volume level; level 0 is an empty slot. */
 const LEVELS = [0, 0.14, 0.32, 0.52, 0.75, 1];
@@ -168,7 +168,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -233,8 +235,8 @@ function DeliveryHeatmapLoaded({
   onSelect,
   className,
 }: Omit<DeliveryHeatmapProps, "endpoints" | "labels" | "loading" | "skeleton"> & {
-  endpoints: DeliveryEndpoint[];
-  labels: string[];
+  endpoints: Array<DeliveryEndpoint>;
+  labels: Array<string>;
 }) {
   const t = { ...defaultLabels, ...strings };
   const reduce = useReducedMotion();
@@ -280,7 +282,7 @@ function DeliveryHeatmapLoaded({
   const failed = totals.reduce((a, t) => a + t.failed, 0);
   const sharePeak = Math.max(1, ...totals.map((t) => t.attempts));
 
-  const footer: DeliveryStat[] = stats ?? [
+  const footer: Array<DeliveryStat> = stats ?? [
     { label: t.attempts, value: attempts, tone: "neutral" },
     { label: t.delivered, value: attempts - failed, tone: "brand" },
     { label: t.failed, value: failed, tone: "negative" },
@@ -310,7 +312,9 @@ function DeliveryHeatmapLoaded({
   });
 
   useEffect(() => {
-    if (settled === range) return;
+    if (settled === range) {
+      return;
+    }
     // Long enough for the last column to finish, then updates stop staggering.
     const wait = (intro && settled === null ? 1.1 : 0.6) * 1000;
     const timer = setTimeout(() => setSettled(range), wait);
@@ -327,20 +331,28 @@ function DeliveryHeatmapLoaded({
 
   useLayoutEffect(() => {
     const el = tipRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    if (w !== tip.w || h !== tip.h) setTip({ w, h });
+    if (w !== tip.w || h !== tip.h) {
+      setTip({ w, h });
+    }
   }, [active, endpoints, tip.w, tip.h]);
 
   const setRange = (next: DeliveryRange) => {
-    if (rangeProp === undefined) setInner(next);
+    if (rangeProp === undefined) {
+      setInner(next);
+    }
     onRangeChange?.(next);
   };
 
   const activate = (r: number, c: number, el: HTMLElement, keyboard: boolean) => {
     const wrap = wrapRef.current;
-    if (!wrap) return;
+    if (!wrap) {
+      return;
+    }
     const a = wrap.getBoundingClientRect();
     const b = el.getBoundingClientRect();
     const g = gridRef.current?.getBoundingClientRect();
@@ -358,22 +370,28 @@ function DeliveryHeatmapLoaded({
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const { r, c } = focus;
-    if (event.key === "Escape") return setActive(null);
+    if (event.key === "Escape") {
+      return setActive(null);
+    }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (endpoints[r]) onSelect?.(endpoints[r], c);
+      if (endpoints[r]) {
+        onSelect?.(endpoints[r], c);
+      }
       return;
     }
-    const moves: Record<string, [number, number]> = {
-      ArrowRight: [r, c + 1],
-      ArrowLeft: [r, c - 1],
-      ArrowDown: [r + 1, c],
-      ArrowUp: [r - 1, c],
-      Home: [event.ctrlKey ? 0 : r, 0],
-      End: [event.ctrlKey ? rows - 1 : r, n - 1],
-    };
-    const to = moves[event.key];
-    if (!to) return;
+    const moves = new Map<string, [number, number]>([
+      ["ArrowRight", [r, c + 1]],
+      ["ArrowLeft", [r, c - 1]],
+      ["ArrowDown", [r + 1, c]],
+      ["ArrowUp", [r - 1, c]],
+      ["Home", [event.ctrlKey ? 0 : r, 0]],
+      ["End", [event.ctrlKey ? rows - 1 : r, n - 1]],
+    ]);
+    const to = moves.get(event.key);
+    if (!to) {
+      return;
+    }
     event.preventDefault();
     const nr = Math.min(Math.max(to[0], 0), rows - 1);
     const nc = Math.min(Math.max(to[1], 0), n - 1);
@@ -532,8 +550,9 @@ function DeliveryHeatmapLoaded({
                 aria-describedby={summaryId}
                 onKeyDown={onKeyDown}
                 onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
                     setActive((a) => (a?.keyboard ? null : a));
+                  }
                 }}
                 className="relative flex flex-col gap-(--gap) @sm:gap-1.5"
               >

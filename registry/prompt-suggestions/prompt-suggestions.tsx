@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { ArrowClockwise, ArrowUpRight, type Icon } from "@phosphor-icons/react";
+import { ArrowClockwise, ArrowUpRight } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { IconButton } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -28,7 +29,7 @@ export type PromptSuggestionsSkeletonOptions = {
 
 export type PromptSuggestionsProps = {
   /** Pass null while the suggestions are loading. */
-  data: PromptSuggestion[] | null;
+  data: Array<PromptSuggestion> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -66,6 +67,17 @@ const defaultLabels: PromptSuggestionsLabels = {
 
 const STAGGER = 0.04;
 
+/** Enter/exit animation props for one suggestion, staggered by position. */
+const appear = (i: number) => ({
+  initial: { opacity: 0, y: 6 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.22, ease: EASE_OUT, delay: i * STAGGER },
+  },
+  exit: { opacity: 0, transition: exit },
+});
+
 export function PromptSuggestions({
   data,
   loading = false,
@@ -88,19 +100,10 @@ function PromptSuggestionsLoaded({
   labels: labelOverrides,
   className,
 }: Omit<PromptSuggestionsProps, "data" | "loading" | "skeleton"> & {
-  data: PromptSuggestion[];
+  data: Array<PromptSuggestion>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const send = (s: PromptSuggestion) => onSelect(s, s.prompt ?? s.title);
-  const appear = (i: number) => ({
-    initial: { opacity: 0, y: 6 },
-    animate: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.22, ease: EASE_OUT, delay: i * STAGGER },
-    },
-    exit: { opacity: 0, transition: exit },
-  });
 
   if (variant === "chips") {
     return (

@@ -1,8 +1,10 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { McpServers, type McpServer, type McpServersLabels } from "./mcp-servers";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { McpServers } from "./mcp-servers";
+import type { McpServer, McpServersLabels } from "./mcp-servers";
 
 /** Arabic noun after a numeral: 1, 2 and 3–10 pick their forms; 11+ the singular. */
 const arCount = (n: number, one: string, two: string, few: string, many: string) =>
@@ -120,7 +122,7 @@ const tool = (name: string, description: string, enabled = true) => ({
   enabled,
 });
 
-const servers: McpServer[] = [
+const servers: Array<McpServer> = [
   {
     id: "github",
     name: "github",
@@ -169,7 +171,7 @@ const servers: McpServer[] = [
   },
 ];
 
-type State = { servers: McpServer[] };
+type State = { servers: Array<McpServer> };
 
 const patch =
   (id: string, change: Partial<McpServer> | ((s: McpServer) => Partial<McpServer>)) =>
@@ -183,7 +185,7 @@ const enableAll = (s: McpServer) => ({
   tools: s.tools.map((t) => ({ ...t, enabled: true })),
 });
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   wait(1600),
   { delay: 0, apply: patch("linear", { status: "connecting" }) },
   {
@@ -200,7 +202,9 @@ export default function McpServersDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <McpServersSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <McpServersSkeletonDemo {...props} />;
+  }
   return <McpServersLiveDemo {...props} />;
 }
 

@@ -3,7 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { ClockCountdown, type Icon } from "@phosphor-icons/react";
+import { ClockCountdown } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
@@ -51,7 +52,7 @@ export type RenewalRingsSkeletonOptions = {
 
 export type RenewalRingsProps = {
   /** Pass null while the contracts are loading. */
-  contracts: RenewalContract[] | null;
+  contracts: Array<RenewalContract> | null;
   /** Force the skeleton while refetching, even when stale contracts are available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -71,7 +72,7 @@ export type RenewalRingsProps = {
   defaultSelectedId?: string | null;
   onSelectedChange?: (id: string | null) => void;
   /** Buttons under the selected contract's details. */
-  actions?: RenewalAction[];
+  actions?: Array<RenewalAction>;
   title?: string;
   subtitle?: string;
   /** Heading above the chart, also its accessible name. */
@@ -177,7 +178,9 @@ function formats(locale: string) {
 function toDay(d: string | Date): number {
   if (typeof d === "string") {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
-    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    if (m) {
+      return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    }
     d = new Date(d);
   }
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
@@ -199,7 +202,9 @@ function monthsBetween(a: number, b: number) {
     (db.getUTCFullYear() - da.getUTCFullYear()) * 12 +
     db.getUTCMonth() -
     da.getUTCMonth();
-  if (addMonths(a, whole) > b) whole--;
+  if (addMonths(a, whole) > b) {
+    whole--;
+  }
   const from = addMonths(a, whole);
   const to = addMonths(a, whole + 1);
   return whole + (b - from) / (to - from);
@@ -213,6 +218,14 @@ function point(r: number, deg: number) {
 
 /** Hebrew or Arabic letters, or a right-to-left mark. */
 const RTL_TEXT = /[\u0590-\u08ff\u200f]/;
+
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
 
 const n2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -328,7 +341,7 @@ function RenewalRingsLoaded({
   labels: labelOverrides,
   className,
 }: Omit<RenewalRingsProps, "contracts" | "loading" | "skeleton"> & {
-  contracts: RenewalContract[];
+  contracts: Array<RenewalContract>;
 }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const title = titleProp ?? labels.title;
@@ -352,7 +365,7 @@ function RenewalRingsLoaded({
   const toAngle = (t: number) =>
     Math.min(359.99, Math.max(0, (monthsBetween(today, t) / horizonMonths) * 360));
 
-  const rows: Row[] = contracts
+  const rows: Array<Row> = contracts
     .map((contract) => {
       const end = toDay(contract.endDate);
       const noticeDays = Math.max(0, contract.noticeDays ?? 0);
@@ -399,7 +412,9 @@ function RenewalRingsLoaded({
     shown[0]?.contract.id;
 
   const select = (id: string | null) => {
-    if (selectedProp === undefined) setInnerSelected(id);
+    if (selectedProp === undefined) {
+      setInnerSelected(id);
+    }
     onSelectedChange?.(id);
   };
   const toggle = (id: string) => select(selectedId === id ? null : id);
@@ -411,21 +426,24 @@ function RenewalRingsLoaded({
     const i = shown.findIndex((r) => r.contract.id === tabId);
     if (event.key === "Escape") {
       setHoverId(null);
-      if (selectedId !== null) select(null);
+      if (selectedId !== null) {
+        select(null);
+      }
       return;
     }
-    const moves: Record<string, number> = {
+    const moves = {
       ArrowUp: i - 1,
       ArrowLeft: i - 1,
       ArrowDown: i + 1,
       ArrowRight: i + 1,
       Home: 0,
       End: n - 1,
-    };
-    const to = moves[event.key];
-    if (to === undefined) return;
+    } satisfies Record<string, number>;
+    if (!isKeyOf(event.key, moves)) {
+      return;
+    }
     event.preventDefault();
-    focusRing(Math.min(Math.max(to, 0), n - 1));
+    focusRing(Math.min(Math.max(moves[event.key], 0), n - 1));
   };
 
   const monthStep = Math.max(1, Math.ceil(horizonMonths / 12));
@@ -442,7 +460,9 @@ function RenewalRingsLoaded({
     : -1;
 
   const noticeText = (r: Row) => {
-    if (!r.noticeDays) return labels.noNotice;
+    if (!r.noticeDays) {
+      return labels.noNotice;
+    }
     const date = formatDate(new Date(r.noticeAt));
     return labels.noticeAt(date, Math.round((r.noticeAt - today) / DAY));
   };

@@ -4,13 +4,10 @@ import { Envelope, Export } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/action-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  DataTable,
-  type DataColumn,
-  type DataRow,
-  type DataTableLabels,
-} from "./data-table";
+import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { DataTable } from "./data-table";
+import type { DataColumn, DataRow, DataTableLabels } from "./data-table";
 
 type Customer = DataRow & {
   name: string;
@@ -21,7 +18,7 @@ type Customer = DataRow & {
   health: string;
 };
 
-const customers: Customer[] = [
+const customers: Array<Customer> = [
   {
     id: "c1",
     name: "Northwind Labs",
@@ -45,7 +42,7 @@ const customers: Customer[] = [
     name: "Brightline Freight",
     plan: "Team",
     seats: 188,
-    mrr: 9_020,
+    mrr: 9020,
     growth: -3.2,
     health: "At risk",
   },
@@ -54,7 +51,7 @@ const customers: Customer[] = [
     name: "Copperleaf Studio",
     plan: "Team",
     seats: 96,
-    mrr: 4_610,
+    mrr: 4610,
     growth: 21.7,
     health: "Healthy",
   },
@@ -72,7 +69,7 @@ const customers: Customer[] = [
     name: "Pinecrest Schools",
     plan: "Pro",
     seats: 64,
-    mrr: 2_880,
+    mrr: 2880,
     growth: 15.3,
     health: "Healthy",
   },
@@ -81,7 +78,7 @@ const customers: Customer[] = [
     name: "Meridian Legal",
     plan: "Team",
     seats: 120,
-    mrr: 5_760,
+    mrr: 5760,
     growth: -8.6,
     health: "At risk",
   },
@@ -99,13 +96,17 @@ const customers: Customer[] = [
     name: "Quarry & Co",
     plan: "Team",
     seats: 140,
-    mrr: 6_720,
+    mrr: 6720,
     growth: 6.4,
     health: "Watch",
   },
 ];
 
 const tone = { Healthy: "positive", Watch: "warning", "At risk": "negative" } as const;
+
+/** `tone` and the translated labels are total over the health values, so key
+ * membership validates them; anything else falls back to neutral. */
+const isHealth = (key: string): key is keyof typeof tone => key in tone;
 
 /** Keeps a range like "1–6" in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -206,7 +207,7 @@ const copy: Record<DemoLocale, Copy> = {
   },
 };
 
-const columnsFor = (text: Copy): DataColumn<Customer>[] => [
+const columnsFor = (text: Copy): Array<DataColumn<Customer>> => [
   { key: "name", label: text.columns.name, sortable: true },
   { key: "plan", label: text.columns.plan, sortable: true },
   { key: "seats", label: text.columns.seats, align: "right", sortable: true },
@@ -227,16 +228,20 @@ const columnsFor = (text: Copy): DataColumn<Customer>[] => [
   {
     key: "health",
     label: text.columns.health,
-    format: (v) => (
-      <StatusPill size="sm" tone={tone[v as keyof typeof tone] ?? "neutral"}>
-        {text.health[v as keyof typeof tone] ?? String(v)}
-      </StatusPill>
-    ),
+    format: (v) => {
+      const key = String(v);
+      const health = isHealth(key) ? key : undefined;
+      return (
+        <StatusPill size="sm" tone={health ? tone[health] : "neutral"}>
+          {health ? text.health[health] : key}
+        </StatusPill>
+      );
+    },
   },
 ];
 
 // Selectable demo picks the two at-risk accounts, as an agent would before a follow-up.
-const pick: MockStep<string[]>[] = [
+const pick: Array<MockStep<Array<string>>> = [
   { delay: 1400, apply: () => ["c3"] },
   { delay: 700, apply: (s) => [...s, "c7"] },
 ];
@@ -246,7 +251,9 @@ export default function DataTableDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <DataTableSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <DataTableSkeletonDemo {...props} />;
+  }
   return <DataTableLiveDemo {...props} />;
 }
 
@@ -276,7 +283,7 @@ function DataTableLiveDemo({
 }) {
   const text = copy[locale];
   const selectable = variant === "Selectable";
-  const { state, setState } = useMockRun<string[]>([], selectable ? pick : [], {
+  const { state, setState } = useMockRun<Array<string>>([], selectable ? pick : [], {
     autoplay,
   });
 

@@ -15,8 +15,8 @@ import {
   Sparkle,
   Stop,
   X,
-  type Icon,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -127,11 +127,11 @@ export type ToneRewriteProps = {
   onPromptChange?: (prompt: string) => void;
   placeholder?: string;
 
-  models?: ToneRewriteOption[];
+  models?: Array<ToneRewriteOption>;
   model?: string;
   defaultModel?: string;
   onModelChange?: (model: string) => void;
-  lengths?: ToneRewriteOption[];
+  lengths?: Array<ToneRewriteOption>;
   length?: string;
   defaultLength?: string;
   onLengthChange?: (length: string) => void;
@@ -155,7 +155,7 @@ export type ToneRewriteProps = {
 
   status?: ToneRewriteStatus;
   /** The rewrite as the parent streams it: bullets, or one block of text. */
-  output?: string[] | string;
+  output?: Array<string> | string;
   /** "2 of 3" in the status row while writing. */
   progress?: { current: number; total: number };
   /** Status row label while writing. */
@@ -169,7 +169,7 @@ export type ToneRewriteProps = {
   onInsert?: (output: string) => void;
   onCopy?: (output: string) => void;
   /** Chips under the result; each one reruns the rewrite. */
-  followUps?: ToneRewriteFollowUp[];
+  followUps?: Array<ToneRewriteFollowUp>;
   onFollowUp?: (followUp: ToneRewriteFollowUp, tone: ToneValue) => void;
   /** Shows the round + button. */
   onAttach?: () => void;
@@ -190,11 +190,37 @@ const clampTone = (t: ToneValue): ToneValue => ({
 const isRtl = (el: Element | null) => !!el && getComputedStyle(el).direction === "rtl";
 const countWords = (text: string) => text.match(/\S+/g)?.length ?? 0;
 
+/** Narrow an arbitrary string to a key the dictionary actually has. */
+function isKeyOf<T extends object>(
+  key: string,
+  dict: T,
+): key is Extract<keyof T, string> {
+  return Object.hasOwn(dict, key);
+}
+
+/** Pad position from a pointer event: -1..1 on both axes, mirrored in RTL. */
+function padFromPointer(el: HTMLDivElement, e: React.PointerEvent) {
+  const r = el.getBoundingClientRect();
+  const x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+  return {
+    x: isRtl(el) ? -x : x,
+    y: clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1),
+  };
+}
+
 export function defaultRegister(x: number) {
-  if (x <= -0.6) return "Formal";
-  if (x <= -0.2) return "Fairly formal";
-  if (x < 0.2) return "Neutral";
-  if (x < 0.6) return "Fairly casual";
+  if (x <= -0.6) {
+    return "Formal";
+  }
+  if (x <= -0.2) {
+    return "Fairly formal";
+  }
+  if (x < 0.2) {
+    return "Neutral";
+  }
+  if (x < 0.6) {
+    return "Fairly casual";
+  }
   return "Casual";
 }
 
@@ -233,6 +259,7 @@ const defaultLabels: ToneRewriteLabels = {
   copyRewrite: "Copy rewrite",
   copied: "Copied",
   followUps: "Follow-ups",
+  // oxlint-disable-next-line unicorn/no-thenable -- display-label key, not a thenable method
   then: "Then",
   rewriteReady: (n) => `Rewrite ready, ${n} words`,
   padHelp: ({ formal, casual, brief, detailed }) =>
@@ -247,7 +274,9 @@ function useControllable<T>(
 ) {
   const [inner, setInner] = useState(initial);
   const set = (next: T) => {
-    if (value === undefined) setInner(next);
+    if (value === undefined) {
+      setInner(next);
+    }
     onChange?.(next);
   };
   return [value ?? inner, set] as const;
@@ -363,13 +392,17 @@ export function ToneRewrite({
 
   useLayoutEffect(() => {
     const el = textarea.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [prompt]);
 
   const send = () => {
-    if (writing || !prompt.trim()) return;
+    if (writing || !prompt.trim()) {
+      return;
+    }
     setSent(prompt.trim());
     onSend?.({ prompt: prompt.trim(), tone, words: estimate, model, length });
   };
@@ -387,14 +420,21 @@ export function ToneRewrite({
   };
 
   const onPromptKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-    e.preventDefault();
-    if (done && (e.metaKey || e.ctrlKey)) {
-      if (onInsert) onInsert(outputText);
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) {
       return;
     }
-    if (done && !dirty && onReplace) onReplace(outputText);
-    else send();
+    e.preventDefault();
+    if (done && (e.metaKey || e.ctrlKey)) {
+      if (onInsert) {
+        onInsert(outputText);
+      }
+      return;
+    }
+    if (done && !dirty && onReplace) {
+      onReplace(outputText);
+    } else {
+      send();
+    }
   };
 
   // Copy feedback.
@@ -402,8 +442,11 @@ export function ToneRewrite({
   const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(copyTimer.current), []);
   const copy = () => {
-    if (onCopy) onCopy(outputText);
-    else void navigator.clipboard?.writeText(outputText).catch(() => {});
+    if (onCopy) {
+      onCopy(outputText);
+    } else {
+      void navigator.clipboard?.writeText(outputText).catch(() => {});
+    }
     setCopied(true);
     clearTimeout(copyTimer.current);
     copyTimer.current = setTimeout(() => setCopied(false), 1400);
@@ -413,29 +456,29 @@ export function ToneRewrite({
 
   const moveTo = (next: ToneValue) => {
     const t = clampTone(next);
-    if (t.x !== tone.x || t.y !== tone.y) setTone(t);
+    if (t.x !== tone.x || t.y !== tone.y) {
+      setTone(t);
+    }
   };
-  const fromPointer = (e: React.PointerEvent) => {
-    const r = pad.current!.getBoundingClientRect();
-    const x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
-    return {
-      x: isRtl(pad.current) ? -x : x,
-      y: clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1),
-    };
-  };
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) {
+      return;
+    }
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     setDragging(true);
     setMode("press");
-    moveTo(fromPointer(e));
+    moveTo(padFromPointer(e.currentTarget, e));
     handle.current?.focus();
   };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragging) return;
-    if (mode !== "drag") setMode("drag");
-    moveTo(fromPointer(e));
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) {
+      return;
+    }
+    if (mode !== "drag") {
+      setMode("drag");
+    }
+    moveTo(padFromPointer(e.currentTarget, e));
   };
   const onPointerUp = () => {
     setDragging(false);
@@ -445,7 +488,7 @@ export function ToneRewrite({
     const d = e.shiftKey ? BIG : STEP;
     // The pad mirrors right to left: formal sits at the start edge.
     const h = isRtl(pad.current) ? -d : d;
-    const moves: Record<string, ToneValue> = {
+    const moves = {
       ArrowLeft: { x: tone.x - h, y: tone.y },
       ArrowRight: { x: tone.x + h, y: tone.y },
       ArrowUp: { x: tone.x, y: tone.y - d },
@@ -453,8 +496,10 @@ export function ToneRewrite({
       PageUp: { x: tone.x, y: tone.y - BIG },
       PageDown: { x: tone.x, y: tone.y + BIG },
       Home: CENTER,
-    };
-    if (!(e.key in moves)) return;
+    } satisfies Record<string, ToneValue>;
+    if (!isKeyOf(e.key, moves)) {
+      return;
+    }
     e.preventDefault();
     setMode("key");
     moveTo(moves[e.key]);
@@ -462,7 +507,7 @@ export function ToneRewrite({
 
   // Presses and outside changes (an agent, a follow-up) glide; drags and keys follow at once.
   const still = reduce || mode === "drag" || mode === "key";
-  const glide = (...props: string[]) =>
+  const glide = (...props: Array<string>) =>
     still ? "none" : props.map((p) => `${p} 260ms ${CSS_EASE_IN_OUT}`).join(", ");
   // From the start edge, so the pad mirrors right to left.
   const left = `${((tone.x + 1) / 2) * 100}%`;
@@ -999,11 +1044,13 @@ function Output({
   list,
   writing,
 }: {
-  bullets: string[];
+  bullets: Array<string>;
   list: boolean;
   writing: boolean;
 }) {
-  if (!bullets.length) return null;
+  if (!bullets.length) {
+    return null;
+  }
   const last = bullets.length - 1;
   const caret = (
     <motion.span
@@ -1019,13 +1066,14 @@ function Output({
       }}
     />
   );
-  if (!list)
+  if (!list) {
     return (
       <p dir="auto" className="mt-3 text-sm leading-6 text-pretty whitespace-pre-line">
         <Words text={bullets[0]} />
         {writing && caret}
       </p>
     );
+  }
   return (
     <ul className="mt-3 space-y-2">
       <AnimatePresence initial={false}>
@@ -1080,7 +1128,7 @@ function PillSelect({
 }: {
   label: string;
   icon?: Icon;
-  options: ToneRewriteOption[];
+  options: Array<ToneRewriteOption>;
   value: string;
   onChange: (value: string) => void;
 }) {

@@ -1,5 +1,5 @@
 const viteSiteUrl =
-  typeof import.meta.env === "undefined" ? undefined : import.meta.env.VITE_SITE_URL;
+  import.meta.env === undefined ? undefined : import.meta.env.VITE_SITE_URL;
 const processSiteUrl =
   typeof process === "undefined" ? undefined : process.env.VITE_SITE_URL;
 

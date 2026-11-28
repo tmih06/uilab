@@ -59,12 +59,12 @@ export type DataTableSkeletonOptions = {
 
 export type DataTableProps<R extends DataRow = DataRow> = {
   /** Pass null while the rows are loading. */
-  data: R[] | null;
+  data: Array<R> | null;
   /** Force the skeleton while refetching, even when stale rows are available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
   skeleton?: DataTableSkeletonOptions;
-  columns: DataColumn<R>[];
+  columns: Array<DataColumn<R>>;
   title: string;
   subtitle?: string;
   /** Rows per page. */
@@ -72,10 +72,10 @@ export type DataTableProps<R extends DataRow = DataRow> = {
   /** Show the filter field above the table. */
   searchable?: boolean;
   selectable?: boolean;
-  selected?: string[];
-  onSelectedChange?: (ids: string[]) => void;
+  selected?: Array<string>;
+  onSelectedChange?: (ids: Array<string>) => void;
   /** Bulk actions shown when rows are selected. */
-  actions?: (ids: string[]) => React.ReactNode;
+  actions?: (ids: Array<string>) => React.ReactNode;
   onRowClick?: (row: R) => void;
   /** UI strings, for translating the table. */
   labels?: Partial<DataTableLabels>;
@@ -131,14 +131,16 @@ const defaultLabels: DataTableLabels = {
 
 type Sort = { key: string; dir: "asc" | "desc" } | null;
 
-const compare = (a: unknown, b: unknown) =>
+type CellValue = string | number | null | undefined;
+
+const compare = (a: CellValue, b: CellValue) =>
   typeof a === "number" && typeof b === "number"
     ? a - b
     : String(a ?? "").localeCompare(String(b ?? ""), "en", { numeric: true });
 
-const csvCell = (v: unknown) => {
+const csvCell = (v: CellValue) => {
   const text = String(v ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
 function DataTableSkeleton<R extends DataRow>({
@@ -325,15 +327,15 @@ function DataTableLoaded<R extends DataRow>({
   onRowClick,
   labels: labelOverrides,
   className,
-}: Omit<DataTableProps<R>, "data" | "loading" | "skeleton"> & { data: R[] }) {
+}: Omit<DataTableProps<R>, "data" | "loading" | "skeleton"> & { data: Array<R> }) {
   const labels = { ...defaultLabels, ...labelOverrides };
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(null);
   const [page, setPage] = useState(0);
-  const [ownSelected, setOwnSelected] = useState<string[]>([]);
+  const [ownSelected, setOwnSelected] = useState<Array<string>>([]);
   const [copied, setCopied] = useState(false);
   const selected = selectedProp ?? ownSelected;
-  const setSelected = (ids: string[]) => {
+  const setSelected = (ids: Array<string>) => {
     setOwnSelected(ids);
     onSelectedChange?.(ids);
   };
@@ -349,7 +351,9 @@ function DataTableLoaded<R extends DataRow>({
           ),
         )
       : data;
-    if (!sort) return filtered;
+    if (!sort) {
+      return filtered;
+    }
     const sign = sort.dir === "asc" ? 1 : -1;
     return [...filtered].sort((a, b) => sign * compare(a[sort.key], b[sort.key]));
   }, [data, columns, query, sort]);
@@ -380,7 +384,9 @@ function DataTableLoaded<R extends DataRow>({
       await navigator.clipboard.writeText(lines.join("\n"));
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
-    } catch {}
+    } catch {
+      // Clipboard access can be denied; copying is best-effort.
+    }
   };
 
   return (
@@ -403,7 +409,11 @@ function DataTableLoaded<R extends DataRow>({
               label={copied ? labels.copiedCsv : labels.copyCsv}
               variant="quiet"
               size="sm"
-              onClick={copyCsv}
+              onClick={() => {
+                // Clipboard failures are caught inside `copyCsv`; the click itself
+                // stays synchronous, so the promise is intentionally floating.
+                void copyCsv();
+              }}
             />
           }
         />

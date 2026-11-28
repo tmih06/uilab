@@ -31,7 +31,9 @@ export function ComponentThumbnail({
   // Fit the demo inside the card both ways, then center it.
   useEffect(() => {
     const frame = ref.current;
-    if (!frame) return;
+    if (!frame) {
+      return;
+    }
     const fit = () => {
       if (screen) {
         // A screen fills the card edge to edge.
@@ -48,7 +50,9 @@ export function ComponentThumbnail({
     };
     const observer = new ResizeObserver(fit);
     observer.observe(frame);
-    if (stage.current) observer.observe(stage.current);
+    if (stage.current) {
+      observer.observe(stage.current);
+    }
     return () => observer.disconnect();
   }, [inView, screen]);
 

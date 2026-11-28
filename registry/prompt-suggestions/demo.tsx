@@ -3,12 +3,10 @@
 import { ChartBar, EnvelopeSimple, Globe, MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  PromptSuggestions,
-  type PromptSuggestion,
-  type PromptSuggestionsLabels,
-} from "./prompt-suggestions";
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { PromptSuggestions } from "./prompt-suggestions";
+import type { PromptSuggestion, PromptSuggestionsLabels } from "./prompt-suggestions";
 
 /** Keeps a version number or time in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -20,8 +18,8 @@ const copy: Record<
   DemoLocale,
   {
     heading: string;
-    starters: [string, string][];
-    followUps: [string[], string[]];
+    starters: Array<[string, string]>;
+    followUps: [Array<string>, Array<string>];
     answer: string;
     sent: string;
     labels?: Partial<PromptSuggestionsLabels>;
@@ -104,7 +102,7 @@ const copy: Record<
 
 type State = { set: number; refreshing: boolean };
 
-const script: MockStep<State>[] = [
+const script: Array<MockStep<State>> = [
   wait(2600),
   { delay: 0, apply: (s) => ({ ...s, refreshing: true }) },
   { delay: 700, apply: () => ({ set: 1, refreshing: false }) },
@@ -115,7 +113,9 @@ export default function PromptSuggestionsDemo(props: {
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  if (props.variant === "Skeleton") return <PromptSuggestionsSkeletonDemo {...props} />;
+  if (props.variant === "Skeleton") {
+    return <PromptSuggestionsSkeletonDemo {...props} />;
+  }
   return <PromptSuggestionsLiveDemo {...props} />;
 }
 
@@ -149,7 +149,7 @@ function PromptSuggestionsLiveDemo({
   const [sent, setSent] = useState<string | null>(null);
 
   if (variant !== "Chips") {
-    const starters: PromptSuggestion[] = text.starters.map(([title, hint], i) => ({
+    const starters: Array<PromptSuggestion> = text.starters.map(([title, hint], i) => ({
       id: "abcd"[i],
       icon: icons[i],
       title,
@@ -166,10 +166,12 @@ function PromptSuggestionsLiveDemo({
     );
   }
 
-  const followUps: PromptSuggestion[] = text.followUps[state.set].map((title, i) => ({
-    id: `f${state.set * 3 + i + 1}`,
-    title,
-  }));
+  const followUps: Array<PromptSuggestion> = text.followUps[state.set].map(
+    (title, i) => ({
+      id: `f${state.set * 3 + i + 1}`,
+      title,
+    }),
+  );
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-3">

@@ -16,7 +16,7 @@ export type DivergingSeries = {
   id: string;
   label: string;
   /** One value per label. */
-  values: number[];
+  values: Array<number>;
   /** Any CSS color. Defaults to the palette by position, so a series keeps its color. */
   color?: string;
 };
@@ -32,9 +32,9 @@ export type DivergingBarsSkeletonOptions = {
 
 export type DivergingBarsProps = {
   /** One label per column, e.g. a date. Every few are drawn under the chart. Pass null while loading. */
-  labels: string[] | null;
+  labels: Array<string> | null;
   /** Stacked upward, first series at the bottom. Pass null while loading. */
-  series: DivergingSeries[] | null;
+  series: Array<DivergingSeries> | null;
   /** Force the skeleton while refetching, even when stale data is available. */
   loading?: boolean;
   /** Shape hints for the loading state. */
@@ -69,7 +69,7 @@ export type DivergingBarsLabels = {
   instructions: (title: string) => string;
   /** Screen-reader summary. `below` is the hanging series, when shown. */
   summary: (
-    series: string[],
+    series: Array<string>,
     below: string | undefined,
     from: string,
     to: string,
@@ -107,7 +107,9 @@ const compact = (n: number) =>
 
 /** A round upper bound so ticks land on readable numbers. */
 function niceMax(value: number) {
-  if (value <= 0) return 1;
+  if (value <= 0) {
+    return 1;
+  }
   const step = 10 ** Math.floor(Math.log10(value));
   return Math.ceil(value / (step / 2)) * (step / 2);
 }
@@ -119,7 +121,9 @@ function useWidth() {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     observer.observe(el);
@@ -128,7 +132,7 @@ function useWidth() {
   return [ref, width ?? 560, width !== null] as const;
 }
 
-const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
+const sum = (values: Array<number>) => values.reduce((n, v) => n + v, 0);
 
 /**
  * Daily stacked columns. Series stack upward as separate rounded segments; one
@@ -168,13 +172,13 @@ function DivergingBarsLoaded({
   strings,
   className,
 }: Omit<DivergingBarsProps, "labels" | "series" | "loading" | "skeleton"> & {
-  labels: string[];
-  series: DivergingSeries[];
+  labels: Array<string>;
+  series: Array<DivergingSeries>;
 }) {
   const text = { ...defaultLabels, ...strings };
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<Array<string>>([]);
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
@@ -204,21 +208,30 @@ function DivergingBarsLoaded({
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(index);
-    if (index !== null) onSelect?.(index);
+    if (index !== null) {
+      onSelect?.(index);
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (!count) return;
-    const keys: Record<string, number> = {
-      ArrowRight: (activeIndex ?? -1) + 1,
-      ArrowLeft: (activeIndex ?? count) - 1,
-      Home: 0,
-      End: count - 1,
-    };
-    if (event.key === "Escape") return select(null, true);
-    if (!(event.key in keys)) return;
+    if (!count) {
+      return;
+    }
+    const keys = new Map([
+      ["ArrowRight", (activeIndex ?? -1) + 1],
+      ["ArrowLeft", (activeIndex ?? count) - 1],
+      ["Home", 0],
+      ["End", count - 1],
+    ]);
+    if (event.key === "Escape") {
+      return select(null, true);
+    }
+    const target = keys.get(event.key);
+    if (target === undefined) {
+      return;
+    }
     event.preventDefault();
-    select((keys[event.key] + count) % count, true);
+    select((target + count) % count, true);
   };
 
   const totals = labels.map((_, i) => sum(visible.map((s) => s.values[i] ?? 0)));
@@ -417,7 +430,9 @@ function DivergingBarsLoaded({
                   >
                     {visible.map((s) => {
                       const h = up(s.values[i] ?? 0);
-                      if (h <= 0) return null;
+                      if (h <= 0) {
+                        return null;
+                      }
                       top -= h;
                       // Every segment gives up the gap at its top; tiny ones keep 1px.
                       const segH = Math.max(h - gap, 1);

@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait, type MockStep } from "@/registry/use-mock-run/use-mock-run";
-import {
-  AgentComposer,
-  type AgentComposerLabels,
-  type ComposerContextItem,
-  type ComposerMode,
-  type ComposerQueued,
+import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { AgentComposer } from "./agent-composer";
+import type {
+  AgentComposerLabels,
+  ComposerContextItem,
+  ComposerMode,
+  ComposerQueued,
 } from "./agent-composer";
 
 /** Keeps a Latin name or locale code in reading order inside RTL text. */
@@ -154,22 +155,22 @@ const commandsFor = (text: Copy) => [
 ];
 
 const files = [
-  { id: "i18n", path: "src/i18n.ts", tokens: 1_840 },
-  { id: "en", path: "src/i18n/locales/en.json", tokens: 6_210 },
-  { id: "steps", path: "src/onboarding/steps.tsx", tokens: 3_420 },
-  { id: "welcome", path: "src/onboarding/welcome.tsx", tokens: 2_130 },
-  { id: "e2e", path: "e2e/onboarding.spec.ts", tokens: 2_960 },
+  { id: "i18n", path: "src/i18n.ts", tokens: 1840 },
+  { id: "en", path: "src/i18n/locales/en.json", tokens: 6210 },
+  { id: "steps", path: "src/onboarding/steps.tsx", tokens: 3420 },
+  { id: "welcome", path: "src/onboarding/welcome.tsx", tokens: 2130 },
+  { id: "e2e", path: "e2e/onboarding.spec.ts", tokens: 2960 },
 ];
 
 type State = {
   value: string;
   mode: ComposerMode;
   status: "idle" | "streaming";
-  context: ComposerContextItem[];
-  queue: ComposerQueued[];
+  context: Array<ComposerContextItem>;
+  queue: Array<ComposerQueued>;
 };
 
-const type = (text: string, from = ""): MockStep<State>[] =>
+const type = (text: string, from = ""): Array<MockStep<State>> =>
   Array.from(text, (_, i) => ({
     delay: 50 + ((i * 7) % 4) * 12,
     apply: (s: State) => ({ ...s, value: from + text.slice(0, i + 1) }),
@@ -178,7 +179,10 @@ const type = (text: string, from = ""): MockStep<State>[] =>
 const mention = (fileId: string): MockStep<State> => ({
   delay: 700,
   apply: (s) => {
-    const f = files.find((x) => x.id === fileId)!;
+    const f = files.find((x) => x.id === fileId);
+    if (!f) {
+      return s;
+    }
     return {
       ...s,
       value: s.value.replace(/@\S*$/, ""),
@@ -187,7 +191,7 @@ const mention = (fileId: string): MockStep<State> => ({
   },
 });
 
-const queue = (text: string): MockStep<State>[] => [
+const queue = (text: string): Array<MockStep<State>> => [
   ...type(text),
   wait(300),
   {
@@ -196,7 +200,7 @@ const queue = (text: string): MockStep<State>[] => [
   },
 ];
 
-const script = (text: Copy): MockStep<State>[] => [
+const script = (text: Copy): Array<MockStep<State>> => [
   wait(500),
   ...type("@i18n"),
   mention("i18n"),
@@ -217,7 +221,7 @@ const script = (text: Copy): MockStep<State>[] => [
   { delay: 0, apply: (s) => ({ ...s, status: "idle" }) },
 ];
 
-const minimalScript = (text: Copy): MockStep<State>[] => [
+const minimalScript = (text: Copy): Array<MockStep<State>> => [
   wait(500),
   ...type(text.question),
   wait(500),
@@ -248,7 +252,7 @@ export default function AgentComposerDemo({
       status: "idle",
       context: minimal
         ? []
-        : [{ id: "en", name: "src/i18n/locales/en.json", tokens: 6_210 }],
+        : [{ id: "en", name: "src/i18n/locales/en.json", tokens: 6210 }],
       queue: [],
     },
     minimal ? minimalScript(text) : script(text),
@@ -259,7 +263,9 @@ export default function AgentComposerDemo({
 
   // Runs started by the viewer work for a few seconds, then take the next queued message.
   useEffect(() => {
-    if (!manual || state.status !== "streaming") return;
+    if (!manual || state.status !== "streaming") {
+      return;
+    }
     const timer = setTimeout(
       () =>
         setState((s) =>

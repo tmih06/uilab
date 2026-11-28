@@ -1,7 +1,8 @@
 // TUFFER-UI (https://ui.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
-import { ArrowClockwise, WarningCircle, type Icon } from "@phosphor-icons/react";
+import { ArrowClockwise, WarningCircle } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/action-button";
 import { cn } from "@/lib/utils";
 

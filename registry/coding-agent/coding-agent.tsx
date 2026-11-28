@@ -8,47 +8,42 @@ import { MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
 import { Avatar } from "@/components/ui/agent-avatar";
-import {
-  AgentComposer,
-  type AgentComposerLabels,
-  type ComposerMessage,
-  type ComposerMode,
+import { AgentComposer } from "@/components/ui/agent-composer";
+import type {
+  AgentComposerLabels,
+  ComposerMessage,
+  ComposerMode,
 } from "@/components/ui/agent-composer";
-import {
-  AgentStatus,
-  type AgentStatusData,
-  type AgentStatusLabels,
-} from "@/components/ui/agent-status";
-import {
-  ChatThread,
-  type ChatThreadLabels,
-  type ThreadMessage,
-} from "@/components/ui/chat-thread";
-import {
-  CheckpointTimeline,
-  type Checkpoint,
-  type CheckpointTimelineLabels,
+import { AgentStatus } from "@/components/ui/agent-status";
+import type { AgentStatusData, AgentStatusLabels } from "@/components/ui/agent-status";
+import { ChatThread } from "@/components/ui/chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "@/components/ui/chat-thread";
+import { CheckpointTimeline } from "@/components/ui/checkpoint-timeline";
+import type {
+  Checkpoint,
+  CheckpointTimelineLabels,
 } from "@/components/ui/checkpoint-timeline";
-import {
-  FileChanges,
-  type FileChange,
-  type FileChangesLabels,
-  type HunkSelection,
+import { FileChanges } from "@/components/ui/file-changes";
+import type {
+  FileChange,
+  FileChangesLabels,
+  HunkSelection,
 } from "@/components/ui/file-changes";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Tag } from "@/components/ui/status-pill";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
-import {
-  TerminalOutput,
-  type TerminalOutputLabels,
-  type TerminalRun,
-} from "@/components/ui/terminal-output";
+import { TerminalOutput } from "@/components/ui/terminal-output";
+import type { TerminalOutputLabels, TerminalRun } from "@/components/ui/terminal-output";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { EASE_IN_OUT, instant as noMotion } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type WorkTab = "changes" | "terminal" | "preview";
+
+/** The tabs below render exactly these values, so membership validates the type. */
+const isWorkTab = (value: string): value is WorkTab =>
+  value === "changes" || value === "terminal" || value === "preview";
 
 export type CodingAgentData = {
   /** The task, shown in the header. */
@@ -58,12 +53,12 @@ export type CodingAgentData = {
   model: string;
   user: { name: string; avatar?: string };
   /** Thread turns; `content` can hold plans, tool calls and approval requests. */
-  messages: ThreadMessage[];
+  messages: Array<ThreadMessage>;
   /** Live status line at the end of the thread while the agent works. */
   activity?: AgentStatusData;
-  files: FileChange[];
+  files: Array<FileChange>;
   terminal: TerminalRun;
-  checkpoints: Checkpoint[];
+  checkpoints: Array<Checkpoint>;
   /** What the preview tab renders, with the address it shows. */
   preview: { url: string; content: React.ReactNode };
 };
@@ -195,7 +190,9 @@ function CodingAgentLoaded({
   // Layout depends on the screen's own width, not the viewport.
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setWide(el.offsetWidth >= SPLIT_AT));
     observer.observe(el);
     return () => observer.disconnect();
@@ -395,7 +392,9 @@ function ChatColumn({
 
   useEffect(() => {
     const el = dock.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setInset(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
@@ -493,7 +492,11 @@ function WorkPanel({
         <Tabs
           value={tab}
           defaultValue="changes"
-          onValueChange={(v) => onTabChange(v as WorkTab)}
+          onValueChange={(v) => {
+            if (isWorkTab(v)) {
+              onTabChange(v);
+            }
+          }}
           variant="pills"
           className="flex min-h-0 flex-1 flex-col"
         >
@@ -535,11 +538,13 @@ function Checkpoints({
   data,
   onRestore,
 }: {
-  data: Checkpoint[];
+  data: Array<Checkpoint>;
   onRestore?: (checkpoint: Checkpoint) => void;
 }) {
   const labels = useContext(LabelsContext);
-  if (data.length === 0) return null;
+  if (data.length === 0) {
+    return null;
+  }
   return (
     <CheckpointTimeline
       variant="compact"
@@ -590,7 +595,9 @@ function TerminalTab({ run }: { run: TerminalRun }) {
   // The terminal's own log is this tab's single scroll, sized to fill the panel.
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     const observer = new ResizeObserver(() => setHeight(el.clientHeight));
     observer.observe(el);
     return () => observer.disconnect();

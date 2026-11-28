@@ -3,22 +3,21 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { Database, SidebarSimple, Star, X, type Icon } from "@phosphor-icons/react";
+import { Database, SidebarSimple, Star, X } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
-import { AgentComposer, type AgentComposerLabels } from "@/components/ui/agent-composer";
+import { AgentComposer } from "@/components/ui/agent-composer";
+import type { AgentComposerLabels } from "@/components/ui/agent-composer";
 import { Avatar } from "@/components/ui/agent-avatar";
-import {
-  ChatThread,
-  type ChatThreadLabels,
-  type ThreadMessage,
-} from "@/components/ui/chat-thread";
+import { ChatThread } from "@/components/ui/chat-thread";
+import type { ChatThreadLabels, ThreadMessage } from "@/components/ui/chat-thread";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import {
-  PromptSuggestions,
-  type PromptSuggestion,
-  type PromptSuggestionsLabels,
+import { PromptSuggestions } from "@/components/ui/prompt-suggestions";
+import type {
+  PromptSuggestion,
+  PromptSuggestionsLabels,
 } from "@/components/ui/prompt-suggestions";
 import { StatusPill, Tag } from "@/components/ui/status-pill";
 import { Tooltip } from "@/components/ui/tooltip-hint";
@@ -38,11 +37,11 @@ export type SavedQuestion = { id: string; title: string; prompt?: string };
 export type DataAnswerData = {
   title: string;
   model: string;
-  sources: DataSource[];
-  saved: SavedQuestion[];
+  sources: Array<DataSource>;
+  saved: Array<SavedQuestion>;
   /** Thread turns; assistant `content` holds the answer (stats, charts, tables…). */
-  messages: ThreadMessage[];
-  followUps?: PromptSuggestion[];
+  messages: Array<ThreadMessage>;
+  followUps?: Array<PromptSuggestion>;
   user: { name: string; avatar?: string };
 };
 
@@ -163,7 +162,9 @@ function DataAnswerLoaded({
   useEffect(() => {
     const el = root.current;
     const composer = dock.current;
-    if (!el || !composer) return;
+    if (!el || !composer) {
+      return;
+    }
     const observer = new ResizeObserver(() => {
       setWide(el.clientWidth >= WIDE);
       setRtl(getComputedStyle(el).direction === "rtl");
@@ -177,13 +178,17 @@ function DataAnswerLoaded({
   const toggle = (event: React.MouseEvent) => {
     // A keyboard click (detail 0) collapses instantly; a pointer click animates.
     setInstant(event.detail === 0 || !!reduce);
-    if (!wide) return setDrawer(true);
+    if (!wide) {
+      return setDrawer(true);
+    }
     setOwnOpen(!open);
     onSidebarOpenChange?.(!open);
   };
 
   const send = (text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      return;
+    }
     onSend?.(text.trim());
     setDraft("");
     setDrawer(false);
@@ -586,7 +591,9 @@ function Drawer({
   const off = rtl ? "105%" : "-105%";
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
