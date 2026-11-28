@@ -1,6 +1,6 @@
 # Research: safely enabling the temporary-disabled Oxlint rules
 
-Date: 2026-11-28. Repository inspected: `/home/ubuntu/tuffer-ui`. I did not edit application source or configuration.
+Date: 2026-11-28. Repository inspected: `/home/ubuntu/uilab`. I did not edit application source or configuration.
 
 ## 1. Method and primary sources
 
@@ -10,28 +10,28 @@ I inspected the repository's two lint configs, package versions, TypeScript conf
 
 ### Local primary sources inspected
 
-- Repository migration config: `/home/ubuntu/tuffer-ui/oxlint.config.ts` lines 28-53 contain the temporary rule disables; lines 15-27 contain the current scoped `no-console` and button overrides.
-- Repository strict target config: `/home/ubuntu/tuffer-ui/oxlint.strict.config.ts` lines 4-49.
-- Package versions: `/home/ubuntu/tuffer-ui/package.json` lines 36-51: `@cloudflare/oxlint-config` 0.2.0, `oxlint` 1.95.0, `tsrs` 7.1.0-beta.tsrs4, `typescript` 7.0.2.
-- TypeScript project scope: `/home/ubuntu/tuffer-ui/tsconfig.json` lines 22-35.
-- Installed Cloudflare preset: `/home/ubuntu/tuffer-ui/node_modules/@cloudflare/oxlint-config/index.js` lines 14-87 and `/home/ubuntu/tuffer-ui/node_modules/@cloudflare/oxlint-config/README.md` lines 62-127.
-- Cloudflare migration skill: `/home/ubuntu/tuffer-ui/node_modules/@cloudflare/oxlint-config/skills/migrate-oxlint-config/SKILL.md` lines 8-54.
-- Installed nkzw preset: `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/index.js` lines 1-323 and `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/README.md` lines 5-105.
+- Repository migration config: `/home/ubuntu/uilab/oxlint.config.ts` lines 28-53 contain the temporary rule disables; lines 15-27 contain the current scoped `no-console` and button overrides.
+- Repository strict target config: `/home/ubuntu/uilab/oxlint.strict.config.ts` lines 4-49.
+- Package versions: `/home/ubuntu/uilab/package.json` lines 36-51: `@cloudflare/oxlint-config` 0.2.0, `oxlint` 1.95.0, `tsrs` 7.1.0-beta.tsrs4, `typescript` 7.0.2.
+- TypeScript project scope: `/home/ubuntu/uilab/tsconfig.json` lines 22-35.
+- Installed Cloudflare preset: `/home/ubuntu/uilab/node_modules/@cloudflare/oxlint-config/index.js` lines 14-87 and `/home/ubuntu/uilab/node_modules/@cloudflare/oxlint-config/README.md` lines 62-127.
+- Cloudflare migration skill: `/home/ubuntu/uilab/node_modules/@cloudflare/oxlint-config/skills/migrate-oxlint-config/SKILL.md` lines 8-54.
+- Installed nkzw preset: `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/index.js` lines 1-323 and `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/README.md` lines 5-105.
 - Installed nkzw plugin rules:
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/eslint-plugin/rules/no-instanceof.js` lines 1-24.
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/eslint-plugin/rules/require-use-effect-arguments.js` lines 1-47.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/eslint-plugin/rules/no-instanceof.js` lines 1-24.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/eslint-plugin/rules/require-use-effect-arguments.js` lines 1-47.
 - Installed quality plugin entry point and rules:
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/index.js` lines 1-31.
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/rules/no-known-value-widening.js` lines 264-462.
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/rules/no-array-filter-map.js` lines 7-46.
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/rules/no-unsafe-dictionary-type.js` lines 108-153.
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/rules/no-chained-type-assertions.js` lines 48-74.
-  - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/rules/no-unknown-returns.js` lines 25-64.
-  - Shared classification logic: `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/shared/dictionary-types.js` lines 238-320 and 441-465.
-  - Shared local type-binding/alias indexing: `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/shared/type-alias-resolution.js` lines 1-80.
-- Oxlint config type declarations: `/home/ubuntu/tuffer-ui/node_modules/oxlint/dist/index.d.ts` lines 17, 271-273, 483-513, 5574-5595, 5623-5675, and 7105-7119.
-- Oxlint configuration schema JS-plugin stability note: `/home/ubuntu/tuffer-ui/node_modules/oxlint/configuration_schema.json` line 59.
-- Installed `tsrs` README: `/home/ubuntu/tuffer-ui/node_modules/tsrs/README.md` lines 26-45 and 70-82, plus `tsrs --version` output identifying TypeScript 7.1.0-beta.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/index.js` lines 1-31.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/rules/no-known-value-widening.js` lines 264-462.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/rules/no-array-filter-map.js` lines 7-46.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/rules/no-unsafe-dictionary-type.js` lines 108-153.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/rules/no-chained-type-assertions.js` lines 48-74.
+  - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/rules/no-unknown-returns.js` lines 25-64.
+  - Shared classification logic: `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/shared/dictionary-types.js` lines 238-320 and 441-465.
+  - Shared local type-binding/alias indexing: `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/shared/type-alias-resolution.js` lines 1-80.
+- Oxlint config type declarations: `/home/ubuntu/uilab/node_modules/oxlint/dist/index.d.ts` lines 17, 271-273, 483-513, 5574-5595, 5623-5675, and 7105-7119.
+- Oxlint configuration schema JS-plugin stability note: `/home/ubuntu/uilab/node_modules/oxlint/configuration_schema.json` line 59.
+- Installed `tsrs` README: `/home/ubuntu/uilab/node_modules/tsrs/README.md` lines 26-45 and 70-82, plus `tsrs --version` output identifying TypeScript 7.1.0-beta.
 
 ### Upstream primary sources inspected
 

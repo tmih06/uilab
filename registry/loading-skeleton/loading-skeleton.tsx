@@ -1,4 +1,4 @@
-// TUFFER-UI (https://ui.tmih06.com) · MIT License
+// uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
 import { cn } from "@/lib/utils";

@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<
       return;
     }
     try {
-      const key = "tuffer-ui:reloaded";
+      const key = "uilab:reloaded";
       if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 60_000) {
         return;
       }

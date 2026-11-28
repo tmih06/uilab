@@ -1,24 +1,24 @@
 <p align="center">
-  <a href="https://ui.tmih06.com">
-    <img src=".github/assets/logo.png" width="72" height="72" alt="TUFFER-UI logo">
+  <a href="https://uilab.tmih06.com">
+    <img src=".github/assets/logo.png" width="72" height="72" alt="uilab logo">
   </a>
 </p>
 
-<h1 align="center">TUFFER-UI</h1>
+<h1 align="center">uilab</h1>
 
 <p align="center">
   Free, MIT-licensed React components for AI chat and agent interfaces.
   <br>
-  <a href="https://ui.tmih06.com"><strong>ui.tmih06.com</strong></a>
+  <a href="https://uilab.tmih06.com"><strong>uilab.tmih06.com</strong></a>
   ·
-  <a href="https://ui.tmih06.com/components">Components</a>
+  <a href="https://uilab.tmih06.com/components">Components</a>
   ·
-  <a href="https://ui.tmih06.com/docs/installation">Installation</a>
+  <a href="https://uilab.tmih06.com/docs/installation">Installation</a>
 </p>
 
 <p align="center">
-  <a href="https://ui.tmih06.com/components">
-    <img src=".github/assets/screenshot.png" alt="TUFFER-UI chart components: bar chart, dot histogram, tick gauge, mirror strips, radial dots, match field, radar chart and diverging bars">
+  <a href="https://uilab.tmih06.com/components">
+    <img src=".github/assets/screenshot.png" alt="uilab chart components: bar chart, dot histogram, tick gauge, mirror strips, radial dots, match field, radar chart and diverging bars">
   </a>
 </p>
 
@@ -28,7 +28,7 @@ agent data, and full screens built from them. They are distributed as a shadcn
 registry, so installing one copies its source into your project:
 
 ```bash
-npx shadcn@latest add https://ui.tmih06.com/r/tool-approval-queue.json
+npx shadcn@latest add https://uilab.tmih06.com/r/tool-approval-queue.json
 ```
 
 No Pro tier, no signup, nothing locked.
@@ -96,4 +96,4 @@ preview in a device frame (1280 / 768 / 390) on `/components/<slug>` and render 
 
 ## License
 
-MIT. Free for personal and commercial use; keep the license lines at the top of each file. TUFFER-UI is a fork of TUFFUI maintained by tmih06; both copyright notices are retained in `LICENSE`.
+MIT. Free for personal and commercial use; keep the license lines at the top of each file. uilab is a fork of TUFFUI maintained by tmih06; both copyright notices are retained in `LICENSE`.

@@ -7,9 +7,9 @@ Research date: 2026-11-28. Tooling verified locally: `oxlint` **1.95.0**, `tsrs`
 Method:
 
 1. Read the installed shared-config source directly:
-   - `/home/ubuntu/tuffer-ui/node_modules/@cloudflare/oxlint-config/index.js` (adds `eqeqeq`, `no-eval`, `import/no-self-import`, type-aware `typescript/no-unsafe-*`, `typescript/no-floating-promises`, `typescript/switch-exhaustiveness-check`, `typescript/unbound-method`, etc. on top of nkzw)
-   - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/index.js` (**turns the whole `correctness` category `off` and re-enables rules one-by-one** — this is the root cause of the gaps below)
-   - `/home/ubuntu/tuffer-ui/node_modules/@nkzw/oxlint-config/quality/index.js` and `/home/ubuntu/tuffer-ui/node_modules/@nkzw/eslint-plugin/index.js` (all of their rules are already enabled; no additional ones exist)
+   - `/home/ubuntu/uilab/node_modules/@cloudflare/oxlint-config/index.js` (adds `eqeqeq`, `no-eval`, `import/no-self-import`, type-aware `typescript/no-unsafe-*`, `typescript/no-floating-promises`, `typescript/switch-exhaustiveness-check`, `typescript/unbound-method`, etc. on top of nkzw)
+   - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/index.js` (**turns the whole `correctness` category `off` and re-enables rules one-by-one** — this is the root cause of the gaps below)
+   - `/home/ubuntu/uilab/node_modules/@nkzw/oxlint-config/quality/index.js` and `/home/ubuntu/uilab/node_modules/@nkzw/eslint-plugin/index.js` (all of their rules are already enabled; no additional ones exist)
 2. Dumped the effective strict config: `./node_modules/.bin/oxlint --config oxlint.strict.config.ts --print-config` (236 top-level rule entries + 7 override blocks; `options.typeAware: true`, `reportUnusedDisableDirectives: deny`).
 3. Dumped the full registered-rule inventory of the installed binary with `./node_modules/.bin/oxlint -c oxlint.strict.config.ts --rules` (873 native rules across correctness/perf/restriction/suspicious/pedantic/style/nursery, with per-rule default-on and enabled-in-this-config flags) and diffed enabled vs. available.
 4. Read the official rule documentation pages under `https://oxc.rs/docs/guide/usage/linter/rules/<plugin>/<rule>.html` (note: plugin slugs use underscores, e.g. `jsx_a11y`, `react_perf`) for every candidate rule, plus:
@@ -166,6 +166,6 @@ Measured non-zero hits → enable at `warn` and triage; these represent **real a
 5. **PR 5 (optional) — perf hygiene at `warn`:** `react/jsx-no-constructed-context-values` (23), `oxc/no-map-spread` (21). Evaluate per-hit whether memoization or restructure is warranted; keep at `warn` permanently or fix-and-promote.
 6. **Standing review item:** re-check nursery/vnext rules on each oxlint upgrade — specifically `typescript/no-unnecessary-condition` (high value, currently 91 hits — worth a dedicated cleanup once stable), `typescript/prefer-optional-chain`, `import/named`, and the two backend-missing `no-unsafe-enum-assignment`/`no-unsafe-class-instance-assignment` rules. Also reconsider `typescript/no-deprecated` after a phosphor-icon import codemod (`Check` → `CheckIcon` etc., ~510 uses).
 
-Verification commands for reproduction: `./node_modules/.bin/oxlint --config oxlint.strict.config.ts --print-config` and `./node_modules/.bin/oxlint -c oxlint.strict.config.ts --rules` from `/home/ubuntu/tuffer-ui`.
+Verification commands for reproduction: `./node_modules/.bin/oxlint --config oxlint.strict.config.ts --print-config` and `./node_modules/.bin/oxlint -c oxlint.strict.config.ts --rules` from `/home/ubuntu/uilab`.
 
 PASS

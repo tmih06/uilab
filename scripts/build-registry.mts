@@ -3,7 +3,7 @@
  * public/r/*.json. Theme tokens are read from src/globals.css so the site and
  * the installed components can never drift apart.
  *
- *   VITE_SITE_URL=https://ui.tmih06.com bun scripts/build-registry.mts
+ *   VITE_SITE_URL=https://uilab.tmih06.com bun scripts/build-registry.mts
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -110,7 +110,7 @@ const items = [
 
 // Every shipped file carries the license line, so the notice travels with the
 // code into projects that install it.
-const notice = "// TUFFER-UI (https://ui.tmih06.com) · MIT License";
+const notice = "// uilab (https://uilab.tmih06.com) · MIT License";
 const unmarked = items
   .flatMap((item) => (("files" in item && item.files) || []).map((file) => file.path))
   .filter((path) => !readFileSync(path, "utf8").startsWith(notice));

@@ -16,9 +16,9 @@ import type { AppRoute } from "../src/routes.tsx";
 import type { StaticData } from "../src/static-data.ts";
 
 const dist = path.resolve("dist");
-const headMarker = "<!--tuffer-ui:head-->";
-const htmlMarker = "<!--tuffer-ui:html-->";
-const dataMarker = "<!--tuffer-ui:data-->";
+const headMarker = "<!--uilab:head-->";
+const htmlMarker = "<!--uilab:html-->";
+const dataMarker = "<!--uilab:data-->";
 
 type Route = AppRoute;
 
@@ -112,7 +112,7 @@ function jsonScript(data: unknown) {
     .replaceAll("<", String.raw`\u003c`)
     .replaceAll("\u2028", String.raw`\u2028`)
     .replaceAll("\u2029", String.raw`\u2029`);
-  return `<script id="tuffer-ui-data" type="application/json">${json}</script>`;
+  return `<script id="uilab-data" type="application/json">${json}</script>`;
 }
 
 async function mapLimit<T>(

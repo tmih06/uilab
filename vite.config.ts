@@ -23,11 +23,11 @@ function isServerDataModule(value: unknown): value is ServerDataModule {
 /** Dev-only JSON endpoint matching the data embedded in prerendered pages. */
 function staticData(): Plugin {
   return {
-    name: "tuffer-ui-static-data",
+    name: "uilab-static-data",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const requestUrl = req.url;
-        if (!requestUrl?.startsWith("/__tuffer-ui-static-data")) {
+        if (!requestUrl?.startsWith("/__uilab-static-data")) {
           return next();
         }
         void (async () => {

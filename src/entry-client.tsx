@@ -31,7 +31,7 @@ function parseStaticData(text: string): StaticData | undefined {
 }
 
 function embeddedData() {
-  const element = document.getElementById("tuffer-ui-data");
+  const element = document.getElementById("uilab-data");
   if (!element?.textContent) {
     return undefined;
   }
@@ -41,7 +41,7 @@ function embeddedData() {
 async function devData(pathname: string) {
   try {
     const response = await fetch(
-      `/__tuffer-ui-static-data?path=${encodeURIComponent(pathname)}`,
+      `/__uilab-static-data?path=${encodeURIComponent(pathname)}`,
     );
     if (!response.ok) {
       throw new Error(`static data ${response.status}`);
