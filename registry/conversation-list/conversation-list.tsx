@@ -252,7 +252,6 @@ function ConversationListLoaded({
   };
 
   const hydrated = useHydrated();
-  // oxlint-disable-next-line react/purity -- intentional live clock fallback for date grouping
   const ref = now ? new Date(now) : new Date();
   const visible = data
     .filter((c) => c.id !== removed?.conversation.id)

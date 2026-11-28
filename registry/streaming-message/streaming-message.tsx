@@ -316,7 +316,6 @@ function Content({
           {parseInline(paragraph).map((segment, s) => {
             const words = tokenize(segment.text);
             const nodes = words.map((word) => {
-              // oxlint-disable-next-line react/immutability -- render-local word index across nested segments
               const i = index++;
               return i < settled ? (
                 <Fragment key={i}>{word}</Fragment>

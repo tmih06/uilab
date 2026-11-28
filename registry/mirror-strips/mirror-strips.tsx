@@ -135,6 +135,10 @@ export function MirrorStrips({
   return <MirrorStripsLoaded {...props} columns={columns} rows={rows} />;
 }
 
+function total(row: MirrorRow) {
+  return row.up.reduce((a, b) => a + b, 0) + row.down.reduce((a, b) => a + b, 0);
+}
+
 function MirrorStripsLoaded({
   columns,
   rows,
@@ -201,9 +205,6 @@ function MirrorStripsLoaded({
     event.preventDefault();
     select((keys[event.key] + n) % n, true);
   };
-
-  const total = (row: MirrorRow) =>
-    row.up.reduce((a, b) => a + b, 0) + row.down.reduce((a, b) => a + b, 0);
 
   return (
     <MotionConfig reducedMotion="user">

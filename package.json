@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "vite",
-    "build": "bun run registry:build && vite build && vite build --ssr src/entry-server.tsx --outDir dist-server && bun scripts/prerender.mts && bun scripts/static-headers.mts",
-    "start": "vite preview",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
+    "dev": "vp dev",
+    "build": "bun run registry:build && vp build && vp build --ssr src/entry-server.tsx --outDir dist-server && bun scripts/prerender.mts && bun scripts/static-headers.mts",
+    "start": "vp preview",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
+    "test": "vp test",
     "registry:build": "bun scripts/build-registry.mts",
     "cf:deploy": "bun run build && bunx wrangler@4.169.0 deploy",
     "doctor": "react-doctor"
@@ -43,18 +43,18 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "agentation": "3.1.2",
-    "oxfmt": "0.80.0",
-    "oxlint": "1.95.0",
     "react-doctor": "0.9.23",
     "satori": "0.63.2",
     "shadcn": "4.23.1",
     "tailwindcss": "4.3.5",
     "tsrs": "7.1.0-beta.tsrs4",
     "typescript": "7.0.2",
-    "vite": "8.4.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plus": "1.8.0"
   },
   "overrides": {
-    "fflate": "0.7.5"
+    "fflate": "0.7.5",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
   },
   "packageManager": "bun@1.4.5",
   "engines": {

@@ -209,6 +209,10 @@ export function IsoBars({
   return <IsoBarsLoaded {...props} labels={labels} back={back} />;
 }
 
+function totalOf(series: Array<Colored>, i: number) {
+  return series.reduce((sum, s) => sum + Math.max(0, s.values[i] ?? 0), 0);
+}
+
 function IsoBarsLoaded({
   labels,
   back,
@@ -252,8 +256,6 @@ function IsoBarsLoaded({
   const rowNames = rows.map((r) => r.row);
   const depth = (rowNames.includes("front") ? ROW_V.front : 0) + 1;
 
-  const totalOf = (series: Array<Colored>, i: number) =>
-    series.reduce((sum, s) => sum + Math.max(0, s.values[i] ?? 0), 0);
   const peak = Math.max(
     1,
     ...rows.flatMap((r) => labels.map((_, i) => totalOf(r.series, i))),

@@ -77,7 +77,6 @@ export function Calendar(props: CalendarProps) {
   const reduce = useReducedMotion();
   const selected = range ? props.value : undefined;
   const single = range ? undefined : props.value;
-  // oxlint-disable-next-line react/purity -- intentional current-date fallback for an uncontrolled calendar
   const anchor = (range ? selected?.from : single) ?? new Date();
 
   const [month, setMonth] = useState(() => addMonths(anchor, 0));
