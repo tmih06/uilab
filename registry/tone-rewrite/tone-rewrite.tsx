@@ -18,7 +18,15 @@ import {
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { Select as SelectPrimitive } from "radix-ui";
+import {
+  Select as UiSelect,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Kbd, KeyCombo } from "@/components/ui/key-hint";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -1137,14 +1145,15 @@ function PillSelect({
   const [viaKeyboard, setViaKeyboard] = useState(false);
   const selected = options.find((o) => o.value === value);
   return (
-    <SelectPrimitive.Root value={value} onValueChange={onChange}>
-      <SelectPrimitive.Trigger
+    <UiSelect value={value} onValueChange={(next) => next !== null && onChange(next)}>
+      <SelectTrigger
         aria-label={`${label}: ${selected?.label ?? value}`}
         onPointerDown={() => setViaKeyboard(false)}
         onKeyDown={() => setViaKeyboard(true)}
+        data-instant={viaKeyboard || undefined}
         className={cn(
           pill,
-          "max-w-[10rem] min-w-0 shrink bg-foreground/[0.06] pe-2.5 text-foreground hover:bg-foreground/[0.1] focus-visible:bg-foreground/[0.14] data-[state=open]:bg-foreground/[0.12]",
+          "max-w-[10rem] min-w-0 shrink bg-foreground/[0.06] pe-2.5 text-foreground hover:bg-foreground/[0.1] focus-visible:bg-foreground/[0.14] data-open:bg-foreground/[0.12]",
           IconComponent ? "ps-2.5" : "ps-3",
         )}
       >
@@ -1156,56 +1165,42 @@ function PillSelect({
           />
         )}
         <span className="min-w-0 truncate">
-          <SelectPrimitive.Value>{selected?.label ?? value}</SelectPrimitive.Value>
+          <SelectValue>selected?.label ?? value</SelectValue>
         </span>
         <CaretDown
           weight="bold"
           aria-hidden="true"
           className="size-3 shrink-0 text-muted-foreground"
         />
-      </SelectPrimitive.Trigger>
-      <SelectPrimitive.Portal>
-        <SelectPrimitive.Content
-          position="popper"
-          side="bottom"
-          align="start"
-          sideOffset={6}
-          collisionPadding={12}
-          className="z-50 min-w-52"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: reduce ? 1 : 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={
-              viaKeyboard || reduce ? instant : { duration: 0.16, ease: EASE_OUT }
-            }
-            style={{ transformOrigin: "var(--radix-select-content-transform-origin)" }}
-            className="rounded-2xl bg-surface-raised p-1 text-foreground"
+      </SelectTrigger>
+      <SelectContent
+        side="bottom"
+        align="start"
+        sideOffset={6}
+        collisionPadding={12}
+        data-instant={viaKeyboard || reduce || undefined}
+        className="z-50 min-w-52 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
+      >
+        {options.map((o) => (
+          <SelectItem
+            key={o.value}
+            value={o.value}
+            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-foreground/[0.07]"
           >
-            <SelectPrimitive.Viewport>
-              {options.map((o) => (
-                <SelectPrimitive.Item
-                  key={o.value}
-                  value={o.value}
-                  className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-[highlighted]:bg-foreground/[0.07]"
-                >
-                  <span className="flex w-4 shrink-0 justify-center">
-                    <SelectPrimitive.ItemIndicator>
-                      <Check weight="bold" className="size-3.5 text-brand" />
-                    </SelectPrimitive.ItemIndicator>
-                  </span>
-                  <SelectPrimitive.ItemText>{o.label}</SelectPrimitive.ItemText>
-                  {o.hint && (
-                    <span className="ms-auto ps-4 text-xs whitespace-nowrap text-muted-foreground">
-                      {o.hint}
-                    </span>
-                  )}
-                </SelectPrimitive.Item>
-              ))}
-            </SelectPrimitive.Viewport>
-          </motion.div>
-        </SelectPrimitive.Content>
-      </SelectPrimitive.Portal>
-    </SelectPrimitive.Root>
+            <span className="flex w-4 shrink-0 justify-center">
+              <SelectItemIndicator>
+                <Check weight="bold" className="size-3.5 text-brand" />
+              </SelectItemIndicator>
+            </span>
+            <SelectItemText>{o.label}</SelectItemText>
+            {o.hint && (
+              <span className="ms-auto ps-4 text-xs whitespace-nowrap text-muted-foreground">
+                {o.hint}
+              </span>
+            )}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </UiSelect>
   );
 }

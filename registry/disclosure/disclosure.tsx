@@ -5,110 +5,59 @@
 
 import { CaretDown } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useId, useState } from "react";
-import { EASE_OUT, spring } from "@/lib/motion-tokens";
+import {
+  Accordion as UiAccordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/react/accordion";
+import {
+  Collapsible as UiCollapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-type SectionProps = {
-  title: React.ReactNode;
-  /** Optional leading Phosphor icon, filled. */
-  icon?: Icon;
-  /** Secondary text at the end of the header, e.g. a count or a time. */
-  meta?: React.ReactNode;
-  open: boolean;
-  onToggle: (fromKeyboard: boolean) => void;
-  disabled?: boolean;
-  /** Skip the height animation (keyboard toggles). */
-  instant: boolean;
-  className?: string;
-  children: React.ReactNode;
-};
+const panelClass =
+  "overflow-hidden opacity-100 transition-[height,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-closed:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none";
 
-/** One header + body pair; shared by Accordion items and Collapsible. */
-function Section({
+function TriggerContent({
   title,
   icon: IconComponent,
   meta,
-  open,
-  onToggle,
-  disabled,
-  instant,
-  className,
-  children,
-}: SectionProps) {
-  const id = useId();
-  const reduce = useReducedMotion();
-  const still = instant || !!reduce;
-
+}: {
+  title: React.ReactNode;
+  icon?: Icon;
+  meta?: React.ReactNode;
+}) {
   return (
-    <div className={cn("rounded-xl", className)}>
-      <h3>
-        <button
-          type="button"
-          id={`${id}-trigger`}
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          disabled={disabled}
-          onClick={(e) => onToggle(e.detail === 0)}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.03] active:scale-[0.99] disabled:opacity-40"
-        >
-          {IconComponent && (
-            <IconComponent
-              weight="fill"
-              aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-          )}
-          <span className="min-w-0 flex-1 truncate">{title}</span>
-          {meta && (
-            <span className="shrink-0 text-[0.8125rem] font-normal text-muted-foreground">
-              {meta}
-            </span>
-          )}
-          <CaretDown
-            weight="bold"
-            aria-hidden="true"
-            className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)]",
-              open && "rotate-180",
-              still && "transition-none",
-            )}
-          />
-        </button>
-      </h3>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            id={`${id}-body`}
-            role="region"
-            aria-labelledby={`${id}-trigger`}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{
-              height: "auto",
-              opacity: 1,
-              transition: still
-                ? { duration: 0 }
-                : { height: spring, opacity: { duration: 0.2, ease: EASE_OUT } },
-            }}
-            exit={{
-              height: 0,
-              opacity: 0,
-              transition: still
-                ? { duration: 0 }
-                : { height: { ...spring, duration: 0.22 }, opacity: { duration: 0.12 } },
-            }}
-            className="overflow-hidden"
-          >
-            <div className="px-3 pt-0.5 pb-3 text-[0.8125rem] text-muted-foreground">
-              {children}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <>
+      {IconComponent && (
+        <IconComponent
+          weight="fill"
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+      )}
+      <span className="min-w-0 flex-1 truncate">{title}</span>
+      {meta && (
+        <span className="shrink-0 text-[0.8125rem] font-normal text-muted-foreground">
+          {meta}
+        </span>
+      )}
+      <CaretDown
+        weight="bold"
+        aria-hidden="true"
+        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] group-data-instant:transition-none group-data-open:rotate-180 motion-reduce:transition-none"
+      />
+    </>
   );
 }
+
+const triggerClass =
+  "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.03] active:scale-[0.99] data-disabled:opacity-40";
 
 export type AccordionItem = {
   id: string;
@@ -133,49 +82,49 @@ export type AccordionProps = {
 export function Accordion({
   items,
   type = "single",
-  value: valueProp,
-  defaultValue = [],
+  value,
+  defaultValue,
   onValueChange,
   className,
 }: AccordionProps) {
-  const [inner, setInner] = useState(defaultValue);
-  const open = valueProp ?? inner;
   const [instant, setInstant] = useState(false);
-
-  const toggle = (id: string, fromKeyboard: boolean) => {
-    setInstant(fromKeyboard);
-    const isOpen = open.includes(id);
-    const next = isOpen
-      ? open.filter((o) => o !== id)
-      : type === "single"
-        ? [id]
-        : [...open, id];
-    if (valueProp === undefined) {
-      setInner(next);
-    }
-    onValueChange?.(next);
-  };
-
   return (
-    <MotionConfig reducedMotion="user">
-      <div className={cn("flex flex-col gap-0.5", className)}>
-        {items.map((item) => (
-          <Section
-            key={item.id}
-            title={item.title}
-            icon={item.icon}
-            meta={item.meta}
-            disabled={item.disabled}
-            open={open.includes(item.id)}
-            instant={instant}
-            onToggle={(fromKeyboard) => toggle(item.id, fromKeyboard)}
-            className={open.includes(item.id) ? "bg-foreground/[0.03]" : undefined}
+    <UiAccordion
+      multiple={type === "multiple"}
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={(next, details) => {
+        setInstant(details.source === "keyboard");
+        onValueChange?.(next);
+      }}
+      className={cn("flex flex-col gap-0.5", className)}
+    >
+      {items.map((item) => (
+        <AccordionItem
+          key={item.id}
+          value={item.id}
+          disabled={item.disabled}
+          className="rounded-xl data-open:bg-foreground/[0.03]"
+        >
+          <AccordionHeader>
+            <AccordionTrigger
+              data-instant={instant || undefined}
+              className={triggerClass}
+            >
+              <TriggerContent title={item.title} icon={item.icon} meta={item.meta} />
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel
+            className={panelClass}
+            style={{ height: "var(--accordion-panel-height)" }}
           >
-            {item.content}
-          </Section>
-        ))}
-      </div>
-    </MotionConfig>
+            <div className="px-3 pt-0.5 pb-3 text-[0.8125rem] text-muted-foreground">
+              {item.content}
+            </div>
+          </AccordionPanel>
+        </AccordionItem>
+      ))}
+    </UiAccordion>
   );
 }
 
@@ -193,30 +142,39 @@ export type CollapsibleProps = {
 
 /** A single collapsible section, e.g. reasoning or details under an answer. */
 export function Collapsible({
-  open: openProp,
+  title,
+  icon,
+  meta,
+  open,
   defaultOpen = false,
   onOpenChange,
-  ...props
+  disabled,
+  className,
+  children,
 }: CollapsibleProps) {
-  const [inner, setInner] = useState(defaultOpen);
-  const open = openProp ?? inner;
   const [instant, setInstant] = useState(false);
-
   return (
-    <MotionConfig reducedMotion="user">
-      <Section
-        {...props}
-        open={open}
-        instant={instant}
-        onToggle={(fromKeyboard) => {
-          setInstant(fromKeyboard);
-          if (openProp === undefined) {
-            setInner(!open);
-          }
-          onOpenChange?.(!open);
-        }}
-        className={cn("bg-foreground/[0.03]", props.className)}
-      />
-    </MotionConfig>
+    <UiCollapsible
+      open={open}
+      defaultOpen={defaultOpen}
+      disabled={disabled}
+      onOpenChange={(next, details) => {
+        setInstant(details.source === "keyboard");
+        onOpenChange?.(next);
+      }}
+      className={cn("rounded-xl bg-foreground/[0.03]", className)}
+    >
+      <CollapsibleTrigger data-instant={instant || undefined} className={triggerClass}>
+        <TriggerContent title={title} icon={icon} meta={meta} />
+      </CollapsibleTrigger>
+      <CollapsiblePanel
+        className={panelClass}
+        style={{ height: "var(--collapsible-panel-height)" }}
+      >
+        <div className="px-3 pt-0.5 pb-3 text-[0.8125rem] text-muted-foreground">
+          {children}
+        </div>
+      </CollapsiblePanel>
+    </UiCollapsible>
   );
 }

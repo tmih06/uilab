@@ -5,17 +5,32 @@
 
 import { CaretDown, Check } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { motion, useReducedMotion } from "motion/react";
-import { Popover as PopoverPrimitive, Select as SelectPrimitive } from "radix-ui";
-import { useId, useMemo, useState } from "react";
-import { EASE_OUT, instant } from "@/lib/motion-tokens";
+import {
+  Combobox as UiCombobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIcon,
+  ComboboxItemIndicator,
+  ComboboxItemText,
+  ComboboxList,
+} from "@ui-sdk/react/combobox";
+import {
+  Select as UiSelect,
+  SelectContent,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectItemIcon,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
-
-// Radix's `asChild`, passed as a spread: the shadcn CLI rewrites a literal
-// `asChild` attribute into Base UI's `render` prop for base-* styles, which
-// would break these Radix parts after install.
-const slot = { asChild: true } as const;
 
 export type SelectOption = {
   value: string;
@@ -38,16 +53,11 @@ type FieldProps = {
 };
 
 const control =
-  "flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-start text-sm text-foreground outline-none transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.08] focus-visible:bg-foreground/[0.1] disabled:opacity-40 aria-invalid:bg-negative/10 data-[placeholder]:text-muted-foreground";
+  "flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-start text-sm text-foreground outline-none transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.08] focus-visible:bg-foreground/[0.1] disabled:opacity-40 aria-invalid:bg-negative/10 data-placeholder:text-muted-foreground";
 const surface =
-  "z-50 rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+  "z-50 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
 const row =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl py-1.5 ps-2.5 pe-8 text-[0.8125rem] outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-foreground/[0.07] aria-selected:bg-foreground/[0.07]";
-
-/** Structural check for DOM elements; `instanceof` is realm-dependent and disallowed. */
-function isElement(value: EventTarget | null): value is Element {
-  return value !== null && "closest" in value;
-}
+  "relative flex cursor-default items-center gap-2.5 rounded-xl py-1.5 ps-2.5 pe-8 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-foreground/[0.07] data-selected:bg-foreground/[0.07]";
 
 function Field({
   label,
@@ -92,40 +102,9 @@ function Field({
   );
 }
 
-function OptionBody({ option }: { option: SelectOption }) {
-  return (
-    <>
-      {option.icon && (
-        <option.icon
-          weight="fill"
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate">{option.label}</span>
-        {option.description && (
-          <span className="block truncate text-xs text-muted-foreground">
-            {option.description}
-          </span>
-        )}
-      </span>
-    </>
-  );
-}
-
-/** Grows in from the trigger; nothing animates when it was opened from the keyboard. */
-function useMenuMotion() {
-  const reduce = useReducedMotion();
-  const [viaKeyboard, setViaKeyboard] = useState(false);
-  return {
-    setViaKeyboard,
-    motionProps: {
-      initial: { opacity: 0, scale: reduce ? 1 : 0.97 },
-      animate: { opacity: 1, scale: 1 },
-      transition: viaKeyboard || reduce ? instant : { duration: 0.16, ease: EASE_OUT },
-    },
-  };
+function useInstant() {
+  const [instant, setInstant] = useState(false);
+  return { instant, setInstant };
 }
 
 export type SelectProps = FieldProps & {
@@ -158,90 +137,83 @@ export function Select({
   className,
 }: SelectProps) {
   const groups = isGrouped(options) ? options : [{ options }];
-  const { setViaKeyboard, motionProps } = useMenuMotion();
+  const { instant, setInstant } = useInstant();
 
   return (
     <Field label={label} description={description} error={error} className={className}>
       {(ids) => (
-        <SelectPrimitive.Root
+        <UiSelect
           value={value}
           defaultValue={defaultValue}
-          onValueChange={onValueChange}
+          onValueChange={(next) => next !== null && onValueChange?.(next)}
+          onOpenChange={(_, details) => setInstant(details.source === "keyboard")}
           name={name}
           required={required}
           disabled={disabled}
         >
-          <SelectPrimitive.Trigger
-            {...ids}
-            className={control}
-            onPointerDown={() => setViaKeyboard(false)}
-            onKeyDown={() => setViaKeyboard(true)}
-          >
+          <SelectTrigger {...ids} className={control}>
             <span className="min-w-0 flex-1 truncate">
-              <SelectPrimitive.Value placeholder={placeholder} />
+              <SelectValue placeholder={placeholder} />
             </span>
-            <SelectPrimitive.Icon>
-              <CaretDown weight="bold" className="size-3.5 text-muted-foreground" />
-            </SelectPrimitive.Icon>
-          </SelectPrimitive.Trigger>
-          <SelectPrimitive.Portal>
-            <SelectPrimitive.Content
-              position="popper"
-              sideOffset={6}
-              collisionPadding={12}
-              className="z-50 w-(--radix-select-trigger-width) min-w-48"
-            >
-              <motion.div
-                {...motionProps}
-                style={{
-                  transformOrigin: "var(--radix-select-content-transform-origin)",
-                }}
-                className={surface}
-              >
-                <SelectPrimitive.Viewport className="max-h-72">
-                  {groups.map((group, g) => (
-                    <SelectPrimitive.Group key={g} className={cn(g > 0 && "mt-1 pt-1")}>
-                      {group.label && (
-                        <SelectPrimitive.Label className="px-2.5 pt-1 pb-0.5 text-[0.6875rem] font-medium text-muted-foreground">
-                          {group.label}
-                        </SelectPrimitive.Label>
+            <CaretDown
+              weight="bold"
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </SelectTrigger>
+          <SelectContent
+            sideOffset={6}
+            collisionPadding={12}
+            data-instant={instant || undefined}
+            className={cn(surface, "w-(--anchor-width) min-w-48")}
+          >
+            <div className="max-h-72 overflow-y-auto">
+              {groups.map((group, g) => (
+                <SelectGroup key={group.label ?? g} className={cn(g > 0 && "mt-1 pt-1")}>
+                  {group.label && (
+                    <SelectGroupLabel className="px-2.5 pt-1 pb-0.5 text-[0.6875rem] font-medium text-muted-foreground">
+                      {group.label}
+                    </SelectGroupLabel>
+                  )}
+                  {group.options.map((option) => (
+                    <SelectItem
+                      key={option.value}
+                      value={option.value}
+                      label={option.label}
+                      disabled={option.disabled}
+                      className={row}
+                    >
+                      {option.icon && (
+                        <SelectItemIcon>
+                          <option.icon
+                            weight="fill"
+                            className="size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </SelectItemIcon>
                       )}
-                      {group.options.map((option) => (
-                        <SelectPrimitive.Item
-                          key={option.value}
-                          value={option.value}
-                          disabled={option.disabled}
-                          className={row}
-                        >
-                          {option.icon && (
-                            <option.icon
-                              weight="fill"
-                              className="size-4 shrink-0 text-muted-foreground"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span className="min-w-0 flex-1">
-                            <SelectPrimitive.ItemText>
-                              {option.label}
-                            </SelectPrimitive.ItemText>
-                            {option.description && (
-                              <span className="block truncate text-xs text-muted-foreground">
-                                {option.description}
-                              </span>
-                            )}
+                      <span className="min-w-0 flex-1">
+                        <SelectItemText>{option.label}</SelectItemText>
+                        {option.description && (
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {option.description}
                           </span>
-                          <SelectPrimitive.ItemIndicator className="absolute end-2.5">
-                            <Check weight="bold" className="size-3.5 text-brand" />
-                          </SelectPrimitive.ItemIndicator>
-                        </SelectPrimitive.Item>
-                      ))}
-                    </SelectPrimitive.Group>
+                        )}
+                      </span>
+                      <SelectItemIndicator className="absolute end-2.5">
+                        <Check
+                          weight="bold"
+                          className="size-3.5 text-brand"
+                          aria-hidden="true"
+                        />
+                      </SelectItemIndicator>
+                    </SelectItem>
                   ))}
-                </SelectPrimitive.Viewport>
-              </motion.div>
-            </SelectPrimitive.Content>
-          </SelectPrimitive.Portal>
-        </SelectPrimitive.Root>
+                </SelectGroup>
+              ))}
+            </div>
+          </SelectContent>
+        </UiSelect>
       )}
     </Field>
   );
@@ -278,7 +250,7 @@ const defaultComboboxLabels: ComboboxLabels = {
 /** Type to search a list and pick one option. */
 export function Combobox({
   options,
-  value: valueProp,
+  value,
   onValueChange,
   onQueryChange,
   loading = false,
@@ -292,165 +264,87 @@ export function Combobox({
   className,
 }: ComboboxProps) {
   const labels = { ...defaultComboboxLabels, ...labelOverrides };
-  const listId = useId();
-  const [open, setOpen] = useState(false);
-  // The list renders in a portal under <body>; it takes the input's direction.
-  const [dir, setDir] = useState<"ltr" | "rtl">("ltr");
-  const [query, setQuery] = useState("");
-  const [valueState, setValueState] = useState<string | null>(null);
-  const [active, setActive] = useState(0);
-  const value = valueProp === undefined ? valueState : valueProp;
-  const selected = options.find((o) => o.value === value);
-  const { setViaKeyboard, motionProps } = useMenuMotion();
-
-  const shown = useMemo(
-    () =>
-      onQueryChange || !query
-        ? options
-        : options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())),
-    [options, query, onQueryChange],
-  );
-
-  const choose = (option: SelectOption) => {
-    setValueState(option.value);
-    onValueChange?.(option.value);
-    setQuery("");
-    setOpen(false);
-  };
+  const { instant, setInstant } = useInstant();
 
   return (
     <Field label={label} description={description} error={error} className={className}>
       {(ids) => (
-        <PopoverPrimitive.Root open={open && !disabled} onOpenChange={setOpen}>
-          <PopoverPrimitive.Anchor {...slot}>
-            <div className="relative">
-              <input
-                {...ids}
-                role="combobox"
-                aria-expanded={open}
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={
-                  open && shown[active] ? `${listId}-${active}` : undefined
-                }
-                disabled={disabled}
-                placeholder={selected ? selected.label : placeholder}
-                value={open ? query : (selected?.label ?? "")}
-                onPointerDown={() => setViaKeyboard(false)}
-                onFocus={(event) => {
-                  setDir(
-                    getComputedStyle(event.currentTarget).direction === "rtl"
-                      ? "rtl"
-                      : "ltr",
-                  );
-                  setOpen(true);
-                }}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setActive(0);
-                  setOpen(true);
-                  onQueryChange?.(event.target.value);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                    event.preventDefault();
-                    setViaKeyboard(true);
-                    setOpen(true);
-                    const step = event.key === "ArrowDown" ? 1 : -1;
-                    setActive((i) =>
-                      shown.length ? (i + step + shown.length) % shown.length : 0,
-                    );
-                  } else if (event.key === "Enter" && open && shown[active]) {
-                    event.preventDefault();
-                    if (!shown[active].disabled) {
-                      choose(shown[active]);
-                    }
-                  } else if (event.key === "Escape") {
-                    setOpen(false);
-                  }
-                }}
-                className={cn(
-                  control,
-                  "pe-9 placeholder:text-muted-foreground",
-                  selected && !open && "placeholder:text-foreground",
-                )}
+        <UiCombobox
+          value={value}
+          onValueChange={(next) => onValueChange?.(next)}
+          onQueryChange={onQueryChange}
+          onOpenChange={(_, details) => setInstant(details.source === "keyboard")}
+          filter={onQueryChange ? false : "contains"}
+          disabled={disabled}
+        >
+          <div className="relative">
+            <ComboboxInput
+              {...ids}
+              disabled={disabled}
+              placeholder={placeholder}
+              className={cn(control, "pe-9 placeholder:text-muted-foreground")}
+            />
+            {loading ? (
+              <Spinner
+                size="sm"
+                label={labels.searching}
+                className="absolute end-3.5 top-1/2 -translate-y-1/2"
               />
-              {loading ? (
-                <Spinner
-                  size="sm"
-                  label={labels.searching}
-                  className="absolute end-3.5 top-1/2 -translate-y-1/2"
-                />
-              ) : (
-                <CaretDown
-                  weight="bold"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute end-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
-                />
-              )}
-            </div>
-          </PopoverPrimitive.Anchor>
-          <PopoverPrimitive.Portal>
-            <PopoverPrimitive.Content
-              dir={dir}
-              sideOffset={6}
-              collisionPadding={12}
-              onOpenAutoFocus={(event) => event.preventDefault()}
-              onInteractOutside={(event) => {
-                // Clicks on the input itself shouldn't close and reopen the list.
-                if (
-                  isElement(event.target) &&
-                  event.target.closest('[role="combobox"]')
-                ) {
-                  event.preventDefault();
-                }
-              }}
-              className="z-50 w-(--radix-popover-trigger-width) min-w-48 outline-none"
-            >
-              <motion.div
-                {...motionProps}
-                style={{
-                  transformOrigin: "var(--radix-popover-content-transform-origin)",
-                }}
-                className={surface}
-              >
-                <ul id={listId} role="listbox" className="max-h-72 overflow-y-auto">
-                  {shown.map((option, i) => (
-                    <li
-                      key={option.value}
-                      id={`${listId}-${i}`}
-                      role="option"
-                      aria-selected={i === active}
-                      aria-disabled={option.disabled || undefined}
-                      data-disabled={option.disabled ? "" : undefined}
-                      onPointerMove={() => setActive(i)}
-                      onPointerDown={(event) => event.preventDefault()}
-                      onClick={() => !option.disabled && choose(option)}
-                      className={row}
-                    >
-                      <OptionBody option={option} />
-                      {option.value === value && (
-                        <Check
-                          weight="bold"
-                          className="absolute end-2.5 size-3.5 text-brand"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </li>
-                  ))}
-                  {shown.length === 0 && (
-                    <li
-                      role="presentation"
-                      className="px-2.5 py-2 text-[0.8125rem] text-muted-foreground"
-                    >
-                      {loading ? labels.searchingList : emptyText}
-                    </li>
+            ) : (
+              <CaretDown
+                weight="bold"
+                aria-hidden="true"
+                className="pointer-events-none absolute end-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+              />
+            )}
+          </div>
+          <ComboboxContent
+            sideOffset={6}
+            collisionPadding={12}
+            data-instant={instant || undefined}
+            className={cn(surface, "w-(--anchor-width) min-w-48")}
+          >
+            <ComboboxEmpty className="px-2.5 py-2 text-[0.8125rem] text-muted-foreground">
+              {loading ? labels.searchingList : emptyText}
+            </ComboboxEmpty>
+            <ComboboxList className="max-h-72 overflow-y-auto">
+              {options.map((option) => (
+                <ComboboxItem
+                  key={option.value}
+                  value={option.value}
+                  label={option.label}
+                  disabled={option.disabled}
+                  className={row}
+                >
+                  {option.icon && (
+                    <ComboboxItemIcon>
+                      <option.icon
+                        weight="fill"
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </ComboboxItemIcon>
                   )}
-                </ul>
-              </motion.div>
-            </PopoverPrimitive.Content>
-          </PopoverPrimitive.Portal>
-        </PopoverPrimitive.Root>
+                  <span className="min-w-0 flex-1">
+                    <ComboboxItemText>{option.label}</ComboboxItemText>
+                    {option.description && (
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {option.description}
+                      </span>
+                    )}
+                  </span>
+                  <ComboboxItemIndicator className="absolute end-2.5">
+                    <Check
+                      weight="bold"
+                      className="size-3.5 text-brand"
+                      aria-hidden="true"
+                    />
+                  </ComboboxItemIndicator>
+                </ComboboxItem>
+              ))}
+            </ComboboxList>
+          </ComboboxContent>
+        </UiCombobox>
       )}
     </Field>
   );

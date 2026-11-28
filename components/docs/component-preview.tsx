@@ -2,7 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
-import { Direction, Tabs } from "radix-ui";
+import { Tabs as UiTabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Demo } from "./demo";
@@ -27,7 +27,7 @@ export function ComponentPreview({
   const [run, setRun] = useState(0);
 
   return (
-    <Tabs.Root
+    <UiTabs
       defaultValue="preview"
       className={cn(
         "flex flex-col gap-1.5 rounded-[1.375rem] bg-surface p-1.5",
@@ -35,21 +35,21 @@ export function ComponentPreview({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 p-0.5">
-        <Tabs.List
+        <TabsList
           aria-label="Preview or code"
           className="inline-flex h-8 items-center rounded-full bg-foreground/[0.05] p-0.5"
         >
           {["preview", "code"].map((value) => (
-            <Tabs.Trigger
+            <TabsTab
               key={value}
               value={value}
               onPointerEnter={value === "code" ? () => prefetchSource(slug) : undefined}
-              className="h-full rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground capitalize transition-colors hover:text-foreground data-[state=active]:bg-surface-raised data-[state=active]:text-foreground"
+              className="h-full rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground capitalize transition-colors hover:text-foreground data-selected:bg-surface-raised data-selected:text-foreground"
             >
               {value}
-            </Tabs.Trigger>
+            </TabsTab>
           ))}
-        </Tabs.List>
+        </TabsList>
         <div className="flex items-center gap-2">
           {rtl && (
             <Switch
@@ -94,24 +94,22 @@ export function ComponentPreview({
           </button>
         </div>
       </div>
-      <Tabs.Content value="preview" forceMount className="data-[state=inactive]:hidden">
+      <TabsPanel value="preview" keepMounted className="data-closed:hidden">
         <div className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden rounded-2xl bg-surface-inset px-4 py-12 sm:px-10 sm:py-16">
-          <Direction.Provider dir={dir}>
-            <div dir={dir} lang={locale} className="flex w-full justify-center">
-              <Demo
-                key={`${variant}-${run}`}
-                slug={slug}
-                variant={variant}
-                locale={locale}
-              />
-            </div>
-          </Direction.Provider>
+          <div dir={dir} lang={locale} className="flex w-full justify-center">
+            <Demo
+              key={`${variant}-${run}`}
+              slug={slug}
+              variant={variant}
+              locale={locale}
+            />
+          </div>
         </div>
-      </Tabs.Content>
-      <Tabs.Content value="code">
+      </TabsPanel>
+      <TabsPanel value="code" keepMounted>
         <SourceCode slug={slug} title={`components/ui/${slug}.tsx`} />
-      </Tabs.Content>
-    </Tabs.Root>
+      </TabsPanel>
+    </UiTabs>
   );
 }
 

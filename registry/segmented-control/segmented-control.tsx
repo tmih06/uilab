@@ -3,9 +3,13 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { MotionConfig, motion } from "motion/react";
-import { useId, useRef, useState } from "react";
-import { spring } from "@/lib/motion-tokens";
+import {
+  SegmentedControl as UiSegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { useState } from "react";
+import { CSS_EASE_IN_OUT, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type SegmentedOption<T extends string = string> = {
@@ -26,8 +30,8 @@ export type SegmentedProps<T extends string = string> = {
 };
 
 /**
- * Segmented control with a sliding active pill. Pointer changes slide the pill;
- * arrow-key changes jump instantly, since keyboard actions should never wait.
+ * Segmented control with a sliding active pill. ui-sdk owns the radio behavior,
+ * roving focus, arrow keys, form participation and right-to-left direction.
  */
 export function Segmented<T extends string = string>({
   options,
@@ -38,86 +42,58 @@ export function Segmented<T extends string = string>({
   size = "sm",
   className,
 }: SegmentedProps<T>) {
-  const [inner, setInner] = useState<T>(defaultValue ?? options[0]?.value);
-  const value = valueProp ?? inner;
+  // Keyboard changes jump instantly; pointer changes slide the pill.
   const [instant, setInstant] = useState(false);
-  const pillId = useId();
-  const ref = useRef<HTMLDivElement>(null);
-
-  const select = (next: T, fromKeyboard: boolean) => {
-    setInstant(fromKeyboard);
-    if (valueProp === undefined) {
-      setInner(next);
-    }
-    onValueChange?.(next);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    // Left and right follow the reading direction: ArrowLeft moves forward in RTL.
-    const rtl = !!ref.current && getComputedStyle(ref.current).direction === "rtl";
-    const side = rtl ? -1 : 1;
-    const step = { ArrowRight: side, ArrowDown: 1, ArrowLeft: -side, ArrowUp: -1 }[e.key];
-    if (!step) {
-      return;
-    }
-    e.preventDefault();
-    const enabled = options.filter((o) => !o.disabled);
-    const at = enabled.findIndex((o) => o.value === value);
-    const next = enabled[(at + step + enabled.length) % enabled.length];
-    if (!next) {
-      return;
-    }
-    select(next.value, true);
-    ref.current
-      ?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)
-      ?.focus();
-  };
+  const [inner, setInner] = useState(defaultValue ?? options[0]?.value);
+  const value = valueProp ?? inner;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        ref={ref}
-        role="radiogroup"
-        aria-label={label}
-        onKeyDown={onKeyDown}
+    <UiSegmentedControl
+      aria-label={label}
+      value={value}
+      onValueChange={(next, details) => {
+        setInstant(details.source === "keyboard");
+        if (next !== null) {
+          if (valueProp === undefined) {
+            setInner(next);
+          }
+          onValueChange?.(next);
+        }
+      }}
+      className={cn(
+        "relative isolate inline-flex items-center rounded-full bg-foreground/[0.05] p-0.5",
+        size === "sm" ? "h-8" : "h-9",
+        className,
+      )}
+    >
+      <SegmentedControlIndicator
+        data-instant={instant || undefined}
         className={cn(
-          "inline-flex items-center rounded-full bg-foreground/[0.05] p-0.5",
-          size === "sm" ? "h-8" : "h-9",
-          className,
+          "absolute -z-10 rounded-full bg-surface-raised transition-[top,left,width,height] data-[activation-direction=none]:transition-none data-[instant]:transition-none motion-reduce:transition-none",
         )}
-      >
-        {options.map((option) => {
-          const active = option.value === value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              data-value={option.value}
-              tabIndex={active ? 0 : -1}
-              disabled={option.disabled}
-              onClick={(e) => select(option.value, e.detail === 0)}
-              className={cn(
-                "relative h-full rounded-full font-medium transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:opacity-40",
-                size === "sm" ? "px-3 text-[0.8125rem]" : "px-4 text-sm",
-                active
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {active && (
-                <motion.span
-                  layoutId={pillId}
-                  transition={instant ? { duration: 0 } : spring}
-                  className="absolute inset-0 rounded-full bg-surface-raised"
-                />
-              )}
-              <span className="relative">{option.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </MotionConfig>
+        style={{
+          top: "var(--segmented-control-indicator-top)",
+          left: "var(--segmented-control-indicator-left)",
+          width: "var(--segmented-control-indicator-width)",
+          height: "var(--segmented-control-indicator-height)",
+          transitionDuration: instant ? "0ms" : `${spring.duration * 1000}ms`,
+          transitionTimingFunction: CSS_EASE_IN_OUT,
+        }}
+      />
+      {options.map((option) => (
+        <SegmentedControlItem
+          key={option.value}
+          value={option.value}
+          disabled={option.disabled}
+          className={cn(
+            "relative h-full rounded-full font-medium transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:opacity-40",
+            size === "sm" ? "px-3 text-[0.8125rem]" : "px-4 text-sm",
+            "text-muted-foreground hover:text-foreground data-checked:text-foreground",
+          )}
+        >
+          {option.label}
+        </SegmentedControlItem>
+      ))}
+    </UiSegmentedControl>
   );
 }

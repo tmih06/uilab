@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { catalog } from "../lib/catalog.ts";
 import { siteConfig } from "../lib/site.ts";
 import { parseTokens } from "../lib/theme-tokens.ts";
+import packageJson from "../package.json" with { type: "json" };
 
 const base = siteConfig.url.replace(/\/$/, "");
 
@@ -43,9 +44,15 @@ function dependenciesOf(path: string) {
     } else if (spec === "@/lib/utils") {
       registry.add("utils");
     } else if (!spec.startsWith("@/") && !spec.startsWith(".") && !builtIn.test(spec)) {
-      npm.add(
-        spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0],
-      );
+      const pkg = spec.startsWith("@")
+        ? spec.split("/").slice(0, 2).join("/")
+        : spec.split("/")[0];
+      if (pkg === "@ui-sdk/react" || pkg === "@ui-sdk/core") {
+        npm.add(`@ui-sdk/core@${packageJson.dependencies["@ui-sdk/core"]}`);
+        npm.add(`@ui-sdk/react@${packageJson.dependencies["@ui-sdk/react"]}`);
+      } else {
+        npm.add(pkg);
+      }
     }
   }
   return { dependencies: [...npm].sort(), registryDependencies: [...registry] };

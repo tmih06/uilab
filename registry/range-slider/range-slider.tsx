@@ -3,7 +3,14 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { useId, useRef, useState } from "react";
+import {
+  Slider as UiSlider,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+} from "@ui-sdk/react/slider";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const STRIPES =
@@ -45,19 +52,9 @@ export type SliderProps<V extends Value> = {
   className?: string;
 };
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 /** One or two thumbs on a track. The thumb is the same silver knob as the Switch. */
 export function Slider<V extends Value>({
-  value: valueProp,
+  value,
   defaultValue,
   onValueChange,
   onValueCommit,
@@ -73,102 +70,22 @@ export function Slider<V extends Value>({
   className,
 }: SliderProps<V>) {
   const labels = { ...defaultLabels, ...labelOverrides };
-  const [inner, setInner] = useState<V>(defaultValue);
-  const value = valueProp ?? inner;
-  const range = Array.isArray(value);
-  const values: Array<number> = range ? [...value] : [value];
-  const track = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<number | null>(null);
-  const [dragging, setDragging] = useState(false);
   const labelId = useId();
-
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const range = Array.isArray(current);
+  const values: Array<number> = range ? [...current] : [current];
   const pct = (v: number) => ((v - min) / (max - min)) * 100;
-  const snap = (v: number) => {
-    const snapped = Math.round((v - min) / step) * step + min;
-    return clamp(Number(snapped.toFixed(6)), min, max);
-  };
 
-  // Rebuilt values keep the shape of the current one: a pair for a range, a single
-  // number otherwise. The type parameter is erased at runtime, so validate that
-  // invariant against the value already in hand before trusting the rebuild.
   const isShapedLikeValue = (candidate: Value): candidate is V =>
-    Array.isArray(candidate) === Array.isArray(value);
-
-  const emit = (next: Array<number>, commit = false) => {
-    const candidate: Value = range ? [next[0], next[1]] : next[0];
-    if (!isShapedLikeValue(candidate)) {
-      return;
-    }
-    if (valueProp === undefined) {
-      setInner(candidate);
-    }
-    onValueChange?.(candidate);
-    if (commit) {
-      onValueCommit?.(candidate);
-    }
+    Array.isArray(candidate) === range;
+  const castValue = (next: number | Array<number>): V => {
+    const numbers = Array.isArray(next) ? next : [next];
+    const candidate: Value = range
+      ? [numbers[0] ?? min, numbers[1] ?? max]
+      : (numbers[0] ?? min);
+    return isShapedLikeValue(candidate) ? candidate : current;
   };
-
-  const setThumb = (i: number, v: number, commit = false) => {
-    const next = [...values];
-    // Range thumbs can't cross each other.
-    next[i] = range
-      ? i === 0
-        ? Math.min(snap(v), values[1])
-        : Math.max(snap(v), values[0])
-      : snap(v);
-    if (next[i] !== values[i] || commit) {
-      emit(next, commit);
-    }
-  };
-
-  // Under dir="rtl" the track runs right to left: min sits at the right end.
-  const isRtl = () =>
-    !!track.current && getComputedStyle(track.current).direction === "rtl";
-
-  const fromPointer = (el: HTMLDivElement, clientX: number) => {
-    const rect = el.getBoundingClientRect();
-    const along = isRtl() ? rect.right - clientX : clientX - rect.left;
-    return min + clamp(along / rect.width, 0, 1) * (max - min);
-  };
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (disabled || e.button !== 0) {
-      return;
-    }
-    const v = fromPointer(e.currentTarget, e.clientX);
-    // Grab the nearer thumb in a range.
-    const i = range ? (Math.abs(v - values[0]) <= Math.abs(v - values[1]) ? 0 : 1) : 0;
-    setActive(i);
-    setDragging(true);
-    setThumb(i, v);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    e.currentTarget.querySelectorAll<HTMLElement>("[role=slider]")[i]?.focus();
-  };
-
-  const onKeyDown = (i: number) => (e: React.KeyboardEvent) => {
-    const big = Math.max(step, (max - min) / 10);
-    const right = isRtl() ? -step : step;
-    const moves = {
-      ArrowRight: values[i] + right,
-      ArrowUp: values[i] + step,
-      ArrowLeft: values[i] - right,
-      ArrowDown: values[i] - step,
-      PageUp: values[i] + big,
-      PageDown: values[i] - big,
-      Home: min,
-      End: max,
-    } satisfies Record<string, number>;
-    if (!isKeyOf(e.key, moves)) {
-      return;
-    }
-    e.preventDefault();
-    setThumb(i, moves[e.key], true);
-  };
-
-  const lo = range ? pct(values[0]) : 0;
-  const hi = pct(range ? values[1] : values[0]);
-  // Pointer moves follow the finger exactly; clicks and keys glide a little.
-  const glide = dragging ? "none" : `left 150ms ${EASE}, right 150ms ${EASE}`;
 
   return (
     <div className={cn("w-full", disabled && "opacity-40", className)}>
@@ -180,76 +97,63 @@ export function Slider<V extends Value>({
           {values.map(format).join(" – ")}
         </span>
       </div>
-      <div
-        ref={track}
-        onPointerDown={onPointerDown}
-        onPointerMove={(e) =>
-          dragging &&
-          active !== null &&
-          setThumb(active, fromPointer(e.currentTarget, e.clientX))
-        }
-        onPointerUp={() => {
-          if (dragging && active !== null) {
-            setThumb(active, values[active], true);
+      <UiSlider
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={(next) => {
+          const cast = castValue(next);
+          if (value === undefined) {
+            setInner(cast);
           }
-          setDragging(false);
+          onValueChange?.(cast);
         }}
-        className={cn(
-          "relative flex h-7 touch-none items-center select-none",
-          disabled ? "pointer-events-none" : "cursor-pointer",
-        )}
+        onValueCommit={(next) => onValueCommit?.(castValue(next))}
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled}
+        format={format}
+        aria-labelledby={labelId}
+        className="group/slider relative flex h-7 w-full touch-none items-center select-none"
       >
-        <div className="absolute inset-x-0 h-1.5 rounded-full bg-foreground/[0.08]" />
-        <div
-          className="absolute h-1.5 rounded-full bg-brand"
-          style={{
-            insetInlineStart: `${lo}%`,
-            insetInlineEnd: `${100 - hi}%`,
-            backgroundImage: striped ? STRIPES : undefined,
-            transition: glide,
-          }}
-        />
-        {values.map((v, i) => (
-          <div
-            key={i}
-            role="slider"
-            tabIndex={disabled ? -1 : 0}
-            aria-labelledby={labelId}
-            aria-label={range ? (i === 0 ? labels.minimum : labels.maximum) : undefined}
-            aria-valuemin={range && i === 1 ? values[0] : min}
-            aria-valuemax={range && i === 0 ? values[1] : max}
-            aria-valuenow={v}
-            aria-valuetext={format(v)}
-            aria-disabled={disabled || undefined}
-            onKeyDown={onKeyDown(i)}
-            onFocus={() => setActive(i)}
-            onBlur={() => !dragging && setActive(null)}
-            className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 outline-none rtl:translate-x-1/2"
-            style={{
-              insetInlineStart: `${pct(v)}%`,
-              transition: dragging ? "none" : `left 150ms ${EASE}, right 150ms ${EASE}`,
-            }}
-          >
-            <span
+        <SliderControl className="relative flex h-full w-full items-center">
+          <SliderTrack className="relative h-1.5 w-full overflow-visible rounded-full bg-foreground/[0.08]">
+            <SliderIndicator
               className={cn(
-                "block size-5 rounded-full bg-[linear-gradient(180deg,#ffffff,#e2e2e2)] shadow-[0_2px_3px_rgba(0,0,0,0.18)] transition-[scale] duration-150 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring",
-                active === i && dragging && "scale-110",
+                "h-1.5 rounded-full bg-brand transition-[left,right,width] duration-150 group-data-dragging/slider:transition-none motion-reduce:transition-none",
               )}
-              style={{ transitionTimingFunction: EASE }}
+              style={{
+                backgroundImage: striped ? STRIPES : undefined,
+                transitionTimingFunction: EASE,
+              }}
             />
-            <span
-              aria-hidden="true"
-              className={cn(
-                "pointer-events-none absolute bottom-full left-1/2 mb-2 origin-bottom -translate-x-1/2 rounded-lg bg-surface-raised px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums transition-[opacity,scale] duration-150",
-                active === i ? "scale-100 opacity-100" : "scale-95 opacity-0",
-              )}
-              style={{ transitionTimingFunction: EASE }}
-            >
-              {format(v)}
-            </span>
-          </div>
-        ))}
-      </div>
+            {values.map((v, i) => (
+              <SliderThumb
+                key={range ? (i === 0 ? labels.minimum : labels.maximum) : label}
+                index={i}
+                aria-label={range ? (i === 0 ? labels.minimum : labels.maximum) : label}
+                className={cn(
+                  "group size-5 rounded-full bg-[linear-gradient(180deg,#ffffff,#e2e2e2)] shadow-[0_2px_3px_rgba(0,0,0,0.18)] transition-[scale] duration-150 outline-none has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring data-dragging:scale-110 dark:bg-[linear-gradient(180deg,#a8a8a8,#7a7a7a)]",
+                )}
+                style={{ transitionTimingFunction: EASE }}
+              >
+                {(state) => (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none absolute bottom-full left-1/2 mb-2 origin-bottom -translate-x-1/2 rounded-lg bg-surface-raised px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums transition-[opacity,scale] duration-150",
+                      "scale-95 opacity-0 group-has-focus-visible:scale-100 group-has-focus-visible:opacity-100 group-data-dragging:scale-100 group-data-dragging:opacity-100",
+                    )}
+                    style={{ transitionTimingFunction: EASE }}
+                  >
+                    {format(state.thumbValue ?? v)}
+                  </span>
+                )}
+              </SliderThumb>
+            ))}
+          </SliderTrack>
+        </SliderControl>
+      </UiSlider>
       {marks && (
         <div className="relative mt-1 h-4 text-[0.6875rem] text-muted-foreground">
           {marks.map((m) => (

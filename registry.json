@@ -123,7 +123,9 @@
         "foundations"
       ],
       "dependencies": [
-        "@phosphor-icons/react"
+        "@phosphor-icons/react",
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -167,7 +169,8 @@
         "foundations"
       ],
       "dependencies": [
-        "motion"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -189,7 +192,10 @@
       "categories": [
         "foundations"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "utils"
@@ -253,7 +259,10 @@
       "categories": [
         "foundations"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "utils"
@@ -275,12 +284,11 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
-        "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
       "files": [
@@ -300,13 +308,12 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/action-button.json",
-        "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
       "files": [
@@ -326,13 +333,12 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/action-button.json",
-        "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
       "files": [
@@ -352,7 +358,8 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -377,12 +384,11 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
-        "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils",
         "https://uilab.tmih06.com/r/loader.json"
       ],
@@ -402,7 +408,8 @@
         "foundations"
       ],
       "dependencies": [
-        "motion"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -426,11 +433,11 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
-        "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils"
       ],
       "files": [
@@ -489,7 +496,10 @@
       "categories": [
         "foundations"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "utils"
@@ -657,8 +667,9 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18",
+        "motion"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -1219,8 +1230,9 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18",
+        "motion"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -1276,8 +1288,9 @@
       ],
       "dependencies": [
         "@phosphor-icons/react",
-        "motion",
-        "radix-ui"
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18",
+        "motion"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",

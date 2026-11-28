@@ -5,16 +5,25 @@
 
 import { CaretRight, Check } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ContextMenu as ContextPrimitive, DropdownMenu } from "radix-ui";
+import {
+  Menu as UiMenu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuContextTrigger,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuItemIcon,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { useState } from "react";
-import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
-
-// Radix's `asChild`, passed as a spread: the shadcn CLI rewrites a literal
-// `asChild` attribute into Base UI's `render` prop for base-* styles, which
-// would break these Radix parts after install.
-const slot = { asChild: true } as const;
 
 type Base = { id: string; label: React.ReactNode; icon?: Icon; disabled?: boolean };
 
@@ -49,37 +58,19 @@ export type MenuItem =
 /** Items separated by spacing, optionally under a small label. */
 export type MenuGroup = { id?: string; label?: string; items: Array<MenuItem> };
 
-// Both Radix menus share the same part names, so one renderer serves both.
-// Only the parts consumed below are required, which keeps `contextParts` a
-// plain typed assignment: the context-menu namespace is structurally
-// compatible with these dropdown-menu parts.
-type Parts = Pick<
-  typeof DropdownMenu,
-  | "CheckboxItem"
-  | "Group"
-  | "Item"
-  | "ItemIndicator"
-  | "Label"
-  | "Portal"
-  | "RadioGroup"
-  | "RadioItem"
-  | "Sub"
-  | "SubContent"
-  | "SubTrigger"
->;
-const contextParts: Parts = ContextPrimitive;
-
 const surface =
-  "z-50 min-w-48 rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+  "z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
 const row =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.8125rem] outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-foreground/[0.07]";
+  "relative flex cursor-default items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-foreground/[0.07]";
 
 // When any row in a group has an icon, rows without one keep an empty icon
 // column so every label starts on the same line.
 function Glyph({ icon: IconComponent, reserve }: { icon?: Icon; reserve?: boolean }) {
   if (IconComponent) {
     return (
-      <IconComponent weight="fill" className="size-4 shrink-0 text-muted-foreground" />
+      <MenuItemIcon>
+        <IconComponent weight="fill" className="size-4 shrink-0 text-muted-foreground" />
+      </MenuItemIcon>
     );
   }
   return reserve ? <span aria-hidden="true" className="size-4 shrink-0" /> : null;
@@ -90,114 +81,106 @@ const hasIcons = (items: Array<MenuItem>) =>
     item.type === "radio" ? item.options.some((o) => o.icon) : !!item.icon,
   );
 
-function Items({ parts: P, groups }: { parts: Parts; groups: Array<MenuGroup> }) {
+const textLabel = (label: React.ReactNode) =>
+  typeof label === "string" ? label : undefined;
+
+function Items({ groups }: { groups: Array<MenuGroup> }) {
   return groups.map((group, g) => (
-    <P.Group key={group.id ?? g} className={cn(g > 0 && "mt-1 pt-1")}>
+    <MenuGroup key={group.id ?? g} className={cn(g > 0 && "mt-1 pt-1")}>
       {group.label && (
-        <P.Label className="px-2.5 pt-1 pb-0.5 text-[0.6875rem] font-medium text-muted-foreground">
+        <MenuGroupLabel className="px-2.5 pt-1 pb-0.5 text-[0.6875rem] font-medium text-muted-foreground">
           {group.label}
-        </P.Label>
+        </MenuGroupLabel>
       )}
       {group.items.map((item) => (
-        <Entry key={item.id} parts={P} item={item} reserve={hasIcons(group.items)} />
+        <Entry key={item.id} item={item} reserve={hasIcons(group.items)} />
       ))}
-    </P.Group>
+    </MenuGroup>
   ));
 }
 
-function Entry({
-  parts: P,
-  item,
-  reserve,
-}: {
-  parts: Parts;
-  item: MenuItem;
-  reserve: boolean;
-}) {
+function Entry({ item, reserve }: { item: MenuItem; reserve: boolean }) {
   if (item.type === "checkbox") {
     return (
-      <P.CheckboxItem
+      <MenuCheckboxItem
+        value={item.id}
+        label={textLabel(item.label)}
         className={row}
         checked={item.checked}
         onCheckedChange={item.onCheckedChange}
         disabled={item.disabled}
-        onSelect={(event) => event.preventDefault()}
       >
         <Glyph icon={item.icon} reserve={reserve} />
         <span className="flex-1">{item.label}</span>
-        <P.ItemIndicator>
+        <MenuItemIndicator>
           <Check weight="bold" className="size-3.5 text-brand" />
-        </P.ItemIndicator>
-      </P.CheckboxItem>
+        </MenuItemIndicator>
+      </MenuCheckboxItem>
     );
   }
   if (item.type === "radio") {
     return (
-      <P.RadioGroup value={item.value} onValueChange={item.onValueChange}>
+      <MenuRadioGroup value={item.value} onValueChange={item.onValueChange}>
         {item.options.map((option) => (
-          <P.RadioItem
+          <MenuRadioItem
             key={option.value}
             value={option.value}
+            label={textLabel(option.label)}
             disabled={option.disabled}
             className={row}
           >
             <Glyph icon={option.icon} reserve={reserve} />
             <span className="flex-1">{option.label}</span>
-            <P.ItemIndicator>
+            <MenuItemIndicator>
               <Check weight="bold" className="size-3.5 text-brand" />
-            </P.ItemIndicator>
-          </P.RadioItem>
+            </MenuItemIndicator>
+          </MenuRadioItem>
         ))}
-      </P.RadioGroup>
+      </MenuRadioGroup>
     );
   }
   if (item.type === "submenu") {
     return (
-      <P.Sub>
-        <P.SubTrigger className={cn(row, "data-[state=open]:bg-foreground/[0.07]")}>
+      <MenuSub>
+        <MenuSubTrigger
+          disabled={item.disabled}
+          className={cn(row, "data-open:bg-foreground/[0.07]")}
+        >
           <Glyph icon={item.icon} reserve={reserve} />
           <span className="flex-1">{item.label}</span>
           <CaretRight
             weight="bold"
             className="size-3 text-muted-foreground rtl:-scale-x-100"
           />
-        </P.SubTrigger>
-        <P.Portal>
-          <P.SubContent sideOffset={6} alignOffset={-4} {...slot}>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.15, ease: EASE_OUT }}
-              style={{
-                transformOrigin:
-                  "var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin))",
-              }}
-              className={surface}
-            >
-              <Items parts={P} groups={[{ items: item.items }]} />
-            </motion.div>
-          </P.SubContent>
-        </P.Portal>
-      </P.Sub>
+        </MenuSubTrigger>
+        <MenuSubContent sideOffset={6} alignOffset={-4} className={surface}>
+          <Items groups={[{ items: item.items }]} />
+        </MenuSubContent>
+      </MenuSub>
     );
   }
   return (
-    <P.Item
+    <MenuItem
+      value={item.id}
+      label={textLabel(item.label)}
       className={cn(
         row,
-        item.destructive && "text-negative data-[highlighted]:bg-negative/10",
+        item.destructive && "text-negative data-highlighted:bg-negative/10",
       )}
       disabled={item.disabled}
+      destructive={item.destructive}
       onSelect={item.onSelect}
     >
       {item.icon ? (
-        <item.icon
-          weight="fill"
-          className={cn(
-            "size-4 shrink-0",
-            item.destructive ? "text-negative" : "text-muted-foreground",
-          )}
-        />
+        <MenuItemIcon>
+          <item.icon
+            weight="fill"
+            className={cn(
+              "size-4 shrink-0",
+              item.destructive ? "text-negative" : "text-muted-foreground",
+            )}
+          />
+        </MenuItemIcon>
       ) : (
         <Glyph reserve={reserve} />
       )}
@@ -212,32 +195,8 @@ function Entry({
           {item.shortcut}
         </kbd>
       )}
-    </P.Item>
+    </MenuItem>
   );
-}
-
-/** Keyboard-opened menus appear instantly; pointer-opened ones grow from the trigger. */
-function useOpenMotion() {
-  const reduce = useReducedMotion();
-  const [viaKeyboard, setViaKeyboard] = useState(false);
-  const still = viaKeyboard || !!reduce;
-  return {
-    setViaKeyboard,
-    content: (originVar: string) => ({
-      initial: { opacity: 0, scale: reduce ? 1 : 0.97 },
-      animate: {
-        opacity: 1,
-        scale: 1,
-        transition: still ? instant : { duration: 0.16, ease: EASE_OUT },
-      },
-      exit: {
-        opacity: 0,
-        scale: reduce ? 1 : 0.98,
-        transition: still ? instant : { duration: 0.1, ease: EASE_OUT },
-      },
-      style: { transformOrigin: `var(${originVar})` },
-    }),
-  };
 }
 
 export type MenuProps = {
@@ -257,53 +216,31 @@ export function Menu({
   groups,
   side = "bottom",
   align = "start",
-  open: openProp,
+  open,
   onOpenChange,
   className,
 }: MenuProps) {
-  const [openState, setOpenState] = useState(false);
-  const open = openProp ?? openState;
-  const setOpen = (next: boolean) => {
-    setOpenState(next);
-    onOpenChange?.(next);
-  };
-  const { setViaKeyboard, content } = useOpenMotion();
-
+  const [instant, setInstant] = useState(false);
   return (
-    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
-      <DropdownMenu.Trigger
-        {...slot}
-        onPointerDown={() => setViaKeyboard(false)}
-        onKeyDown={(event) => {
-          if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key)) {
-            setViaKeyboard(true);
-          }
-        }}
+    <UiMenu
+      open={open}
+      onOpenChange={(next, details) => {
+        setInstant(details.source === "keyboard");
+        onOpenChange?.(next);
+      }}
+    >
+      <MenuTrigger render={trigger} />
+      <MenuContent
+        side={side}
+        align={align}
+        sideOffset={6}
+        collisionPadding={8}
+        data-instant={instant || undefined}
+        className={cn(surface, className)}
       >
-        {trigger}
-      </DropdownMenu.Trigger>
-      <AnimatePresence>
-        {open && (
-          <DropdownMenu.Portal forceMount>
-            <DropdownMenu.Content
-              forceMount
-              {...slot}
-              side={side}
-              align={align}
-              sideOffset={6}
-              collisionPadding={8}
-            >
-              <motion.div
-                {...content("--radix-dropdown-menu-content-transform-origin")}
-                className={cn(surface, className)}
-              >
-                <Items parts={DropdownMenu} groups={groups} />
-              </motion.div>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        )}
-      </AnimatePresence>
-    </DropdownMenu.Root>
+        <Items groups={groups} />
+      </MenuContent>
+    </UiMenu>
   );
 }
 
@@ -322,41 +259,22 @@ export function ContextMenu({
   onOpenChange,
   className,
 }: ContextMenuProps) {
-  const [open, setOpen] = useState(false);
-  const { setViaKeyboard, content } = useOpenMotion();
-
+  const [instant, setInstant] = useState(false);
   return (
-    <ContextPrimitive.Root
-      onOpenChange={(next) => {
-        setOpen(next);
+    <UiMenu
+      onOpenChange={(next, details) => {
+        setInstant(details.source === "keyboard");
         onOpenChange?.(next);
       }}
     >
-      <ContextPrimitive.Trigger
-        {...slot}
-        onPointerDown={() => setViaKeyboard(false)}
-        onKeyDown={(event) => {
-          if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
-            setViaKeyboard(true);
-          }
-        }}
+      <MenuContextTrigger render={children} />
+      <MenuContent
+        collisionPadding={8}
+        data-instant={instant || undefined}
+        className={cn(surface, className)}
       >
-        {children}
-      </ContextPrimitive.Trigger>
-      <AnimatePresence>
-        {open && (
-          <ContextPrimitive.Portal forceMount>
-            <ContextPrimitive.Content forceMount {...slot} collisionPadding={8}>
-              <motion.div
-                {...content("--radix-context-menu-content-transform-origin")}
-                className={cn(surface, className)}
-              >
-                <Items parts={contextParts} groups={groups} />
-              </motion.div>
-            </ContextPrimitive.Content>
-          </ContextPrimitive.Portal>
-        )}
-      </AnimatePresence>
-    </ContextPrimitive.Root>
+        <Items groups={groups} />
+      </MenuContent>
+    </UiMenu>
   );
 }

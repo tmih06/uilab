@@ -52,7 +52,7 @@ export const docs: ComponentDocs = {
       name: "labels",
       type: "Partial<PopoverLabels>",
       description:
-        "Your own UI strings (the Close button's name), for translating. Right-to-left follows Radix's `Direction.Provider`, so align start/end swap.",
+        "Your own UI strings (the Close button's name), for translating. Right-to-left follows the surrounding `dir` attribute, so align start/end swap.",
     },
     {
       name: "className",

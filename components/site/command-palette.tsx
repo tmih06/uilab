@@ -1,6 +1,14 @@
 "use client";
 
-import { Command } from "cmdk";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/react/command";
 import { ArrowRight, Box, FileText, Search } from "lucide-react";
 import { docsPages, entriesByCategory } from "@/lib/catalog";
 
@@ -8,11 +16,17 @@ const groups = entriesByCategory();
 
 export function CommandPalette({ onSelect }: { onSelect: (href: string) => void }) {
   return (
-    <Command label="Search components and docs" loop filter={filter}>
+    <Command
+      aria-label="Search components and docs"
+      loop
+      filter="contains"
+      onAction={(href) => onSelect(href)}
+    >
       <div className="flex items-center gap-2 px-3">
         <Search className="size-4 text-muted-foreground" aria-hidden="true" />
-        <Command.Input
+        <CommandInput
           autoFocus
+          aria-label="Search components and docs"
           placeholder="Search components and docs…"
           className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
@@ -20,58 +34,53 @@ export function CommandPalette({ onSelect }: { onSelect: (href: string) => void 
           esc
         </kbd>
       </div>
-      <Command.List className="max-h-[min(60vh,420px)] scroll-py-2 overflow-y-auto rounded-2xl bg-surface-inset p-2">
-        <Command.Empty className="px-3 py-8 text-center text-sm text-muted-foreground">
-          No results.
-        </Command.Empty>
-        <Command.Group heading="Docs" className={groupClass}>
+      <CommandEmpty className="px-3 py-8 text-center text-sm text-muted-foreground">
+        No results.
+      </CommandEmpty>
+      <CommandList className="max-h-[min(60vh,420px)] scroll-py-2 overflow-y-auto rounded-2xl bg-surface-inset p-2">
+        <CommandGroup>
+          <CommandGroupLabel className="px-2.5 pt-2 pb-1 text-[0.75rem] font-medium text-muted-foreground">
+            Docs
+          </CommandGroupLabel>
           {docsPages.map((page) => (
-            <Command.Item
+            <CommandItem
               key={page.href}
-              value={page.name}
-              onSelect={() => onSelect(page.href)}
+              value={page.href}
+              label={page.name}
               className={itemClass}
             >
               <FileText className="size-4 text-muted-foreground" aria-hidden="true" />
               {page.name}
-            </Command.Item>
+            </CommandItem>
           ))}
-        </Command.Group>
+        </CommandGroup>
         {groups.map((group) => (
-          <Command.Group key={group.id} heading={group.name} className={groupClass}>
+          <CommandGroup key={group.id}>
+            <CommandGroupLabel className="px-2.5 pt-2 pb-1 text-[0.75rem] font-medium text-muted-foreground">
+              {group.name}
+            </CommandGroupLabel>
             {group.entries.map((entry) => (
-              <Command.Item
+              <CommandItem
                 key={entry.slug}
-                value={entry.name}
+                value={`/components/${entry.slug}`}
+                label={entry.name}
                 keywords={[entry.description, group.name]}
-                onSelect={() => onSelect(`/components/${entry.slug}`)}
                 className={itemClass}
               >
                 <Box className="size-4 text-muted-foreground" aria-hidden="true" />
                 <span className="flex-1 truncate">{entry.name}</span>
                 <ArrowRight
-                  className="size-3.5 text-muted-foreground opacity-0 group-data-[selected=true]:opacity-100"
+                  className="size-3.5 text-muted-foreground opacity-0 group-data-highlighted:opacity-100"
                   aria-hidden="true"
                 />
-              </Command.Item>
+              </CommandItem>
             ))}
-          </Command.Group>
+          </CommandGroup>
         ))}
-      </Command.List>
+      </CommandList>
     </Command>
   );
 }
 
-// Substring match instead of cmdk's fuzzy scoring — fuzzy matches every long description.
-function filter(value: string, search: string, keywords: Array<string> = []) {
-  const query = search.trim().toLowerCase();
-  if (value.toLowerCase().includes(query)) {
-    return 1;
-  }
-  return keywords.some((keyword) => keyword.toLowerCase().includes(query)) ? 0.5 : 0;
-}
-
-const groupClass =
-  "[&_[cmdk-group-heading]]:text-[0.75rem] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1";
 const itemClass =
-  "group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm data-[selected=true]:bg-foreground/[0.06]";
+  "group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm outline-none data-highlighted:bg-foreground/[0.06]";

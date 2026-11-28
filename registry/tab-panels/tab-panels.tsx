@@ -3,19 +3,21 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { MotionConfig, motion } from "motion/react";
-import { createContext, useContext, useId, useRef, useState } from "react";
-import { spring } from "@/lib/motion-tokens";
+import {
+  Tabs as UiTabs,
+  TabsIndicator,
+  TabsList as UiTabsList,
+  TabsPanel as UiTabsPanel,
+  TabsTab as UiTabsTab,
+} from "@ui-sdk/react/tabs";
+import { createContext, useContext, useState } from "react";
+import { CSS_EASE_IN_OUT, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 type TabsContext = {
   value: string;
-  select: (value: string, fromKeyboard: boolean) => void;
-  instant: boolean;
   variant: "default" | "pills";
-  activation: "automatic" | "manual";
-  baseId: string;
-  indicatorId: string;
+  instant: boolean;
   /** Values whose panel has been shown once, so lazy panels stay mounted. */
   visited: Set<string>;
 };
@@ -29,8 +31,6 @@ function useTabs() {
   }
   return ctx;
 }
-
-const slug = (value: string) => value.replaceAll(/[^\w-]/g, "_");
 
 export type TabsProps = {
   value?: string;
@@ -57,38 +57,29 @@ export function Tabs({
   const value = valueProp ?? inner;
   const [instant, setInstant] = useState(false);
   const [visited, setVisited] = useState(() => new Set([value]));
-  const baseId = useId();
-  const indicatorId = useId();
 
   if (!visited.has(value)) {
     setVisited(new Set(visited).add(value));
   }
 
-  const select = (next: string, fromKeyboard: boolean) => {
-    setInstant(fromKeyboard);
-    if (valueProp === undefined) {
-      setInner(next);
-    }
-    onValueChange?.(next);
-  };
-
   return (
-    <MotionConfig reducedMotion="user">
-      <Ctx.Provider
-        value={{
-          value,
-          select,
-          instant,
-          variant,
-          activation,
-          baseId,
-          indicatorId,
-          visited,
-        }}
-      >
-        <div className={cn("flex flex-col gap-3", className)}>{children}</div>
-      </Ctx.Provider>
-    </MotionConfig>
+    <UiTabs
+      value={value}
+      activation={activation}
+      onValueChange={(next, details) => {
+        if (next === null) {
+          return;
+        }
+        setInstant(details.source === "keyboard");
+        if (valueProp === undefined) {
+          setInner(next);
+        }
+        onValueChange?.(next);
+      }}
+      className={cn("flex flex-col gap-3", className)}
+    >
+      <Ctx.Provider value={context}>{children}</Ctx.Provider>
+    </UiTabs>
   );
 }
 
@@ -102,66 +93,45 @@ export function TabList({
   className?: string;
   children: React.ReactNode;
 }) {
-  const { variant, activation, select } = useTabs();
-  const ref = useRef<HTMLDivElement>(null);
-
-  // Roving focus: arrows move between enabled tabs, Home/End jump to the ends.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const tabs = [
-      ...(ref.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="tab"]:not(:disabled)',
-      ) ?? []),
-    ];
-    // Widening to `Element` compares by reference without narrowing
-    // `activeElement`, which need not be a button element here.
-    const active = document.activeElement;
-    const at = active === null ? -1 : (tabs as ReadonlyArray<Element>).indexOf(active);
-    if (at < 0) {
-      return;
-    }
-    // Under dir="rtl" the tabs run right to left, so the arrows swap.
-    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-    const forward = rtl ? "ArrowLeft" : "ArrowRight";
-    const back = rtl ? "ArrowRight" : "ArrowLeft";
-    const nextIndex =
-      e.key === forward
-        ? (at + 1) % tabs.length
-        : e.key === back
-          ? (at - 1 + tabs.length) % tabs.length
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? tabs.length - 1
-              : -1;
-    if (nextIndex < 0) {
-      return;
-    }
-    e.preventDefault();
-    const next = tabs[nextIndex];
-    next.focus();
-    if (activation === "automatic" && next.dataset.value !== undefined) {
-      select(next.dataset.value, true);
-    }
-  };
+  const { variant, instant } = useTabs();
+  const pill = variant === "pills";
 
   return (
-    <div
-      ref={ref}
-      role="tablist"
+    <UiTabsList
       aria-label={label}
-      onKeyDown={onKeyDown}
       className={cn(
         // Tabs wrap onto a second row instead of scrolling sideways when space runs out.
-        "flex flex-wrap items-center",
-        variant === "pills"
-          ? // 1.125rem is a full pill at one row and still reads as a track at two.
-            "w-fit max-w-full gap-0.5 rounded-[1.125rem] bg-foreground/[0.05] p-0.5"
+        "relative flex flex-wrap items-center",
+        pill
+          ? "isolate w-fit max-w-full gap-0.5 rounded-[1.125rem] bg-foreground/[0.05] p-0.5"
           : "gap-1 pb-1.5",
         className,
       )}
     >
+      <TabsIndicator
+        data-instant={instant || undefined}
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute transition-[top,left,width,height] data-[activation-direction=none]:transition-none data-[instant]:transition-none motion-reduce:transition-none",
+          pill ? "rounded-full bg-surface-raised" : "h-0.5 rounded-full bg-foreground",
+        )}
+        style={{
+          top: pill
+            ? "var(--active-tab-top)"
+            : "calc(var(--active-tab-top) + var(--active-tab-height) + 2px)",
+          left: pill
+            ? "var(--active-tab-left)"
+            : "calc(var(--active-tab-left) + 0.75rem)",
+          width: pill
+            ? "var(--active-tab-width)"
+            : "calc(var(--active-tab-width) - 1.5rem)",
+          height: pill ? "var(--active-tab-height)" : undefined,
+          transitionDuration: instant ? "0ms" : `${spring.duration * 1000}ms`,
+          transitionTimingFunction: CSS_EASE_IN_OUT,
+        }}
+      />
       {children}
-    </div>
+    </UiTabsList>
   );
 }
 
@@ -179,51 +149,23 @@ export function Tab({
   className?: string;
   children: React.ReactNode;
 }) {
-  const { value: active, select, instant, variant, baseId, indicatorId } = useTabs();
-  const selected = value === active;
-  const id = `${baseId}-tab-${slug(value)}`;
-
   return (
-    <button
-      type="button"
-      role="tab"
-      id={id}
-      data-value={value}
-      aria-selected={selected}
-      aria-controls={`${baseId}-panel-${slug(value)}`}
-      tabIndex={selected ? 0 : -1}
+    <UiTabsTab
+      value={value}
       disabled={disabled}
-      onClick={(e) => select(value, e.detail === 0)}
       className={cn(
-        "relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:opacity-40",
-        selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        "group relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:opacity-40",
+        "text-muted-foreground hover:text-foreground data-selected:text-foreground",
         className,
       )}
     >
-      {selected && (
-        <motion.span
-          layoutId={indicatorId}
-          aria-hidden="true"
-          transition={instant ? { duration: 0 } : spring}
-          className={
-            variant === "pills"
-              ? "absolute inset-0 rounded-full bg-surface-raised"
-              : "absolute inset-x-3 -bottom-1 h-0.5 rounded-full bg-foreground"
-          }
-        />
-      )}
       <span className="relative">{children}</span>
       {count !== undefined && (
-        <span
-          className={cn(
-            "relative rounded-full px-1.5 font-mono text-[0.6875rem] leading-4 tabular-nums",
-            selected ? "bg-foreground/[0.08]" : "bg-foreground/[0.05]",
-          )}
-        >
+        <span className="relative rounded-full bg-foreground/[0.05] px-1.5 font-mono text-[0.6875rem] leading-4 tabular-nums group-data-selected:bg-foreground/[0.08]">
           {count}
         </span>
       )}
-    </button>
+    </UiTabsTab>
   );
 }
 
@@ -239,22 +181,18 @@ export function TabPanel({
   className?: string;
   children: React.ReactNode;
 }) {
-  const { value: active, baseId, visited } = useTabs();
-  const selected = value === active;
+  const { visited } = useTabs();
   if (lazy && !visited.has(value)) {
     return null;
   }
 
   return (
-    <div
-      role="tabpanel"
-      id={`${baseId}-panel-${slug(value)}`}
-      aria-labelledby={`${baseId}-tab-${slug(value)}`}
-      hidden={!selected}
-      tabIndex={0}
+    <UiTabsPanel
+      value={value}
+      keepMounted
       className={cn("rounded-2xl outline-none", className)}
     >
       {children}
-    </div>
+    </UiTabsPanel>
   );
 }

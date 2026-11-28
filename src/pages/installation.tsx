@@ -62,7 +62,7 @@ export function InstallationPage() {
         <DocsSection
           id="add"
           title="Add a component"
-          description="Each component pulls in its npm dependencies, the cn helper and the theme tokens."
+          description="Each component pulls in its npm dependencies, the cn helper and the theme tokens. Declare @layer ui-sdk before your Tailwind import once; the shadcn CSS merger cannot safely insert that ordering-sensitive line itself."
         >
           <CodeBlock lang="bash" code={commands.add} html={highlighted.add} />
         </DocsSection>
@@ -83,7 +83,7 @@ export function InstallationPage() {
         <DocsSection
           id="manual"
           title="Manual setup"
-          description="Not using the CLI? Install the dependencies, add the tokens to your global CSS and create the cn helper."
+          description="Not using the CLI? Install the dependencies, add the tokens to your global CSS, declare @layer ui-sdk before the Tailwind import, and create the cn helper."
         >
           <div className="flex flex-col gap-4">
             <CodeBlock lang="bash" code={commands.manual} html={highlighted.manual} />

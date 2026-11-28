@@ -12,7 +12,7 @@ async function createLenis() {
       allowNestedScroll: true,
       anchors: true,
       stopInertiaOnNavigate: true,
-      // Radix dialogs lock the page; Lenis would otherwise scroll it behind them.
+      // Modal dialogs lock the page; Lenis would otherwise scroll it behind them.
       virtualScroll: () => !document.body.hasAttribute("data-scroll-locked"),
     });
   } catch {

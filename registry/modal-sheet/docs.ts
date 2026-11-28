@@ -65,7 +65,7 @@ export const docs: ComponentDocs = {
       name: "labels",
       type: "Partial<ModalLabels>",
       description:
-        'Your own UI strings (the close button), for translating. Right-to-left works under `dir="rtl"`: the panel takes the direction even though it renders in a portal.',
+        'Your own UI strings (the close button), for translating. Right-to-left works under `dir="rtl"`; ui-sdk keeps direction and focus behavior without a provider.',
     },
   ],
 };

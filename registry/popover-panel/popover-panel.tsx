@@ -4,17 +4,16 @@
 "use client";
 
 import { X } from "@phosphor-icons/react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Direction, Popover as PopoverPrimitive } from "radix-ui";
-import { useState } from "react";
+import {
+  Popover as UiPopover,
+  PopoverClose as UiPopoverClose,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
+import { isValidElement, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
-import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
-
-// Radix's `asChild`, passed as a spread: the shadcn CLI rewrites a literal
-// `asChild` attribute into Base UI's `render` prop for base-* styles, which
-// would break these Radix parts after install.
-const slot = { asChild: true } as const;
 
 export type PopoverProps = {
   /** A single button-like element that toggles the panel. */
@@ -51,99 +50,74 @@ export function Popover({
   showClose = false,
   side = "bottom",
   align = "center",
-  open: openProp,
+  open,
   onOpenChange,
   labels: labelOverrides,
   className,
 }: PopoverProps) {
   const labels = { ...defaultLabels, ...labelOverrides };
-  const reduce = useReducedMotion();
-  // The panel is portaled out of any dir="rtl" ancestor, so it takes the
-  // direction from Radix's Direction.Provider; `align` start/end then follow it.
-  const rtl = Direction.useDirection() === "rtl";
-  const [openState, setOpenState] = useState(false);
-  // Opened with Enter/Space: appear instantly, the user is moving fast.
-  const [viaKeyboard, setViaKeyboard] = useState(false);
-  const open = openProp ?? openState;
-  const still = viaKeyboard || !!reduce;
-
-  const setOpen = (next: boolean) => {
-    setOpenState(next);
-    onOpenChange?.(next);
-  };
+  // Keyboard changes appear instantly; pointer changes scale in gently.
+  const [instant, setInstant] = useState(false);
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
-      <PopoverPrimitive.Trigger
-        {...slot}
-        onPointerDown={() => setViaKeyboard(false)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            setViaKeyboard(true);
-          }
-        }}
-      >
-        {trigger}
-      </PopoverPrimitive.Trigger>
-      <AnimatePresence>
-        {open && (
-          <PopoverPrimitive.Portal forceMount>
-            <PopoverPrimitive.Content
-              forceMount
-              {...slot}
-              side={side}
-              align={align}
-              sideOffset={8}
-              collisionPadding={12}
-              dir={rtl ? "rtl" : undefined}
-              aria-label={typeof title === "string" ? title : undefined}
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: reduce ? 1 : 0.97 }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  transition: still ? instant : { duration: 0.18, ease: EASE_OUT },
-                }}
-                exit={{
-                  opacity: 0,
-                  scale: reduce ? 1 : 0.98,
-                  transition: still ? instant : { duration: 0.12, ease: EASE_OUT },
-                }}
-                style={{
-                  transformOrigin: "var(--radix-popover-content-transform-origin)",
-                }}
-                className={cn(
-                  "z-50 w-72 rounded-[1.25rem] bg-surface-inset p-3 text-sm text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]",
-                  className,
-                )}
-              >
-                {(title || showClose) && (
-                  <div className="mb-2 flex items-center gap-2 ps-1">
-                    {title && (
-                      <p className="flex-1 text-[0.9375rem] font-medium">{title}</p>
-                    )}
-                    {showClose && (
-                      <PopoverPrimitive.Close {...slot}>
-                        <IconButton
-                          icon={X}
-                          iconWeight="bold"
-                          label={labels.close}
-                          className="-my-1 ms-auto"
-                        />
-                      </PopoverPrimitive.Close>
-                    )}
-                  </div>
-                )}
-                {children}
-              </motion.div>
-            </PopoverPrimitive.Content>
-          </PopoverPrimitive.Portal>
+    <UiPopover
+      open={open}
+      onOpenChange={(next, details) => {
+        setInstant(details.source === "keyboard");
+        onOpenChange?.(next);
+      }}
+    >
+      <PopoverTrigger render={trigger} />
+      <PopoverContent
+        side={side}
+        align={align}
+        sideOffset={8}
+        collisionPadding={12}
+        aria-label={typeof title === "string" ? title : undefined}
+        data-instant={instant || undefined}
+        className={cn(
+          "z-50 w-72 origin-(--transform-origin) rounded-[1.25rem] bg-surface-inset p-3 text-sm text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] transition-[opacity,scale] duration-[180ms] ease-[cubic-bezier(0.23,1,0.32,1)] outline-none data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-[120ms] data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]",
+          className,
         )}
-      </AnimatePresence>
-    </PopoverPrimitive.Root>
+      >
+        {(title || showClose) && (
+          <div className="mb-2 flex items-center gap-2 ps-1">
+            {title && (
+              <PopoverTitle className="flex-1 text-[0.9375rem] font-medium">
+                {title}
+              </PopoverTitle>
+            )}
+            {showClose && (
+              <UiPopoverClose
+                render={
+                  <IconButton
+                    icon={X}
+                    iconWeight="bold"
+                    label={labels.close}
+                    className="-my-1 ms-auto"
+                  />
+                }
+              />
+            )}
+          </div>
+        )}
+        {children}
+      </PopoverContent>
+    </UiPopover>
   );
 }
 
 /** Closes the popover it's inside of, e.g. around a Save button. */
-export const PopoverClose = PopoverPrimitive.Close;
+export function PopoverClose({
+  asChild,
+  children,
+  render,
+  ...props
+}: React.ComponentProps<typeof UiPopoverClose> & { asChild?: boolean }) {
+  const child = asChild && isValidElement(children) ? children : undefined;
+  return (
+    <UiPopoverClose render={child ?? render} {...props}>
+      {asChild ? undefined : children}
+    </UiPopoverClose>
+  );
+}

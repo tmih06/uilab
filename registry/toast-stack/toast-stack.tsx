@@ -4,15 +4,16 @@
 "use client";
 
 import { CheckCircle, CircleNotch, Info, WarningCircle, X } from "@phosphor-icons/react";
-import { useReducedMotion } from "motion/react";
 import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+  toast as sdkToast,
+  Toast,
+  ToastAction,
+  ToastClose,
+  ToastDescription,
+  ToastRegion,
+  ToastTitle,
+} from "@ui-sdk/react/toast";
+import { IconButton } from "@/components/ui/action-button";
 import { CSS_EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -31,43 +32,33 @@ export type ToastData = {
 
 type ToastOptions = Partial<Omit<ToastData, "title" | "tone" | "dismissing">>;
 
-// One module-level store, so `toast()` works from anywhere without context.
-let toasts: Array<ToastData> = [];
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((listener) => listener());
-const EMPTY: Array<ToastData> = [];
-let counter = 0;
-
-function upsert(title: React.ReactNode, tone: ToastTone, options: ToastOptions = {}) {
-  const id = options.id ?? `toast-${++counter}`;
-  const next: ToastData = { duration: 4000, ...options, id, title, tone };
-  toasts = toasts.some((t) => t.id === id)
-    ? toasts.map((t) => (t.id === id ? { ...t, ...next, dismissing: false } : t))
-    : [next, ...toasts];
-  emit();
-  return id;
-}
-
-function dismiss(id: string) {
-  toasts = toasts.map((t) => (t.id === id ? { ...t, dismissing: true } : t));
-  emit();
-  // Remove after the exit transition.
-  setTimeout(() => {
-    toasts = toasts.filter((t) => t.id !== id);
-    emit();
-  }, 200);
+function optionsFor(tone: ToastTone, fallback: number, options: ToastOptions = {}) {
+  const { action, duration, ...rest } = options;
+  return {
+    ...rest,
+    type: tone,
+    duration: duration ?? fallback,
+    action: action
+      ? {
+          label: action.label,
+          onAction: () => action.onClick(),
+          dismiss: true,
+        }
+      : undefined,
+  } as const;
 }
 
 /** Shows a toast. Pass `id` to update an existing one in place. */
 export const toast = Object.assign(
-  (title: React.ReactNode, options?: ToastOptions) => upsert(title, "default", options),
+  (title: React.ReactNode, options?: ToastOptions) =>
+    sdkToast(title, optionsFor("default", 4000, options)),
   {
     success: (title: React.ReactNode, options?: ToastOptions) =>
-      upsert(title, "success", options),
+      sdkToast.success(title, optionsFor("success", 4000, options)),
     error: (title: React.ReactNode, options?: ToastOptions) =>
-      upsert(title, "error", { duration: 6000, ...options }),
+      sdkToast.error(title, optionsFor("error", 6000, options)),
     loading: (title: React.ReactNode, options?: ToastOptions) =>
-      upsert(title, "loading", { duration: Infinity, ...options }),
+      sdkToast.loading(title, optionsFor("loading", Infinity, options)),
     /** A loading toast that turns into success or error when the promise settles. */
     promise<T>(
       promise: Promise<T>,
@@ -77,14 +68,14 @@ export const toast = Object.assign(
         error: React.ReactNode;
       },
     ) {
-      const id = upsert(messages.loading, "loading", { duration: Infinity });
-      promise.then(
-        () => upsert(messages.success, "success", { id, duration: 4000 }),
-        () => upsert(messages.error, "error", { id, duration: 6000 }),
-      );
+      sdkToast.promise(promise, {
+        loading: { title: messages.loading, type: "loading", duration: Infinity },
+        success: () => ({ title: messages.success, type: "success", duration: 4000 }),
+        error: () => ({ title: messages.error, type: "error", duration: 6000 }),
+      });
       return promise;
     },
-    dismiss,
+    dismiss: (id: string) => sdkToast.dismiss(id),
   },
 );
 
@@ -97,13 +88,6 @@ const tones: Record<ToastTone, { icon: typeof Info; className: string }> = {
     className: "animate-spin text-brand motion-reduce:animate-none",
   },
 };
-
-const GAP = 8;
-
-/** Structural check for DOM elements; `instanceof` is realm-dependent and disallowed. */
-function isElement(value: EventTarget | null): value is Element {
-  return value !== null && "closest" in value;
-}
 
 export type ToasterLabels = {
   /** Name of the notifications region. */
@@ -137,246 +121,87 @@ export function Toaster({
   className,
 }: ToasterProps) {
   const labels = { ...defaultLabels, ...labelOverrides };
-  const items = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => toasts,
-    () => EMPTY,
-  );
-  const [expanded, setExpanded] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [heights, setHeights] = useState<Record<string, number>>({});
-
-  // Timers pause while the tab is in the background.
-  useEffect(() => {
-    const onChange = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, []);
-
-  const live = items.filter((t) => !t.dismissing);
-  const frontHeight = heights[live[0]?.id] ?? 0;
+  const align = position === "bottom-center" ? "center" : "end";
+  const regionStyle = (state: { expanded: boolean }): React.CSSProperties => {
+    const style: React.CSSProperties = {
+      height: state.expanded
+        ? "calc(var(--toast-stack-height) + (var(--toast-count) - 1) * 8px)"
+        : "var(--toast-front-height)",
+    };
+    if (position === "bottom-right") {
+      // bottom-right is physical, unlike logical bottom-end.
+      style.right = 16;
+      style.left = "auto";
+    }
+    return style;
+  };
 
   return (
-    <section
+    <ToastRegion
       aria-label={labels.region}
+      side="bottom"
+      align={align}
+      maxVisible={visible}
       className={cn(
-        "pointer-events-none fixed bottom-4 z-[60] w-[min(22rem,calc(100vw-2rem))]",
-        position === "bottom-center"
-          ? "left-1/2 -translate-x-1/2"
-          : position === "bottom-right"
-            ? "right-4"
-            : "end-4",
+        "z-[60] w-[min(22rem,calc(100vw-2rem))] transition-[height] duration-[400ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
         className,
       )}
+      style={regionStyle}
     >
-      <ol
-        className="pointer-events-auto relative"
-        style={{ height: frontHeight }}
-        onPointerEnter={() => setExpanded(true)}
-        onPointerLeave={() => setExpanded(false)}
-        onFocus={() => setExpanded(true)}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) {
-            setExpanded(false);
-          }
-        }}
-      >
-        {items.map((item) => {
-          const index = live.indexOf(item);
-          // Expanded: each toast sits above the newer ones. Collapsed: peeking behind the front one.
-          const offset = live
-            .slice(0, Math.max(index, 0))
-            .reduce((sum, t) => sum + (heights[t.id] ?? 0) + GAP, 0);
-          return (
-            <ToastItem
-              key={item.id}
-              item={item}
-              index={index}
-              expanded={expanded}
-              offset={offset}
-              hiddenBehind={index >= visible}
-              paused={expanded || hidden}
-              dismissLabel={labels.dismiss}
-              onHeight={(h) =>
-                setHeights((current) =>
-                  current[item.id] === h ? current : { ...current, [item.id]: h },
-                )
-              }
-            />
-          );
-        })}
-      </ol>
-      <p role="status" aria-live="polite" className="sr-only">
-        {live[0]
-          ? typeof live[0].title === "string"
-            ? live[0].title
-            : labels.fallback
-          : ""}
-      </p>
-    </section>
-  );
-}
-
-function ToastItem({
-  item,
-  index,
-  expanded,
-  offset,
-  hiddenBehind,
-  paused,
-  dismissLabel,
-  onHeight,
-}: {
-  item: ToastData;
-  index: number;
-  expanded: boolean;
-  offset: number;
-  hiddenBehind: boolean;
-  paused: boolean;
-  dismissLabel: string;
-  onHeight: (height: number) => void;
-}) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLLIElement>(null);
-  const [mounted, setMounted] = useState(false);
-  const [drag, setDrag] = useState<{ y: number; startY: number; at: number } | null>(
-    null,
-  );
-  const remaining = useRef(item.duration);
-
-  // Measure for the expanded layout.
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (!node) {
-      return;
-    }
-    const observer = new ResizeObserver(() => onHeight(node.offsetHeight));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [onHeight]);
-
-  // Enter on the next frame so the start position gets painted first.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  // Reset the countdown when the toast is updated (e.g. a promise settled).
-  useEffect(() => {
-    remaining.current = item.duration;
-  }, [item.duration, item.tone]);
-
-  useEffect(() => {
-    if (paused || item.dismissing || !Number.isFinite(remaining.current)) {
-      return;
-    }
-    const start = Date.now();
-    const timer = setTimeout(() => dismiss(item.id), remaining.current);
-    return () => {
-      clearTimeout(timer);
-      remaining.current -= Date.now() - start;
-    };
-  }, [paused, item.dismissing, item.id, item.duration, item.tone]);
-
-  const front = index === 0;
-  const dragY = drag?.y ?? 0;
-  const y = item.dismissing
-    ? 0
-    : expanded
-      ? -offset + dragY
-      : -Math.max(index, 0) * 10 + dragY;
-  const scale = expanded || item.dismissing ? 1 : 1 - Math.max(index, 0) * 0.05;
-  const shown = mounted && !item.dismissing && !hiddenBehind;
-  const { icon: ToneIcon, className: toneClass } = tones[item.tone];
-
-  return (
-    <li
-      ref={ref}
-      aria-live={item.tone === "error" ? "assertive" : "polite"}
-      className="absolute inset-x-0 bottom-0 touch-none select-none"
-      style={{
-        zIndex: 100 - Math.max(index, 0),
-        opacity: shown ? 1 : 0,
-        transform: reduce
-          ? undefined
-          : `translateY(${shown || item.dismissing ? y : 0}px) translateY(${mounted && !item.dismissing ? "0%" : "100%"}) scale(${scale})`,
-        transformOrigin: "50% 100%",
-        transition: drag
-          ? "none"
-          : `transform 400ms ${CSS_EASE_OUT}, opacity ${item.dismissing ? 150 : 250}ms ${CSS_EASE_OUT}`,
-        pointerEvents: hiddenBehind ? "none" : undefined,
-      }}
-      onPointerDown={(event) => {
-        if (!front && !expanded) {
-          return;
-        }
-        if (isElement(event.target) && event.target.closest("button")) {
-          return;
-        }
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setDrag({ y: 0, startY: event.clientY, at: Date.now() });
-      }}
-      onPointerMove={(event) => {
-        if (!drag) {
-          return;
-        }
-        const delta = event.clientY - drag.startY;
-        // Downward follows the finger; upward meets friction.
-        setDrag({ ...drag, y: delta > 0 ? delta : delta * 0.15 });
-      }}
-      onPointerUp={() => {
-        if (!drag) {
-          return;
-        }
-        const velocity = Math.abs(drag.y) / Math.max(Date.now() - drag.at, 1);
-        setDrag(null);
-        if (drag.y > 45 || (drag.y > 0 && velocity > 0.11)) {
-          dismiss(item.id);
-        }
-      }}
-    >
-      <div
-        className={cn(
-          "group flex items-start gap-3 rounded-2xl bg-surface-inset p-3 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.3)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]",
-          !front && !expanded && "[&>*]:opacity-0",
-        )}
-      >
-        <ToneIcon
-          weight={item.tone === "loading" ? "bold" : "fill"}
-          aria-hidden="true"
-          className={cn("mt-0.5 size-4 shrink-0", toneClass)}
-        />
-        <div className="min-w-0 flex-1 transition-opacity duration-150">
-          <p className="text-sm font-medium">{item.title}</p>
-          {item.description && (
-            <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">
-              {item.description}
-            </p>
-          )}
-        </div>
-        {item.action && (
-          <Button
-            size="sm"
-            className="-my-1 h-7 px-3"
-            onClick={() => {
-              item.action?.onClick();
-              dismiss(item.id);
-            }}
+      {(data) => {
+        const tone: ToastTone =
+          data.type === "success" || data.type === "error" || data.type === "loading"
+            ? data.type
+            : "default";
+        const { icon: ToneIcon, className: toneClass } = tones[tone] ?? tones.default;
+        return (
+          <Toast
+            className={cn(
+              "absolute inset-x-0 bottom-0 touch-none overflow-hidden select-none data-ending-style:opacity-0 data-starting-style:[transform:translateY(100%)] data-starting-style:opacity-0 data-swiping:transition-none",
+            )}
+            style={(state) => ({
+              zIndex: `calc(100 - ${state.index})`,
+              height:
+                state.expanded || state.front
+                  ? "var(--toast-height)"
+                  : "var(--toast-front-height)",
+              translate: `var(--toast-swipe-x, 0px) calc(${
+                state.expanded
+                  ? "-1 * (var(--toast-offset) + var(--toast-index) * 8px)"
+                  : "var(--toast-index) * -10px"
+              } + var(--toast-swipe-y, 0px))`,
+              scale: state.expanded ? 1 : `calc(1 - ${state.index} * 0.05)`,
+              transformOrigin: "50% 100%",
+              transition: `translate 400ms ${CSS_EASE_OUT}, scale 400ms ${CSS_EASE_OUT}, opacity ${state.leaving ? 150 : 250}ms ${CSS_EASE_OUT}, height 400ms ${CSS_EASE_OUT}, transform 400ms ${CSS_EASE_OUT}`,
+            })}
           >
-            {item.action.label}
-          </Button>
-        )}
-        <IconButton
-          icon={X}
-          iconWeight="bold"
-          label={dismissLabel}
-          className="-my-1.5 -me-1.5 size-7 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-          onClick={() => dismiss(item.id)}
-        />
-      </div>
-    </li>
+            <div className="group flex items-start gap-3 rounded-2xl bg-surface-inset p-3 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.3)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]">
+              <ToneIcon
+                weight={tone === "loading" ? "bold" : "fill"}
+                aria-hidden="true"
+                className={cn("mt-0.5 size-4 shrink-0", toneClass)}
+              />
+              <div className="min-w-0 flex-1 transition-opacity duration-150">
+                <ToastTitle className="text-sm font-medium" />
+                <ToastDescription className="mt-0.5 text-[0.8125rem] text-muted-foreground" />
+              </div>
+              {data.action && (
+                <ToastAction className="-my-1 inline-flex h-7 shrink-0 items-center justify-center rounded-full bg-(image:--button-secondary) px-3 text-[0.8125rem] font-medium whitespace-nowrap text-foreground transition-[background-color,scale] duration-150 hover:bg-(image:--button-secondary-hover) active:scale-[0.97]" />
+              )}
+              <ToastClose
+                render={
+                  <IconButton
+                    icon={X}
+                    iconWeight="bold"
+                    label={labels.dismiss}
+                    className="-my-1.5 -me-1.5 size-7 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                  />
+                }
+              />
+            </div>
+          </Toast>
+        );
+      }}
+    </ToastRegion>
   );
 }

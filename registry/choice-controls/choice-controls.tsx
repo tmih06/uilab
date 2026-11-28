@@ -4,26 +4,19 @@
 "use client";
 
 import { Check, Minus } from "@phosphor-icons/react";
-import { createContext, useContext, useRef, useState } from "react";
+import { Checkbox as UiCheckbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import {
+  Radio as UiRadio,
+  RadioGroup as UiRadioGroup,
+  RadioIndicator,
+} from "@ui-sdk/react/radio";
+import { Switch as UiSwitch, SwitchThumb } from "@ui-sdk/react/switch";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 // Controls sit slightly recessed: a soft inner shadow on the track, the box and the dot.
 const inset =
   "shadow-[inset_0_1px_2px_rgb(0_0_0/0.14)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]";
-
-/** Controlled when `value` is set, otherwise keeps its own state. */
-function useControllable<T>(value: T | undefined, initial: T, onChange?: (v: T) => void) {
-  const [inner, setInner] = useState(initial);
-  const current = value === undefined ? inner : value;
-  const set = (next: T) => {
-    if (value === undefined) {
-      setInner(next);
-    }
-    onChange?.(next);
-  };
-  return [current, set] as const;
-}
-
 const ease = "ease-[cubic-bezier(0.23,1,0.32,1)]";
 
 type Labelled = {
@@ -66,7 +59,7 @@ export type SwitchProps = Labelled &
 
 /** Switch with I / O glyphs so the state never relies on color alone. */
 export function Switch({
-  checked: checkedProp,
+  checked,
   defaultChecked = false,
   onCheckedChange,
   label,
@@ -75,50 +68,37 @@ export function Switch({
   disabled,
   ...props
 }: SwitchProps) {
-  const [checked, setChecked] = useControllable(
-    checkedProp,
-    defaultChecked,
-    onCheckedChange,
-  );
   // Keyboard toggles skip the slide; pointer toggles get it.
   const [instant, setInstant] = useState(false);
 
   const control = (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <UiSwitch
+      checked={checked}
+      defaultChecked={checked === undefined ? defaultChecked : undefined}
       disabled={disabled}
-      data-instant={instant || undefined}
-      onClick={(e) => {
-        setInstant(e.detail === 0);
-        setChecked(!checked);
+      onCheckedChange={(next, details) => {
+        setInstant(details.source === "keyboard");
+        onCheckedChange?.(next);
       }}
+      data-instant={instant || undefined}
       className={cn(
         // Mirrored under dir="rtl": on slides the thumb toward the start edge.
         "group relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-40 data-instant:transition-none rtl:-scale-x-100",
         ease,
-        // Switch green, brighter than the text-safe --positive.
         inset,
-        checked ? "bg-[#34c759] dark:bg-[#30d158]" : "bg-foreground/[0.12]",
+        "bg-foreground/[0.12] data-checked:bg-[#34c759] dark:data-checked:bg-[#30d158]",
         !label && className,
       )}
       {...props}
     >
       <span
         aria-hidden="true"
-        className={cn(
-          "absolute top-1/2 left-[11px] h-2.5 w-[2px] -translate-y-1/2 rounded-full bg-white/80 transition-opacity duration-150",
-          !checked && "opacity-0",
-        )}
+        className="absolute top-1/2 left-[11px] h-2.5 w-[2px] -translate-y-1/2 rounded-full bg-white/80 opacity-0 transition-opacity duration-150 group-data-checked:opacity-100"
       />
       <svg
         aria-hidden="true"
         viewBox="0 0 10 10"
-        className={cn(
-          "absolute top-1/2 right-[8px] size-2.5 -translate-y-1/2 text-foreground/40 transition-opacity duration-150",
-          checked && "opacity-0",
-        )}
+        className="absolute top-1/2 right-[8px] size-2.5 -translate-y-1/2 text-foreground/40 transition-opacity duration-150 group-data-checked:opacity-0"
       >
         <circle
           cx="5"
@@ -129,17 +109,14 @@ export function Switch({
           strokeWidth="1.5"
         />
       </svg>
-      <span
+      <SwitchThumb
         aria-hidden="true"
         className={cn(
-          "absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-[linear-gradient(180deg,#ffffff,#e2e2e2)] shadow-[0_2px_3px_rgba(0,0,0,0.18)] transition-[translate,width] duration-250 group-enabled:group-active:w-7 group-data-instant:transition-none motion-reduce:transition-none",
+          "absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-[linear-gradient(180deg,#ffffff,#e2e2e2)] shadow-[0_2px_3px_rgba(0,0,0,0.18)] transition-[translate,width] duration-250 group-enabled:group-active:w-7 group-data-instant:transition-none data-checked:translate-x-5 group-enabled:group-active:data-checked:translate-x-4 motion-reduce:transition-none dark:bg-[linear-gradient(180deg,#a8a8a8,#7a7a7a)] dark:data-checked:bg-[linear-gradient(180deg,#ffffff,#e2e2e2)]",
           ease,
-          checked
-            ? "translate-x-5 group-enabled:group-active:translate-x-4"
-            : "dark:bg-[linear-gradient(180deg,#a8a8a8,#7a7a7a)]",
         )}
       />
-    </button>
+    </UiSwitch>
   );
 
   return (
@@ -156,9 +133,12 @@ export type CheckboxProps = Labelled &
     onCheckedChange?: (checked: boolean) => void;
   };
 
+const toUiChecked = (state: boolean | "mixed") =>
+  state === "mixed" ? "indeterminate" : state;
+
 /** Borderless checkbox: a tinted square that fills with a bold check. */
 export function Checkbox({
-  checked: checkedProp,
+  checked,
   defaultChecked = false,
   onCheckedChange,
   label,
@@ -167,46 +147,35 @@ export function Checkbox({
   disabled,
   ...props
 }: CheckboxProps) {
-  const [checked, setChecked] = useControllable<boolean | "mixed">(
-    checkedProp,
-    defaultChecked,
-    (v) => onCheckedChange?.(v === true),
-  );
-  const on = checked !== false;
-
   return (
     <Field label={label} description={description} className={className}>
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={checked}
+      <UiCheckbox
+        checked={checked === undefined ? undefined : toUiChecked(checked)}
+        defaultChecked={checked === undefined ? toUiChecked(defaultChecked) : undefined}
         disabled={disabled}
-        onClick={() => setChecked(checked !== true)}
+        onCheckedChange={(next) => onCheckedChange?.(next === true)}
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded-[6px] transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
           ease,
           inset,
-          on ? "bg-brand text-white" : "bg-foreground/[0.12] hover:bg-foreground/[0.18]",
+          "bg-foreground/[0.12] hover:bg-foreground/[0.18] data-checked:bg-brand data-checked:text-white data-indeterminate:bg-brand data-indeterminate:text-white",
           !label && className,
         )}
         {...props}
       >
-        {checked === "mixed" ? (
-          <Minus weight="bold" className="size-3" aria-hidden="true" />
-        ) : (
-          checked && <Check weight="bold" className="size-3" aria-hidden="true" />
-        )}
-      </button>
+        <CheckboxIndicator keepMounted className="flex items-center justify-center">
+          {(state) =>
+            state.indeterminate ? (
+              <Minus weight="bold" className="size-3" aria-hidden="true" />
+            ) : state.checked ? (
+              <Check weight="bold" className="size-3" aria-hidden="true" />
+            ) : null
+          }
+        </CheckboxIndicator>
+      </UiCheckbox>
     </Field>
   );
 }
-
-type RadioContext = {
-  value: string | undefined;
-  select: (value: string) => void;
-  name: string;
-};
-const RadioCtx = createContext<RadioContext | null>(null);
 
 export type RadioGroupProps = Omit<
   React.ComponentProps<"div">,
@@ -221,7 +190,7 @@ export type RadioGroupProps = Omit<
 
 /** Radio group with roving focus: arrow keys move and select, like native radios. */
 export function RadioGroup({
-  value: valueProp,
+  value,
   defaultValue,
   onValueChange,
   label,
@@ -229,52 +198,17 @@ export function RadioGroup({
   children,
   ...props
 }: RadioGroupProps) {
-  const [value, setValue] = useControllable(valueProp, defaultValue, (v) => {
-    if (v !== undefined) {
-      onValueChange?.(v);
-    }
-  });
-  const ref = useRef<HTMLDivElement>(null);
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    const rtl = !!ref.current && getComputedStyle(ref.current).direction === "rtl";
-    const step = {
-      ArrowDown: 1,
-      ArrowRight: rtl ? -1 : 1,
-      ArrowUp: -1,
-      ArrowLeft: rtl ? 1 : -1,
-    }[e.key];
-    if (!step) {
-      return;
-    }
-    e.preventDefault();
-    const radios = [
-      ...(ref.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="radio"]:not(:disabled)',
-      ) ?? []),
-    ];
-    // Widening to `Element` compares by reference without `instanceof`: the
-    // radios are buttons, so a non-button active element can never be among them.
-    const active = document.activeElement;
-    const at = active === null ? -1 : (radios as ReadonlyArray<Element>).indexOf(active);
-    const next = radios[(at + step + radios.length) % radios.length];
-    next?.focus();
-    next?.click();
-  };
-
   return (
-    <RadioCtx.Provider value={{ value, select: setValue, name: label }}>
-      <div
-        ref={ref}
-        role="radiogroup"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        className={cn("flex flex-col gap-2.5", className)}
-        {...props}
-      >
-        {children}
-      </div>
-    </RadioCtx.Provider>
+    <UiRadioGroup
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={(next) => next !== null && onValueChange?.(next)}
+      aria-label={label}
+      className={cn("flex flex-col gap-2.5", className)}
+      {...props}
+    >
+      {children}
+    </UiRadioGroup>
   );
 }
 
@@ -289,41 +223,29 @@ export function Radio({
   disabled,
   ...props
 }: RadioProps) {
-  const group = useContext(RadioCtx);
-  if (!group) {
-    throw new Error("<Radio> must be used inside <RadioGroup>");
-  }
-  const checked = group.value === value;
-  // The checked radio is the group's tab stop; with none checked, every radio is.
-  const tabStop = checked || group.value === undefined;
-
   return (
     <Field label={label} description={description} className={className}>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={checked}
-        tabIndex={tabStop ? 0 : -1}
+      <UiRadio
+        value={value}
         disabled={disabled}
-        onClick={() => group.select(value)}
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded-full transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
           ease,
           inset,
-          checked ? "bg-brand" : "bg-foreground/[0.12] hover:bg-foreground/[0.18]",
+          "bg-foreground/[0.12] hover:bg-foreground/[0.18] data-checked:bg-brand",
           !label && className,
         )}
         {...props}
       >
-        <span
+        <RadioIndicator
+          keepMounted
           aria-hidden="true"
           className={cn(
-            "size-2 rounded-full bg-white transition-[scale,opacity] duration-150",
+            "size-2 scale-50 rounded-full bg-white opacity-0 transition-[scale,opacity] duration-150 data-checked:scale-100 data-checked:opacity-100",
             ease,
-            checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
           )}
         />
-      </button>
+      </UiRadio>
     </Field>
   );
 }
