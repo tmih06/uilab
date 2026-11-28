@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "registry:build": "bun scripts/build-registry.mts",
-    "cf:deploy": "bun run build && bunx wrangler@4.168.0 deploy"
+    "cf:deploy": "bun run build && bunx wrangler@4.169.0 deploy"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
@@ -46,7 +46,10 @@
     "shadcn": "4.23.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.0"
+  },
+  "overrides": {
+    "fflate": "0.7.5"
   },
   "packageManager": "bun@1.4.5",
   "engines": {

@@ -93,7 +93,7 @@ jobs:
           fi
 
       - name: Validate Cloudflare deployment
-        run: bunx --ignore-scripts wrangler@4.168.0 deploy --dry-run
+        run: bunx --ignore-scripts wrangler@4.169.0 deploy --dry-run
 
   audit:
     name: Dependency audit
