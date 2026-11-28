@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://ui.tmih06.com">
-    <img src=".github/assets/logo.svg" width="72" height="72" alt="TUFFER-UI logo">
+    <img src=".github/assets/logo.png" width="72" height="72" alt="TUFFER-UI logo">
   </a>
 </p>
 

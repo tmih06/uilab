@@ -17,7 +17,7 @@ const fonts = [
   { name: "Geist", data: read("lib/og/fonts/Geist-Regular.ttf"), weight: 400 as const },
   { name: "Geist", data: read("lib/og/fonts/Geist-SemiBold.ttf"), weight: 600 as const },
 ];
-const mark = `data:image/svg+xml;base64,${read("public/icon.svg").toString("base64")}`;
+const mark = `data:image/png;base64,${read("public/icon.png").toString("base64")}`;
 const host = new URL(siteConfig.url).host;
 
 /** Shared OG layout: the stone mark and wordmark, then eyebrow, title and description. */
@@ -49,7 +49,7 @@ export async function renderOgImage({
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           {/* oxlint-disable-next-line jsx-a11y/alt-text -- rendered by Satori */}
-          <img src={mark} width={48} height={55} alt="" />
+          <img src={mark} width={48} height={48} alt="" />
           <div
             style={{
               fontFamily: "Orbitron",
