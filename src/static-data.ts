@@ -17,6 +17,8 @@ export type ComponentStaticData = {
 
 export type StaticData = {
   stars: number | null;
+  /** Build timestamp shared by server HTML and hydration, for stable freshness badges. */
+  buildTime?: number;
   installation?: InstallationStaticData;
   component?: ComponentStaticData;
 };

@@ -664,9 +664,9 @@ export function ToneRewrite({
 
         <Panel className="mt-1.5 p-3 @sm:p-4">
           <div className="mb-2.5 flex items-baseline gap-2 text-[0.8125rem]">
-            <h4 id={`${id}-tone`} className="font-medium">
+            <p id={`${id}-tone`} className="font-medium">
               {labels.tone}
-            </h4>
+            </p>
             <span className="min-w-0 truncate text-xs text-muted-foreground">
               {register}
             </span>

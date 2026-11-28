@@ -400,7 +400,7 @@ function BackgroundAgentsLoaded({
                   >
                     <Fill agent={agent} />
                     <div className="relative flex items-start justify-between gap-2">
-                      <h4 className="min-w-0 text-sm font-medium">{agent.name}</h4>
+                      <p className="min-w-0 text-sm font-medium">{agent.name}</p>
                       <AgentPill status={agent.status} />
                     </div>
                     <p className="relative mt-1 line-clamp-2 text-[0.8125rem] text-muted-foreground">
@@ -518,9 +518,9 @@ function BackgroundAgentsLoaded({
                           className="relative"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <h4 className="min-w-0 truncate text-sm font-medium">
+                            <p className="min-w-0 truncate text-sm font-medium">
                               {current.name}
-                            </h4>
+                            </p>
                             <AgentPill status={current.status} />
                           </div>
                           <p className="mt-0.5 truncate text-[0.8125rem] text-muted-foreground">

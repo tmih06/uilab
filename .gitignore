@@ -49,3 +49,6 @@ next-env.d.ts
 # private notes
 /TODO.md
 /DEPLOY.md
+
+# local audit/swarm working artifacts
+/.swarm/

@@ -1,6 +1,11 @@
 import { catalog, getEntry, isScreen } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
-import { componentTitle, pageMetadata } from "@/lib/seo";
+import {
+  componentCatalogDescription,
+  componentTitle,
+  installationDescription,
+  pageMetadata,
+} from "@/lib/seo";
 import type { PageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 
@@ -11,7 +16,7 @@ type RouteBase = {
 
 /** Catalog-backed routes always carry their slug; the static ones never do. */
 export type AppRoute =
-  | (RouteBase & { kind: "home" | "components" | "installation" | "not-found" })
+  | (RouteBase & { kind: "home" | "components" | "installation" | "about" | "not-found" })
   | (RouteBase & { kind: "component" | "screen"; slug: string });
 
 const componentDescription = (entry: CatalogEntry) =>
@@ -30,7 +35,7 @@ function componentRoute(entry: CatalogEntry): AppRoute {
       description: componentDescription(entry),
       path: `/components/${slug}`,
       image: `/components/${slug}/opengraph-image.png`,
-      imageAlt: "Component preview card",
+      imageAlt: `${entry.name} component preview card`,
     }),
   };
 }
@@ -47,7 +52,7 @@ function screenRoute(entry: CatalogEntry): AppRoute {
       // The docs page is the one to rank; this is its full-screen preview.
       path: `/components/${slug}`,
       image: `/screens/${slug}/opengraph-image.png`,
-      imageAlt: "Screen preview card",
+      imageAlt: `${entry.name} screen preview card`,
       noindex: true,
     }),
   };
@@ -68,7 +73,7 @@ const componentsRoute: AppRoute = {
   path: "/components",
   metadata: pageMetadata({
     title: "AI chat and agent UI components for React",
-    description: `${catalog.length} free, open-source React components for AI chat and agent interfaces — chat, tool calls, approvals, charts, tables, traces and usage. Install with the shadcn CLI.`,
+    description: componentCatalogDescription(catalog.length),
     path: "/components",
     image: "/components/opengraph-image.png",
     imageAlt: "All components",
@@ -80,10 +85,22 @@ const installationRoute: AppRoute = {
   path: "/docs/installation",
   metadata: pageMetadata({
     title: "Installation",
-    description: `Install ${siteConfig.name} components with the shadcn CLI: set up theme tokens, the cn helper and motion once, then add any component to your React or Next.js app.`,
+    description: installationDescription,
     path: "/docs/installation",
     image: "/docs/installation/opengraph-image.png",
     imageAlt: "Installation",
+  }),
+};
+
+const aboutRoute: AppRoute = {
+  kind: "about",
+  path: "/about",
+  metadata: pageMetadata({
+    title: "About",
+    description: `Thanh Minh maintains uilab, a free open-source React component library for AI chat and agent interfaces, forked from TUFFUI.`,
+    path: "/about",
+    image: "/about/opengraph-image.png",
+    imageAlt: "About uilab",
   }),
 };
 
@@ -104,6 +121,7 @@ export function getStaticRoutes(): Array<AppRoute> {
     homeRoute,
     componentsRoute,
     installationRoute,
+    aboutRoute,
     ...catalog.map((entry) => componentRoute(entry)),
     ...catalog.filter(isScreen).map((entry) => screenRoute(entry)),
     notFoundRoute,
@@ -120,6 +138,9 @@ export function matchRoute(pathname: string): AppRoute {
   }
   if (path === installationRoute.path) {
     return installationRoute;
+  }
+  if (path === aboutRoute.path) {
+    return aboutRoute;
   }
 
   const component = path.match(/^\/components\/([\w-]+)$/);
@@ -168,6 +189,10 @@ export async function routeElement(route: AppRoute) {
           <InstallationPage />
         </DocsLayout>
       );
+    }
+    case "about": {
+      const { AboutPage } = await import("@/src/pages/about");
+      return <AboutPage />;
     }
     case "component": {
       const [{ DocsLayout }, { ComponentDetailPage }] = await Promise.all([

@@ -1,3 +1,4 @@
+import { ArrowUpRight } from "lucide-react";
 import { ScreenPreview } from "@/components/docs/screen-preview";
 import { CodeBlock } from "@/components/docs/code-block";
 import { ComponentPreview } from "@/components/docs/component-preview";
@@ -6,7 +7,13 @@ import { PropsTable } from "@/components/docs/props-table";
 import { Badge, DocsPage, DocsSection, Placeholder } from "@/components/site/docs-page";
 import { getCategory, getEntry, getNeighbors, isScreen } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
-import { absoluteUrl, JsonLd } from "@/lib/seo";
+import {
+  absoluteUrl,
+  componentIntro,
+  componentSoftwareNode,
+  JsonLd,
+  pageSchemaNodes,
+} from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { useStaticData } from "@/src/static-data";
 
@@ -30,35 +37,23 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
     { id: "props", title: "Props" },
   ];
 
-  const url = absoluteUrl(`/components/${slug}`);
-  const structured = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "SoftwareSourceCode",
-        name: `${entry.name} — ${siteConfig.name}`,
-        description: entry.description,
-        url,
-        codeRepository: siteConfig.github,
-        programmingLanguage: ["TypeScript", "React"],
-        runtimePlatform: "React",
-        license: "https://opensource.org/licenses/MIT",
-        isAccessibleForFree: true,
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Components",
-            item: absoluteUrl("/components"),
-          },
-          { "@type": "ListItem", position: 2, name: entry.name, item: url },
-        ],
-      },
+  const path = `/components/${slug}`;
+  const url = absoluteUrl(path);
+  const description = componentIntro(entry);
+  const sourceUrl = `${siteConfig.github}/tree/main/registry/${entry.slug}`;
+  const structured = pageSchemaNodes({
+    path,
+    type: "TechArticle",
+    name: entry.name,
+    description,
+    breadcrumbs: [
+      { name: "Home", path: "/" },
+      { name: "Components", path: "/components" },
+      { name: entry.name, path },
     ],
-  };
+    mainEntity: `${url}#software`,
+    extra: [componentSoftwareNode(entry)],
+  });
 
   return (
     <>
@@ -66,7 +61,12 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
       <DocsPage
         eyebrow={getCategory(entry.category).name}
         title={entry.name}
-        description={entry.description}
+        description={description}
+        breadcrumbs={[
+          { href: "/", name: "Home" },
+          { href: "/components", name: "Components" },
+          { href: path, name: entry.name },
+        ]}
         meta={
           <>
             <Badge>
@@ -75,6 +75,15 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
             </Badge>
             <Badge>MIT</Badge>
             {entry.status === "planned" && <Badge>In progress</Badge>}
+            <a
+              href={sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-6 items-center gap-1 rounded-full bg-foreground/[0.05] px-2.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Full source
+              <ArrowUpRight className="size-3" aria-hidden="true" />
+            </a>
           </>
         }
         toc={toc}
@@ -100,6 +109,18 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
               }
             >
               <InstallBlock url={`${siteConfig.url}/r/${slug}.json`} />
+              <p className="mt-3 text-sm text-muted-foreground">
+                Prefer reading first?{" "}
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-foreground underline decoration-muted-foreground/40 underline-offset-4 transition-colors hover:decoration-foreground"
+                >
+                  View the complete {entry.name} source on GitHub
+                </a>
+                . The CLI copies the same MIT-licensed source into your project.
+              </p>
             </DocsSection>
             <DocsSection
               id="usage"

@@ -193,7 +193,13 @@ function ImageTile({
       aria-label={labels.open(a.name)}
       className="relative block size-20 overflow-hidden rounded-2xl bg-foreground/[0.06] transition-[scale] duration-150 ease-out active:scale-[0.97]"
     >
-      <img src={a.src} alt={a.alt ?? a.name} className="size-full object-cover" />
+      <img
+        src={a.src}
+        alt={a.alt ?? a.name}
+        width={80}
+        height={80}
+        className="size-full object-cover"
+      />
       {a.status === "uploading" && (
         <span className="absolute inset-x-2 bottom-2">
           <ProgressBar

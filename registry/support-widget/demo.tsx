@@ -488,9 +488,9 @@ function Storefront({ t }: { t: Copy["store"] }) {
       </nav>
       <header className="flex flex-col gap-3 pt-4 @2xl:pt-10">
         <p className="text-[0.8125rem] text-muted-foreground">{t.kicker}</p>
-        <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-balance @2xl:text-5xl rtl:tracking-normal">
+        <h2 className="max-w-xl text-3xl font-semibold tracking-tight text-balance @2xl:text-5xl rtl:tracking-normal">
           {t.headline}
-        </h1>
+        </h2>
         <p className="max-w-md text-sm text-muted-foreground">{t.sub}</p>
       </header>
       <ul className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-3">

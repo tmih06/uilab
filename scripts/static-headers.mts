@@ -18,6 +18,12 @@ const rules = [
   "/source/*",
   "  Content-Type: application/json; charset=utf-8",
   "",
+  "/llms.txt",
+  "  X-Robots-Tag: noindex",
+  "",
+  "/llms-full.txt",
+  "  X-Robots-Tag: noindex",
+  "",
 ];
 
 writeFileSync(join(root, "_headers"), rules.join("\n"));

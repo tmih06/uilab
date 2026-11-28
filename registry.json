@@ -893,7 +893,7 @@
       "name": "model-picker",
       "type": "registry:ui",
       "title": "Model Picker",
-      "description": "Model choice from a composer pill as a real comparison — search, providers, speed, price and context bars, capability badges, a pick for the task, and what this chat would cost.",
+      "description": "Model choice as a real comparison — search, providers, speed, price and context bars, capability badges, and what this chat would cost.",
       "categories": [
         "conversation"
       ],
@@ -921,7 +921,7 @@
       "name": "voice-session",
       "type": "registry:ui",
       "title": "Voice Session",
-      "description": "Voice mode of a chat — dot-column level bars that change with who's talking, a word-by-word transcript, barge-in marks, and mute, hold, voice and end controls.",
+      "description": "Voice mode of a chat — live level bars, a word-by-word transcript, barge-in marks, and mute, hold, voice and end controls.",
       "categories": [
         "conversation"
       ],
@@ -1002,7 +1002,7 @@
       "name": "message-branches",
       "type": "registry:ui",
       "title": "Message Branches",
-      "description": "Switch between regenerated answers and edited prompts — arrows, a mini branch map, and direction-aware swaps.",
+      "description": "Switch between regenerated answers and edited prompts — arrows, a branch map, and direction-aware swaps.",
       "categories": [
         "conversation"
       ],
@@ -1540,7 +1540,7 @@
       "name": "clause-playbook",
       "type": "registry:ui",
       "title": "Clause Playbook",
-      "description": "An agent's negotiation playbook for one clause — market spread as dot columns, walk-away, fallback and preferred zones on a two-handle track, and the settings it acts on.",
+      "description": "An agent's negotiation playbook for one clause — market spread, walk-away, fallback and preferred zones on a two-handle track.",
       "categories": [
         "generative"
       ],
@@ -1571,7 +1571,7 @@
       "name": "renewal-rings",
       "type": "registry:ui",
       "title": "Renewal Rings",
-      "description": "Contract renewals on a 12-month clock — one ring per contract from today to its end date, with the notice window hatched and the next deadline picked out.",
+      "description": "Contract renewals on a 12-month clock — one ring per contract, with the notice window hatched and the next deadline picked out.",
       "categories": [
         "generative"
       ],

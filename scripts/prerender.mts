@@ -2,6 +2,8 @@
  * Writes the static production site into dist: one HTML file per route, the
  * source JSON used by Code tabs, llms files, robots, sitemap and OG images.
  */
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -160,25 +162,110 @@ async function writeHtml(template: string) {
 }
 
 function robotsTxt() {
-  return `User-Agent: *
+  // Deliberate policy: AI training and AI search/citation crawlers may read the
+  // public documentation. Machine endpoints stay disallowed for every agent.
+  const aiAgents = [
+    "GPTBot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "ClaudeBot",
+    "Claude-SearchBot",
+    "PerplexityBot",
+    "Perplexity-User",
+    "DuckAssistBot",
+    "Google-Extended",
+    "Applebot-Extended",
+    "Meta-ExternalAgent",
+    "CCBot",
+  ];
+  return `${aiAgents.map((agent) => `User-Agent: ${agent}`).join("\n")}
 Allow: /
 Disallow: /source/
 Disallow: /r/
 
-Host: ${new URL(siteConfig.url).host}
+User-Agent: *
+Allow: /
+Disallow: /source/
+Disallow: /r/
+
 Sitemap: ${absoluteUrl("/sitemap.xml")}
 `;
 }
 
+function gitOutput(args: Array<string>) {
+  const result = spawnSync("git", args, { encoding: "utf8" });
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+
+// Tree-wide normalization commits that touched registry file headers/formatting
+// without changing the component content rendered into documentation pages.
+const nonContentRegistryCommits = new Set([
+  "2832faeb22787e5e0382be1be09d138377aa92d1",
+  "c46fc07eb2dd07e6575ce99522725d3803cfda23",
+]);
+
+function latestContentDate(file: string, ignoreRegistryNormalizations: boolean) {
+  const commits = gitOutput(["log", "--format=%H%x1f%cs", "--", file])
+    .split("\n")
+    .flatMap((line) => {
+      const [hash, date] = line.split("\u001f");
+      return hash && date ? [{ hash, date }] : [];
+    });
+  const commit = commits.find(
+    ({ hash }) => !ignoreRegistryNormalizations || !nonContentRegistryCommits.has(hash),
+  );
+  return commit?.date;
+}
+
+/** Latest content commit date for the files that substantively shape a page.
+ * Dirty files count as modified today because the current build contains them. */
+function contentLastmod(paths: Array<string>) {
+  const existing = paths.filter((file) => existsSync(file));
+  if (existing.length === 0) {
+    return undefined;
+  }
+  if (gitOutput(["status", "--porcelain", "--", ...existing])) {
+    return new Date().toISOString().slice(0, 10);
+  }
+  const registryContent = existing.some((file) => file.startsWith("registry/"));
+  const dates = existing
+    .flatMap((file) => {
+      const date = latestContentDate(file, registryContent);
+      return date ? [date] : [];
+    })
+    .sort();
+  return dates.at(-1);
+}
+
 function sitemapXml() {
   const urls = [
-    { path: "/", frequency: "weekly", priority: "1" },
-    { path: "/components", frequency: "weekly", priority: "0.9" },
-    { path: "/docs/installation", frequency: "monthly", priority: "0.8" },
+    {
+      path: "/",
+      lastmod: contentLastmod(["src/pages/home.tsx", "lib/catalog.ts"]),
+    },
+    {
+      path: "/components",
+      lastmod: contentLastmod(["src/pages/components-index.tsx", "lib/catalog.ts"]),
+    },
+    {
+      path: "/docs/installation",
+      lastmod: contentLastmod([
+        "src/pages/installation.tsx",
+        "lib/installation.ts",
+        "lib/theme-tokens.ts",
+        "src/globals.css",
+      ]),
+    },
+    {
+      path: "/about",
+      lastmod: contentLastmod(["src/pages/about.tsx", "lib/site.ts"]),
+    },
     ...catalog.map((entry) => ({
       path: `/components/${entry.slug}`,
-      frequency: "monthly",
-      priority: "0.7",
+      lastmod: contentLastmod([
+        `registry/${entry.slug}`,
+        `lib/docs/content/${entry.slug}.ts`,
+      ]),
     })),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -186,14 +273,33 @@ function sitemapXml() {
 ${urls
   .map(
     (url) => `<url>
-<loc>${absoluteUrl(url.path)}</loc>
-<changefreq>${url.frequency}</changefreq>
-<priority>${url.priority}</priority>
+<loc>${absoluteUrl(url.path)}</loc>${
+      url.lastmod
+        ? `
+<lastmod>${url.lastmod}</lastmod>`
+        : ""
+    }
 </url>`,
   )
   .join("\n")}
 </urlset>
 `;
+}
+
+/** Permanent canonicalization rules for the static-assets platform. They are
+ * explicit because Cloudflare html_handling otherwise normalizes with 307. */
+function redirectsTxt(routes: Array<Route>) {
+  const lines = ["/index.html / 301"];
+  for (const route of routes) {
+    if (route.path === "/") {
+      continue;
+    }
+    lines.push(
+      `${route.path}/ ${route.path} 301`,
+      `${route.path}.html ${route.path} 301`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 async function writeTextArtifacts() {
@@ -202,6 +308,7 @@ async function writeTextArtifacts() {
     writeFile(path.join(dist, "sitemap.xml"), sitemapXml()),
     writeFile(path.join(dist, "llms.txt"), llmsTxt()),
     writeFile(path.join(dist, "llms-full.txt"), llmsFull()),
+    writeFile(path.join(dist, "_redirects"), redirectsTxt(getStaticRoutes())),
   ]);
 }
 
@@ -240,6 +347,13 @@ async function writeOgImages() {
       title: "Installation",
       description:
         "Theme tokens, the cn helper and motion — then add components with the shadcn CLI.",
+    },
+    {
+      file: "about/opengraph-image.png",
+      eyebrow: "About",
+      title: "Maintained by @tmih06",
+      description:
+        "A free open-source React component library for AI chat and agent interfaces.",
     },
     ...catalog.map((entry) => ({
       file: `components/${entry.slug}/opengraph-image.png`,

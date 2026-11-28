@@ -5,34 +5,24 @@ import { GitHubStars } from "@/components/site/github-stars";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { catalog, isNew, newestFirst } from "@/lib/catalog";
-import { absoluteUrl, JsonLd } from "@/lib/seo";
+import { absoluteUrl, componentListNode, JsonLd, pageSchemaNodes } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { useStaticData } from "@/src/static-data";
 
-const structured = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      name: siteConfig.name,
-      url: absoluteUrl("/"),
-      description: siteConfig.description,
-    },
-    {
-      "@type": "SoftwareSourceCode",
-      name: siteConfig.name,
-      description: siteConfig.description,
-      url: absoluteUrl("/"),
-      codeRepository: siteConfig.github,
-      programmingLanguage: ["TypeScript", "React"],
-      license: "https://opensource.org/licenses/MIT",
-      isAccessibleForFree: true,
-    },
-  ],
-};
+const entries = newestFirst();
+const componentListId = `${absoluteUrl("/components")}#component-list`;
+const structured = pageSchemaNodes({
+  path: "/",
+  type: "CollectionPage",
+  name: `${siteConfig.name} — ${siteConfig.tagline}`,
+  description: siteConfig.description,
+  breadcrumbs: [{ name: "Home", path: "/" }],
+  mainEntity: componentListId,
+  extra: [componentListNode(entries)],
+});
 
 export function HomePage() {
-  const { stars } = useStaticData();
+  const { stars, buildTime } = useStaticData();
   return (
     <>
       <JsonLd data={structured} />
@@ -63,9 +53,9 @@ export function HomePage() {
                   Free components for AI interfaces.
                 </h1>
                 <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-                  Chats, tool calls, approvals, traces and usage for agents built on
-                  Claude, OpenAI and agent SDKs. MIT-licensed with the full source,
-                  installed with the shadcn CLI. No Pro tier, no paywall.
+                  {siteConfig.description} Every component is MIT-licensed with full
+                  TypeScript source, installed with the shadcn CLI. No Pro tier, no
+                  paywall.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                   <Link
@@ -107,11 +97,15 @@ export function HomePage() {
               {catalog.length} components
             </span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {newestFirst().map((entry) => (
-              <ComponentCard key={entry.slug} entry={entry} fresh={isNew(entry)} />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {entries.map((entry) => (
+              <ComponentCard
+                key={entry.slug}
+                entry={entry}
+                fresh={isNew(entry, buildTime)}
+              />
             ))}
-          </div>
+          </ul>
         </section>
       </main>
       <SiteFooter />

@@ -4,6 +4,7 @@
   "name": "uilab",
   "account_id": "9d40a6afe89a10a8078cea42ee51fe6c",
   "compatibility_date": "2026-10-01",
+  "workers_dev": false,
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",

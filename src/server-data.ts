@@ -54,9 +54,11 @@ async function componentData(slug: string) {
 }
 
 /** Build-time data needed to render one route identically during hydration. */
+const buildTime = Date.now();
+
 export async function loadStaticData(pathname: string): Promise<StaticData> {
   const stars = await buildStars();
-  const data: StaticData = { stars };
+  const data: StaticData = { stars, buildTime };
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 
   if (path === "/docs/installation") {

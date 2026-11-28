@@ -338,7 +338,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "model-picker",
     name: "Model Picker",
     description:
-      "Model choice from a composer pill as a real comparison — search, providers, speed, price and context bars, capability badges, a pick for the task, and what this chat would cost.",
+      "Model choice as a real comparison — search, providers, speed, price and context bars, capability badges, and what this chat would cost.",
     category: "conversation",
     variants: ["Default", "Skeleton"],
     status: "ready",
@@ -349,7 +349,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "voice-session",
     name: "Voice Session",
     description:
-      "Voice mode of a chat — dot-column level bars that change with who's talking, a word-by-word transcript, barge-in marks, and mute, hold, voice and end controls.",
+      "Voice mode of a chat — live level bars, a word-by-word transcript, barge-in marks, and mute, hold, voice and end controls.",
     category: "conversation",
     variants: ["Default"],
     status: "ready",
@@ -380,7 +380,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "message-branches",
     name: "Message Branches",
     description:
-      "Switch between regenerated answers and edited prompts — arrows, a mini branch map, and direction-aware swaps.",
+      "Switch between regenerated answers and edited prompts — arrows, a branch map, and direction-aware swaps.",
     category: "conversation",
     variants: ["Inline", "Map"],
     status: "ready",
@@ -576,7 +576,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "clause-playbook",
     name: "Clause Playbook",
     description:
-      "An agent's negotiation playbook for one clause — market spread as dot columns, walk-away, fallback and preferred zones on a two-handle track, and the settings it acts on.",
+      "An agent's negotiation playbook for one clause — market spread, walk-away, fallback and preferred zones on a two-handle track.",
     category: "generative",
     variants: ["Default", "Skeleton"],
     status: "ready",
@@ -587,7 +587,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "renewal-rings",
     name: "Renewal Rings",
     description:
-      "Contract renewals on a 12-month clock — one ring per contract from today to its end date, with the notice window hatched and the next deadline picked out.",
+      "Contract renewals on a 12-month clock — one ring per contract, with the notice window hatched and the next deadline picked out.",
     category: "generative",
     variants: ["Default", "Skeleton"],
     status: "ready",
@@ -962,4 +962,5 @@ export function getNeighbors(slug: string) {
 export const docsPages = [
   { href: "/components", name: "Introduction" },
   { href: "/docs/installation", name: "Installation" },
+  { href: "/about", name: "About" },
 ] as const;

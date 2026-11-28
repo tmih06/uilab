@@ -22,7 +22,7 @@
   </a>
 </p>
 
-76 components for the parts of AI products generic UI kits don't cover: tool-call
+88 components for the parts of AI products generic UI kits don't cover: tool-call
 approvals, agent plans and traces, streaming chat, memory, usage meters, charts for
 agent data, and full screens built from them. They are distributed as a shadcn
 registry, so installing one copies its source into your project:

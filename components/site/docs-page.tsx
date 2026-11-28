@@ -5,11 +5,13 @@ import { TableOfContents } from "./toc";
 import type { TocItem } from "./toc";
 
 type PagerLink = { href: string; name: string };
+type BreadcrumbLink = { href: string; name: string };
 
 export function DocsPage({
   eyebrow,
   title,
   description,
+  breadcrumbs,
   meta,
   toc = [],
   prev,
@@ -19,6 +21,7 @@ export function DocsPage({
   eyebrow?: string;
   title: string;
   description: string;
+  breadcrumbs?: Array<BreadcrumbLink>;
   meta?: React.ReactNode;
   toc?: Array<TocItem>;
   prev?: PagerLink;
@@ -29,6 +32,32 @@ export function DocsPage({
     <div className="flex gap-10 xl:gap-14">
       <article className="min-w-0 flex-1 pb-24">
         <header className="mb-10">
+          {breadcrumbs && breadcrumbs.length > 0 && (
+            <nav aria-label="Breadcrumb" className="mb-4">
+              <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                {breadcrumbs.map((item, index) => {
+                  const last = index === breadcrumbs.length - 1;
+                  return (
+                    <li key={item.href} className="flex items-center gap-1.5">
+                      {index > 0 && <span aria-hidden="true">/</span>}
+                      {last ? (
+                        <span aria-current="page" className="text-foreground">
+                          {item.name}
+                        </span>
+                      ) : (
+                        <Link
+                          href={item.href}
+                          className="transition-colors hover:text-foreground"
+                        >
+                          {item.name}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          )}
           {eyebrow && <p className="mb-3 label">{eyebrow}</p>}
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-[2.125rem]">
             {title}
@@ -116,6 +145,7 @@ function Pager({ link, direction }: { link: PagerLink; direction: "prev" | "next
   return (
     <Link
       href={link.href}
+      rel={isNext ? "next" : "prev"}
       className={cn(
         "group flex flex-col gap-1 rounded-[1.375rem] bg-surface px-5 py-4 transition-[background-color,scale] duration-200 ease-ui-out active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]",
         isNext && "sm:col-start-2 sm:items-end sm:text-right",
