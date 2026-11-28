@@ -2,6 +2,10 @@
 
 Use Conventional Commits for commit messages: `<type>(<scope>): <summary>`. The scope is optional. Use imperative mood for the summary, and choose the type that best describes the change, such as `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, or `revert`.
 
+## Deployment
+
+Cloudflare auto-deploys the site on every commit — each pushed commit goes live to production with no separate release step. The deployment is a Cloudflare Workers static-assets site serving the `dist/` build (`wrangler.jsonc`); `bun run cf:deploy` deploys manually and is normally unnecessary.
+
 ## Tooling
 
 - This project uses Vite+ (`vp`). `bun run dev`/`build`/`lint`/`format`/`test` forward to `vp dev`/`vp build`/`vp lint`/`vp fmt`/`vp test`; `vp check` runs format + lint + typecheck in one pass. Tests are Vitest (`vite-plus/test`), not bun:test.
