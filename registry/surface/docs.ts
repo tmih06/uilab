@@ -18,7 +18,8 @@ export function MemoryCard() {
     {
       name: "Shell",
       type: "<section>",
-      description: "Outer frame: rounded-[1.375rem] bg-surface p-1.5.",
+      description:
+        "Outer frame: rounded-[1.375rem] bg-surface p-1.5. Rises into place as it appears; under reduced motion it only fades.",
     },
     {
       name: "Panel",

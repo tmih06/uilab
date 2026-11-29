@@ -22,7 +22,8 @@ export type SegmentedProps<T extends string = string> = {
   options: Array<SegmentedOption<T>>;
   value?: T;
   defaultValue?: T;
-  onValueChange?: (value: T) => void;
+  /** `keyboard` tells a key press from a pointer, e.g. to skip an animation. */
+  onValueChange?: (value: T, details: { keyboard: boolean }) => void;
   /** Accessible name for the group. */
   label: string;
   size?: "sm" | "md";
@@ -57,7 +58,7 @@ export function Segmented<T extends string = string>({
           if (valueProp === undefined) {
             setInner(next);
           }
-          onValueChange?.(next);
+          onValueChange?.(next, { keyboard: details.source === "keyboard" });
         }
       }}
       className={cn(
