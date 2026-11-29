@@ -6,9 +6,8 @@ const processSiteUrl =
 export const siteConfig = {
   name: "uilab",
   shortName: "uilab",
-  tagline: "a personal UI lab for AI chat and agent interfaces",
-  description:
-    "A personal UI lab of React components for AI chat and agent interfaces: chats, tool calls, approvals, traces, memory and usage.",
+  tagline: "my personal UI lab",
+  description: "My personal UI lab: components I reuse, and new things I'm trying out.",
   // Local builds set VITE_SITE_URL so registry links point at the dev server.
   url: viteSiteUrl ?? processSiteUrl ?? "https://uilab.tmih06.com",
   github: "https://github.com/tmih06/uilab",

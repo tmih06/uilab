@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getEntry } from "@/lib/catalog";
 import { componentDocs } from "@/lib/docs";
-import { buildStars } from "@/lib/github-stars";
 import { highlight } from "@/lib/highlight";
 import { installationCommands } from "@/lib/installation";
 import { tokensCss } from "@/lib/theme-tokens";
@@ -57,8 +56,7 @@ async function componentData(slug: string) {
 const buildTime = Date.now();
 
 export async function loadStaticData(pathname: string): Promise<StaticData> {
-  const stars = await buildStars();
-  const data: StaticData = { stars, buildTime };
+  const data: StaticData = { buildTime };
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 
   if (path === "/docs/installation") {

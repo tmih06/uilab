@@ -12,14 +12,10 @@ import type { StaticData } from "@/src/static-data";
 
 /**
  * The payload is written by our own prerender or dev middleware from the typed
- * StaticData object, so the boundary check verifies the shape it can actually
- * corrupt: that it is an object carrying a well-formed stars field.
+ * StaticData object, so the boundary check only rejects a non-object.
  */
 function isStaticData(value: unknown): value is StaticData {
-  if (typeof value !== "object" || value === null || !("stars" in value)) {
-    return false;
-  }
-  return value.stars === null || typeof value.stars === "number";
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseStaticData(text: string): StaticData | undefined {

@@ -342,17 +342,15 @@ async function writeOgImages() {
   const images = [
     {
       file: "opengraph-image.png",
-      eyebrow: "Free · MIT · shadcn registry",
-      title: "Free components for AI interfaces.",
-      description:
-        "Chats, tool calls, approvals, traces and usage for agents built on Claude, OpenAI and agent SDKs.",
+      eyebrow: "Personal UI lab",
+      title: "Components I reuse and try out.",
+      description: "My workbench for frequently used components and new ideas.",
     },
     {
       file: "components/opengraph-image.png",
       eyebrow: `${catalog.length} components`,
-      title: "Every component, free",
-      description:
-        "Chat, tool approvals, plans, traces, memory, usage and charts. Free, with the full source.",
+      title: "Components",
+      description: "Everything in the lab: the ones I reuse and the ones I'm trying out.",
     },
     {
       file: "docs/installation/opengraph-image.png",
@@ -365,8 +363,7 @@ async function writeOgImages() {
       file: "about/opengraph-image.png",
       eyebrow: "About",
       title: "Maintained by @tmih06",
-      description:
-        "A personal UI lab of React components for AI chat and agent interfaces.",
+      description: "A place to keep frequently used components and try out new things.",
     },
     ...catalog.map((entry) => ({
       file: `components/${entry.slug}/opengraph-image.png`,

@@ -2,16 +2,14 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "@/lib/navigation";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
-import { JsonLd, pageSchemaNodes, schemaIds } from "@/lib/seo";
+import { aboutDescription, JsonLd, pageSchemaNodes, schemaIds } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
-
-const description = `Thanh Minh maintains uilab, a personal UI lab of React components for AI chat and agent interfaces, forked from TUFFUI.`;
 
 const structured = pageSchemaNodes({
   path: "/about",
   type: ["AboutPage", "ProfilePage"],
   name: `About ${siteConfig.name}`,
-  description,
+  description: aboutDescription,
   mainEntity: schemaIds.maintainer,
   breadcrumbs: [
     { name: "Home", path: "/" },
@@ -44,7 +42,7 @@ export function AboutPage() {
             About {siteConfig.name}
           </h1>
           <p className="mt-5 text-lg leading-8 text-pretty text-muted-foreground">
-            {description}
+            {aboutDescription}
           </p>
           <div className="mt-10 flex flex-col gap-8 text-base leading-7">
             <section aria-labelledby="maintainer" className="scroll-mt-24">
@@ -52,9 +50,8 @@ export function AboutPage() {
                 Maintainer
               </h2>
               <p className="mt-3 text-muted-foreground">
-                Thanh Minh ({siteConfig.maintainer.handle}) maintains uilab as an
-                open-source fork of TUFFUI. The project is MIT licensed, keeps the full
-                component source visible, and accepts issues and contributions on GitHub.
+                Thanh Minh ({siteConfig.maintainer.handle}) builds and uses what&apos;s
+                here.
               </p>
               <ul className="mt-4 grid gap-2 sm:grid-cols-3">
                 {[
@@ -81,9 +78,9 @@ export function AboutPage() {
                 Project
               </h2>
               <p className="mt-3 text-muted-foreground">
-                uilab publishes copy-paste React components for agent chats, tool calls,
-                approvals, plans, traces, memory and usage. Components install through the
-                shadcn CLI into your own codebase rather than a closed dependency.
+                This is a workbench, not a UI library. Some components are ones I reach
+                for often, others are experiments that may change or disappear. I pull
+                them into other projects with the shadcn CLI.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link

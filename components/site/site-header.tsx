@@ -1,15 +1,12 @@
 import { Link } from "@/lib/navigation";
 import { siteConfig } from "@/lib/site";
 import { CommandMenu } from "./command-menu";
-import { GitHubStars } from "./github-stars";
 import { GitHubIcon } from "./icons";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
-import { useStaticData } from "@/src/static-data";
 
 export function SiteHeader() {
-  const { stars } = useStaticData();
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
       <div className="grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6">
@@ -36,13 +33,9 @@ export function SiteHeader() {
             target="_blank"
             rel="noreferrer"
             aria-label="GitHub repository"
-            className="inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97]"
+            className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97]"
           >
             <GitHubIcon className="size-4" />
-            <GitHubStars
-              initial={stars}
-              className="hidden font-mono text-xs tabular-nums sm:inline"
-            />
           </a>
           <ThemeToggle />
         </div>
