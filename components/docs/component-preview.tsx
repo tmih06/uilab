@@ -96,7 +96,12 @@ export function ComponentPreview({
       </div>
       <TabsPanel value="preview" keepMounted className="data-closed:hidden">
         <div className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden rounded-2xl bg-surface-inset px-4 py-12 sm:px-10 sm:py-16">
-          <div dir={dir} lang={locale} className="flex w-full justify-center">
+          <div
+            dir={dir}
+            lang={locale}
+            data-testid="component-demo"
+            className="flex w-full justify-center"
+          >
             <Demo
               key={`${variant}-${run}`}
               slug={slug}

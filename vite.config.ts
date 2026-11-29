@@ -291,7 +291,7 @@ export default defineConfig({
     ignorePatterns: ["bun.lock", "registry.json"],
   },
   test: {
-    exclude: [...configDefaults.exclude, ".swarm/**", "dist-server/**"],
+    exclude: [...configDefaults.exclude, ".swarm/**", "dist-server/**", "e2e/**"],
   },
   plugins: lazyPlugins((): Array<PluginOption> => [
     react(),
