@@ -1,7 +1,12 @@
 import type { ComponentDocs } from "@/lib/docs/types";
 
 export const docs: ComponentDocs = {
-  usage: `import { DataTable, type DataColumn } from "@/components/ui/data-table";
+  usage: `import {
+  DataTable,
+  DefinitionTable,
+  type DataColumn,
+  type DefinitionColumn,
+} from "@/components/ui/data-table";
 
 const columns: DataColumn<Customer>[] = [
   { key: "name", label: "Customer", sortable: true },
@@ -32,6 +37,35 @@ export function CustomersState({ query }: { query: CustomersQuery }) {
       skeleton={{ count: 6 }}
       columns={columns}
     />
+  );
+}
+
+// A static reference table keeps the shell, scroll panel and semantic table,
+// without search, sorting or pagination chrome.
+type PropRow = {
+  name: string;
+  type: string;
+  default?: string;
+  required?: boolean;
+  description: string;
+};
+
+const propColumns: DefinitionColumn<PropRow>[] = [
+  {
+    key: "name",
+    label: "Prop",
+    mono: true,
+    nowrap: true,
+    isRequired: (row) => row.required === true,
+  },
+  { key: "type", label: "Type", mono: true, small: true, muted: true },
+  { key: "default", label: "Default", mono: true, small: true, muted: true },
+  { key: "description", label: "Description", muted: true },
+];
+
+export function PropsReference({ rows }: { rows: PropRow[] }) {
+  return (
+    <DefinitionTable rows={rows} columns={propColumns} caption="DataTable props" />
   );
 }`,
   props: [
@@ -116,6 +150,41 @@ export function CustomersState({ query }: { query: CustomersQuery }) {
       type: "string",
       description: "Extra classes for the root element.",
     },
+    {
+      name: "DefinitionTable.rows",
+      type: "R[]",
+      required: true,
+      description: "Static documentation rows in display order.",
+    },
+    {
+      name: "DefinitionTable.columns",
+      type: "DefinitionColumn<R>[]",
+      required: true,
+      description:
+        "Column order, headings and cell presentation. These are static definitions, not DataTable columns.",
+    },
+    {
+      name: "DefinitionTable.caption",
+      type: "ReactNode",
+      description:
+        "Accessible table caption, visually hidden so the reference layout stays compact.",
+    },
+    {
+      name: "DefinitionTable.labels",
+      type: "Partial<DefinitionTableLabels>",
+      description:
+        "UI strings for translating the table; currently the required-marker text.",
+    },
+    {
+      name: "DefinitionTable.getRowKey",
+      type: "(row: R, index: number) => React.Key",
+      description: "React key override when the first column is not a unique primitive.",
+    },
+    {
+      name: "DefinitionTable.className",
+      type: "string",
+      description: "Extra classes for the static table shell.",
+    },
   ],
   types: `type DataRow = { id: string } & Record<string, string | number | null>;
 
@@ -127,5 +196,31 @@ type DataColumn<R> = {
   sortable?: boolean; // click cycles descending → ascending → off
   width?: string;
   priority?: 1 | 2 | 3; // 1 always, 2 hidden below a 28rem table, 3 below 36rem
+};
+
+type DefinitionColumn<R extends object = object> = {
+  key: keyof R & string;
+  label: string;
+  align?: "start" | "end"; // logical alignment
+  mono?: boolean; // identifiers/types: 0.8125rem monospace
+  small?: boolean; // dense metadata: 0.75rem
+  muted?: boolean;
+  nowrap?: boolean;
+  width?: string;
+  format?: (value: R[keyof R & string], row: R) => ReactNode;
+  isRequired?: (row: R) => boolean; // appends an accessible asterisk in this column
+};
+
+type DefinitionTableLabels = {
+  required: string; // screen-reader text after the required asterisk
+};
+
+type DefinitionTableProps<R extends object = object> = {
+  rows: R[];
+  columns: DefinitionColumn<R>[];
+  caption?: ReactNode; // semantic caption, visually hidden
+  labels?: Partial<DefinitionTableLabels>;
+  getRowKey?: (row: R, index: number) => React.Key;
+  className?: string;
 };`,
 };

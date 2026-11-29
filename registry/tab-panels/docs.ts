@@ -6,7 +6,9 @@ export const docs: ComponentDocs = {
 <Tabs defaultValue="answer" variant="pills">
   <TabList label="Response">
     <Tab value="answer">Answer</Tab>
-    <Tab value="sources" count={sources.length}>Sources</Tab>
+    <Tab value="sources" count={sources.length} onPointerEnter={preloadSources}>
+      Sources
+    </Tab>
   </TabList>
   <TabPanel value="answer">{answer}</TabPanel>
   <TabPanel value="sources" lazy>
@@ -48,6 +50,12 @@ export const docs: ComponentDocs = {
       name: "Tab.count",
       type: "number",
       description: "Small count after the label.",
+    },
+    {
+      name: "Tab (rest)",
+      type: "ui-sdk TabsTab props",
+      description:
+        "Remaining tab and button props pass through, including onPointerEnter, aria-* attributes, title and render.",
     },
     {
       name: "TabPanel.lazy",

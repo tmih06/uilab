@@ -92,7 +92,7 @@ export default function TableOfContentsDemo({ locale = "en" }: { locale?: DemoLo
 
   return (
     <div className="flex h-56 w-full max-w-md items-start gap-4">
-      <div className="min-w-0 flex-1 overflow-y-auto rounded-xl bg-foreground/[0.04] p-3">
+      <div className="h-full min-w-0 flex-1 overflow-y-auto rounded-xl bg-foreground/[0.04] p-3">
         {text.sections.map((section, index) => (
           <section
             key={ids[index]}

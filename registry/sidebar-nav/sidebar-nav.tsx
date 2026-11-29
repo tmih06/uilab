@@ -16,109 +16,150 @@ export type SidebarNavLink = {
   id: string;
   href: string;
   label: React.ReactNode;
+  /** Short text in a pill at the end of the row, e.g. "Soon". */
   badge?: string;
 };
 
 export type SidebarNavGroup = {
   id: string;
-  title: string;
+  title: React.ReactNode;
+  /** Shown after the title; needs no relation to `links.length`. */
   count?: number;
   links: Array<SidebarNavLink>;
 };
 
-const listenersByKey = new Map<string, Set<() => void>>();
-const memoryByKey = new Map<string, string>();
+export type SidebarNavLabels = {
+  /** aria-label for a group's count, since the bare number reads ambiguously. */
+  count: (count: number) => string;
+};
 
-function listeners(key: string) {
-  let set = listenersByKey.get(key);
-  if (!set) {
-    set = new Set();
-    listenersByKey.set(key, set);
+const defaultLabels: SidebarNavLabels = {
+  count: (count) => `${count} items`,
+};
+
+export type SidebarNavProps = {
+  /** Collapsible sections in order. */
+  groups: Array<SidebarNavGroup>;
+  /** The current page's path: its link is active and its group opens. */
+  currentPath: string;
+  /** aria-label of the navigation landmark. */
+  label?: string;
+  /**
+   * localStorage key remembering collapsed groups. Instances sharing a key
+   * (like a desktop sidebar and its mobile sheet) stay in sync; storage is
+   * per-key in memory when blocked, so toggling always works.
+   */
+  storageKey?: string;
+  /** Runs when a link is pressed, e.g. to close the sheet holding the nav. */
+  onNavigate?: () => void;
+  /** Screen-reader strings, for translating. */
+  labels?: Partial<SidebarNavLabels>;
+  className?: string;
+};
+
+// Collapsed groups are a per-viewer convenience, so they live in localStorage,
+// shared between every nav using the same key. Each key gets one store, with an
+// in-memory copy so a blocked or full storage still toggles for the session.
+type CollapsedStore = {
+  subscribe: (listener: () => void) => () => void;
+  read: () => string;
+  write: (ids: Array<string>) => void;
+};
+
+const stores = new Map<string, CollapsedStore>();
+
+function storeFor(key: string): CollapsedStore {
+  const existing = stores.get(key);
+  if (existing) {
+    return existing;
   }
-  return set;
+  const listeners = new Set<() => void>();
+  let memory = "[]";
+  // Once a write fails the stored value can go stale, so memory wins from then on.
+  let writeFailed = false;
+  const store: CollapsedStore = {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    read() {
+      if (writeFailed) {
+        return memory;
+      }
+      try {
+        return localStorage.getItem(key) ?? memory;
+      } catch {
+        return memory;
+      }
+    },
+    write(ids) {
+      memory = JSON.stringify(ids);
+      try {
+        localStorage.setItem(key, memory);
+      } catch {
+        writeFailed = true;
+      }
+      listeners.forEach((listener) => listener());
+    },
+  };
+  stores.set(key, store);
+  return store;
 }
 
-function parse(raw: string) {
+/** Stored shape is a plain string array; anything else means defaults. */
+function parseCollapsed(raw: string): Array<string> {
   try {
-    const value: unknown = JSON.parse(raw);
-    return Array.isArray(value)
-      ? value.filter((x): x is string => typeof x === "string")
-      : [];
+    const saved: unknown = JSON.parse(raw);
+    if (!Array.isArray(saved)) {
+      return [];
+    }
+    return saved.filter((id): id is string => typeof id === "string");
   } catch {
     return [];
   }
 }
 
-function useCollapsed(storageKey?: string) {
-  const key = storageKey ?? "sidebar-nav:collapsed";
-  const subscribe = (listener: () => void) => {
-    if (!storageKey) {
-      return () => {};
-    }
-    listeners(key).add(listener);
-    return () => listeners(key).delete(listener);
-  };
-  const read = () => {
-    if (!storageKey) {
-      return "[]";
-    }
-    try {
-      return localStorage.getItem(key) ?? memoryByKey.get(key) ?? "[]";
-    } catch {
-      return memoryByKey.get(key) ?? "[]";
-    }
-  };
-  const raw = useSyncExternalStore(subscribe, read, () => "[]");
-  const collapsed = useMemo(() => parse(raw), [raw]);
-  const toggle = (id: string) => {
-    if (!storageKey) {
-      return;
-    }
-    const next = collapsed.includes(id)
-      ? collapsed.filter((x) => x !== id)
-      : [...collapsed, id];
-    memoryByKey.set(key, JSON.stringify(next));
-    try {
-      localStorage.setItem(key, memoryByKey.get(key) ?? "[]");
-    } catch {
-      // Blocked storage still leaves the in-memory copy.
-    }
-    listeners(key).forEach((listener) => listener());
-  };
-  return { collapsed, toggle };
+// The server snapshot is always empty, so prerendered HTML shows every group
+// open and never depends on the viewer's storage; the real state arrives with
+// hydration, like the time zone dependent parts of a clock.
+function useCollapsedIds(storageKey: string) {
+  const store = storeFor(storageKey);
+  const raw = useSyncExternalStore(store.subscribe, store.read, () => "[]");
+  const collapsed = useMemo<Array<string>>(() => parseCollapsed(raw), [raw]);
+  return { collapsed, write: store.write };
 }
 
-/** Grouped documentation navigation with collapsible sections and link rows. */
+/** Grouped navigation with collapsible sections, e.g. a documentation sidebar. */
 export function SidebarNav({
   groups,
   currentPath,
   label = "Documentation",
-  storageKey,
+  storageKey = "sidebar-nav:collapsed",
   onNavigate,
+  labels: labelOverrides,
   className,
-}: {
-  groups: Array<SidebarNavGroup>;
-  currentPath: string;
-  label?: string;
-  storageKey?: string;
-  onNavigate?: () => void;
-  className?: string;
-}) {
-  const { collapsed, toggle } = useCollapsed(storageKey);
+}: SidebarNavProps) {
+  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const { collapsed, write } = useCollapsedIds(storageKey);
+  // The group holding the current page opens on arrival, but can still be
+  // closed; that choice resets on the next navigation.
   const [closedHere, setClosedHere] = useState({ path: currentPath, id: "" });
   const closedId = closedHere.path === currentPath ? closedHere.id : "";
 
-  const isOpen = (group: SidebarNavGroup) => {
-    const current = group.links.some((link) => link.href === currentPath);
-    return current ? closedId !== group.id : !collapsed.includes(group.id);
-  };
-  const change = (group: SidebarNavGroup, open: boolean) => {
-    const current = group.links.some((link) => link.href === currentPath);
-    if (current) {
+  const isCurrent = (group: SidebarNavGroup) =>
+    group.links.some((link) => link.href === currentPath);
+  const isOpen = (group: SidebarNavGroup) =>
+    isCurrent(group) ? closedId !== group.id : !collapsed.includes(group.id);
+
+  const changeOpen = (group: SidebarNavGroup, open: boolean) => {
+    if (isCurrent(group)) {
       setClosedHere({ path: currentPath, id: open ? "" : group.id });
     }
-    if (collapsed.includes(group.id) === open) {
-      toggle(group.id);
+    // Remember the choice for later visits, when this is no longer the
+    // current group and the persisted state takes over.
+    if (collapsed.includes(group.id) !== !open) {
+      write(open ? collapsed.filter((id) => id !== group.id) : [...collapsed, group.id]);
     }
   };
 
@@ -130,8 +171,9 @@ export function SidebarNav({
           group={group}
           open={isOpen(group)}
           currentPath={currentPath}
-          onOpenChange={(open) => change(group, open)}
+          onOpenChange={(open) => changeOpen(group, open)}
           onNavigate={onNavigate}
+          countLabel={labels.count}
         />
       ))}
     </nav>
@@ -144,14 +186,18 @@ function NavGroup({
   currentPath,
   onOpenChange,
   onNavigate,
+  countLabel,
 }: {
   group: SidebarNavGroup;
   open: boolean;
   currentPath: string;
   onOpenChange: (open: boolean) => void;
   onNavigate?: () => void;
+  countLabel: (count: number) => string;
 }) {
+  // Toggling from the keyboard is instant; a click gets the height animation.
   const [instant, setInstant] = useState(false);
+
   return (
     <Collapsible
       open={open}
@@ -168,49 +214,46 @@ function NavGroup({
           <CaretRight
             weight="bold"
             aria-hidden="true"
-            className={cn(
-              "size-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-data-open:scale-x-[-1] rtl:group-data-open:rotate-90",
-            )}
+            className="size-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-instant:transition-none group-data-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
           />
           <span className="flex-1 text-start">{group.title}</span>
           {group.count !== undefined && (
-            <span className="font-mono tabular-nums" aria-label={`${group.count} items`}>
+            <span className="font-mono tabular-nums" aria-label={countLabel(group.count)}>
               {group.count}
             </span>
           )}
         </CollapsibleTrigger>
       </h2>
       <CollapsiblePanel
-        className="overflow-hidden opacity-100 transition-[height,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-closed:opacity-0 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:opacity-0 motion-reduce:transition-none"
-        style={{ height: "var(--collapsible-panel-height)" }}
+        render={<ul />}
+        data-instant={instant || undefined}
+        className="mt-0.5 flex h-(--collapsible-panel-height) flex-col gap-px overflow-hidden opacity-100 transition-[height,opacity] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-instant:transition-none data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
       >
-        <ul className="mt-0.5 flex flex-col gap-px">
-          {group.links.map((link) => {
-            const active = link.href === currentPath;
-            return (
-              <li key={link.id}>
-                <a
-                  href={link.href}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex items-center justify-between rounded-xl px-3 py-1.5 transition-colors",
-                    active
-                      ? "bg-surface-raised font-medium text-foreground"
-                      : "text-foreground/75 hover:bg-foreground/[0.05] hover:text-foreground",
-                  )}
-                >
-                  <span className="truncate">{link.label}</span>
-                  {link.badge && (
-                    <span className="rounded-full bg-foreground/[0.06] px-1.5 text-[0.6875rem] leading-4 font-medium text-muted-foreground">
-                      {link.badge}
-                    </span>
-                  )}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        {group.links.map((link) => {
+          const active = link.href === currentPath;
+          return (
+            <li key={link.id}>
+              <a
+                href={link.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex items-center justify-between rounded-xl px-3 py-1.5 transition-colors",
+                  active
+                    ? "bg-surface-raised font-medium text-foreground"
+                    : "text-foreground/75 hover:bg-foreground/[0.05] hover:text-foreground",
+                )}
+              >
+                <span className="truncate">{link.label}</span>
+                {link.badge && (
+                  <span className="rounded-full bg-foreground/[0.06] px-1.5 text-[0.6875rem] leading-4 font-medium text-muted-foreground">
+                    {link.badge}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
       </CollapsiblePanel>
     </Collapsible>
   );

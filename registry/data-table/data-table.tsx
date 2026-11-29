@@ -199,7 +199,12 @@ const definitionCellValue = (value: unknown): React.ReactNode => {
   if (isValidElement(value)) {
     return value;
   }
-  return String(value);
+  try {
+    return JSON.stringify(value) ?? "—";
+  } catch {
+    // Circular and otherwise unserializable values have no useful documentation text.
+    return "—";
+  }
 };
 
 const defaultDefinitionRowKey = <R extends object>(

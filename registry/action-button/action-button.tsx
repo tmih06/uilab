@@ -5,8 +5,6 @@
 
 import { Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-// react-doctor-disable-next-line react-doctor/use-lazy-motion
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { cn } from "@/lib/utils";
@@ -184,7 +182,6 @@ export function CopyButton({
   className,
 }: CopyButtonProps) {
   const text = { ...copyLabels, ...overrides };
-  const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -214,26 +211,30 @@ export function CopyButton({
         className,
       )}
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={copied ? "check" : "copy"}
-          initial={reduce ? { opacity: 0 } : { scale: 0.8, opacity: 0 }}
-          animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-          exit={
-            reduce
-              ? { opacity: 0, transition: { duration: 0.1 } }
-              : { scale: 0.8, opacity: 0, transition: { duration: 0.1 } }
-          }
-          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-          className="inline-flex"
-        >
-          {copied ? (
-            <Check weight="bold" className="size-3.5 text-positive" aria-hidden="true" />
-          ) : (
-            <Copy weight="fill" className="size-3.5" aria-hidden="true" />
+      {/* The check enters small and faded while the copy glyph leaves faster on
+          the same spot; reduced motion keeps only the fade. */}
+      <span className="relative inline-flex size-3.5 shrink-0">
+        <Copy
+          weight="fill"
+          aria-hidden="true"
+          className={cn(
+            "size-3.5 transition-[opacity,scale] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100 motion-reduce:transition-opacity",
+            copied
+              ? "scale-[0.8] opacity-0 duration-100"
+              : "scale-100 opacity-100 duration-[180ms]",
           )}
-        </motion.span>
-      </AnimatePresence>
+        />
+        <Check
+          weight="bold"
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 size-3.5 text-positive transition-[opacity,scale] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100 motion-reduce:transition-opacity",
+            copied
+              ? "scale-100 opacity-100 duration-[180ms]"
+              : "scale-[0.8] opacity-0 duration-100",
+          )}
+        />
+      </span>
       {label}
       <span className="sr-only" aria-live="polite">
         {copied ? text.copied : ""}
