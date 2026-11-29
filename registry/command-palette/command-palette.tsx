@@ -106,7 +106,7 @@ export function CommandPalette({
     <Command loop={loop} filter={filter} onAction={onAction} className={className}>
       <div className="flex items-center gap-2 px-3">
         <MagnifyingGlass
-          weight="bold"
+          weight="fill"
           className="size-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
         />
@@ -240,7 +240,7 @@ export function SearchTrigger({
       )}
       {...props}
     >
-      <MagnifyingGlass weight="bold" className="size-3.5 shrink-0" aria-hidden="true" />
+      <MagnifyingGlass weight="fill" className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate text-start">{labels.search}</span>
       {shortcut && (
         <KeyCombo keys={shortcut} aria-hidden="true" className="@max-sm:hidden" />
@@ -315,7 +315,8 @@ export function CommandDialog({
       <DialogBackdrop className="bg-background/60 backdrop-blur-[2px] dark:bg-background/60" />
       <DialogPopup
         className={cn(
-          "top-[14vh] left-1/2 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-[1.375rem] bg-surface p-1.5 transition-[opacity,scale] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
+          shellFrame,
+          "top-[14vh] left-1/2 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden transition-[opacity,scale] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
           className,
         )}
       >

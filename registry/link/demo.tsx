@@ -36,6 +36,7 @@ const copy: Record<
     secondary: string;
     quiet: string;
     danger: string;
+    raised: string;
     primaryMd: string;
     disabled: string;
   }
@@ -64,6 +65,7 @@ const copy: Record<
     secondary: "Secondary",
     quiet: "Quiet",
     danger: "Danger",
+    raised: "Raised",
     primaryMd: "Primary md",
     disabled: "Disabled",
   },
@@ -91,6 +93,7 @@ const copy: Record<
     secondary: "משני",
     quiet: "שקט",
     danger: "מסוכן",
+    raised: "מורם",
     primaryMd: "ראשי md",
     disabled: "מושבת",
   },
