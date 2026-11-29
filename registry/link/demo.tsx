@@ -121,6 +121,7 @@ const copy: Record<
     secondary: "ثانوي",
     quiet: "هادئ",
     danger: "خطر",
+    raised: "مرتفع",
     primaryMd: "رئيسي md",
     disabled: "معطّل",
   },
@@ -157,6 +158,9 @@ export default function LinkDemo({
           </ButtonLink>
           <ButtonLink href="#danger" variant="danger" icon={Trash}>
             {text.danger}
+          </ButtonLink>
+          <ButtonLink href="#raised" variant="raised">
+            {text.raised}
           </ButtonLink>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -255,7 +259,7 @@ export default function LinkDemo({
         <ButtonLink
           href="https://uilab.tmih06.com/docs/installation"
           external
-          variant="secondary"
+          variant="raised"
           icon={BookOpen}
         >
           {text.externalGuide}

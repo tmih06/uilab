@@ -35,7 +35,7 @@ const sections = [
       name: "labels",
       type: "Partial<TableOfContentsLabels>",
       description:
-        'Your own UI strings, for translating: the visible "On this page" title and the navigation landmark name.',
+        'Your own UI strings, for translating: the visible "On this page" title and optionally a different navigation landmark name. The landmark follows the title by default.',
     },
     {
       name: "className",

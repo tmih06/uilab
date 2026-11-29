@@ -37,7 +37,9 @@ export function TableOfContents({
 }: TableOfContentsProps) {
   const labels = {
     title: labelOverrides?.title ?? defaultLabels.title,
-    navigation: labelOverrides?.navigation ?? defaultLabels.navigation,
+    // The landmark follows a custom visible title unless it is overridden separately.
+    navigation:
+      labelOverrides?.navigation ?? labelOverrides?.title ?? defaultLabels.navigation,
   };
   const [activeId, setActiveId] = useState(items[0]?.id);
   // Keep the first render deterministic when the item list changes; the observer
