@@ -1,3 +1,117 @@
+## Design
+
+uilab is a personal lab: the components and their controls are the page. The look is calm, dense and Linear-like. Agree on a layout in a few lines before a broad restyle.
+
+Every component follows these rules. Older ones may drift; bring the lines you touch into line, and copy from the rules rather than from a neighbouring file. For a new frame, `registry/stat-grid` shows the shape; for a new control, `registry/action-button` and `registry/select-field`.
+
+### Compose from primitives
+
+Build from what `@/components/ui/*` already has before writing markup: `surface` (frame, header, icon tile), `action-button`, `text-field`, `select-field`, `choice-controls`, `segmented-control`, `tab-panels`, `modal-sheet`, `popover-panel`, `action-menu`, `tooltip-hint`, `status-pill`, `progress-bar`, `loading-skeleton`, `loader`, `empty-state`, `rolling-number`, `key-hint`. A missing variant belongs in the primitive.
+
+### Surfaces
+
+- Depth is background steps: `Shell` (`surface`) holds `Panel`s (`surface-inset`), a panel holds `Inset`s, controls sitting on them are raised or tinted. Frames are borderless and flat.
+- Shadows mark things that float (popups, dialogs, a control's thumb). The silver primary button is the one hairline edge; use one primary per view.
+- Radius by role: shell `rounded-[1.375rem]` with `p-1.5`, panel `rounded-2xl`, inset and list row `rounded-xl`, buttons, fields and pills `rounded-full`.
+- Spacing: `gap-1.5` between panels, `gap-2`/`gap-3` within content, `p-4` inside a panel.
+
+### Type, colour, icons
+
+- Sizes: `text-[0.9375rem]` titles, `text-[0.8125rem]` body and controls, `text-xs` meta, `text-[0.6875rem]` the smallest. `font-medium` is the emphasis weight. Changing numbers use `tabular-nums` or `RollingNumber`.
+- Colour comes from tokens (`src/globals.css`): `brand`, `positive`, `negative`, `warning`, the surfaces, and `foreground/[0.04]` inset, `/[0.06]` resting control, `/[0.07]` highlighted row. Literal colours are for data series only, and must read in light and dark.
+- Control heights are `h-8` and `h-9`.
+- Icons are Phosphor: `fill` by default, `bold` for line glyphs (check, x, arrows, carets).
+
+### Responsive
+
+- Components respond to their container, not the viewport: `@sm:`, `@md:`, `@max-sm:`. `Shell` is already an `@container`; a component without one declares its own. Viewport breakpoints are for site chrome.
+- Fluid width with a cap (`max-w-sm`, `md`, `xl` or `2xl`), `min-w-0` on flex children, no horizontal page scroll at 360px.
+- Everything revealed on hover is also reachable by touch and keyboard.
+- Use `dvh` for viewport heights and logical properties (`ps`, `pe`, `start`, `end`) for direction. Charts whose geometry is deliberately left-to-right are the exception.
+
+### ui-sdk
+
+Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/react`; styling is ours.
+
+- Use the registry primitive that wraps it first. For a behaviour none wraps (listbox, tree, date picker, toggle, toolbar, scroll area, …), read `node_modules/@ui-sdk/react/docs/llms.txt` and the component's page before hand-rolling roles or key handlers.
+- Import per entry (`@ui-sdk/react/dialog`), style through `data-*` state attributes, and animate popups with `data-starting-style`/`data-ending-style`.
+- Popups render in the browser's top layer, so they need no portal. `presentation="auto"` makes them sheets on small touch screens (`docs/popups.md`); check the sheet styling at 360px when using it.
+- Add each newly migrated component to the `migrated` list in `lib/ui-sdk-integration.test.tsx`.
+
+### Performance
+
+- Prefer CSS (transitions, container queries) to JavaScript animation and measurement. Frame loops and observers run only while needed and clean up.
+- A component needs no dependency beyond React, Motion, Phosphor, ui-sdk and `cn` unless it earns one.
+
+### Easy to use
+
+- Works from its data props alone, with sensible defaults. Stateful props come as `value`/`defaultValue`/`onValueChange` (or `open`/`onOpenChange`). `className` merges through `cn`.
+- Strings are overridable through a `labels` prop; number and date formats take `locale`.
+- Data-backed components cover loading and empty states. A `Skeleton` variant is last in the switcher and has a `loading` prop; the registry build enforces this.
+
+### Installable
+
+`registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens listed in `lib/theme-tokens.ts`. Utilities defined in `src/globals.css` (`ease-ui-*`, `animate-*`, `label`, `stagger-in`) stay in site code; inline the curve instead. A new primitive also needs its re-export in `components/ui/`. Other steps: README "Add a component".
+
+### Done means
+
+`vp check` and `bun run test` pass, and the preview has been looked at in light and dark, at 360px and desktop width, and by keyboard. `bun run test:e2e` covers desktop and mobile Chrome for behaviour changes.
+
+## Motion
+
+Motion explains a change. Every animation has a meaning, a start point, a path and an end point; name all four, or leave the change instant.
+
+| Change        | Meaning                    | Start → end                                                     |
+| ------------- | -------------------------- | --------------------------------------------------------------- |
+| Enter         | this just arrived          | its source (trigger, edge, or 6px below), faded → resting place |
+| Morph         | same thing, new shape      | old bounds and content → new bounds and content                 |
+| Move, reorder | same thing, new place      | old position → new position                                     |
+| Value change  | this much changed          | previous value → new value, never replayed from zero            |
+| Press         | input received             | rest → `scale-[0.97]` → rest                                    |
+| Exit          | it went back or was closed | resting place → toward its source, faster than it entered       |
+
+### Entrance
+
+- Every component arrives with an entrance. The outermost frame owns it; its parts may stagger inside it (40ms apart, 280ms at most). Nested primitives ride along with it.
+- The resting markup is the end point. The site prerenders components and builds card thumbnails from that markup, so write the entrance as CSS from a start state (`starting:opacity-0 starting:translate-y-1.5`). Motion's `initial` writes the start state into the server HTML and leaves it invisible there; keep it for things added after mount (`AnimatePresence initial={false}`).
+- Popups grow from `origin-(--transform-origin)`, sheets slide from their edge.
+
+### Prefer morph
+
+When one thing becomes another (collapsed → expanded, loading → loaded, idle → busy → done, variant → variant, card → preview), keep the element and transform it instead of swapping it:
+
+- Motion `layout`/`layoutId` with `spring`; `layout="position"` on text so it does not stretch.
+- Cross-fade the contents while the frame changes shape. A skeleton has the footprint of the content that replaces it.
+- A shared highlight slides between tabs, segments and filters.
+- `components/site/quick-view-morph.ts` is the reference for a large surface. A component that arrives by morph does not play its entrance again at hand-over.
+
+### Smooth
+
+- Curves and durations come from `@/lib/motion-tokens`: `enter`, `exit`, `spring`, `EASE_IN_OUT` for movement on screen. Large surfaces may run up to about 440ms.
+- Animate `transform`, `translate`, `scale`, `opacity` and `clip-path`.
+- Interruptible: a transition or spring continues from where it is when the target changes. Input is never blocked while it runs.
+- Keyboard-initiated changes are instant.
+- Looping motion means work is in progress, and stops when the work does.
+
+### Reduced motion
+
+Every component has a reduced mode, driven by `prefers-reduced-motion`. It reduces movement and keeps the meaning:
+
+| Full                    | Reduced                               |
+| ----------------------- | ------------------------------------- |
+| rise, slide, scale      | fade                                  |
+| morph, layout, move     | new shape at once, contents fade      |
+| stagger                 | all together                          |
+| count, roll, path draw  | final value at once                   |
+| spinner, pulse, ambient | still, with the state in text or icon |
+
+- `<MotionConfig reducedMotion="user">` covers transforms, layout, size and position. It does not cover `d`, `pathLength`, `filter`, `clip-path`, delays or `element.animate()`: gate those with `useReducedMotion` or `matchMedia`.
+- In CSS use `motion-reduce:` to drop the movement and keep the opacity transition.
+
+### Check
+
+Watch the entrance, each morph and the exit with reduced motion off and on, then look at the component's card thumbnail and quick view.
+
 ## Commits
 
 Use Conventional Commits for commit messages: `<type>(<scope>): <summary>`. The scope is optional. Use imperative mood for the summary, and choose the type that best describes the change, such as `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, or `revert`.
