@@ -4,7 +4,8 @@ import {
   expectCleanBrowser,
   gotoComponent,
   mockExternalServices,
-  switchLocale,
+  demoArea,
+  showRightToLeft,
   switchVariant,
   watchBrowser,
 } from "./helpers";
@@ -40,9 +41,9 @@ test.describe("selection, disclosure and input primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "segmented-control");
-    await switchLocale(page, "HE");
+    await showRightToLeft(page);
 
-    const group = page.getByRole("radiogroup").last();
+    const group = demoArea(page).getByRole("radiogroup").last();
     await expect(group.locator("xpath=ancestor::*[@dir][1]")).toHaveAttribute(
       "dir",
       "rtl",

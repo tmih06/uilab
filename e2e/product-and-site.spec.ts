@@ -7,6 +7,8 @@ import {
   mockExternalServices,
   switchVariant,
   watchBrowser,
+  demoArea,
+  showRightToLeft,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -227,8 +229,8 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "choice-controls");
-    await page.getByRole("radio", { name: "HE" }).click();
-    const group = page.getByRole("radiogroup").last();
+    await showRightToLeft(page);
+    const group = demoArea(page).getByRole("radiogroup").last();
     await expect(group.locator("xpath=ancestor::*[@dir][1]")).toHaveAttribute(
       "dir",
       "rtl",

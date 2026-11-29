@@ -69,7 +69,7 @@ test("the preview shows and copies the command for each package manager", async 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "surface");
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
-  const command = dialog.getByRole("tabpanel");
+  const command = dialog.getByRole("region", { name: "Install" }).getByRole("tabpanel");
   const copy = command.getByRole("button", { name: "Copy to clipboard" });
 
   await expect(command).toContainText("pnpm dlx shadcn@latest add");
@@ -184,6 +184,8 @@ test.describe("motion", () => {
   test("one frame clones itself into three, and they close up again", async ({
     page,
   }) => {
+    // Two morphs run in slow motion here.
+    test.slow();
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "surface");
     await page.waitForTimeout(700);

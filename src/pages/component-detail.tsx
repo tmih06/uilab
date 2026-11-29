@@ -97,7 +97,7 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
         {docs ? (
           <>
             <DocsSection id="preview" title="Preview">
-              <ComponentPreview slug={slug} variants={entry.variants} rtl={entry.rtl} />
+              <ComponentPreview slug={slug} variants={entry.variants} />
             </DocsSection>
             <DocsSection
               id="installation"

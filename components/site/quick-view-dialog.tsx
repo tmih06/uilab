@@ -12,14 +12,8 @@ import { X } from "@phosphor-icons/react";
 import { ArrowUpRight } from "lucide-react";
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import type { DemoLocale } from "@/components/docs/demo";
 import { PreviewDemo } from "@/components/docs/preview-demo";
-import {
-  choices,
-  languages,
-  motions,
-  ResetButton,
-} from "@/components/docs/component-preview";
+import { choices, motions, ResetButton } from "@/components/docs/component-preview";
 import { CopySetup } from "@/components/docs/copy-setup";
 import { FpsMeter } from "@/components/docs/fps-meter";
 import { morphPreview } from "@/components/docs/preview-morph";
@@ -60,9 +54,9 @@ function sizes(demoHeight: number, infoWidth: number) {
   const style: CSSProperties & Record<"--stage" | "--beside" | "--side", string> = {
     "--stage": stage,
     // Less headroom than stacked: the buttons are not over the demo here.
-    "--beside": `max(40rem, ${demoHeight + 36}px)`,
+    "--beside": `max(36rem, ${demoHeight + 36}px)`,
     // Wide enough for the buttons at the top of the column.
-    "--side": `${Math.max(infoWidth, 304)}px`,
+    "--side": `${Math.max(infoWidth, 320)}px`,
   };
   return style;
 }
@@ -247,13 +241,13 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
 
 const widths = ["Full", "Phone"] as const;
 
-/** A control under its name; the name shows only in the side column. */
-function Control({ label, children }: { label: string; children: ReactNode }) {
+/** One setting on its own row, under its name where there is room for names. */
+function Setting({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-1">
       {/* The radio group already carries this as its accessible name. */}
       <span aria-hidden="true" className="text-xs text-muted-foreground max-lg:hidden">
-        {label}
+        {name}
       </span>
       {children}
     </div>
@@ -286,9 +280,8 @@ function Playground({
   actions: ReactNode;
   children: ReactNode;
 }) {
-  const { slug, variants, rtl } = entry;
+  const { slug, variants } = entry;
   const [variant, setVariant] = useState(variants[0]);
-  const [locale, setLocale] = useState<DemoLocale>("en");
   const [width, setWidth] = useState<(typeof widths)[number]>("Full");
   const [run, setRun] = useState(0);
   // The demo arrives by the card's morph, so it starts without an entrance.
@@ -299,7 +292,7 @@ function Playground({
     setEntrance(true);
     setRun((n) => n + 1);
   };
-  // A new variant or language morphs from the old one instead of entering.
+  // A new variant morphs from the old one instead of entering.
   const swap = (change: () => void, keyboard: boolean) =>
     morphPreview(
       stage.current,
@@ -313,7 +306,7 @@ function Playground({
 
   useImperativeHandle(ref, () => ({
     restore() {
-      const replaced = variant !== variants[0] || locale !== "en";
+      const replaced = variant !== variants[0];
       if (!replaced && width === "Full") {
         return;
       }
@@ -323,7 +316,6 @@ function Playground({
           setWidth("Full");
           if (replaced) {
             setVariant(variants[0]);
-            setLocale("en");
             setEntrance(false);
             setRun((n) => n + 1);
           }
@@ -367,8 +359,6 @@ function Playground({
           >
             <div
               ref={stage}
-              dir={locale === "en" ? "ltr" : "rtl"}
-              lang={locale}
               data-testid="component-demo"
               data-motion={reduced ? "reduced" : undefined}
               data-entrance={entrance ? undefined : "off"}
@@ -379,7 +369,6 @@ function Playground({
                   key={`${variant}-${run}`}
                   slug={slug}
                   variant={variant}
-                  locale={locale}
                   entrance={entrance}
                 />
               )}
@@ -388,14 +377,14 @@ function Playground({
         </div>
       </div>
       {/* Beside the demo, or under it on narrow screens. */}
-      <div className="flex shrink-0 flex-col sm:flex-row sm:items-start lg:min-h-0 lg:w-[var(--side)] lg:flex-col lg:pt-11">
+      <div className="flex shrink-0 flex-col gap-1.5 pt-1.5 sm:flex-row sm:items-start sm:justify-between lg:min-h-0 lg:w-[var(--side)] lg:flex-col lg:items-stretch lg:justify-start lg:pt-11">
         {children}
         <div
           data-flight="chrome"
-          className="flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-2.5 sm:justify-end lg:min-h-0 lg:flex-initial lg:justify-start lg:gap-3 lg:overflow-y-auto lg:px-3"
+          className="flex w-full min-w-0 flex-col gap-2 p-1.5 sm:max-w-[22rem] sm:flex-1 lg:min-h-0 lg:max-w-none lg:gap-3 lg:overflow-y-auto lg:px-3"
         >
           {variants.length > 1 && (
-            <Control label="Variant">
+            <Setting name="Variant">
               <Segmented
                 label="Variant"
                 options={choices(variants)}
@@ -403,22 +392,12 @@ function Playground({
                 onValueChange={(next, { keyboard }) =>
                   swap(() => setVariant(next), keyboard)
                 }
+                // Up to five names: they wrap rather than run out of the column.
+                className="h-auto max-w-full flex-wrap rounded-[1.125rem] [&>button]:h-7"
               />
-            </Control>
+            </Setting>
           )}
-          {rtl && (
-            <Control label="Language">
-              <Segmented
-                label="Language"
-                options={languages}
-                value={locale}
-                onValueChange={(next, { keyboard }) =>
-                  swap(() => setLocale(next), keyboard)
-                }
-              />
-            </Control>
-          )}
-          <Control label="Width">
+          <Setting name="Width">
             <Segmented
               label="Width"
               options={choices(widths)}
@@ -427,8 +406,8 @@ function Playground({
                 morphPreview(stage.current, () => setWidth(next), keyboard)
               }
             />
-          </Control>
-          <Control label="Motion">
+          </Setting>
+          <Setting name="Motion">
             <Segmented
               label="Motion"
               options={choices(motions)}
@@ -438,10 +417,13 @@ function Playground({
                 reset();
               }}
             />
-          </Control>
-          <div className="w-full">
+          </Setting>
+          <section aria-label="Install" className="flex w-full flex-col gap-1.5 pt-2">
+            <h3 aria-hidden="true" className="text-xs text-muted-foreground">
+              Install
+            </h3>
             <CopySetup slug={slug} />
-          </div>
+          </section>
         </div>
       </div>
     </>

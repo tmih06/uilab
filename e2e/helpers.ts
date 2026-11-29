@@ -68,8 +68,13 @@ export async function switchVariant(page: Page, name: string, exact = false) {
   }).toPass();
 }
 
-export async function switchLocale(page: Page, locale: "EN" | "HE" | "AR") {
-  await page.getByRole("radio", { name: locale }).click();
+/** Turns the preview's stage right to left; the preview has no language switch. */
+export async function showRightToLeft(page: Page) {
+  // The FPS readout counts only once the page is live; before that the stage can
+  // still be replaced, and the attribute with it.
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
+  await demoArea(page).evaluate((stage) => stage.setAttribute("dir", "rtl"));
 }
 
 /** Every ARIA id reference in the document points at an element that exists. */

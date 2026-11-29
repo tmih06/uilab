@@ -3,12 +3,10 @@
 import { AnimatePresence } from "motion/react";
 import { useEffect, useState } from "react";
 import { Demo } from "./demo";
-import type { DemoLocale } from "./demo";
 
 type Props = {
   slug: string;
   variant: string;
-  locale: DemoLocale;
   /** False when the component arrives by morph, which is its entrance. */
   entrance: boolean;
 };

@@ -31,8 +31,7 @@ test("a card opens a preview that can be tweaked and closed", async ({ page }) =
   await dialog.getByRole("radio", { name: "Context" }).click();
   await expect(dialog.getByRole("radio", { name: "Context" })).toBeChecked();
   await dialog.getByRole("radio", { name: "phone" }).click();
-  await dialog.getByRole("radio", { name: "he" }).click();
-  await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
+  await expect(dialog.getByRole("radio", { name: "he" })).toHaveCount(0);
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
