@@ -1,8 +1,11 @@
 "use client";
 
 import { Cube, FileText } from "@phosphor-icons/react";
-import { SearchTrigger } from "@/components/ui/command-palette";
-import type { CommandPaletteGroup } from "@/components/ui/command-palette";
+import { SearchTrigger } from "@/components/ui/search-trigger";
+import type {
+  CommandDialogProps,
+  CommandPaletteGroup,
+} from "@/components/ui/command-palette";
 import { docsPages, entriesByCategory, getTag } from "@/lib/catalog";
 import { lazyNull } from "@/lib/lazy";
 import { useRouter } from "@/lib/navigation";
@@ -36,12 +39,7 @@ const groups: Array<CommandPaletteGroup> = [
 ];
 
 // ui-sdk command and the result list load only when the palette first opens.
-const CommandDialog = lazyNull<{
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  groups: Array<CommandPaletteGroup>;
-  onAction: (href: string) => void;
-}>(async () => ({
+const CommandDialog = lazyNull<CommandDialogProps>(async () => ({
   default: (await import("@/components/ui/command-palette")).CommandDialog,
 }));
 
@@ -74,7 +72,18 @@ export function CommandMenu({ className }: { className?: string }) {
         className={cn(className)}
       />
       {open && (
-        <CommandDialog open={open} onOpenChange={setOpen} groups={groups} onAction={go} />
+        <CommandDialog
+          open={open}
+          onOpenChange={setOpen}
+          groups={groups}
+          onAction={go}
+          labels={{
+            input: "Search components and docs",
+            placeholder: "Search components and docs…",
+            empty: "No results.",
+            title: "Search",
+          }}
+        />
       )}
     </>
   );

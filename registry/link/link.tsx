@@ -137,7 +137,11 @@ export function IconLink({
       {...props}
       aria-label={label}
       title={title ?? label}
-      className={cn(buttonClasses({ variant, size, iconOnly: true }), reducePress, className)}
+      className={cn(
+        buttonClasses({ variant, size, iconOnly: true }),
+        reducePress,
+        className,
+      )}
     >
       <IconComponent
         weight={iconWeight}

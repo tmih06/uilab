@@ -56,7 +56,7 @@ import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui
       name: "className",
       type: "string",
       description:
-        "Merged onto the anchor with cn; Pager also accepts per-item className.",
+        "Merged with cn. Link primitives apply it to the anchor; Pager applies it to the nav (whose default top margin is mt-20) and each item also accepts one.",
     },
     {
       name: "TextLink",
@@ -66,9 +66,10 @@ import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui
     },
     {
       name: "ButtonLink.variant",
-      type: '"primary" | "secondary" | "quiet" | "danger"',
+      type: '"primary" | "secondary" | "quiet" | "danger" | "raised"',
       default: '"secondary"',
-      description: "The same four visual variants as Button; use one primary per view.",
+      description:
+        "The same visual variants as Button, including the flat surface-raised variant; use one primary per view.",
     },
     {
       name: "ButtonLink.size",
@@ -138,7 +139,7 @@ import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui
         "Visible Previous/Next strings and the nav landmark's accessible name.",
     },
   ],
-  types: `type LinkVariant = "primary" | "secondary" | "quiet" | "danger";
+  types: `type LinkVariant = "primary" | "secondary" | "quiet" | "danger" | "raised";
 type LinkSize = "sm" | "md";
 
 type PagerLink = Omit<LinkAnchorProps, "children" | "name"> & {

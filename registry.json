@@ -2785,9 +2785,7 @@
           "layout"
         ]
       },
-      "dependencies": [
-        "motion"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "utils"
@@ -2871,6 +2869,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/surface.json",
         "utils"
       ],
@@ -2905,11 +2904,16 @@
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/key-hint.json",
         "https://uilab.tmih06.com/r/modal-sheet.json",
+        "https://uilab.tmih06.com/r/surface.json",
         "utils"
       ],
       "files": [
         {
           "path": "registry/command-palette/command-palette.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/command-palette/search-trigger.tsx",
           "type": "registry:ui"
         }
       ]

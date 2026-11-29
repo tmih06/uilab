@@ -3,10 +3,22 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { useReducedMotion } from "motion/react";
 import type { MouseEvent } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
+
+/** Live `prefers-reduced-motion`, false on the server. */
+function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
+}
 
 export type LinkPillItem = {
   key: string;
@@ -67,7 +79,7 @@ export function LinkPills({
   // Keyboard-initiated changes place the highlight instantly; the flag is
   // consumed by the next placement below.
   const [instant, setInstant] = useState(false);
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
 
   useLayoutEffect(() => {
     const row = nav.current;

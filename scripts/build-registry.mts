@@ -58,6 +58,15 @@ function dependenciesOf(path: string) {
   return { dependencies: [...npm].sort(), registryDependencies: [...registry] };
 }
 
+// Runtime companions that are part of one component rather than separate
+// catalog entries. They ship in the same registry item so imports within the
+// installed component resolve.
+const companionFiles = new Map(
+  Object.entries({
+    "command-palette": ["registry/command-palette/search-trigger.tsx"],
+  } satisfies Record<string, Array<string>>),
+);
+
 const items = [
   {
     name: "theme",
@@ -87,7 +96,21 @@ const items = [
     .filter((entry) => entry.status === "ready")
     .map((entry) => {
       const path = `registry/${entry.slug}/${entry.slug}.tsx`;
-      const deps = dependenciesOf(path);
+      const paths = [path, ...(companionFiles.get(entry.slug) ?? [])];
+      const deps = paths.reduce(
+        (all, file) => {
+          const fileDeps = dependenciesOf(file);
+          return {
+            dependencies: [
+              ...new Set([...all.dependencies, ...fileDeps.dependencies]),
+            ].sort(),
+            registryDependencies: [
+              ...new Set([...all.registryDependencies, ...fileDeps.registryDependencies]),
+            ],
+          };
+        },
+        { dependencies: [] as Array<string>, registryDependencies: [] as Array<string> },
+      );
       return {
         name: entry.slug,
         type: "registry:ui",
@@ -97,7 +120,7 @@ const items = [
         meta: { tags: entry.tags },
         dependencies: deps.dependencies,
         registryDependencies: [`${base}/r/theme.json`, ...deps.registryDependencies],
-        files: [{ path, type: "registry:ui" }],
+        files: paths.map((file) => ({ path: file, type: "registry:ui" })),
       };
     }),
 ];
