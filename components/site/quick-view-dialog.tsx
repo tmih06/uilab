@@ -31,8 +31,8 @@ export type QuickViewTarget = {
   fresh?: boolean;
   /** The card's text block, so the preview wraps it the same way. */
   infoSize: { width: number; height: number } | null;
-  /** Decides the layout: a component taller than wide sits beside its details. */
-  demoSize: { width: number; height: number };
+  /** The component at full size, so the preview can make room for all of it. */
+  demoHeight: number;
   id: number;
 };
 
@@ -44,9 +44,10 @@ function setPlaceholder(card: HTMLElement, empty: boolean) {
 /** The measurements the preview's layout classes read. */
 function sizes(demoHeight: number, infoWidth: number) {
   const stage = `max(28rem, ${demoHeight + 96}px)`;
-  const style: CSSProperties & Record<"--stage" | "--tall" | "--side", string> = {
+  const style: CSSProperties & Record<"--stage" | "--beside" | "--side", string> = {
     "--stage": stage,
-    "--tall": `max(28rem, ${demoHeight + 36}px)`,
+    // Less headroom than stacked: the buttons are not over the demo here.
+    "--beside": `max(28rem, ${demoHeight + 36}px)`,
     // Wide enough for the buttons at the top of the column.
     "--side": `${Math.max(infoWidth, 304)}px`,
   };
@@ -56,8 +57,7 @@ function sizes(demoHeight: number, infoWidth: number) {
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
-  const { entry, origin, fresh, infoSize, demoSize } = target;
-  const tall = demoSize.height > demoSize.width;
+  const { entry, origin, fresh, infoSize, demoHeight } = target;
   const [open, setOpen] = useState(true);
   const [closing, setClosing] = useState(false);
   // The live demo mounts only once the panel is at rest: demos measure
@@ -153,24 +153,15 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
           closing && "opacity-0",
         )}
       />
-      <DialogContent
-        className={cn(
-          "fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl outline-none",
-          tall && "lg:max-w-5xl",
-        )}
-      >
+      <DialogContent className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl outline-none lg:max-w-6xl">
         <div
           ref={attach}
-          className={cn(
-            "relative flex max-h-[calc(100dvh-1rem)] flex-col overflow-clip rounded-[1.375rem] bg-surface p-1.5 text-foreground",
-            tall && "lg:h-[min(var(--tall),calc(100dvh-1rem))] lg:flex-row lg:gap-1.5",
-          )}
-          style={sizes(demoSize.height, infoSize?.width ?? 0)}
+          className="relative flex max-h-[calc(100dvh-1rem)] flex-col overflow-clip rounded-[1.375rem] bg-surface p-1.5 text-foreground lg:h-[min(var(--beside),calc(100dvh-1rem))] lg:flex-row lg:gap-1.5"
+          style={sizes(demoHeight, infoSize?.width ?? 0)}
         >
           <Playground
             entry={entry}
             live={landed}
-            tall={tall}
             actions={
               <>
                 <Link
@@ -214,16 +205,27 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
 
 const widths = ["Full", "Phone"] as const;
 
-/** The live demo above the card's own text, with the controls that tweak it. */
+/** A control under its name; the name shows only in the side column. */
+function Control({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {/* The radio group already carries this as its accessible name. */}
+      <span aria-hidden="true" className="text-xs text-muted-foreground max-lg:hidden">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** The live demo, the card's own text and the controls that tweak the demo. */
 function Playground({
   entry,
   live,
-  tall,
   actions,
   children,
 }: {
   entry: CatalogEntry;
-  tall: boolean;
   live: boolean;
   /** Link to the full page and close, at the end of the top bar. */
   actions: ReactNode;
@@ -247,10 +249,7 @@ function Playground({
       {/* Tall enough for the demo where the window allows; shrinks when it does not. */}
       <div
         data-flight="media"
-        className={cn(
-          "relative h-[var(--stage)] min-h-0 overflow-clip rounded-2xl bg-surface-inset",
-          tall && "lg:h-auto lg:min-w-0 lg:flex-1",
-        )}
+        className="relative h-[var(--stage)] min-h-0 overflow-clip rounded-2xl bg-surface-inset lg:h-auto lg:min-w-0 lg:flex-1"
       >
         <div
           data-flight="media-copy"
@@ -260,7 +259,7 @@ function Playground({
         />
         <div data-flight="demo" className="absolute inset-0">
           <FitStage
-            frameClassName={tall ? "lg:top-3" : undefined}
+            frameClassName="lg:top-3"
             className={cn(
               "transition-[max-width] duration-300 ease-ui-out motion-reduce:transition-none",
               width === "Phone" ? "max-w-[24rem]" : "max-w-full",
@@ -284,53 +283,51 @@ function Playground({
           </FitStage>
         </div>
       </div>
-      {/* Under the demo, or beside it when the demo is tall. */}
-      <div
-        className={cn(
-          "flex shrink-0 flex-col sm:flex-row sm:items-start",
-          tall && "lg:w-[var(--side)] lg:flex-col lg:pt-11",
-        )}
-      >
+      {/* Beside the demo, or under it on narrow screens. */}
+      <div className="flex shrink-0 flex-col sm:flex-row sm:items-start lg:w-[var(--side)] lg:flex-col lg:pt-11">
         {children}
         <div
           data-flight="chrome"
-          className={cn(
-            "flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-2.5 sm:justify-end",
-            tall && "lg:flex-none lg:justify-start",
-          )}
+          className="flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-2.5 sm:justify-end lg:flex-none lg:flex-col lg:flex-nowrap lg:justify-start lg:gap-3 lg:px-3"
         >
           {variants.length > 1 && (
-            <Switch
-              id={`quick-${slug}-variant`}
-              label="Variant"
-              options={variants}
-              value={variant}
-              onChange={(next) => {
-                setVariant(next);
-                reset();
-              }}
-            />
+            <Control label="Variant">
+              <Switch
+                id={`quick-${slug}-variant`}
+                label="Variant"
+                options={variants}
+                value={variant}
+                onChange={(next) => {
+                  setVariant(next);
+                  reset();
+                }}
+              />
+            </Control>
           )}
           {rtl && (
-            <Switch
-              id={`quick-${slug}-locale`}
-              label="Language"
-              options={locales}
-              value={locale}
-              onChange={(next) => {
-                setLocale(next);
-                reset();
-              }}
-              uppercase
-            />
+            <Control label="Language">
+              <Switch
+                id={`quick-${slug}-locale`}
+                label="Language"
+                options={locales}
+                value={locale}
+                onChange={(next) => {
+                  setLocale(next);
+                  reset();
+                }}
+                uppercase
+              />
+            </Control>
           )}
-          <Switch
-            id={`quick-${slug}-width`}
-            label="Width"
-            options={[...widths]}
-            value={width}
-            onChange={setWidth}
-          />
+          <Control label="Width">
+            <Switch
+              id={`quick-${slug}-width`}
+              label="Width"
+              options={[...widths]}
+              value={width}
+              onChange={setWidth}
+            />
+          </Control>
         </div>
       </div>
     </>

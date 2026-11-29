@@ -24,7 +24,7 @@ export function connectQuickView(host: (target: QuickViewTarget) => void) {
 }
 
 /**
- * How big a component is at full size, read off its thumbnail. Wrappers that
+ * How tall a component is at full size, read off its thumbnail. Wrappers that
  * only stretch around their one child are looked through.
  */
 function measure(root: Element | null) {
@@ -36,10 +36,10 @@ function measure(root: Element | null) {
     }
     element = child;
   }
-  return { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
+  return element?.offsetHeight ?? 0;
 }
 
-async function demoSize(card: HTMLElement, slug: string) {
+async function demoHeight(card: HTMLElement, slug: string) {
   const drawn = card.querySelector('[data-flight="media"] > div > div');
   if (drawn?.hasChildNodes()) {
     return measure(drawn);
@@ -51,9 +51,9 @@ async function demoSize(card: HTMLElement, slug: string) {
     "position:absolute;visibility:hidden;left:-9999px;width:600px;display:flex;justify-content:center";
   stage.innerHTML = html ?? "";
   document.body.append(stage);
-  const size = measure(stage);
+  const height = measure(stage);
   stage.remove();
-  return size;
+  return height;
 }
 
 let pending = false;
@@ -67,19 +67,19 @@ export function openQuickView(entry: CatalogEntry, origin: HTMLElement, fresh?: 
     pending = true;
     // Open only once the code is here, so nothing pops in halfway through the morph.
     void Promise.all([
-      demoSize(origin, entry.slug),
+      demoHeight(origin, entry.slug),
       QuickViewDialog.preload(),
       loadDemo(entry.slug),
     ])
       .then(
-        ([size]) => {
+        ([height]) => {
           const info = origin.querySelector<HTMLElement>('[data-flight="info"]');
           show?.({
             entry,
             origin,
             fresh,
             infoSize: info && { width: info.offsetWidth, height: info.offsetHeight },
-            demoSize: size,
+            demoHeight: height,
             id: Date.now(),
           });
         },
