@@ -133,6 +133,8 @@ test.describe("motion", () => {
 
   for (const variant of ["Layers", "Headers"]) {
     test(`changing width morphs ${variant} as one, staying centred`, async ({ page }) => {
+      // Twenty-times-slowed morphs take most of thirty seconds on their own.
+      test.setTimeout(60_000);
       const watch = watchBrowser(page);
       await page.goto("/", { waitUntil: "domcontentloaded" });
       const dialog = await openPreview(page, "surface");
