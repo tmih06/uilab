@@ -374,25 +374,6 @@
   }
 }
 
-/* Shiki: both palettes ship in the markup, the theme class picks one. */
-.code pre {
-  padding: 1rem 3rem 1rem 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  background: transparent !important;
-  width: max-content;
-  min-width: 100%;
-}
-.code .shiki,
-.code .shiki span {
-  color: var(--shiki-light);
-}
-.dark .code .shiki:not(:where(.light *)),
-.dark .code .shiki:not(:where(.light *)) span {
-  color: var(--shiki-dark);
-}
-
 @layer components {
   /*
    * Morph slots: the active variant is in flow, the others wait invisibly in the

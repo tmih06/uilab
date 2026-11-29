@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/modal-sheet";
+import { shellFrame } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export type CommandPaletteItem = {

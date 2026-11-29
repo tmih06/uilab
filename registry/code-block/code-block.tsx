@@ -334,3 +334,145 @@ function Frame({
     </Shell>
   );
 }
+
+export type HtmlCodeBlockProps = {
+  /** The raw source, copied to the clipboard. */
+  code: string;
+  /**
+   * Trusted Shiki HTML, prerendered with dual `themes` and `defaultColor: false`
+   * so token colors arrive as `--shiki-light`/`--shiki-dark` variables and follow
+   * the active theme. Rendered as-is — never pass untrusted markup. Without it
+   * the code shows unhighlighted.
+   */
+  html?: string;
+  /** Mono muted label over the code, usually a filename. */
+  title?: string;
+  /** Language of the code; names the block for screen readers when no title does. */
+  lang?: string;
+  /** Drops the outer shell, keeping the header, copy control and code — for embedding in another surface. */
+  bare?: boolean;
+  /** Shows skeleton rows in place of the code. */
+  loading?: boolean;
+  /** Caps the code height (px for a number, any length for a string); longer code scrolls. */
+  maxHeight?: number | string;
+  /** UI strings, for translating. The code itself always reads left to right. */
+  labels?: Partial<HtmlCodeBlockLabels>;
+  className?: string;
+};
+
+export type HtmlCodeBlockLabels = {
+  /** Screen-reader name of a block without a title or language. */
+  code: string;
+  /** Announced while the skeleton shows. */
+  loading: string;
+  copy: string;
+  copied: string;
+};
+
+const defaultHtmlLabels: HtmlCodeBlockLabels = {
+  code: "Code",
+  loading: "Loading code",
+  copy: "Copy code",
+  copied: "Copied",
+};
+
+/*
+ * Shiki dual-theme markup carries token colors as `--shiki-light`/`--shiki-dark`
+ * variables — inline on the spans, or in generated classes when the output went
+ * through a style-to-class transformer. These rules resolve them for the active
+ * theme and lay out the pre, so the block owns its theme CSS instead of relying
+ * on a global `.code` stylesheet. Light is the default; a `.dark` ancestor flips
+ * to the dark variables unless a `.light` subtree nests in between, and the
+ * mirroring `.light`-in-`.dark` case falls back to the light rule.
+ */
+const shikiTheme = cn(
+  // The pre scrolls horizontally inside the panel; end padding clears the copy control.
+  "[&_pre]:w-max [&_pre]:min-w-full [&_pre]:bg-transparent!",
+  "[&_pre]:py-4 [&_pre]:ps-5 [&_pre]:pe-12",
+  "[&_pre]:font-mono [&_pre]:text-[0.8125rem] [&_pre]:leading-[1.6]",
+  "[&_.shiki]:text-(--shiki-light) [&_.shiki_span]:text-(--shiki-light)",
+  "[.dark_&_.shiki:not(:where(.light_*))]:text-(--shiki-dark)",
+  "[.dark_&_.shiki:not(:where(.light_*))_span]:text-(--shiki-dark)",
+);
+
+// Row widths of the loading skeleton, varied like real code lines.
+const skeletonRows = [72, 54, 88, 40, 66, 80, 48];
+
+/**
+ * Documentation code block for prerendered Shiki HTML: a shell holding a mono
+ * title row, a copy control floating top-end and the scrollable highlighted
+ * code. Highlighting happens ahead of time (build or server), so the block
+ * itself ships no tokenizer. `bare` drops the shell for embedding in another
+ * surface, such as a source tab.
+ */
+export function HtmlCodeBlock({
+  code,
+  html,
+  title,
+  lang,
+  bare = false,
+  loading = false,
+  maxHeight,
+  labels: labelOverrides,
+  className,
+}: HtmlCodeBlockProps) {
+  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
+  const labels = { ...defaultHtmlLabels, ...labelOverrides };
+  const scroll = {
+    dir: "ltr" as const,
+    className: cn(shikiTheme, "overflow-auto"),
+    style: maxHeight === null || maxHeight === undefined ? undefined : { maxHeight },
+  };
+
+  const body = loading ? (
+    <SkeletonGroup
+      label={labels.loading}
+      className="flex flex-col gap-2.5 rounded-2xl bg-surface-inset p-5"
+    >
+      {skeletonRows.map((width) => (
+        <Skeleton
+          key={width}
+          className="h-3 rounded-full"
+          style={{ width: `${width}%` }}
+        />
+      ))}
+    </SkeletonGroup>
+  ) : html ? (
+    <Panel {...scroll} dangerouslySetInnerHTML={{ __html: html }} />
+  ) : (
+    <Panel {...scroll}>
+      <pre>
+        <code>{code}</code>
+      </pre>
+    </Panel>
+  );
+
+  const frame = (
+    <>
+      {title && (
+        <div className="flex h-9 items-center ps-3 pe-9 font-mono text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">{title}</span>
+        </div>
+      )}
+      {!loading && (
+        <CopyButton
+          value={code}
+          labels={{ copy: labels.copy, copied: labels.copied }}
+          className={cn("absolute end-2.5 z-10", title ? "top-2.5" : "top-3")}
+        />
+      )}
+      {body}
+    </>
+  );
+
+  const name = title ?? lang ?? labels.code;
+  return bare ? (
+    <div role="group" aria-label={name} className={cn("relative", className)}>
+      {frame}
+    </div>
+  ) : (
+    <Shell aria-label={name} className={cn("relative", className)}>
+      {frame}
+    </Shell>
+  );
+}

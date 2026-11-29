@@ -782,7 +782,7 @@ export const catalog: Array<CatalogEntry> = [
       "Code in an answer — filename, language, line numbers, wrap toggle, copy and collapse for long snippets.",
     category: "conversation",
     tags: ["reusable", "data"],
-    variants: ["Default", "Long"],
+    variants: ["Default", "Long", "Highlighted", "Loading"],
     status: "ready",
     rtl: true,
   },
