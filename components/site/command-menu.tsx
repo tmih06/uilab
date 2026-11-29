@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { Kbd } from "@/components/ui/key-hint";
 import { lazyNull } from "@/lib/lazy";
 import { useRouter } from "@/lib/navigation";
 import { useEffect, useState } from "react";
@@ -51,9 +52,7 @@ export function CommandMenu({ className }: { className?: string }) {
       >
         <Search className="size-3.5" aria-hidden="true" />
         <span className="flex-1 text-left">Search components…</span>
-        <kbd className="hidden rounded-full bg-surface-raised px-2 font-mono text-[0.6875rem] leading-5 sm:inline-block">
-          ⌘K
-        </kbd>
+        <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
       </button>
       {open && <CommandDialog open={open} onOpenChange={setOpen} onSelect={go} />}
     </>

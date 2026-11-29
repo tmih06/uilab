@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from "react";
+import { StatusPill } from "@/components/ui/status-pill";
 import type { CatalogEntry } from "@/lib/catalog";
 import { getCategory, getTag } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,9 @@ export function CardInfo({
           <Title className="flex min-w-0 items-center gap-2 font-medium">
             <span className="truncate">{entry.name}</span>
             {fresh && (
-              <span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 text-[0.6875rem] leading-none font-medium text-brand">
+              <StatusPill tone="brand" size="sm">
                 New
-              </span>
+              </StatusPill>
             )}
           </Title>
           <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">

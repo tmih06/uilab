@@ -56,8 +56,16 @@ export async function gotoComponent(page: Page, slug: string) {
   await expect(page.locator("main")).toBeVisible();
 }
 
-export async function switchVariant(page: Page, name: string) {
-  await page.getByRole("radio", { name }).click();
+/**
+ * Picks a preview variant. The switch is server rendered and answers a moment
+ * after the demo appears, so a first click can come too early.
+ */
+export async function switchVariant(page: Page, name: string, exact = false) {
+  const radio = page.getByRole("radio", { name, exact });
+  await expect(async () => {
+    await radio.click();
+    await expect(radio).toBeChecked({ timeout: 500 });
+  }).toPass();
 }
 
 export async function switchLocale(page: Page, locale: "EN" | "HE" | "AR") {

@@ -8,20 +8,33 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { ArrowUpRight, X } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Demo } from "@/components/docs/demo";
+import { X } from "@phosphor-icons/react";
+import { ArrowUpRight } from "lucide-react";
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { ResetButton, Switch } from "@/components/docs/component-preview";
-import { locales } from "@/components/docs/locales";
+import { PreviewDemo } from "@/components/docs/preview-demo";
+import {
+  choices,
+  languages,
+  motions,
+  ResetButton,
+} from "@/components/docs/component-preview";
+import { CopySetup } from "@/components/docs/copy-setup";
+import { FpsMeter } from "@/components/docs/fps-meter";
+import { morphPreview } from "@/components/docs/preview-morph";
+import { useForcedMotion, usePreviewTheme } from "@/components/docs/preview-tools";
+import { IconButton } from "@/components/ui/action-button";
+import { Segmented } from "@/components/ui/segmented-control";
+import { shellFrame } from "@/components/ui/surface";
 import type { CatalogEntry } from "@/lib/catalog";
 import { Link } from "@/lib/navigation";
 import { setOverlayHost } from "@/lib/overlay-host";
 import { cn } from "@/lib/utils";
 import { CardInfo } from "./card-info";
 import { FitStage } from "./fit-stage";
-import { createMorph } from "./quick-view-morph";
+import { CLOSE_MS, createMorph } from "./quick-view-morph";
+import { blendToPageTheme } from "./return-theme";
 import { ThemeToggle } from "./theme-toggle";
 
 export type QuickViewTarget = {
@@ -47,7 +60,7 @@ function sizes(demoHeight: number, infoWidth: number) {
   const style: CSSProperties & Record<"--stage" | "--beside" | "--side", string> = {
     "--stage": stage,
     // Less headroom than stacked: the buttons are not over the demo here.
-    "--beside": `max(28rem, ${demoHeight + 36}px)`,
+    "--beside": `max(40rem, ${demoHeight + 36}px)`,
     // Wide enough for the buttons at the top of the column.
     "--side": `${Math.max(infoWidth, 304)}px`,
   };
@@ -65,9 +78,14 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   const [landed, setLanded] = useState(reducedMotion);
   const morph = useRef<ReturnType<typeof createMorph> | null>(null);
   const leaving = useRef(false);
+  const sheet = useRef<HTMLElement | null>(null);
+  const playground = useRef<PlaygroundHandle>(null);
+  const { theme, toggle, follow } = usePreviewTheme();
+  const [reduced, setReduced] = useForcedMotion();
 
   const attach = useCallback(
     (panel: HTMLDivElement | null) => {
+      sheet.current = panel;
       if (!panel || morph.current) {
         return;
       }
@@ -124,12 +142,24 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       return;
     }
     leaving.current = true;
+    // First, so the way back moves as the device asks, not as the preview was set.
+    setReduced(false);
     setClosing(true);
-    if (origin.isConnected && !reducedMotion()) {
-      const closed = morph.current?.close();
-      // Takes the demo's own popups with it; the thumbnail copy travels back.
-      setLanded(false);
+    const panel = sheet.current;
+    if (panel && origin.isConnected && !reducedMotion()) {
+      // An open popup sits in the top layer and would not travel with the demo.
+      const live = landed && !panel.querySelector(":popover-open");
+      // Reads the colours before they start back, so the surfaces blend too.
+      const closed = morph.current?.close(live);
+      blendToPageTheme(panel, follow, CLOSE_MS);
+      if (live) {
+        playground.current?.restore();
+      } else {
+        setLanded(false);
+      }
       await closed;
+    } else {
+      follow();
     }
     // The card has to be back before focus can return to it.
     setPlaceholder(origin, false);
@@ -156,12 +186,20 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       <DialogContent className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl outline-none lg:max-w-6xl">
         <div
           ref={attach}
-          className="relative flex max-h-[calc(100dvh-1rem)] flex-col overflow-clip rounded-[1.375rem] bg-surface p-1.5 text-foreground lg:h-[min(var(--beside),calc(100dvh-1rem))] lg:flex-row lg:gap-1.5"
+          className={cn(
+            shellFrame,
+            "relative flex max-h-[calc(100dvh-1rem)] flex-col overflow-clip text-foreground lg:h-[min(var(--beside),calc(100dvh-1rem))] lg:flex-row lg:gap-1.5",
+            theme,
+          )}
           style={sizes(demoHeight, infoSize?.width ?? 0)}
         >
           <Playground
             entry={entry}
             live={landed}
+            reduced={reduced}
+            ref={playground}
+            onReducedChange={setReduced}
+            onThemeToggle={toggle}
             actions={
               <>
                 <Link
@@ -172,11 +210,15 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </Link>
                 <DialogClose
-                  aria-label="Close preview"
-                  className="inline-flex size-8 items-center justify-center rounded-full bg-surface-raised text-muted-foreground transition-[color,scale] duration-150 ease-ui-out hover:text-foreground active:scale-[0.97]"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                </DialogClose>
+                  render={
+                    <IconButton
+                      icon={X}
+                      iconWeight="bold"
+                      variant="secondary"
+                      label="Close preview"
+                    />
+                  }
+                />
               </>
             }
           >
@@ -218,15 +260,28 @@ function Control({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+type PlaygroundHandle = {
+  /** Morphs the component back to how the card shows it. */
+  restore: () => void;
+};
+
 /** The live demo, the card's own text and the controls that tweak the demo. */
 function Playground({
   entry,
   live,
+  reduced,
+  ref,
+  onReducedChange,
+  onThemeToggle,
   actions,
   children,
 }: {
   entry: CatalogEntry;
   live: boolean;
+  reduced: boolean;
+  ref: Ref<PlaygroundHandle>;
+  onReducedChange: (reduced: boolean) => void;
+  onThemeToggle: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Link to the full page and close, at the end of the top bar. */
   actions: ReactNode;
   children: ReactNode;
@@ -236,14 +291,53 @@ function Playground({
   const [locale, setLocale] = useState<DemoLocale>("en");
   const [width, setWidth] = useState<(typeof widths)[number]>("Full");
   const [run, setRun] = useState(0);
-  // Remounting puts the demo back as it started.
-  const reset = () => setRun((n) => n + 1);
+  // The demo arrives by the card's morph, so it starts without an entrance.
+  const [entrance, setEntrance] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  // Remounting puts the demo back as it started, entrance included.
+  const reset = () => {
+    setEntrance(true);
+    setRun((n) => n + 1);
+  };
+  // A new variant or language morphs from the old one instead of entering.
+  const swap = (change: () => void, keyboard: boolean) =>
+    morphPreview(
+      stage.current,
+      () => {
+        change();
+        setEntrance(false);
+        setRun((n) => n + 1);
+      },
+      keyboard,
+    );
+
+  useImperativeHandle(ref, () => ({
+    restore() {
+      const replaced = variant !== variants[0] || locale !== "en";
+      if (!replaced && width === "Full") {
+        return;
+      }
+      morphPreview(
+        stage.current,
+        () => {
+          setWidth("Full");
+          if (replaced) {
+            setVariant(variants[0]);
+            setLocale("en");
+            setEntrance(false);
+            setRun((n) => n + 1);
+          }
+        },
+        false,
+      );
+    },
+  }));
 
   return (
     <>
       <div data-flight="chrome" className="absolute top-3 right-3 z-20 flex gap-1.5">
         <ResetButton run={run} onReset={reset} />
-        <ThemeToggle />
+        <ThemeToggle label="Toggle preview theme" onClick={onThemeToggle} />
         {actions}
       </div>
       {/* Tall enough for the demo where the window allows; shrinks when it does not. */}
@@ -251,6 +345,15 @@ function Playground({
         data-flight="media"
         className="relative h-[var(--stage)] min-h-0 overflow-clip rounded-2xl bg-surface-inset lg:h-auto lg:min-w-0 lg:flex-1"
       >
+        {/* Fades in with the controls: the card it grows from has no dots. */}
+        <div
+          data-flight="chrome"
+          aria-hidden="true"
+          className="absolute inset-0 dot-board"
+        />
+        <div data-flight="chrome" dir="ltr" className="absolute bottom-3 left-3 z-20">
+          <FpsMeter />
+        </div>
         <div
           data-flight="media-copy"
           aria-hidden="true"
@@ -260,23 +363,24 @@ function Playground({
         <div data-flight="demo" className="absolute inset-0">
           <FitStage
             frameClassName="lg:top-3"
-            className={cn(
-              "transition-[max-width] duration-300 ease-ui-out motion-reduce:transition-none",
-              width === "Phone" ? "max-w-[24rem]" : "max-w-full",
-            )}
+            className={width === "Phone" ? "max-w-[24rem]" : "max-w-full"}
           >
             <div
+              ref={stage}
               dir={locale === "en" ? "ltr" : "rtl"}
               lang={locale}
               data-testid="component-demo"
+              data-motion={reduced ? "reduced" : undefined}
+              data-entrance={entrance ? undefined : "off"}
               className="flex w-full min-w-0 justify-center"
             >
               {live && (
-                <Demo
+                <PreviewDemo
                   key={`${variant}-${run}`}
                   slug={slug}
                   variant={variant}
                   locale={locale}
+                  entrance={entrance}
                 />
               )}
             </div>
@@ -284,50 +388,60 @@ function Playground({
         </div>
       </div>
       {/* Beside the demo, or under it on narrow screens. */}
-      <div className="flex shrink-0 flex-col sm:flex-row sm:items-start lg:w-[var(--side)] lg:flex-col lg:pt-11">
+      <div className="flex shrink-0 flex-col sm:flex-row sm:items-start lg:min-h-0 lg:w-[var(--side)] lg:flex-col lg:pt-11">
         {children}
         <div
           data-flight="chrome"
-          className="flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-2.5 sm:justify-end lg:flex-none lg:flex-col lg:flex-nowrap lg:justify-start lg:gap-3 lg:px-3"
+          className="flex min-w-0 flex-1 flex-wrap content-start gap-1.5 p-2.5 sm:justify-end lg:min-h-0 lg:flex-initial lg:justify-start lg:gap-3 lg:overflow-y-auto lg:px-3"
         >
           {variants.length > 1 && (
             <Control label="Variant">
-              <Switch
-                id={`quick-${slug}-variant`}
+              <Segmented
                 label="Variant"
-                options={variants}
+                options={choices(variants)}
                 value={variant}
-                onChange={(next) => {
-                  setVariant(next);
-                  reset();
-                }}
+                onValueChange={(next, { keyboard }) =>
+                  swap(() => setVariant(next), keyboard)
+                }
               />
             </Control>
           )}
           {rtl && (
             <Control label="Language">
-              <Switch
-                id={`quick-${slug}-locale`}
+              <Segmented
                 label="Language"
-                options={locales}
+                options={languages}
                 value={locale}
-                onChange={(next) => {
-                  setLocale(next);
-                  reset();
-                }}
-                uppercase
+                onValueChange={(next, { keyboard }) =>
+                  swap(() => setLocale(next), keyboard)
+                }
               />
             </Control>
           )}
           <Control label="Width">
-            <Switch
-              id={`quick-${slug}-width`}
+            <Segmented
               label="Width"
-              options={[...widths]}
+              options={choices(widths)}
               value={width}
-              onChange={setWidth}
+              onValueChange={(next, { keyboard }) =>
+                morphPreview(stage.current, () => setWidth(next), keyboard)
+              }
             />
           </Control>
+          <Control label="Motion">
+            <Segmented
+              label="Motion"
+              options={choices(motions)}
+              value={reduced ? "Reduced" : "System"}
+              onValueChange={(next) => {
+                onReducedChange(next === "Reduced");
+                reset();
+              }}
+            />
+          </Control>
+          <div className="w-full">
+            <CopySetup slug={slug} />
+          </div>
         </div>
       </div>
     </>
