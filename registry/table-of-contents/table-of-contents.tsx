@@ -35,8 +35,10 @@ export function TableOfContents({
   labels: labelOverrides,
   className,
 }: TableOfContentsProps) {
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = {
+    title: labelOverrides?.title ?? defaultLabels.title,
+    navigation: labelOverrides?.navigation ?? defaultLabels.navigation,
+  };
   const [activeId, setActiveId] = useState(items[0]?.id);
   // Keep the first render deterministic when the item list changes; the observer
   // takes over after mount.

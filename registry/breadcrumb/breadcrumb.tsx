@@ -34,8 +34,9 @@ export function Breadcrumb({
   labels: labelOverrides,
   className,
 }: BreadcrumbProps) {
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = {
+    navigation: labelOverrides?.navigation ?? defaultLabels.navigation,
+  };
 
   if (items.length === 0) {
     return null;
