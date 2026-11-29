@@ -80,9 +80,11 @@ export function TextLink({ className, ...props }: TextLinkProps) {
 export type ButtonLinkProps = LinkAnchorProps & {
   variant?: LinkVariant;
   size?: LinkSize;
-  /** Leading Phosphor icon. Line glyphs (check, x, arrows) render bold. */
+  /** Phosphor icon. Line glyphs (check, x, arrows) render bold. */
   icon?: Icon;
   iconWeight?: LinkIconWeight;
+  /** Which side of the text the icon sits on. */
+  iconSide?: "start" | "end";
 };
 
 /** Anchor with the same shape, sizes and visual variants as `Button`. */
@@ -91,23 +93,22 @@ export function ButtonLink({
   size = "sm",
   icon: IconComponent,
   iconWeight = "fill",
+  iconSide = "start",
   className,
   children,
   ...props
 }: ButtonLinkProps) {
+  const glyph = IconComponent && (
+    <IconComponent weight={iconWeight} className={glyphSizes[size]} aria-hidden="true" />
+  );
   return (
     <Anchor
       {...props}
       className={cn(buttonClasses({ variant, size }), reducePress, className)}
     >
-      {IconComponent && (
-        <IconComponent
-          weight={iconWeight}
-          className={glyphSizes[size]}
-          aria-hidden="true"
-        />
-      )}
+      {iconSide === "start" && glyph}
       {children}
+      {iconSide === "end" && glyph}
     </Anchor>
   );
 }
