@@ -96,6 +96,7 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
       ref={ref}
       aria-hidden="true"
       inert
+      data-entrance="off"
       className="pointer-events-none relative h-full w-full overflow-hidden select-none [content-visibility:auto]"
     >
       {mounted && (

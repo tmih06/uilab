@@ -4,6 +4,7 @@ import {
   demoArea,
   expectCleanBrowser,
   mockExternalServices,
+  switchVariant,
   watchBrowser,
 } from "./helpers";
 
@@ -165,7 +166,7 @@ test("variants that the walkthrough used to reach open in that state", async ({
     await page.goto(`/components/${slug}`, { waitUntil: "domcontentloaded" });
     // The demo is client-only, so seeing it means the page is interactive.
     await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
-    await page.getByRole("radio", { name: variant, exact: true }).click();
+    await switchVariant(page, variant, true);
     await expect(demoArea(page)).toContainText(shown);
   }
   expectCleanBrowser(watch);

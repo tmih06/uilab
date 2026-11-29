@@ -1,13 +1,21 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { Tabs as UiTabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ThemeToggle } from "@/components/site/theme-toggle";
+import { Button } from "@/components/ui/action-button";
+import { Segmented } from "@/components/ui/segmented-control";
+import { shellFrame } from "@/components/ui/surface";
+import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
-import { Demo } from "./demo";
 import type { DemoLocale } from "./demo";
 import { locales } from "./locales";
+import { FpsMeter } from "./fps-meter";
+import { PreviewDemo } from "./preview-demo";
+import { morphPreview } from "./preview-morph";
+import { useForcedMotion, usePreviewTheme } from "./preview-tools";
 import { prefetchSource, SourceCode } from "./source-code";
 
 export function ComponentPreview({
@@ -26,12 +34,35 @@ export function ComponentPreview({
   const [locale, setLocale] = useState<DemoLocale>("en");
   const dir = locale === "en" ? "ltr" : "rtl";
   const [run, setRun] = useState(0);
+  const [entrance, setEntrance] = useState(true);
+  const stage = useRef<HTMLDivElement>(null);
+  const { theme, toggle } = usePreviewTheme();
+  const [reduced, setReduced] = useForcedMotion();
+
+  // Remounting puts the demo back as it started, entrance included.
+  const replay = () => {
+    setEntrance(true);
+    setRun((n) => n + 1);
+  };
+  // A new variant or language morphs from the old one instead of entering.
+  const swap = (change: () => void, keyboard: boolean) =>
+    morphPreview(
+      stage.current,
+      () => {
+        change();
+        setEntrance(false);
+        setRun((n) => n + 1);
+      },
+      keyboard,
+    );
 
   return (
     <UiTabs
       defaultValue="preview"
       className={cn(
-        "flex flex-col gap-1.5 rounded-[1.375rem] bg-surface p-1.5",
+        shellFrame,
+        "flex flex-col gap-1.5 text-foreground",
+        theme,
         className,
       )}
     >
@@ -51,49 +82,61 @@ export function ComponentPreview({
             </TabsTab>
           ))}
         </TabsList>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {rtl && (
-            <Switch
-              id={`${slug}-locale`}
+            <Segmented
               label="Language"
-              options={locales}
+              options={languages}
               value={locale}
-              onChange={(next) => {
-                setLocale(next);
-                setRun((n) => n + 1);
-              }}
-              uppercase
+              onValueChange={(next, { keyboard }) =>
+                swap(() => setLocale(next), keyboard)
+              }
             />
           )}
           {variants.length > 1 && (
-            <Switch
-              id={`${slug}-variant`}
+            <Segmented
               label="Variant"
-              options={variants}
+              options={choices(variants)}
               value={variant}
-              onChange={(name) => {
-                setVariant(name);
-                setRun((n) => n + 1);
-              }}
+              onValueChange={(next, { keyboard }) =>
+                swap(() => setVariant(next), keyboard)
+              }
             />
           )}
-          <ResetButton run={run} onReset={() => setRun((n) => n + 1)} />
+          <Segmented
+            label="Motion"
+            options={choices(motions)}
+            value={reduced ? "Reduced" : "System"}
+            onValueChange={(next) => {
+              setReduced(next === "Reduced");
+              replay();
+            }}
+          />
+          <ThemeToggle label="Toggle preview theme" onClick={toggle} />
+          <ResetButton run={run} onReset={replay} />
         </div>
       </div>
       <TabsPanel value="preview" keepMounted className="data-closed:hidden">
-        <div className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden rounded-2xl bg-surface-inset px-4 py-12 sm:px-10 sm:py-16">
+        <div className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden rounded-2xl bg-surface-inset dot-board px-4 py-12 sm:px-10 sm:py-16">
           <div
+            ref={stage}
             dir={dir}
             lang={locale}
             data-testid="component-demo"
+            data-motion={reduced ? "reduced" : undefined}
+            data-entrance={entrance ? undefined : "off"}
             className="flex w-full justify-center"
           >
-            <Demo
+            <PreviewDemo
               key={`${variant}-${run}`}
               slug={slug}
               variant={variant}
               locale={locale}
+              entrance={entrance}
             />
+          </div>
+          <div dir="ltr" className="absolute bottom-3 left-3">
+            <FpsMeter />
           </div>
         </div>
       </TabsPanel>
@@ -104,71 +147,28 @@ export function ComponentPreview({
   );
 }
 
+/** Plain strings as segmented options. */
+export const choices = <T extends string>(values: ReadonlyArray<T>) =>
+  values.map((value) => ({ value, label: value }));
+
+export const languages = locales.map((value) => ({ value, label: value.toUpperCase() }));
+
+/** "System" follows the device; "Reduced" tries the reduced mode on this preview. */
+export const motions = ["System", "Reduced"] as const;
+
 export function ResetButton({ run, onReset }: { run: number; onReset: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onReset}
-      className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground/[0.05] px-3 text-[0.8125rem] font-medium text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.08] hover:text-foreground active:scale-[0.97]"
-    >
+    <Button onClick={onReset}>
       <motion.span
         key={run}
         initial={{ rotate: run ? -360 : 0 }}
         animate={{ rotate: 0 }}
-        transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+        transition={{ duration: 0.5, ease: EASE_OUT }}
         className="inline-flex"
       >
-        <RotateCcw className="size-3.5" aria-hidden="true" />
+        <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
       </motion.span>
       Reset
-    </button>
-  );
-}
-
-/** Pill radio group with a sliding highlight. */
-export function Switch<Value extends string>({
-  id,
-  label,
-  options,
-  value,
-  onChange,
-  uppercase = false,
-}: {
-  id: string;
-  label: string;
-  options: Array<Value>;
-  value: Value;
-  onChange: (value: Value) => void;
-  uppercase?: boolean;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="inline-flex h-8 items-center rounded-full bg-foreground/[0.05] p-0.5"
-    >
-      {options.map((name) => (
-        <button
-          key={name}
-          type="button"
-          role="radio"
-          aria-checked={value === name}
-          onClick={() => onChange(name)}
-          className={cn(
-            "relative h-full rounded-full px-3 text-[0.8125rem] text-muted-foreground transition-colors hover:text-foreground aria-checked:text-foreground",
-            uppercase && "uppercase",
-          )}
-        >
-          {value === name && (
-            <motion.span
-              layoutId={id}
-              transition={{ type: "spring", duration: 0.3, bounce: 0 }}
-              className="absolute inset-0 rounded-full bg-surface-raised"
-            />
-          )}
-          <span className="relative">{name}</span>
-        </button>
-      ))}
-    </div>
+    </Button>
   );
 }

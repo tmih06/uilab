@@ -9,7 +9,8 @@
 
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 const OPEN_MS = 440;
-const CLOSE_MS = 360;
+/** Long enough for the component to morph back to its default on the way. */
+export const CLOSE_MS = 480;
 const HAND_OVER_MS = 180;
 /** The width a thumbnail lays its demo out at before scaling it down. */
 const THUMBNAIL_STAGE = 600;
@@ -56,6 +57,7 @@ function reshape(
 /** A copy of the card's thumbnail, centred on a point inside the preview. */
 function copyThumbnail(thumbnail: Element, layer: HTMLElement, x: number, y: number) {
   const holder = document.createElement("div");
+  holder.dataset.entrance = "off";
   Object.assign(holder.style, { position: "absolute", left: `${x}px`, top: `${y}px` });
   holder.append(thumbnail.cloneNode(true));
   layer.replaceChildren(holder);
@@ -143,7 +145,7 @@ function buildTracks(card: HTMLElement, panel: HTMLElement) {
     }
   }
 
-  let copy: { holder: HTMLElement; arrived: string } | undefined;
+  let copy: { holder: HTMLElement; arrived: string; home: string } | undefined;
   const media = relative("media");
   if (media) {
     tracks.push({
@@ -170,7 +172,9 @@ function buildTracks(card: HTMLElement, panel: HTMLElement) {
         from: { transform: `${shift(0, 0)} scale(1)` },
         to: { transform: arrived },
       });
-      copy = { holder, arrived };
+      // Where the live component ends up so as to lie exactly over the thumbnail.
+      const home = `${shift(x - room.x - room.width / 2, y - room.y - room.height / 2)} scale(${scale / fitted})`;
+      copy = { holder, arrived, home };
     }
   }
 
@@ -245,8 +249,11 @@ export function createMorph(card: HTMLElement, panel: HTMLElement) {
       void settled([fade]).then(() => holder.remove());
     },
 
-    /** Resolves once the panel looks exactly like the card again. */
-    async close() {
+    /**
+     * Resolves once the panel looks exactly like the card again. `live` flies
+     * the component itself back, handing over to the thumbnail only on arrival.
+     */
+    async close(live: boolean) {
       closing = true;
       if (animations.length > 0) {
         // Still opening: turn around from wherever it has got to.
@@ -255,7 +262,15 @@ export function createMorph(card: HTMLElement, panel: HTMLElement) {
         }
       } else {
         const back = buildTracks(card, panel);
-        if (demo && back.copy) {
+        const frame = part(panel, "frame");
+        if (live && !copy && frame && back.copy) {
+          const { holder, home } = back.copy;
+          back.tracks.push(
+            { element: frame, from: { transform: home }, to: { transform: "none" } },
+            { element: frame, from: { opacity: 0 }, to: { opacity: 1 }, span: [0, 0.2] },
+            { element: holder, from: { opacity: 1 }, to: { opacity: 0 }, span: [0, 0.2] },
+          );
+        } else if (demo && back.copy) {
           demo.style.opacity = "0";
         }
         animations = play(back.tracks, CLOSE_MS, true);

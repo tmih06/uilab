@@ -5,7 +5,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-export function CopyButton({ value, className }: { value: string; className?: string }) {
+export function CopyButton({
+  value,
+  label,
+  className,
+}: {
+  value: string;
+  /** Visible name of what is copied; without it the button is the icon alone. */
+  label?: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -19,7 +28,9 @@ export function CopyButton({ value, className }: { value: string; className?: st
   return (
     <button
       type="button"
-      aria-label={copied ? "Copied" : "Copy to clipboard"}
+      aria-label={
+        copied ? "Copied" : label ? `Copy ${label.toLowerCase()}` : "Copy to clipboard"
+      }
       onClick={() => {
         navigator.clipboard.writeText(value).then(
           () => setCopied(true),
@@ -30,6 +41,8 @@ export function CopyButton({ value, className }: { value: string; className?: st
       }}
       className={cn(
         "inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.07] hover:text-foreground active:scale-[0.97]",
+        label &&
+          "h-8 w-auto gap-1.5 bg-foreground/[0.05] px-3 text-[0.8125rem] font-medium",
         className,
       )}
     >
@@ -48,6 +61,7 @@ export function CopyButton({ value, className }: { value: string; className?: st
           )}
         </motion.span>
       </AnimatePresence>
+      {label}
       <span className="sr-only" aria-live="polite">
         {copied ? "Copied" : ""}
       </span>

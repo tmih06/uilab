@@ -1,6 +1,8 @@
 "use client";
 
+import { Panel, shellFrame } from "@/components/ui/surface";
 import { Link } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import type { CatalogEntry } from "@/lib/catalog";
 import { loadDemo } from "@/components/docs/demo";
 import { CardInfo } from "./card-info";
@@ -36,14 +38,14 @@ export function ComponentCard({
         }}
         onPointerEnter={preload}
         onFocus={preload}
-        className="group flex flex-1 stagger-in flex-col rounded-[1.375rem] bg-surface p-1.5 transition-[background-color,scale] duration-200 ease-ui-out focus-visible:-outline-offset-2 active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]"
+        className={cn(
+          shellFrame,
+          "group flex flex-1 stagger-in flex-col transition-[background-color,scale] duration-200 ease-ui-out focus-visible:-outline-offset-2 active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]",
+        )}
       >
-        <div
-          data-flight="media"
-          className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-inset"
-        >
+        <Panel data-flight="media" className="relative aspect-[16/10] overflow-hidden">
           <ComponentThumbnail slug={entry.slug} variant={entry.variants[0]} />
-        </div>
+        </Panel>
         <CardInfo entry={entry} fresh={fresh} />
       </Link>
     </li>

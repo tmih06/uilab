@@ -1,6 +1,9 @@
 "use client";
 
-import { Tabs as UiTabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import type { ReactNode } from "react";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
+import { Panel, shellFrame } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import { CopyButton } from "./copy-button";
 
 const managers = {
@@ -10,38 +13,57 @@ const managers = {
   bun: "bunx --bun shadcn@latest add",
 } as const;
 
-export function InstallBlock({ url }: { url: string }) {
+// The manager last picked, so the next block opens on it.
+let preferred = "pnpm";
+
+export function InstallBlock({
+  url,
+  wrap = false,
+  aside,
+}: {
+  url: string;
+  /** Wraps a long command instead of scrolling it, for narrow places. */
+  wrap?: boolean;
+  /** Sits at the end of the package manager row. */
+  aside?: ReactNode;
+}) {
   return (
-    <UiTabs defaultValue="pnpm" className="rounded-[1.375rem] bg-surface p-1.5">
-      <TabsList
-        aria-label="Package manager"
-        className="mb-1.5 inline-flex h-8 items-center rounded-full bg-foreground/[0.05] p-0.5"
-      >
-        {Object.keys(managers).map((name) => (
-          <TabsTab
-            key={name}
-            value={name}
-            className="h-full rounded-full px-3 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground data-selected:bg-surface-raised data-selected:text-foreground"
-          >
-            {name}
-          </TabsTab>
-        ))}
-      </TabsList>
-      {Object.entries(managers).map(([name, command]) => {
-        const full = `${command} ${url}`;
-        return (
-          <TabsPanel
-            key={name}
-            value={name}
-            className="flex items-center gap-2 rounded-2xl bg-surface-inset py-1.5 pr-1.5 pl-4"
-          >
-            <code className="flex-1 overflow-x-auto py-1.5 font-mono text-[0.8125rem] whitespace-nowrap">
+    <Tabs
+      variant="pills"
+      defaultValue={preferred}
+      onValueChange={(next) => {
+        preferred = next;
+      }}
+      className={cn(shellFrame, "w-full gap-1.5")}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <TabList label="Package manager">
+          {Object.keys(managers).map((name) => (
+            <Tab key={name} value={name} className="h-7 px-2 font-mono text-xs">
+              {name}
+            </Tab>
+          ))}
+        </TabList>
+        {aside}
+      </div>
+      {Object.entries(managers).map(([name, command]) => (
+        <TabPanel key={name} value={name}>
+          <Panel className="flex items-center gap-2 py-1.5 ps-3.5 pe-1.5">
+            <code
+              dir="ltr"
+              className={cn(
+                "min-w-0 flex-1 py-1.5 font-mono",
+                wrap
+                  ? "text-xs wrap-anywhere"
+                  : "overflow-x-auto text-[0.8125rem] whitespace-nowrap",
+              )}
+            >
               <span className="text-muted-foreground">{command}</span> {url}
             </code>
-            <CopyButton value={full} />
-          </TabsPanel>
-        );
-      })}
-    </UiTabs>
+            <CopyButton value={`${command} ${url}`} />
+          </Panel>
+        </TabPanel>
+      ))}
+    </Tabs>
   );
 }

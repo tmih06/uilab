@@ -2,7 +2,25 @@
 
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* A `.light` or `.dark` element re-themes its subtree: previews have their own toggle. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+
+/* A preview marked `data-motion="reduced"` gets the reduced-motion styles too. */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion="reduced"] *) {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:not([data-motion="reduced"] *)) {
+      @slot;
+    }
+  }
+}
 
 /*
  * Theme tokens.
@@ -21,6 +39,84 @@
  *
  * The accent (--brand) is blue; status colors are saturated system hues.
  */
+/* Typed as colours so a closing preview can blend its theme back into the page's. */
+@property --background {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --surface-inset {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --surface-raised {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --muted-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --ring {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --brand {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --brand-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --positive {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --negative {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --warning {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --button-foreground {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+@property --button-edge {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+
+.light,
 :root {
   --font-geist-sans: "Geist Variable";
   --font-geist-mono: "Geist Mono Variable";
@@ -75,6 +171,31 @@
   --button-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.1);
   --button-secondary: linear-gradient(180deg, #1d1d1d 0%, #262626 100%);
   --button-secondary-hover: linear-gradient(180deg, #242424 0%, #2d2d2d 100%);
+}
+
+/* Colours resolve where they are declared, so a themed subtree declares them again. */
+:where(.light, .dark) {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  color: var(--foreground);
+}
+
+:where(.light) {
+  color-scheme: light;
+}
+:where(.dark) {
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -215,6 +336,30 @@
   }
 }
 
+/* The whiteboard behind a live preview. */
+@utility dot-board {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--foreground) 16%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-position: center;
+  background-size: 1.25rem 1.25rem;
+}
+
+[data-leaving] .tag-chip {
+  transition:
+    background-color 480ms ease-in-out,
+    color 480ms ease-in-out;
+}
+
+/* Pictures of components, and ones that arrive by morph, skip the Shell entrance. */
+@starting-style {
+  [data-entrance="off"] [data-shell] {
+    opacity: 1;
+    translate: none;
+  }
+}
+
 /* The parts of lenis/dist/lenis.css this site needs, inlined so no stylesheet
    waits on the lazy chunk. */
 .lenis.lenis-smooth {
@@ -249,8 +394,8 @@
 .code .shiki span {
   color: var(--shiki-light);
 }
-.dark .code .shiki,
-.dark .code .shiki span {
+.dark .code .shiki:not(:where(.light *)),
+.dark .code .shiki:not(:where(.light *)) span {
   color: var(--shiki-dark);
 }
 
@@ -277,11 +422,11 @@
     background: oklch(0.88 0.08 var(--h));
     color: oklch(0.35 0.16 var(--h));
   }
-  .dark .tag-chip {
+  .dark .tag-chip:not(:where(.light *)) {
     background: oklch(0.72 0.14 var(--h) / 0.16);
     color: oklch(0.82 0.12 var(--h));
   }
-  .dark .tag-chip[data-strong] {
+  .dark .tag-chip[data-strong]:not(:where(.light *)) {
     background: oklch(0.72 0.14 var(--h) / 0.26);
     color: oklch(0.9 0.1 var(--h));
   }
