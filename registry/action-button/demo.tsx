@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowClockwise, Check, PaperPlaneTilt, Trash, X } from "@phosphor-icons/react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
 import type { DemoLocale } from "@/components/docs/demo";
 
 const copy: Record<
@@ -18,6 +18,11 @@ const copy: Record<
     cancel: string;
     discard: string;
     secondaryMd: string;
+    open: string;
+    usage: string;
+    copy: string;
+    copyValue: (label: string) => string;
+    copied: string;
   }
 > = {
   en: {
@@ -32,6 +37,11 @@ const copy: Record<
     cancel: "Cancel",
     discard: "Discard",
     secondaryMd: "Secondary md",
+    open: "Open",
+    usage: "Usage",
+    copy: "Copy to clipboard",
+    copyValue: (label) => `Copy ${label.toLowerCase()}`,
+    copied: "Copied",
   },
   he: {
     applying: "מחיל",
@@ -45,6 +55,11 @@ const copy: Record<
     cancel: "ביטול",
     discard: "מחיקה",
     secondaryMd: "משני md",
+    open: "פתיחה",
+    usage: "שימוש",
+    copy: "העתקה ללוח",
+    copyValue: (label) => `העתקת ${label}`,
+    copied: "הועתק",
   },
   ar: {
     applying: "جارٍ التطبيق",
@@ -58,8 +73,15 @@ const copy: Record<
     cancel: "إلغاء",
     discard: "حذف",
     secondaryMd: "ثانوي md",
+    open: "فتح",
+    usage: "الاستخدام",
+    copy: "نسخ إلى الحافظة",
+    copyValue: (label) => `نسخ ${label}`,
+    copied: "نُسخ",
   },
 };
+
+const installCommand = "bunx shadcn@latest add action-button";
 
 export default function ActionButtonDemo({
   variant,
@@ -69,6 +91,11 @@ export default function ActionButtonDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
+  const copyLabels = {
+    copy: text.copy,
+    copyValue: text.copyValue,
+    copied: text.copied,
+  };
   if (variant === "States") {
     return (
       <div className="flex flex-col items-center gap-4">
@@ -112,6 +139,7 @@ export default function ActionButtonDemo({
         <Button variant="danger" icon={Trash}>
           {text.discard}
         </Button>
+        <Button variant="raised">{text.open}</Button>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button
@@ -125,6 +153,10 @@ export default function ActionButtonDemo({
         <Button variant="secondary" size="md">
           {text.secondaryMd}
         </Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <CopyButton value={installCommand} labels={copyLabels} />
+        <CopyButton value={installCommand} label={text.usage} labels={copyLabels} />
       </div>
     </div>
   );

@@ -6,7 +6,8 @@
 import { Check, Copy, TextAlignLeft } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/action-button";
+import { CopyButton, IconButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";

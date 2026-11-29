@@ -1,41 +1,154 @@
 import type { ComponentDocs } from "@/lib/docs/types";
 
 export const docs: ComponentDocs = {
-  usage: `import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui/link";
+  usage: `import { ArrowRight, BookOpen, GithubLogo } from "@phosphor-icons/react";
+import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui/link";
 
-<TextLink href="/docs">Docs</TextLink>
-<ButtonLink href="/components" variant="primary">Browse</ButtonLink>
-<Pager prev={{ href: "/a", name: "Previous" }} next={{ href: "/c", name: "Next" }} />`,
+<TextLink href="/docs/installation">Installation</TextLink>
+
+<ButtonLink href="/components" variant="primary" size="md" icon={BookOpen}>
+  Browse components
+</ButtonLink>
+
+<IconLink
+  href="https://github.com/tmih06/uilab"
+  external
+  icon={GithubLogo}
+  label="GitHub repository"
+/>
+
+<LinkCard
+  href="/components/action-button"
+  icon={BookOpen}
+  meta="Foundation"
+  title="Action Button"
+  description="Variants, sizes, icons and loading for actions."
+  aside={<ArrowRight weight="bold" className="size-4" aria-hidden="true" />}
+/>
+
+<Pager
+  prev={{ href: "/components/surface", name: "Surface" }}
+  next={{ href: "/components/text-field", name: "Text Field" }}
+/>`,
   props: [
     {
-      name: "TextLink",
-      type: "<a>",
-      description: "Inline muted-to-foreground text link.",
-    },
-    {
-      name: "ButtonLink",
-      type: "<a> + variant/size/icon",
-      description: "Anchor with the action-button visual variants.",
-    },
-    {
-      name: "IconLink",
-      type: "<a> + icon/label",
-      description: "Round icon-only anchor; label is required for accessibility.",
-    },
-    {
-      name: "LinkCard",
-      type: "<a>",
-      description: "Interactive surface card link for larger destinations.",
-    },
-    {
-      name: "Pager",
-      type: "{ prev?, next? }",
-      description: "Previous/next article navigation as linked cards.",
+      name: "href",
+      type: "string",
+      required: true,
+      description:
+        "Destination of every link primitive. `Pager` takes it on each `prev`/`next` item.",
     },
     {
       name: "external",
       type: "boolean",
-      description: "Adds target=_blank and rel=noreferrer to link primitives.",
+      default: "false",
+      description:
+        'Opens in a new tab and merges `noreferrer` into `rel`; existing tokens such as Pager\'s `prev`/`next` are preserved. An explicit `target` still wins. Passing `target="_blank"` manually also gains `noreferrer`.',
+    },
+    {
+      name: "disabled",
+      type: "boolean",
+      default: "false",
+      description:
+        "Removes the href, sets aria-disabled, drops keyboard focus and dims the link.",
+    },
+    {
+      name: "className",
+      type: "string",
+      description:
+        "Merged onto the anchor with cn; Pager also accepts per-item className.",
+    },
+    {
+      name: "TextLink",
+      type: "<a>",
+      description:
+        "Inline muted-foreground link that becomes foreground on hover, matching breadcrumbs and footer links.",
+    },
+    {
+      name: "ButtonLink.variant",
+      type: '"primary" | "secondary" | "quiet" | "danger"',
+      default: '"secondary"',
+      description: "The same four visual variants as Button; use one primary per view.",
+    },
+    {
+      name: "ButtonLink.size",
+      type: '"sm" | "md"',
+      default: '"sm"',
+      description: "Height 32px or 36px, matching Button.",
+    },
+    {
+      name: "ButtonLink.icon / iconWeight",
+      type: 'Icon / "fill" | "bold"',
+      default: '— / "fill"',
+      description: "Leading Phosphor icon; use bold for line glyphs such as arrows.",
+    },
+    {
+      name: "IconLink.icon",
+      type: "Icon",
+      required: true,
+      description: "Phosphor icon shown in the round icon-only anchor.",
+    },
+    {
+      name: "IconLink.label",
+      type: "string",
+      required: true,
+      description: "Accessible name; also the native title unless `title` is passed.",
+    },
+    {
+      name: "IconLink.variant / size",
+      type: "LinkVariant / LinkSize",
+      default: '"quiet" / "sm"',
+      description: "Same visual variants and 32px/36px icon sizes as IconButton.",
+    },
+    {
+      name: "LinkCard.meta / title / description",
+      type: "ReactNode",
+      description:
+        "Structured card content: small meta line, 15px medium title and 13px muted description.",
+    },
+    {
+      name: "LinkCard.icon / iconWeight",
+      type: 'Icon / "fill" | "bold"',
+      default: '— / "fill"',
+      description: "Leading icon in a tinted IconTile.",
+    },
+    {
+      name: "LinkCard.aside",
+      type: "ReactNode",
+      description: "End-side content such as an arrow, external icon or metadata.",
+    },
+    {
+      name: "LinkCard.children",
+      type: "ReactNode",
+      description:
+        "Custom free-form card layout. When structured props are present too, children render after them.",
+    },
+    {
+      name: "Pager.prev / next",
+      type: "PagerLink",
+      description:
+        "Cards for the previous and next page. Items accept anchor props plus `name`; either may be omitted.",
+    },
+    {
+      name: "Pager.labels",
+      type: "Partial<PagerLabels>",
+      default:
+        '{\n  pagination: "Pagination",\n  previous: "Previous",\n  next: "Next"\n}',
+      description:
+        "Visible Previous/Next strings and the nav landmark's accessible name.",
     },
   ],
+  types: `type LinkVariant = "primary" | "secondary" | "quiet" | "danger";
+type LinkSize = "sm" | "md";
+
+type PagerLink = Omit<LinkAnchorProps, "children" | "name"> & {
+  href: string;
+  name: React.ReactNode;
+};
+
+type PagerLabels = {
+  pagination: string;
+  previous: string;
+  next: string;
+};`,
 };

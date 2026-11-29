@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle, Clock, Warning, XCircle } from "@phosphor-icons/react";
-import { StatusPill, Tag } from "@/components/ui/status-pill";
+import { HueTag, StatusPill, Tag } from "@/components/ui/status-pill";
 import type { DemoLocale } from "@/components/docs/demo";
 
 const copy: Record<
@@ -59,12 +59,26 @@ export default function StatusPillDemo({
   const text = copy[locale];
   if (variant === "Tags") {
     return (
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <Tag>opus-5.5</Tag>
-        <Tag>http</Tag>
-        <Tag>stdio</Tag>
-        <Tag>feat/onboarding-de</Tag>
-        <Tag>.tsx</Tag>
+      <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <HueTag strong seed="reusable">
+            #reusable
+          </HueTag>
+          <HueTag seed="input">#input</HueTag>
+          <HueTag size="sm" seed="feedback">
+            #feedback
+          </HueTag>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <StatusPill mono>opus-5.5</StatusPill>
+          <StatusPill mono size="sm">
+            128k ctx
+          </StatusPill>
+          <Tag>http</Tag>
+          <Tag>stdio</Tag>
+          <Tag>feat/onboarding-de</Tag>
+          <Tag>.tsx</Tag>
+        </div>
       </div>
     );
   }

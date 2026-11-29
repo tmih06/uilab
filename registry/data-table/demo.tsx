@@ -6,8 +6,13 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
-import { DataTable } from "./data-table";
-import type { DataColumn, DataRow, DataTableLabels } from "./data-table";
+import { DataTable, DefinitionTable } from "./data-table";
+import type {
+  DataColumn,
+  DataRow,
+  DataTableLabels,
+  DefinitionColumn,
+} from "./data-table";
 
 type Customer = DataRow & {
   name: string;
@@ -240,6 +245,119 @@ const columnsFor = (text: Copy): Array<DataColumn<Customer>> => [
   },
 ];
 
+// The convenient documentation shape: rows stay plain objects, while the column
+// definitions own presentation and decide where a required marker belongs.
+type PropRow = {
+  name: string;
+  type: string;
+  default?: string;
+  required?: boolean;
+  description: string;
+};
+
+type PropRowKey = "data" | "columns" | "title" | "pageSize" | "labels";
+
+const propRows = (description: Record<PropRowKey, string>): Array<PropRow> => [
+  {
+    name: "data",
+    type: "R[] | null",
+    required: true,
+    description: description.data,
+  },
+  {
+    name: "columns",
+    type: "DataColumn<R>[]",
+    required: true,
+    description: description.columns,
+  },
+  {
+    name: "title",
+    type: "string",
+    required: true,
+    description: description.title,
+  },
+  {
+    name: "pageSize",
+    type: "number",
+    default: "6",
+    description: description.pageSize,
+  },
+  {
+    name: "labels",
+    type: "Partial<DataTableLabels>",
+    description: description.labels,
+  },
+];
+
+type DefinitionCopy = {
+  caption: string;
+  columns: Record<"name" | "type" | "default" | "description", string>;
+  required: string;
+  rows: Array<PropRow>;
+};
+
+const definitionCopy: Record<DemoLocale, DefinitionCopy> = {
+  en: {
+    caption: "DataTable props",
+    columns: {
+      name: "Prop",
+      type: "Type",
+      default: "Default",
+      description: "Description",
+    },
+    required: "required",
+    rows: propRows({
+      data: "Rows. Pass null while they load.",
+      columns: "Column order, labels, alignment, format and sorting.",
+      title: "Header title and accessible table caption.",
+      pageSize: "Rows per page.",
+      labels: "Overrides the interface strings.",
+    }),
+  },
+  he: {
+    caption: "המאפיינים של DataTable",
+    columns: { name: "מאפיין", type: "סוג", default: "ברירת מחדל", description: "תיאור" },
+    required: "חובה",
+    rows: propRows({
+      data: "שורות. אפשר להעביר null בזמן הטעינה.",
+      columns: "סדר העמודות, התוויות, היישור, העיצוב והמיון.",
+      title: "כותרת הטבלה והכיתוב הנגיש שלה.",
+      pageSize: "מספר השורות בעמוד.",
+      labels: "מחליף את מחרוזות הממשק.",
+    }),
+  },
+  ar: {
+    caption: "خصائص DataTable",
+    columns: {
+      name: "الخاصية",
+      type: "النوع",
+      default: "الافتراضي",
+      description: "الوصف",
+    },
+    required: "مطلوب",
+    rows: propRows({
+      data: "الصفوف. مرّر null أثناء التحميل.",
+      columns: "ترتيب الأعمدة وتسمياتها ومحاذاتها وتنسيقها وفرزها.",
+      title: "عنوان الترويسة والتسمية التوضيحية للجدول.",
+      pageSize: "عدد الصفوف في الصفحة.",
+      labels: "يستبدل سلاسل الواجهة.",
+    }),
+  },
+};
+
+const definitionColumnsFor = (text: DefinitionCopy): Array<DefinitionColumn<PropRow>> => [
+  {
+    key: "name",
+    label: text.columns.name,
+    mono: true,
+    nowrap: true,
+    isRequired: (row) => row.required === true,
+  },
+  { key: "type", label: text.columns.type, mono: true, small: true, muted: true },
+  { key: "default", label: text.columns.default, mono: true, small: true, muted: true },
+  { key: "description", label: text.columns.description, muted: true },
+];
+
 // Selectable demo picks the two at-risk accounts, as an agent would before a follow-up.
 const pick: Array<MockStep<Array<string>>> = [
   { delay: 1400, apply: () => ["c3"] },
@@ -254,7 +372,23 @@ export default function DataTableDemo(props: {
   if (props.variant === "Skeleton") {
     return <DataTableSkeletonDemo {...props} />;
   }
+  if (props.variant === "Definitions") {
+    return <DefinitionTableDemo {...props} />;
+  }
   return <DataTableLiveDemo {...props} />;
+}
+
+function DefinitionTableDemo({ locale = "en" }: { locale?: DemoLocale }) {
+  const text = definitionCopy[locale];
+  return (
+    <DefinitionTable
+      rows={text.rows}
+      columns={definitionColumnsFor(text)}
+      caption={text.caption}
+      labels={{ required: text.required }}
+      className="max-w-2xl"
+    />
+  );
 }
 
 function DataTableSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {

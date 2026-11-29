@@ -2,19 +2,23 @@ import type { ComponentDocs } from "@/lib/docs/types";
 
 export const docs: ComponentDocs = {
   usage: `import { Check, Trash } from "@phosphor-icons/react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
 
 <Button variant="primary" icon={Check} iconWeight="bold" onClick={approve}>
   Approve
 </Button>
 <Button variant="secondary" loading={saving}>Save</Button>
-<IconButton icon={Trash} label="Delete" variant="danger" onClick={remove} />`,
+<Button variant="raised">Open</Button>
+<IconButton icon={Trash} label="Delete" variant="danger" onClick={remove} />
+<CopyButton value={command} />
+<CopyButton value={usage} label="Usage" />`,
   props: [
     {
       name: "variant",
-      type: '"primary" | "secondary" | "quiet" | "danger"',
+      type: '"primary" | "secondary" | "quiet" | "danger" | "raised"',
       default: '"secondary"',
-      description: "Primary is the silver gradient; use one per view.",
+      description:
+        "Primary is the silver gradient; use one per view. Raised is a flat surface-raised control.",
     },
     {
       name: "size",
@@ -54,5 +58,34 @@ import { Button, IconButton } from "@/components/ui/action-button";
       default: '"top" / "center"',
       description: "Where the tooltip sits relative to the button.",
     },
+    {
+      name: "CopyButton.value",
+      type: "string",
+      required: true,
+      description: "Text written to the clipboard.",
+    },
+    {
+      name: "CopyButton.label",
+      type: "string",
+      description:
+        "Visible label. With it the button is a pill; without it, a compact icon button.",
+    },
+    {
+      name: "CopyButton.labels",
+      type: "Partial<CopyButtonLabels>",
+      description:
+        "Copy, copy-with-label and copied strings. Copied shows a check for 1.6s; clipboard failure leaves the button unchanged.",
+    },
+    {
+      name: "buttonClasses",
+      type: "(options?: { variant?: ButtonVariant; size?: ButtonSize; iconOnly?: boolean }) => string",
+      description:
+        "Reusable class recipe for button-like links and other anchor-based primitives.",
+    },
   ],
+  types: `type CopyButtonLabels = {
+  copy: string;
+  copyValue: (label: string) => string;
+  copied: string;
+};`,
 };
