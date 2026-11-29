@@ -12,11 +12,22 @@ import { cn } from "@/lib/utils";
 
 type DivProps = React.ComponentProps<"div">;
 
-/** Outer frame. Headers and footers sit in its padding, content in panels. */
+/** The frame's look alone, for an element that cannot be a `Shell`, such as a link. */
+export const shellFrame = "rounded-[1.375rem] bg-surface p-1.5";
+
+/**
+ * Outer frame. Headers and footers sit in its padding, content in panels. It
+ * rises into place as it appears; the markup itself is the resting state.
+ */
 export function Shell({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
-      className={cn("@container w-full rounded-[1.375rem] bg-surface p-1.5", className)}
+      data-shell=""
+      className={cn(
+        shellFrame,
+        "@container w-full transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-1.5 starting:opacity-0 motion-reduce:starting:translate-y-0",
+        className,
+      )}
       {...props}
     />
   );
