@@ -50,7 +50,7 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
 | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `registry/<name>/`           | Components: the single source of truth. `demo.tsx` and `docs.ts` hold each component's preview and docs. |
 | `registry/use-mock-run/`     | Scripted runs that drive every preview. No component depends on it.                                      |
-| `lib/catalog.ts`             | Component metadata: names, categories, variants.                                                         |
+| `lib/catalog.ts`             | Component metadata: names, categories, reuse/type tags, variants.                                        |
 | `lib/site.ts`                | Brand values: name, URL, GitHub.                                                                         |
 | `src/globals.css`            | Theme tokens. The registry `theme` item is generated from this file.                                     |
 | `scripts/build-registry.mts` | Writes `registry.json`, then runs `shadcn build` into `public/r/`.                                       |
@@ -61,7 +61,8 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
 1. Create `registry/<slug>/<slug>.tsx`, `demo.tsx` and `docs.ts`. Start the component
    file with the two license lines every component has; the registry build fails
    without them.
-2. Add an entry to `lib/catalog.ts`.
+2. Add an entry to `lib/catalog.ts`, including one reuse tag (`reusable`, `ai` or
+   `scenario`) and the type tags that describe it.
 3. Import shared primitives as `@/components/ui/<name>` and motion values from
    `@/lib/motion-tokens`. The registry build reads each file's imports and fills in npm
    and registry dependencies on its own.

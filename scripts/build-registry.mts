@@ -94,6 +94,7 @@ const items = [
         title: entry.name,
         description: entry.description,
         categories: [entry.category],
+        meta: { tags: entry.tags },
         dependencies: deps.dependencies,
         registryDependencies: [`${base}/r/theme.json`, ...deps.registryDependencies],
         files: [{ path, type: "registry:ui" }],

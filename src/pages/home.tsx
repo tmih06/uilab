@@ -1,7 +1,7 @@
-import { ComponentCard } from "@/components/site/component-card";
+import { ComponentBrowser } from "@/components/site/component-browser";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
-import { catalog, isNew, newestFirst } from "@/lib/catalog";
+import { catalog, newestFirst } from "@/lib/catalog";
 import { absoluteUrl, componentListNode, JsonLd, pageSchemaNodes } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { useStaticData } from "@/src/static-data";
@@ -37,15 +37,7 @@ export function HomePage() {
               {catalog.length} components
             </span>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {entries.map((entry) => (
-              <ComponentCard
-                key={entry.slug}
-                entry={entry}
-                fresh={isNew(entry, buildTime)}
-              />
-            ))}
-          </ul>
+          <ComponentBrowser entries={entries} buildTime={buildTime} />
         </section>
       </main>
       <SiteFooter />

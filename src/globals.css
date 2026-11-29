@@ -253,3 +253,120 @@
 .dark .code .shiki span {
   color: var(--shiki-dark);
 }
+
+/*
+ * Catalog tags: a per-tag hue (`--h`, set inline from a hash of the label)
+ * feeds a tinted pill. `data-strong` (reuse tier, category) is a touch heavier.
+ */
+@layer components {
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.5rem;
+    padding-inline: 0.625rem;
+    border-radius: 999px;
+    background: oklch(0.93 0.05 var(--h));
+    color: oklch(0.42 0.15 var(--h));
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .tag-chip[data-strong] {
+    background: oklch(0.88 0.08 var(--h));
+    color: oklch(0.35 0.16 var(--h));
+  }
+  .dark .tag-chip {
+    background: oklch(0.72 0.14 var(--h) / 0.16);
+    color: oklch(0.82 0.12 var(--h));
+  }
+  .dark .tag-chip[data-strong] {
+    background: oklch(0.72 0.14 var(--h) / 0.26);
+    color: oklch(0.9 0.1 var(--h));
+  }
+
+  /*
+   * Filter pills: one highlight slides between them. Until it has been placed,
+   * the active pill paints its own background.
+   */
+  .filter-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 999px;
+    background: var(--foreground);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .filter-nav[data-ready] .filter-indicator {
+    opacity: 1;
+    transition:
+      transform 480ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      width 480ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      height 480ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      opacity 150ms linear;
+  }
+  .filter-pill {
+    background-color: var(--surface);
+    color: color-mix(in oklab, var(--foreground) 80%, transparent);
+    transition:
+      color 300ms cubic-bezier(0.45, 0, 0.1, 1) 90ms,
+      background-color 150ms var(--ease-ui-out);
+  }
+  .filter-pill:hover {
+    background-color: var(--surface-raised);
+    color: var(--foreground);
+  }
+  .filter-pill[aria-current] {
+    background-color: var(--foreground);
+    color: var(--background);
+  }
+  .filter-nav[data-ready] .filter-pill[aria-current] {
+    background-color: transparent;
+  }
+
+  /*
+   * Morph slots: the active variant is in flow, the others wait invisibly in the
+   * same spot. They cross-fade through a blur, the one leaving drifting up and
+   * the one arriving rising from below.
+   */
+  [data-morph] {
+    position: relative;
+  }
+  [data-morph] > [data-variant] {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    visibility: hidden;
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(6px);
+    pointer-events: none;
+    transition:
+      opacity 170ms linear,
+      filter 200ms linear,
+      transform 450ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      visibility 0s linear 450ms;
+  }
+  [data-morph] > [data-variant][data-leaving] {
+    transform: translateY(-6px);
+  }
+  [data-morph] > [data-variant][data-active] {
+    position: relative;
+    visibility: visible;
+    opacity: 1;
+    filter: none;
+    transform: none;
+    pointer-events: auto;
+    transition-delay: 30ms, 30ms, 30ms, 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .filter-pill,
+    .filter-nav[data-ready] .filter-indicator,
+    [data-morph] > [data-variant] {
+      transition: none;
+    }
+  }
+}

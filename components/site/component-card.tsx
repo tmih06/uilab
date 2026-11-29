@@ -3,9 +3,10 @@
 import { Link } from "@/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { CatalogEntry } from "@/lib/catalog";
-import { getCategory } from "@/lib/catalog";
+import { getCategory, getTag } from "@/lib/catalog";
 import { loadDemo } from "@/components/docs/demo";
 import { ComponentThumbnail } from "./component-thumbnail";
+import { tagHue } from "./tag-chip";
 
 export function ComponentCard({
   entry,
@@ -33,7 +34,7 @@ export function ComponentCard({
   };
 
   return (
-    <li className="flex">
+    <li className="flex [contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
       <Link
         href={`/components/${entry.slug}`}
         // Preview plays on mouse hover and keyboard focus only. On touch, swapping
@@ -48,7 +49,7 @@ export function ComponentCard({
           }
         }}
         onBlur={() => setPlaying(false)}
-        className="group flex flex-1 stagger-in flex-col rounded-[1.375rem] bg-surface p-1.5 transition-[background-color,scale] duration-200 ease-ui-out active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]"
+        className="group flex flex-1 stagger-in flex-col rounded-[1.375rem] bg-surface p-1.5 transition-[background-color,scale] duration-200 ease-ui-out focus-visible:-outline-offset-2 active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]"
       >
         <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-surface-inset">
           <ComponentThumbnail
@@ -57,7 +58,7 @@ export function ComponentCard({
             playing={playing}
           />
         </div>
-        <div className="flex flex-col gap-1 px-3 pt-3 pb-2.5">
+        <div className="flex flex-col gap-1 px-3 pt-3 pb-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex min-w-0 items-center gap-2 font-medium">
               <span className="truncate">{entry.name}</span>
@@ -74,10 +75,24 @@ export function ComponentCard({
           <p className="line-clamp-2 text-sm text-muted-foreground">
             {entry.description}
           </p>
-          <p className="mt-1.5 text-[0.8125rem] text-muted-foreground/80">
-            {getCategory(entry.category).name}
-          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {entry.tags.map((id) => {
+              const tag = getTag(id);
+              return tag.group === "pattern" ? (
+                <span
+                  key={id}
+                  className="tag-chip h-5 px-2 text-[0.6875rem]"
+                  style={tagHue(id)}
+                >
+                  #{id}
+                </span>
+              ) : null;
+            })}
+          </div>
         </div>
+        <p className="mt-auto px-3 pb-2.5 text-[0.8125rem] text-muted-foreground/80">
+          {`${getTag(entry.tags[0]).name} · ${getCategory(entry.category).name}`}
+        </p>
       </Link>
     </li>
   );

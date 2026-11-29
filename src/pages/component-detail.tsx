@@ -4,7 +4,8 @@ import { ComponentPreview } from "@/components/docs/component-preview";
 import { InstallBlock } from "@/components/docs/install-block";
 import { PropsTable } from "@/components/docs/props-table";
 import { Badge, DocsPage, DocsSection, Placeholder } from "@/components/site/docs-page";
-import { getCategory, getEntry, getNeighbors } from "@/lib/catalog";
+import { tagHue } from "@/components/site/tag-chip";
+import { getCategory, getEntry, getNeighbors, getTag } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import { absoluteUrl, componentSoftwareNode, JsonLd, pageSchemaNodes } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
@@ -67,6 +68,17 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
               {entry.variants.length === 1 ? "variant" : "variants"}
             </Badge>
             {entry.status === "planned" && <Badge>In progress</Badge>}
+            <span className="tag-chip" data-strong style={tagHue(entry.tags[0])}>
+              {getTag(entry.tags[0]).name}
+            </span>
+            <span className="tag-chip" data-strong style={tagHue(entry.category)}>
+              {getCategory(entry.category).name}
+            </span>
+            {entry.tags.slice(1).map((id) => (
+              <span key={id} className="tag-chip" style={tagHue(id)}>
+                #{id}
+              </span>
+            ))}
             <a
               href={sourceUrl}
               target="_blank"
