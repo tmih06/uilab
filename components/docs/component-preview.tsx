@@ -7,6 +7,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Demo } from "./demo";
 import type { DemoLocale } from "./demo";
+import { locales } from "./locales";
 import { prefetchSource, SourceCode } from "./source-code";
 
 export function ComponentPreview({
@@ -76,22 +77,7 @@ export function ComponentPreview({
               }}
             />
           )}
-          <button
-            type="button"
-            onClick={() => setRun((n) => n + 1)}
-            className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground/[0.05] px-3 text-[0.8125rem] font-medium text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.08] hover:text-foreground active:scale-[0.97]"
-          >
-            <motion.span
-              key={run}
-              initial={{ rotate: run ? -360 : 0 }}
-              animate={{ rotate: 0 }}
-              transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-              className="inline-flex"
-            >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
-            </motion.span>
-            Replay
-          </button>
+          <ResetButton run={run} onReset={() => setRun((n) => n + 1)} />
         </div>
       </div>
       <TabsPanel value="preview" keepMounted className="data-closed:hidden">
@@ -118,10 +104,29 @@ export function ComponentPreview({
   );
 }
 
-const locales: Array<DemoLocale> = ["en", "he", "ar"];
+export function ResetButton({ run, onReset }: { run: number; onReset: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onReset}
+      className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground/[0.05] px-3 text-[0.8125rem] font-medium text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.08] hover:text-foreground active:scale-[0.97]"
+    >
+      <motion.span
+        key={run}
+        initial={{ rotate: run ? -360 : 0 }}
+        animate={{ rotate: 0 }}
+        transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+        className="inline-flex"
+      >
+        <RotateCcw className="size-3.5" aria-hidden="true" />
+      </motion.span>
+      Reset
+    </button>
+  );
+}
 
 /** Pill radio group with a sliding highlight. */
-function Switch<Value extends string>({
+export function Switch<Value extends string>({
   id,
   label,
   options,

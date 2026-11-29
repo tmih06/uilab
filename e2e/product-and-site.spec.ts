@@ -53,6 +53,10 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     const watch = watchBrowser(page);
     await gotoComponent(page, "toast-stack");
     await switchVariant(page, "Actions");
+    // Nothing plays by itself; each toast comes from its button.
+    for (const name of ["Success", "Error", "With action"]) {
+      await page.getByRole("button", { name }).click();
+    }
     await expect(
       page.locator('[data-slot="toast-title"]', { hasText: "Link copied" }).first(),
     ).toBeVisible({ timeout: 2000 });

@@ -55,7 +55,7 @@ export async function renderDemoThumbnail(slug: string, variant: string) {
   await load;
   const errors: Array<unknown> = [];
   const result = await prerenderToNodeStream(
-    <Demo slug={slug} variant={variant} autoplay={false} thumbnail />,
+    <Demo slug={slug} variant={variant} thumbnail />,
     {
       identifierPrefix: `thumb-${slug}-`,
       onError(error) {

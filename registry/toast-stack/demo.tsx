@@ -162,7 +162,9 @@ export default function ToastStackDemo({
         <Button onClick={() => toast.success(text.copied)}>{text.buttons.success}</Button>
         <Button
           onClick={() =>
-            toast.error(text.couldntSend, { description: text.checkConnection })
+            actions
+              ? toast.error(text.unreachable, { description: text.timedOut })
+              : toast.error(text.couldntSend, { description: text.checkConnection })
           }
         >
           {text.buttons.error}
@@ -181,7 +183,8 @@ export default function ToastStackDemo({
         </Button>
         <Button
           onClick={() =>
-            toast(text.deleted, {
+            toast(actions ? text.archived : text.deleted, {
+              description: actions ? text.chatName : undefined,
               action: { label: text.undo, onClick: () => toast(text.restored) },
             })
           }

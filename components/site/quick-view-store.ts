@@ -1,0 +1,93 @@
+import { loadDemo } from "@/components/docs/demo";
+import type { CatalogEntry } from "@/lib/catalog";
+import { lazyNull } from "@/lib/lazy";
+import type { QuickViewTarget } from "./quick-view-dialog";
+import { loadSnapshot } from "./thumbnail-snapshot";
+
+export const QuickViewDialog = lazyNull<{ target: QuickViewTarget }>(async () => ({
+  default: (await import("./quick-view-dialog")).QuickViewDialog,
+}));
+
+let show: ((target: QuickViewTarget) => void) | undefined;
+
+/** Fetches the dialog ahead of a click, so the first morph does not wait for it. */
+export function preloadQuickView() {
+  void QuickViewDialog.preload().catch(() => undefined);
+}
+
+/** Registers the mounted host; returns the matching unregister. */
+export function connectQuickView(host: (target: QuickViewTarget) => void) {
+  show = host;
+  return () => {
+    show = undefined;
+  };
+}
+
+/**
+ * How big a component is at full size, read off its thumbnail. Wrappers that
+ * only stretch around their one child are looked through.
+ */
+function measure(root: Element | null) {
+  let element = root?.querySelector<HTMLElement>(":scope > *");
+  while (element?.children.length === 1) {
+    const child = element.querySelector<HTMLElement>(":scope > *");
+    if (!child || child.offsetHeight < element.offsetHeight - 4) {
+      break;
+    }
+    element = child;
+  }
+  return { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
+}
+
+async function demoSize(card: HTMLElement, slug: string) {
+  const drawn = card.querySelector('[data-flight="media"] > div > div');
+  if (drawn?.hasChildNodes()) {
+    return measure(drawn);
+  }
+  // Clicked before the card drew its thumbnail: lay the same markup out unseen.
+  const html = await loadSnapshot(slug);
+  const stage = document.createElement("div");
+  stage.style.cssText =
+    "position:absolute;visibility:hidden;left:-9999px;width:600px;display:flex;justify-content:center";
+  stage.innerHTML = html ?? "";
+  document.body.append(stage);
+  const size = measure(stage);
+  stage.remove();
+  return size;
+}
+
+let pending = false;
+
+/** Returns false when no host is mounted, so the caller can navigate instead. */
+export function openQuickView(entry: CatalogEntry, origin: HTMLElement, fresh?: boolean) {
+  if (!show) {
+    return false;
+  }
+  if (!pending) {
+    pending = true;
+    // Open only once the code is here, so nothing pops in halfway through the morph.
+    void Promise.all([
+      demoSize(origin, entry.slug),
+      QuickViewDialog.preload(),
+      loadDemo(entry.slug),
+    ])
+      .then(
+        ([size]) => {
+          const info = origin.querySelector<HTMLElement>('[data-flight="info"]');
+          show?.({
+            entry,
+            origin,
+            fresh,
+            infoSize: info && { width: info.offsetWidth, height: info.offsetHeight },
+            demoSize: size,
+            id: Date.now(),
+          });
+        },
+        () => window.location.assign(`/components/${entry.slug}`),
+      )
+      .finally(() => {
+        pending = false;
+      });
+  }
+  return true;
+}

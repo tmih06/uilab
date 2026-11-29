@@ -27,7 +27,7 @@ test.describe("popup and overlay primitives", () => {
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toBeHidden();
     await page
-      .getByRole("button", { name: "Replay" })
+      .getByRole("button", { name: "Reset" })
       .first()
       .evaluate((el) => el.focus());
     await page.keyboard.press("Tab");
