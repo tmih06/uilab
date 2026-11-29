@@ -1,3 +1,4 @@
+import { getTag } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import { siteConfig } from "@/lib/site";
 
@@ -219,6 +220,7 @@ export function componentSoftwareNode(entry: CatalogEntry) {
     "@id": `${url}#software`,
     name: entry.name,
     description: entry.description,
+    keywords: entry.tags.map((id) => getTag(id).name).join(", "),
     url,
     codeRepository: `${siteConfig.github}/tree/main/registry/${entry.slug}`,
     programmingLanguage: "TypeScript",

@@ -1,4 +1,4 @@
-import { catalog, getCategory } from "@/lib/catalog";
+import { catalog, getCategory, getTag } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import { componentDocs } from "@/lib/docs";
 import { siteConfig } from "@/lib/site";
@@ -27,6 +27,7 @@ export function componentSection(entry: CatalogEntry) {
     entry.description,
     "",
     `- Category: ${getCategory(entry.category).name}`,
+    `- Tags: ${entry.tags.map((id) => getTag(id).name).join(", ")}`,
     `- Docs: ${siteConfig.url}/components/${entry.slug}`,
     `- Install: \`${installCommand(entry.slug)}\``,
     "",
@@ -65,7 +66,7 @@ export function llmsTxt() {
     "",
     ...catalog.map(
       (entry) =>
-        `- [${entry.name}](${siteConfig.url}/components/${entry.slug}): ${entry.description} (${getCategory(entry.category).name}). Install: \`${installCommand(entry.slug)}\``,
+        `- [${entry.name}](${siteConfig.url}/components/${entry.slug}): ${entry.description} (${getCategory(entry.category).name}; tags: ${entry.tags.map((id) => getTag(id).name).join(", ")}). Install: \`${installCommand(entry.slug)}\``,
     ),
     "",
   ];

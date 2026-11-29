@@ -10,7 +10,7 @@ import {
   CommandList,
 } from "@ui-sdk/react/command";
 import { ArrowRight, Box, FileText, Search } from "lucide-react";
-import { docsPages, entriesByCategory } from "@/lib/catalog";
+import { docsPages, entriesByCategory, getTag } from "@/lib/catalog";
 
 const groups = entriesByCategory();
 
@@ -64,7 +64,11 @@ export function CommandPalette({ onSelect }: { onSelect: (href: string) => void 
                 key={entry.slug}
                 value={`/components/${entry.slug}`}
                 label={entry.name}
-                keywords={[entry.description, group.name]}
+                keywords={[
+                  entry.description,
+                  group.name,
+                  ...entry.tags.map((id) => getTag(id).name),
+                ]}
                 className={itemClass}
               >
                 <Box className="size-4 text-muted-foreground" aria-hidden="true" />
