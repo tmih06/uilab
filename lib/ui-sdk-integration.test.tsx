@@ -43,6 +43,8 @@ function hasRegistryItems(value: unknown): value is RegistryItems {
 const migrated = [
   "action-menu",
   "choice-controls",
+  "command-palette",
+  "sidebar-nav",
   "disclosure",
   "modal-sheet",
   "popover-panel",

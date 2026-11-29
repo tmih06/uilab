@@ -139,24 +139,26 @@ export function TabList({
   );
 }
 
-export function Tab({
-  value,
-  count,
-  disabled,
-  className,
-  children,
-}: {
+type UiTabsTabProps = React.ComponentProps<typeof UiTabsTab>;
+
+export type TabProps = Omit<
+  UiTabsTabProps,
+  "value" | "disabled" | "className" | "children"
+> & {
   value: string;
   /** Small number after the label, e.g. unread items. */
   count?: number;
   disabled?: boolean;
   className?: string;
   children: React.ReactNode;
-}) {
+};
+
+export function Tab({ value, count, disabled, className, children, ...props }: TabProps) {
   return (
     <UiTabsTab
       value={value}
       disabled={disabled}
+      {...props}
       className={cn(
         "group relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:opacity-40",
         "text-muted-foreground hover:text-foreground data-selected:text-foreground",

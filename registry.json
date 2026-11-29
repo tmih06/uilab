@@ -112,7 +112,8 @@
         ]
       },
       "dependencies": [
-        "@phosphor-icons/react"
+        "@phosphor-icons/react",
+        "motion"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -2765,6 +2766,182 @@
       "files": [
         {
           "path": "registry/artifact-panel/artifact-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "link-pills",
+      "type": "registry:ui",
+      "title": "Link Pills",
+      "description": "Anchor filter pills with counts and a sliding highlight.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "input",
+          "layout"
+        ]
+      },
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/link-pills/link-pills.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "title": "Breadcrumb",
+      "description": "A compact accessible trail back up the page hierarchy.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "layout"
+        ]
+      },
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/breadcrumb/breadcrumb.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "table-of-contents",
+      "type": "registry:ui",
+      "title": "Table of Contents",
+      "description": "Scroll-spy section links for long documentation pages.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "layout"
+        ]
+      },
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/table-of-contents/table-of-contents.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "link",
+      "type": "registry:ui",
+      "title": "Link",
+      "description": "Text, button, icon, card and previous-next link compositions.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "input",
+          "layout"
+        ]
+      },
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/surface.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/link/link.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "command-palette",
+      "type": "registry:ui",
+      "title": "Command Palette",
+      "description": "A grouped command search dialog and its keyboard-shortcut trigger.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "input",
+          "overlay"
+        ]
+      },
+      "dependencies": [
+        "@phosphor-icons/react",
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/key-hint.json",
+        "https://uilab.tmih06.com/r/modal-sheet.json",
+        "https://uilab.tmih06.com/r/surface.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/command-palette/command-palette.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-nav",
+      "type": "registry:ui",
+      "title": "Sidebar Nav",
+      "description": "Collapsible grouped navigation with persistent state and active links.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "layout"
+        ]
+      },
+      "dependencies": [
+        "@phosphor-icons/react",
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/sidebar-nav/sidebar-nav.tsx",
           "type": "registry:ui"
         }
       ]

@@ -3,7 +3,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { CatalogEntry } from "@/lib/catalog";
 import { getCategory, getTag } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
-import { tagHue } from "./tag-chip";
+import { HueTag } from "@/components/ui/status-pill";
 
 type TextTag = ElementType<{
   className?: string;
@@ -52,13 +52,9 @@ export function CardInfo({
           {entry.tags.map((id) => {
             const tag = getTag(id);
             return tag.group === "pattern" ? (
-              <span
-                key={id}
-                className="tag-chip h-5 px-2 text-[0.6875rem]"
-                style={tagHue(id)}
-              >
+              <HueTag key={id} seed={id} size="sm">
                 #{id}
-              </span>
+              </HueTag>
             ) : null;
           })}
         </div>

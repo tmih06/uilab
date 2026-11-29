@@ -106,6 +106,12 @@ const demos: DemoRegistry = {
   "empty-state": lazyNull(() => import("@/registry/empty-state/demo")),
   "date-field": lazyNull(() => import("@/registry/date-field/demo")),
   "drop-zone": lazyNull(() => import("@/registry/drop-zone/demo")),
+  "link-pills": lazyNull(() => import("@/registry/link-pills/demo")),
+  breadcrumb: lazyNull(() => import("@/registry/breadcrumb/demo")),
+  "table-of-contents": lazyNull(() => import("@/registry/table-of-contents/demo")),
+  link: lazyNull(() => import("@/registry/link/demo")),
+  "command-palette": lazyNull(() => import("@/registry/command-palette/demo")),
+  "sidebar-nav": lazyNull(() => import("@/registry/sidebar-nav/demo")),
 };
 
 // react-doctor-disable-next-line react-doctor/only-export-components

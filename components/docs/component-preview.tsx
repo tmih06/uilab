@@ -2,12 +2,12 @@
 
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { Tabs as UiTabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { Button } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
-import { shellFrame } from "@/components/ui/surface";
+import { Panel, shellFrame } from "@/components/ui/surface";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { FpsMeter } from "./fps-meter";
@@ -50,8 +50,9 @@ export function ComponentPreview({
     );
 
   return (
-    <UiTabs
+    <Tabs
       defaultValue="preview"
+      variant="pills"
       className={cn(
         shellFrame,
         "flex flex-col gap-1.5 text-foreground",
@@ -60,21 +61,17 @@ export function ComponentPreview({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 p-0.5">
-        <TabsList
-          aria-label="Preview or code"
-          className="inline-flex h-8 items-center rounded-full bg-foreground/[0.05] p-0.5"
-        >
+        <TabList label="Preview or code">
           {["preview", "code"].map((value) => (
-            <TabsTab
+            <Tab
               key={value}
               value={value}
               onPointerEnter={value === "code" ? () => prefetchSource(slug) : undefined}
-              className="h-full rounded-full px-3.5 text-[0.8125rem] font-medium text-muted-foreground capitalize transition-colors hover:text-foreground data-selected:bg-surface-raised data-selected:text-foreground"
             >
               {value}
-            </TabsTab>
+            </Tab>
           ))}
-        </TabsList>
+        </TabList>
         <div className="flex flex-wrap items-center gap-2">
           {variants.length > 1 && (
             <Segmented
@@ -99,8 +96,8 @@ export function ComponentPreview({
           <ResetButton run={run} onReset={replay} />
         </div>
       </div>
-      <TabsPanel value="preview" keepMounted className="data-closed:hidden">
-        <div className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden rounded-2xl bg-surface-inset dot-board px-4 py-12 sm:px-10 sm:py-16">
+      <TabPanel value="preview">
+        <Panel className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden dot-board px-4 py-12 sm:px-10 sm:py-16">
           <div
             ref={stage}
             data-testid="component-demo"
@@ -118,12 +115,12 @@ export function ComponentPreview({
           <div dir="ltr" className="absolute bottom-3 left-3">
             <FpsMeter />
           </div>
-        </div>
-      </TabsPanel>
-      <TabsPanel value="code" keepMounted>
+        </Panel>
+      </TabPanel>
+      <TabPanel value="code">
         <SourceCode slug={slug} title={`components/ui/${slug}.tsx`} />
-      </TabsPanel>
-    </UiTabs>
+      </TabPanel>
+    </Tabs>
   );
 }
 

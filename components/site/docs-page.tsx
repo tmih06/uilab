@@ -1,8 +1,10 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Link } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { TableOfContents } from "./toc";
-import type { TocItem } from "./toc";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { Pager } from "@/components/ui/link";
+import { shellFrame } from "@/components/ui/surface";
+import { StatusPill } from "@/components/ui/status-pill";
+import { TableOfContents } from "@/components/ui/table-of-contents";
+import type { TocItem } from "@/components/ui/table-of-contents";
 
 type PagerLink = { href: string; name: string };
 type BreadcrumbLink = { href: string; name: string };
@@ -33,30 +35,10 @@ export function DocsPage({
       <article className="min-w-0 flex-1 pb-24">
         <header className="mb-10">
           {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav aria-label="Breadcrumb" className="mb-4">
-              <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-                {breadcrumbs.map((item, index) => {
-                  const last = index === breadcrumbs.length - 1;
-                  return (
-                    <li key={item.href} className="flex items-center gap-1.5">
-                      {index > 0 && <span aria-hidden="true">/</span>}
-                      {last ? (
-                        <span aria-current="page" className="text-foreground">
-                          {item.name}
-                        </span>
-                      ) : (
-                        <Link
-                          href={item.href}
-                          className="transition-colors hover:text-foreground"
-                        >
-                          {item.name}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
+            <Breadcrumb
+              className="mb-4"
+              items={breadcrumbs.map((item) => ({ href: item.href, label: item.name }))}
+            />
           )}
           {eyebrow && <p className="mb-3 label">{eyebrow}</p>}
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-[2.125rem]">
@@ -68,12 +50,7 @@ export function DocsPage({
           {meta && <div className="mt-4 flex flex-wrap items-center gap-2">{meta}</div>}
         </header>
         <div className="flex flex-col gap-14">{children}</div>
-        {(prev || next) && (
-          <nav aria-label="Pagination" className="mt-20 grid gap-3 sm:grid-cols-2">
-            {prev ? <Pager link={prev} direction="prev" /> : <span />}
-            {next && <Pager link={next} direction="next" />}
-          </nav>
-        )}
+        {(prev || next) && <Pager prev={prev} next={next} className="mt-20" />}
       </article>
       {toc.length > 0 && (
         <aside className="hidden w-52 shrink-0 xl:block">
@@ -129,35 +106,9 @@ export function Badge({
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-full bg-foreground/[0.05] px-2.5 font-mono text-xs text-muted-foreground tabular-nums",
-        className,
-      )}
-    >
+    <StatusPill tone="neutral" size="sm" mono className={className}>
       {children}
-    </span>
-  );
-}
-
-function Pager({ link, direction }: { link: PagerLink; direction: "prev" | "next" }) {
-  const isNext = direction === "next";
-  return (
-    <Link
-      href={link.href}
-      rel={isNext ? "next" : "prev"}
-      className={cn(
-        "group flex flex-col gap-1 rounded-[1.375rem] bg-surface px-5 py-4 transition-[background-color,scale] duration-200 ease-ui-out active:scale-[0.99] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]",
-        isNext && "sm:col-start-2 sm:items-end sm:text-right",
-      )}
-    >
-      <span className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground">
-        {!isNext && <ArrowLeft className="size-3" aria-hidden="true" />}
-        {isNext ? "Next" : "Previous"}
-        {isNext && <ArrowRight className="size-3" aria-hidden="true" />}
-      </span>
-      <span className="font-medium">{link.name}</span>
-    </Link>
+    </StatusPill>
   );
 }
 
@@ -165,7 +116,8 @@ export function Placeholder({ label, className }: { label: string; className?: s
   return (
     <div
       className={cn(
-        "relative flex items-center justify-center overflow-hidden rounded-[1.375rem] bg-surface",
+        "relative flex items-center justify-center overflow-hidden",
+        shellFrame,
         className,
       )}
     >

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/components/ui/action-button";
 
 const managers = {
   pnpm: "pnpm dlx shadcn@latest add",

@@ -98,6 +98,8 @@ export type StatusPillProps = React.ComponentProps<"span"> & {
   /** Optional icon before the text. The text always stays, so tone is never the only signal. */
   icon?: Icon;
   iconWeight?: "fill" | "bold";
+  /** Mono/tabular text for identifiers and counts. */
+  mono?: boolean;
 };
 
 export function StatusPill({
@@ -105,6 +107,7 @@ export function StatusPill({
   size = "md",
   icon: IconComponent,
   iconWeight = "fill",
+  mono = false,
   className,
   children,
   ...props
@@ -117,6 +120,7 @@ export function StatusPill({
         "inline-flex shrink-0 items-center rounded-full font-medium whitespace-nowrap",
         sizes[size].pill,
         tones[tone],
+        mono && "font-mono tabular-nums",
         className,
       )}
       {...props}
@@ -133,6 +137,63 @@ export function StatusPill({
       {/* Isolated so "200 OK" keeps its order inside RTL text; flex keeps the gap
           between a number and the words after it. */}
       <bdi className={cn("inline-flex items-center", sizes[size].gap)}>{children}</bdi>
+    </span>
+  );
+}
+
+/** Stable 0–359 hue per string, so a given tag is always the same colour. */
+function hue(value: string) {
+  let result = 0;
+  for (const char of value) {
+    result = (result * 31 + char.charCodeAt(0)) % 360;
+  }
+  return result;
+}
+
+const hueTagSizes = {
+  sm: "h-5 gap-1 px-2 text-[0.6875rem] leading-none",
+  md: "h-6 gap-1 px-2.5 text-[0.75rem] leading-none",
+} as const;
+
+export type HueTagProps = React.ComponentProps<"span"> & {
+  /** String the colour is derived from; defaults to the text content when possible. */
+  seed?: string;
+  /** Reuse tiers and categories use the stronger tint. */
+  strong?: boolean;
+  size?: keyof typeof hueTagSizes;
+};
+
+/** Hue-tinted tag chip: colour identifies the tag, not a status. */
+export function HueTag({
+  seed,
+  strong = false,
+  size = "md",
+  className,
+  style,
+  children,
+  ...props
+}: HueTagProps) {
+  const key =
+    seed ??
+    (typeof children === "string" || typeof children === "number"
+      ? String(children).replace(/^#/, "")
+      : "tag");
+  return (
+    <span
+      data-strong={strong || undefined}
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full font-medium whitespace-nowrap",
+        hueTagSizes[size],
+        "bg-[oklch(0.93_0.05_var(--h))] text-[oklch(0.42_0.15_var(--h))]",
+        "data-strong:bg-[oklch(0.88_0.08_var(--h))] data-strong:text-[oklch(0.35_0.16_var(--h))]",
+        "dark:bg-[oklch(0.72_0.14_var(--h)/0.16)] dark:text-[oklch(0.82_0.12_var(--h))]",
+        "dark:data-strong:bg-[oklch(0.72_0.14_var(--h)/0.26)] dark:data-strong:text-[oklch(0.9_0.1_var(--h))]",
+        className,
+      )}
+      style={{ "--h": hue(key), ...style } as React.CSSProperties}
+      {...props}
+    >
+      {children}
     </span>
   );
 }

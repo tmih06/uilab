@@ -1,0 +1,115 @@
+// uilab (https://uilab.tmih06.com) · MIT License
+// Copyright (c) 2026 TUFFUI contributors
+// Copyright (c) 2026 tmih06
+"use client";
+
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+
+export type TocItem = { id: string; title: string };
+export type TableOfContentsItem = TocItem;
+
+export type TableOfContentsLabels = {
+  /** Visible title above the links. */
+  title: string;
+  /** Accessible name of the navigation landmark. */
+  navigation: string;
+};
+
+const defaultLabels: TableOfContentsLabels = {
+  title: "On this page",
+  navigation: "On this page",
+};
+
+export type TableOfContentsProps = {
+  /** Headings in document order. Each id must match an element in the page. */
+  items: Array<TocItem>;
+  /** UI strings, for translating. */
+  labels?: Partial<TableOfContentsLabels>;
+  className?: string;
+};
+
+/** Section links for the current page, highlighted by a scrollspy observer. */
+export function TableOfContents({
+  items,
+  labels: labelOverrides,
+  className,
+}: TableOfContentsProps) {
+  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
+  const labels = { ...defaultLabels, ...labelOverrides };
+  const [activeId, setActiveId] = useState(items[0]?.id);
+  // Keep the first render deterministic when the item list changes; the observer
+  // takes over after mount.
+  const active = items.some((item) => item.id === activeId) ? activeId : items[0]?.id;
+
+  useEffect(() => {
+    if (items.length === 0 || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    const targets = items
+      .map((item) => document.getElementById(item.id))
+      .filter((target): target is HTMLElement => target !== null);
+    if (targets.length === 0) {
+      return;
+    }
+
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let changed = false;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            if (!visible.has(entry.target.id)) {
+              visible.add(entry.target.id);
+              changed = true;
+            }
+          } else {
+            changed = visible.delete(entry.target.id) || changed;
+          }
+        }
+        if (!changed) {
+          return;
+        }
+        const current = items.find((item) => visible.has(item.id));
+        if (current) {
+          setActiveId(current.id);
+        }
+      },
+      { rootMargin: "-72px 0px -70% 0px" },
+    );
+
+    for (const target of new Set(targets)) {
+      observer.observe(target);
+    }
+    return () => observer.disconnect();
+  }, [items]);
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <nav aria-label={labels.navigation} className={cn("text-sm", className)}>
+      <p className="mb-2 px-3 text-[0.8125rem] font-medium">{labels.title}</p>
+      <ul className="flex flex-col gap-0.5">
+        {items.map((item) => (
+          <li key={item.id}>
+            <a
+              href={`#${item.id}`}
+              aria-current={active === item.id ? "location" : undefined}
+              className={cn(
+                "block rounded-full px-3 py-1 transition-colors",
+                active === item.id
+                  ? "bg-foreground/[0.06] text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {item.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

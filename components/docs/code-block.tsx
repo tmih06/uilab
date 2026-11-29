@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/components/ui/action-button";
+import { Panel, shellFrame } from "@/components/ui/surface";
 
 export function CodeBlock({
   code,
@@ -15,7 +16,7 @@ export function CodeBlock({
   className?: string;
 }) {
   return (
-    <div className={cn("group relative rounded-[1.375rem] bg-surface p-1.5", className)}>
+    <div className={cn("group relative", shellFrame, className)}>
       {title && (
         <div className="flex h-9 items-center pr-9 pl-3 font-mono text-xs text-muted-foreground">
           {title}
@@ -25,8 +26,8 @@ export function CodeBlock({
         value={code}
         className={cn("absolute right-2.5 z-10", title ? "top-2.5" : "top-3")}
       />
-      <div
-        className="code max-h-[inherit] overflow-auto rounded-2xl bg-surface-inset"
+      <Panel
+        className="code max-h-[inherit] overflow-auto"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </div>

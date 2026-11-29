@@ -1,19 +1,48 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { Kbd } from "@/components/ui/key-hint";
+import { Cube, FileText } from "@phosphor-icons/react";
+import { SearchTrigger } from "@/components/ui/command-palette";
+import type { CommandPaletteGroup } from "@/components/ui/command-palette";
+import { docsPages, entriesByCategory, getTag } from "@/lib/catalog";
 import { lazyNull } from "@/lib/lazy";
 import { useRouter } from "@/lib/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-// Radix, cmdk and the result list load only when the palette first opens.
+const groups: Array<CommandPaletteGroup> = [
+  {
+    id: "docs",
+    label: "Docs",
+    items: docsPages.map((page) => ({
+      value: page.href,
+      label: page.name,
+      icon: FileText,
+    })),
+  },
+  ...entriesByCategory().map((group) => ({
+    id: group.id,
+    label: group.name,
+    items: group.entries.map((entry) => ({
+      value: `/components/${entry.slug}`,
+      label: entry.name,
+      icon: Cube,
+      keywords: [
+        entry.description,
+        group.name,
+        ...entry.tags.map((id) => getTag(id).name),
+      ],
+    })),
+  })),
+];
+
+// ui-sdk command and the result list load only when the palette first opens.
 const CommandDialog = lazyNull<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect: (href: string) => void;
+  groups: Array<CommandPaletteGroup>;
+  onAction: (href: string) => void;
 }>(async () => ({
-  default: (await import("./command-dialog")).CommandDialog,
+  default: (await import("@/components/ui/command-palette")).CommandDialog,
 }));
 
 export function CommandMenu({ className }: { className?: string }) {
@@ -38,23 +67,15 @@ export function CommandMenu({ className }: { className?: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Search components"
-        aria-keyshortcuts="Meta+K"
+      <SearchTrigger
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className={cn(
-          "group flex h-8 items-center gap-2 rounded-full bg-foreground/[0.05] pr-1.5 pl-3 text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.08] hover:text-foreground active:scale-[0.97]",
-          className,
-        )}
-      >
-        <Search className="size-3.5" aria-hidden="true" />
-        <span className="flex-1 text-left">Search components…</span>
-        <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
-      </button>
-      {open && <CommandDialog open={open} onOpenChange={setOpen} onSelect={go} />}
+        className={cn(className)}
+      />
+      {open && (
+        <CommandDialog open={open} onOpenChange={setOpen} groups={groups} onAction={go} />
+      )}
     </>
   );
 }

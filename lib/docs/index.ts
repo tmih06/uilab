@@ -79,6 +79,12 @@ import { docs as loader } from "@/registry/loader/docs";
 import { docs as emptyState } from "@/registry/empty-state/docs";
 import { docs as dateField } from "@/registry/date-field/docs";
 import { docs as dropZone } from "@/registry/drop-zone/docs";
+import { docs as linkPills } from "@/registry/link-pills/docs";
+import { docs as breadcrumb } from "@/registry/breadcrumb/docs";
+import { docs as tableOfContents } from "@/registry/table-of-contents/docs";
+import { docs as link } from "@/registry/link/docs";
+import { docs as commandPalette } from "@/registry/command-palette/docs";
+import { docs as sidebarNav } from "@/registry/sidebar-nav/docs";
 import type { ComponentDocs } from "./types";
 
 /** Catalog-slug lookup for per-component docs: keys are runtime strings, so the
@@ -169,4 +175,10 @@ export const componentDocs: ComponentDocsRegistry = {
   "empty-state": emptyState,
   "date-field": dateField,
   "drop-zone": dropZone,
+  "link-pills": linkPills,
+  breadcrumb,
+  "table-of-contents": tableOfContents,
+  link,
+  "command-palette": commandPalette,
+  "sidebar-nav": sidebarNav,
 };
