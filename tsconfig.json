@@ -30,7 +30,9 @@
     "registry/**/*.tsx",
     "scripts/**/*.mts",
     "vite.config.ts",
-    "oxlint.config.ts"
+    "oxlint.config.ts",
+    "e2e/**/*.ts",
+    "playwright.config.ts"
   ],
   "exclude": ["node_modules", "dist", "dist-server", "out"]
 }
