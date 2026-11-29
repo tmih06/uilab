@@ -32,6 +32,8 @@ export function CopySetup({ slug }: { slug: string }) {
   return (
     <InstallBlock
       wrap
+      // The column is already a surface, so the block needs no frame of its own.
+      className="bg-transparent p-0"
       url={`${siteConfig.url}/r/${slug}.json`}
       aside={usage && <CopyButton label="Usage" value={usage} />}
     />

@@ -10,8 +10,6 @@ import { Segmented } from "@/components/ui/segmented-control";
 import { shellFrame } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
-import type { DemoLocale } from "./demo";
-import { locales } from "./locales";
 import { FpsMeter } from "./fps-meter";
 import { PreviewDemo } from "./preview-demo";
 import { morphPreview } from "./preview-morph";
@@ -21,18 +19,13 @@ import { prefetchSource, SourceCode } from "./source-code";
 export function ComponentPreview({
   slug,
   variants,
-  rtl = false,
   className,
 }: {
   slug: string;
   variants: Array<string>;
-  /** Shows an LTR/RTL switch for components that support right-to-left. */
-  rtl?: boolean;
   className?: string;
 }) {
   const [variant, setVariant] = useState(variants[0]);
-  const [locale, setLocale] = useState<DemoLocale>("en");
-  const dir = locale === "en" ? "ltr" : "rtl";
   const [run, setRun] = useState(0);
   const [entrance, setEntrance] = useState(true);
   const stage = useRef<HTMLDivElement>(null);
@@ -44,7 +37,7 @@ export function ComponentPreview({
     setEntrance(true);
     setRun((n) => n + 1);
   };
-  // A new variant or language morphs from the old one instead of entering.
+  // A new variant morphs from the old one instead of entering.
   const swap = (change: () => void, keyboard: boolean) =>
     morphPreview(
       stage.current,
@@ -83,16 +76,6 @@ export function ComponentPreview({
           ))}
         </TabsList>
         <div className="flex flex-wrap items-center gap-2">
-          {rtl && (
-            <Segmented
-              label="Language"
-              options={languages}
-              value={locale}
-              onValueChange={(next, { keyboard }) =>
-                swap(() => setLocale(next), keyboard)
-              }
-            />
-          )}
           {variants.length > 1 && (
             <Segmented
               label="Variant"
@@ -120,8 +103,6 @@ export function ComponentPreview({
         <div className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden rounded-2xl bg-surface-inset dot-board px-4 py-12 sm:px-10 sm:py-16">
           <div
             ref={stage}
-            dir={dir}
-            lang={locale}
             data-testid="component-demo"
             data-motion={reduced ? "reduced" : undefined}
             data-entrance={entrance ? undefined : "off"}
@@ -131,7 +112,6 @@ export function ComponentPreview({
               key={`${variant}-${run}`}
               slug={slug}
               variant={variant}
-              locale={locale}
               entrance={entrance}
             />
           </div>
@@ -150,8 +130,6 @@ export function ComponentPreview({
 /** Plain strings as segmented options. */
 export const choices = <T extends string>(values: ReadonlyArray<T>) =>
   values.map((value) => ({ value, label: value }));
-
-export const languages = locales.map((value) => ({ value, label: value.toUpperCase() }));
 
 /** "System" follows the device; "Reduced" tries the reduced mode on this preview. */
 export const motions = ["System", "Reduced"] as const;

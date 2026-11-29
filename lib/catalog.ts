@@ -103,7 +103,7 @@ export type CatalogEntry = {
   status: "ready" | "planned";
   /** Release date (YYYY-MM-DD); dated entries lead the home grid, newest first. */
   added?: string;
-  /** Lays out right to left under `dir="rtl"`; the preview shows English, Hebrew and Arabic. */
+  /** Lays out right to left under `dir="rtl"`. */
   rtl?: boolean;
 };
 

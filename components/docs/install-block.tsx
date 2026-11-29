@@ -20,12 +20,14 @@ export function InstallBlock({
   url,
   wrap = false,
   aside,
+  className,
 }: {
   url: string;
   /** Wraps a long command instead of scrolling it, for narrow places. */
   wrap?: boolean;
   /** Sits at the end of the package manager row. */
   aside?: ReactNode;
+  className?: string;
 }) {
   return (
     <Tabs
@@ -34,7 +36,7 @@ export function InstallBlock({
       onValueChange={(next) => {
         preferred = next;
       }}
-      className={cn(shellFrame, "w-full gap-1.5")}
+      className={cn(shellFrame, "w-full gap-1.5", className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <TabList label="Package manager">
