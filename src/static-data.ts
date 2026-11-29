@@ -16,14 +16,13 @@ export type ComponentStaticData = {
 };
 
 export type StaticData = {
-  stars: number | null;
   /** Build timestamp shared by server HTML and hydration, for stable freshness badges. */
   buildTime?: number;
   installation?: InstallationStaticData;
   component?: ComponentStaticData;
 };
 
-export const emptyStaticData: StaticData = { stars: null };
+export const emptyStaticData: StaticData = {};
 
 const StaticDataContext = createContext<StaticData>(emptyStaticData);
 

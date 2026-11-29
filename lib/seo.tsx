@@ -45,7 +45,7 @@ export function pageMetadata({
 
 /** Search snippet title for a component: what it is, for whom, in plain words. */
 export function componentTitle(entry: CatalogEntry) {
-  return `${entry.name} — React component for AI agents`;
+  return `${entry.name} — React component`;
 }
 
 /** A JSON-serializable value: the only values valid inside a JSON-LD script.
@@ -109,7 +109,7 @@ export function maintainerNode() {
   };
 }
 
-/** The component library itself, linked to its repository and maintainer. */
+/** The project's source code, linked to its repository and maintainer. */
 export function libraryNode() {
   return {
     "@type": "SoftwareSourceCode",
@@ -120,8 +120,6 @@ export function libraryNode() {
     codeRepository: siteConfig.github,
     programmingLanguage: "TypeScript",
     runtimePlatform: "React",
-    license: "https://opensource.org/licenses/MIT",
-    isAccessibleForFree: true,
     author: { "@id": schemaIds.maintainer },
     maintainer: { "@id": schemaIds.maintainer },
   };
@@ -201,17 +199,16 @@ export function componentListNode(entries: Array<CatalogEntry>) {
 
 /** Catalog-page description shared by metadata and visible page copy. */
 export function componentCatalogDescription(count: number) {
-  return `uilab is a free MIT-licensed catalog of ${count} React components for agent chats, tool calls, approvals, plans, traces and usage, installed with the shadcn CLI.`;
+  return `${count} components in my personal UI lab: ones I reuse, and ones I'm trying out.`;
 }
+
+/** About-page description shared by metadata and visible page copy. */
+export const aboutDescription =
+  "uilab is Thanh Minh's personal UI lab: a place to keep frequently used components and try out new things. It started as a fork of TUFFUI.";
 
 /** Installation-page description shared by metadata and visible page copy. */
 export const installationDescription =
-  "Install uilab components with the shadcn CLI: set up theme tokens, the cn helper and motion once, then copy any component into your React or Next.js app.";
-
-/** Answer-first sentence visible at the top of every component documentation page. */
-export function componentIntro(entry: CatalogEntry) {
-  return `${entry.name} is a free, open-source React component for AI agents. ${entry.description}`;
-}
+  "How I pull uilab components into a project: set up theme tokens, the cn helper and motion once, then add components with the shadcn CLI.";
 
 /** Type-appropriate schema for the visible component described by a detail page. */
 export function componentSoftwareNode(entry: CatalogEntry) {
@@ -221,13 +218,11 @@ export function componentSoftwareNode(entry: CatalogEntry) {
     "@type": "SoftwareSourceCode",
     "@id": `${url}#software`,
     name: entry.name,
-    description: componentIntro(entry),
+    description: entry.description,
     url,
     codeRepository: `${siteConfig.github}/tree/main/registry/${entry.slug}`,
     programmingLanguage: "TypeScript",
     runtimePlatform: "React",
-    license: "https://opensource.org/licenses/MIT",
-    isAccessibleForFree: true,
     isPartOf: { "@id": schemaIds.library },
     author: { "@id": schemaIds.maintainer },
     maintainer: { "@id": schemaIds.maintainer },

@@ -1,6 +1,7 @@
 import { catalog, getEntry } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import {
+  aboutDescription,
   componentCatalogDescription,
   componentTitle,
   installationDescription,
@@ -19,11 +20,6 @@ export type AppRoute =
   | (RouteBase & { kind: "home" | "components" | "installation" | "about" | "not-found" })
   | (RouteBase & { kind: "component"; slug: string });
 
-const componentDescription = (entry: CatalogEntry) =>
-  entry.description.length < 110
-    ? `${entry.description} Free and open source, installs with the shadcn CLI.`
-    : entry.description;
-
 function componentRoute(entry: CatalogEntry): AppRoute {
   const { slug } = entry;
   return {
@@ -32,7 +28,7 @@ function componentRoute(entry: CatalogEntry): AppRoute {
     slug,
     metadata: pageMetadata({
       title: componentTitle(entry),
-      description: componentDescription(entry),
+      description: entry.description,
       path: `/components/${slug}`,
       image: `/components/${slug}/opengraph-image.png`,
       imageAlt: `${entry.name} component preview card`,
@@ -54,7 +50,7 @@ const componentsRoute: AppRoute = {
   kind: "components",
   path: "/components",
   metadata: pageMetadata({
-    title: "AI chat and agent UI components for React",
+    title: "Components",
     description: componentCatalogDescription(catalog.length),
     path: "/components",
     image: "/components/opengraph-image.png",
@@ -79,7 +75,7 @@ const aboutRoute: AppRoute = {
   path: "/about",
   metadata: pageMetadata({
     title: "About",
-    description: `Thanh Minh maintains uilab, a personal UI lab of React components for AI chat and agent interfaces, forked from TUFFUI.`,
+    description: aboutDescription,
     path: "/about",
     image: "/about/opengraph-image.png",
     imageAlt: "About uilab",

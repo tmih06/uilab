@@ -7,7 +7,7 @@
 <h1 align="center">uilab</h1>
 
 <p align="center">
-  Free, MIT-licensed React components for AI chat and agent interfaces.
+  My personal UI lab: components I reuse, and new things I'm trying out.
   <br>
   <a href="https://uilab.tmih06.com"><strong>uilab.tmih06.com</strong></a>
   ·
@@ -22,16 +22,12 @@
   </a>
 </p>
 
-81 components for the parts of AI products generic UI kits don't cover: tool-call
-approvals, agent plans and traces, streaming chat, memory, usage meters and charts for
-agent data. They are distributed as a shadcn registry, so installing one copies its
-source into your project:
+This is a workbench, not a UI library. Components here may change or disappear as I
+experiment. To pull one into another project, the shadcn registry copies its source in:
 
 ```bash
 npx shadcn@latest add https://uilab.tmih06.com/r/tool-approval-queue.json
 ```
-
-No Pro tier, no signup, nothing locked.
 
 ## Develop
 
@@ -73,4 +69,5 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
 
 ## License
 
-MIT. Free for personal and commercial use; keep the license lines at the top of each file. uilab is a fork of TUFFUI maintained by tmih06; both copyright notices are retained in `LICENSE`.
+MIT. uilab is a fork of TUFFUI; both copyright notices are retained in `LICENSE` and in
+the license lines at the top of each component file.

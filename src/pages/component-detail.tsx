@@ -6,13 +6,7 @@ import { PropsTable } from "@/components/docs/props-table";
 import { Badge, DocsPage, DocsSection, Placeholder } from "@/components/site/docs-page";
 import { getCategory, getEntry, getNeighbors } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
-import {
-  absoluteUrl,
-  componentIntro,
-  componentSoftwareNode,
-  JsonLd,
-  pageSchemaNodes,
-} from "@/lib/seo";
+import { absoluteUrl, componentSoftwareNode, JsonLd, pageSchemaNodes } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import { useStaticData } from "@/src/static-data";
 
@@ -38,7 +32,7 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
 
   const path = `/components/${slug}`;
   const url = absoluteUrl(path);
-  const description = componentIntro(entry);
+  const { description } = entry;
   const sourceUrl = `${siteConfig.github}/tree/main/registry/${entry.slug}`;
   const structured = pageSchemaNodes({
     path,
@@ -72,7 +66,6 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
               {entry.variants.length}{" "}
               {entry.variants.length === 1 ? "variant" : "variants"}
             </Badge>
-            <Badge>MIT</Badge>
             {entry.status === "planned" && <Badge>In progress</Badge>}
             <a
               href={sourceUrl}
@@ -100,23 +93,11 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
               description="Copies the component into components/ui and installs its dependencies and theme tokens."
             >
               <InstallBlock url={`${siteConfig.url}/r/${slug}.json`} />
-              <p className="mt-3 text-sm text-muted-foreground">
-                Prefer reading first?{" "}
-                <a
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-foreground underline decoration-muted-foreground/40 underline-offset-4 transition-colors hover:decoration-foreground"
-                >
-                  View the complete {entry.name} source on GitHub
-                </a>
-                . The CLI copies the same MIT-licensed source into your project.
-              </p>
             </DocsSection>
             <DocsSection
               id="usage"
               title="Usage"
-              description="Pass your own data and wire the callbacks to your agent runtime."
+              description="Pass in data and wire up the callbacks."
             >
               <CodeBlock code={docs.usage} html={staticData?.usageHtml ?? ""} />
             </DocsSection>

@@ -14,7 +14,7 @@ export function header() {
     "",
     `> ${siteConfig.description}`,
     "",
-    "Components are React 19 + Tailwind CSS v4 + motion, distributed as a shadcn registry. Installing copies the source into components/ui and adds theme tokens (surface, surface-raised, border-strong, brand, positive, negative, warning) on top of the standard shadcn tokens.",
+    "Components are React 19 + Tailwind CSS v4 + motion, with a shadcn registry for reuse across projects. Installing copies the source into components/ui and adds theme tokens (surface, surface-raised, border-strong, brand, positive, negative, warning) on top of the standard shadcn tokens.",
     "",
   ];
 }

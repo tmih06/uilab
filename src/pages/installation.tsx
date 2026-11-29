@@ -35,7 +35,7 @@ export function InstallationPage() {
     <>
       <JsonLd data={structured} />
       <DocsPage
-        eyebrow="Getting started"
+        eyebrow="Notes"
         title="Installation"
         description={installationDescription}
         breadcrumbs={[
@@ -55,7 +55,7 @@ export function InstallationPage() {
         <DocsSection
           id="shadcn"
           title="Initialize shadcn"
-          description="Skip this if your project already has a components.json."
+          description="Skip this if the project already has a components.json."
         >
           <CodeBlock lang="bash" code={commands.init} html={highlighted.init} />
         </DocsSection>
@@ -71,7 +71,8 @@ export function InstallationPage() {
           title="Theme tokens"
           description={
             <>
-              Components use your existing <code className="font-mono">background</code>,{" "}
+              Components use the project&apos;s existing{" "}
+              <code className="font-mono">background</code>,{" "}
               <code className="font-mono">foreground</code> and{" "}
               <code className="font-mono">muted-foreground</code>, plus a few additive
               tokens. They install automatically; to add them on their own:
@@ -83,7 +84,7 @@ export function InstallationPage() {
         <DocsSection
           id="manual"
           title="Manual setup"
-          description="Not using the CLI? Install the dependencies, add the tokens to your global CSS, declare @layer ui-sdk before the Tailwind import, and create the cn helper."
+          description="Not using the CLI? Install the dependencies, add the tokens to the global CSS, declare @layer ui-sdk before the Tailwind import, and create the cn helper."
         >
           <div className="flex flex-col gap-4">
             <CodeBlock lang="bash" code={commands.manual} html={highlighted.manual} />

@@ -15,7 +15,7 @@ const listId = typeof listNode["@id"] === "string" ? listNode["@id"] : undefined
 const structured = pageSchemaNodes({
   path: "/components",
   type: "CollectionPage",
-  name: "AI chat and agent UI components for React",
+  name: "Components",
   description,
   breadcrumbs: [
     { name: "Home", path: "/" },
@@ -30,20 +30,14 @@ export function ComponentsIndexPage() {
     <>
       <JsonLd data={structured} />
       <DocsPage
-        eyebrow="Components"
-        title="The UI layer for agent products"
+        eyebrow="Lab"
+        title="Components"
         description={description}
         breadcrumbs={[
           { href: "/", name: "Home" },
           { href: "/components", name: "Components" },
         ]}
-        meta={
-          <>
-            <Badge>{catalog.length} components</Badge>
-            <Badge>MIT</Badge>
-            <Badge>shadcn registry</Badge>
-          </>
-        }
+        meta={<Badge>{catalog.length} components</Badge>}
         toc={groups.map((group) => ({ id: group.id, title: group.name }))}
         next={{ href: "/docs/installation", name: "Installation" }}
       >
