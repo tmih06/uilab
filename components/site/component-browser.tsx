@@ -1,11 +1,11 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { CatalogEntry, ReuseTagId } from "@/lib/catalog";
 import { categories, isNew, reuseTags } from "@/lib/catalog";
 import type { CatalogFilter } from "@/lib/catalog-filter";
 import { filterSearch, matchesFilter, parseFilter } from "@/lib/catalog-filter";
+import { LinkPills } from "@/components/ui/link-pills";
 import { cn } from "@/lib/utils";
 import { ComponentCard } from "./component-card";
 import { useGridMotion, useMorph } from "./filter-motion";
@@ -67,32 +67,29 @@ export function ComponentBrowser({
   const hrefFor = (reuse?: ReuseTagId, category?: CatalogFilter["category"]) =>
     filterSearch({ reuse, category }, search) || "?";
 
+  const reuseItems = [
+    { key: "", href: hrefFor(), label: "All", count: entries.length },
+    ...reuseTags.map((tag) => ({
+      key: tag.id,
+      href: hrefFor(tag.id),
+      label: tag.name,
+      title: tag.description,
+      count: entries.filter((entry) => entry.tags.includes(tag.id)).length,
+    })),
+  ];
+
   return (
     <div>
       <p aria-live="polite" className="sr-only">
         {`Showing ${shown} of ${entries.length} components`}
       </p>
       <div className="mb-6 flex flex-col">
-        <PillNav label="Reuse" activeKey={filter.reuse ?? ""}>
-          <Pill
-            href={hrefFor()}
-            active={!filter.reuse}
-            onSelect={() => select()}
-            label="All"
-            count={entries.length}
-          />
-          {reuseTags.map((tag) => (
-            <Pill
-              key={tag.id}
-              href={hrefFor(tag.id)}
-              active={filter.reuse === tag.id}
-              onSelect={() => select(tag.id)}
-              label={tag.name}
-              title={tag.description}
-              count={entries.filter((entry) => entry.tags.includes(tag.id)).length}
-            />
-          ))}
-        </PillNav>
+        <LinkPills
+          label="Reuse"
+          items={reuseItems}
+          activeKey={filter.reuse ?? ""}
+          onValueChange={(key) => select(reuseTags.find((tag) => tag.id === key)?.id)}
+        />
         {/* One row per reuse tier, stacked: they morph into each other and fold away for All. */}
         <div ref={categoryRows} data-morph className="-mx-1">
           {reuseTags.map((tier) => {
@@ -100,6 +97,29 @@ export function ComponentBrowser({
             const inTier = entries.filter((entry) =>
               matchesFilter(entry, { reuse: tier.id }),
             );
+            const items = [
+              {
+                key: "any",
+                href: hrefFor(tier.id),
+                label: "Any category",
+                count: inTier.length,
+              },
+              ...categories.flatMap((category) => {
+                const count = inTier.filter(
+                  (entry) => entry.category === category.id,
+                ).length;
+                return count > 0
+                  ? [
+                      {
+                        key: category.id,
+                        href: hrefFor(tier.id, category.id),
+                        label: category.name,
+                        count,
+                      },
+                    ]
+                  : [];
+              }),
+            ];
             return (
               <div
                 key={tier.id}
@@ -107,33 +127,19 @@ export function ComponentBrowser({
                 data-active={shownTier ? "" : undefined}
                 className="px-1 pt-3 pb-1"
               >
-                <PillNav
+                <LinkPills
                   label="Category"
+                  items={items}
                   activeKey={shownTier ? (filter.category ?? "any") : ""}
-                >
-                  <Pill
-                    href={hrefFor(tier.id)}
-                    active={shownTier && !filter.category}
-                    onSelect={() => select(tier.id)}
-                    label="Any category"
-                    count={inTier.length}
-                  />
-                  {categories.map((category) => {
-                    const count = inTier.filter(
-                      (entry) => entry.category === category.id,
-                    ).length;
-                    return count > 0 ? (
-                      <Pill
-                        key={category.id}
-                        href={hrefFor(tier.id, category.id)}
-                        active={shownTier && filter.category === category.id}
-                        onSelect={() => select(tier.id, category.id)}
-                        label={category.name}
-                        count={count}
-                      />
-                    ) : null;
-                  })}
-                </PillNav>
+                  onValueChange={(key) =>
+                    select(
+                      tier.id,
+                      key === "any"
+                        ? undefined
+                        : categories.find((category) => category.id === key)?.id,
+                    )
+                  }
+                />
               </div>
             );
           })}
@@ -151,100 +157,5 @@ export function ComponentBrowser({
       </ul>
       <QuickViewHost />
     </div>
-  );
-}
-
-/** A row of pills with one highlight that slides to the active one. */
-function PillNav({
-  label,
-  activeKey,
-  children,
-}: {
-  label: string;
-  activeKey: string;
-  children: ReactNode;
-}) {
-  const nav = useRef<HTMLElement>(null);
-  const indicator = useRef<HTMLSpanElement>(null);
-
-  useLayoutEffect(() => {
-    const row = nav.current;
-    const highlight = indicator.current;
-    if (!row || !highlight) {
-      return;
-    }
-    const place = () => {
-      const active = row.querySelector<HTMLElement>("a[aria-current]");
-      if (!active) {
-        // Hidden rows forget their position, so the next placement jumps.
-        delete row.dataset.ready;
-        return;
-      }
-      Object.assign(highlight.style, {
-        width: `${active.offsetWidth}px`,
-        height: `${active.offsetHeight}px`,
-        transform: `translate(${active.offsetLeft}px, ${active.offsetTop}px)`,
-      });
-      // The first placement must not slide in from the corner.
-      void highlight.offsetWidth;
-      row.dataset.ready = "";
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, [activeKey]);
-
-  return (
-    <nav
-      ref={nav}
-      aria-label={label}
-      className="filter-nav relative flex flex-wrap gap-2"
-    >
-      <span ref={indicator} aria-hidden="true" className="filter-indicator" />
-      {children}
-    </nav>
-  );
-}
-
-/** A real link to the filtered view, upgraded to filter in place. */
-function Pill({
-  href,
-  active,
-  onSelect,
-  label,
-  title,
-  count,
-}: {
-  href: string;
-  active: boolean;
-  onSelect: () => void;
-  label: string;
-  title?: string;
-  count: number;
-}) {
-  const onClick = (event: MouseEvent) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey) {
-      return;
-    }
-    if (event.shiftKey || event.altKey) {
-      return;
-    }
-    event.preventDefault();
-    if (!active) {
-      onSelect();
-    }
-  };
-  return (
-    <a
-      href={href}
-      title={title}
-      aria-current={active ? "true" : undefined}
-      onClick={onClick}
-      className="filter-pill relative z-10 inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium"
-    >
-      {label}
-      <span className="font-mono text-xs tabular-nums opacity-60">{count}</span>
-    </a>
   );
 }

@@ -1,12 +1,17 @@
 // uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
-import { CircleNotch } from "@phosphor-icons/react";
+"use client";
+
+import { Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
+// react-doctor-disable-next-line react-doctor/use-lazy-motion
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { cn } from "@/lib/utils";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "raised";
 export type ButtonSize = "sm" | "md";
 
 const variants: Record<ButtonVariant, string> = {
@@ -17,6 +22,8 @@ const variants: Record<ButtonVariant, string> = {
     "bg-(image:--button-secondary) text-foreground hover:bg-(image:--button-secondary-hover)",
   quiet: "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
   danger: "bg-negative/15 text-negative hover:bg-negative/25",
+  raised:
+    "bg-surface-raised text-foreground hover:bg-[color-mix(in_oklab,var(--surface-raised),var(--foreground)_7%)]",
 };
 
 const sizes: Record<ButtonSize, { base: string; icon: string; glyph: string }> = {
@@ -26,6 +33,19 @@ const sizes: Record<ButtonSize, { base: string; icon: string; glyph: string }> =
 
 const base =
   "inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap transition-[background-color,color,scale,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
+
+/** Class recipe shared by button-like links; keeps anchors and buttons visually identical. */
+export function buttonClasses({
+  variant = "secondary",
+  size = "sm",
+  iconOnly = false,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  iconOnly?: boolean;
+} = {}) {
+  return cn(base, iconOnly ? sizes[size].icon : sizes[size].base, variants[variant]);
+}
 
 export type ButtonProps = React.ComponentProps<"button"> & {
   variant?: ButtonVariant;
@@ -56,7 +76,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(base, sizes[size].base, variants[variant], className)}
+      className={cn(buttonClasses({ variant, size }), className)}
       {...props}
     >
       {loading ? (
@@ -112,7 +132,7 @@ export function IconButton({
       title={tooltip ? undefined : label}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(base, sizes[size].icon, variants[variant], className)}
+      className={cn(buttonClasses({ variant, size, iconOnly: true }), className)}
       {...props}
     >
       {loading ? (
@@ -133,6 +153,92 @@ export function IconButton({
     >
       {button}
     </Tooltip>
+  );
+}
+
+export type CopyButtonLabels = {
+  copy: string;
+  copyValue: (label: string) => string;
+  copied: string;
+};
+
+const copyLabels: CopyButtonLabels = {
+  copy: "Copy to clipboard",
+  copyValue: (label) => `Copy ${label.toLowerCase()}`,
+  copied: "Copied",
+};
+
+export type CopyButtonProps = {
+  value: string;
+  /** Visible name of what is copied; without it the button is the icon alone. */
+  label?: string;
+  labels?: Partial<CopyButtonLabels>;
+  className?: string;
+};
+
+/** Clipboard button with a brief check confirmation; failures leave it uncopied. */
+export function CopyButton({
+  value,
+  label,
+  labels: overrides,
+  className,
+}: CopyButtonProps) {
+  const text = { ...copyLabels, ...overrides };
+  const reduce = useReducedMotion();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      // Clipboard access can be denied or unavailable; the button stays uncopied.
+      return;
+    }
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 1600);
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={copied ? text.copied : label ? text.copyValue(label) : text.copy}
+      onClick={() => void copy()}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-foreground/[0.07] hover:text-foreground active:scale-[0.97]",
+        label
+          ? "h-8 gap-1.5 bg-foreground/[0.05] px-3 text-[0.8125rem] font-medium"
+          : "size-7",
+        className,
+      )}
+    >
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={copied ? "check" : "copy"}
+          initial={reduce ? { opacity: 0 } : { scale: 0.8, opacity: 0 }}
+          animate={reduce ? { opacity: 1 } : { scale: 1, opacity: 1 }}
+          exit={
+            reduce
+              ? { opacity: 0, transition: { duration: 0.1 } }
+              : { scale: 0.8, opacity: 0, transition: { duration: 0.1 } }
+          }
+          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          className="inline-flex"
+        >
+          {copied ? (
+            <Check weight="bold" className="size-3.5 text-positive" aria-hidden="true" />
+          ) : (
+            <Copy weight="fill" className="size-3.5" aria-hidden="true" />
+          )}
+        </motion.span>
+      </AnimatePresence>
+      {label}
+      <span className="sr-only" aria-live="polite">
+        {copied ? text.copied : ""}
+      </span>
+    </button>
   );
 }
 

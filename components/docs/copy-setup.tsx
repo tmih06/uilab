@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ComponentDocs } from "@/lib/docs/types";
 import { siteConfig } from "@/lib/site";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/components/ui/action-button";
 import { InstallBlock } from "./install-block";
 
 // One chunk per component, so a preview fetches only its own docs.

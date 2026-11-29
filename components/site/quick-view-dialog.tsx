@@ -1,15 +1,7 @@
 "use client";
 
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
 import { X } from "@phosphor-icons/react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { PreviewDemo } from "@/components/docs/preview-demo";
@@ -19,10 +11,18 @@ import { FpsMeter } from "@/components/docs/fps-meter";
 import { morphPreview } from "@/components/docs/preview-morph";
 import { useForcedMotion, usePreviewTheme } from "@/components/docs/preview-tools";
 import { IconButton } from "@/components/ui/action-button";
+import { ButtonLink } from "@/components/ui/link";
+import {
+  DialogBackdrop,
+  DialogClose,
+  DialogDescription,
+  DialogPopup,
+  DialogRoot,
+  DialogTitle,
+} from "@/components/ui/modal-sheet";
 import { Segmented } from "@/components/ui/segmented-control";
-import { shellFrame } from "@/components/ui/surface";
+import { Panel, shellFrame } from "@/components/ui/surface";
 import type { CatalogEntry } from "@/lib/catalog";
-import { Link } from "@/lib/navigation";
 import { setOverlayHost } from "@/lib/overlay-host";
 import { cn } from "@/lib/utils";
 import { CardInfo } from "./card-info";
@@ -163,7 +163,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   };
 
   return (
-    <Dialog
+    <DialogRoot
       open={open}
       onOpenChange={(next) => {
         if (!next) {
@@ -177,7 +177,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
           closing && "opacity-0",
         )}
       />
-      <DialogContent className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl outline-none lg:max-w-6xl">
+      <DialogPopup className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl outline-none lg:max-w-6xl">
         <div
           ref={attach}
           className={cn(
@@ -196,13 +196,14 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
             onThemeToggle={toggle}
             actions={
               <>
-                <Link
+                <ButtonLink
                   href={`/components/${entry.slug}`}
-                  className="inline-flex h-8 items-center gap-1 rounded-full bg-surface-raised px-3 text-[0.8125rem] font-medium"
+                  variant="raised"
+                  icon={ArrowUpRight}
+                  iconWeight="bold"
                 >
                   <span className="max-sm:sr-only">Open full page</span>
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </Link>
+                </ButtonLink>
                 <DialogClose
                   render={
                     <IconButton
@@ -234,8 +235,8 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
             </div>
           </Playground>
         </div>
-      </DialogContent>
-    </Dialog>
+      </DialogPopup>
+    </DialogRoot>
   );
 }
 
@@ -333,9 +334,9 @@ function Playground({
         {actions}
       </div>
       {/* Tall enough for the demo where the window allows; shrinks when it does not. */}
-      <div
+      <Panel
         data-flight="media"
-        className="relative h-[var(--stage)] min-h-0 overflow-clip rounded-2xl bg-surface-inset lg:h-auto lg:min-w-0 lg:flex-1"
+        className="relative h-[var(--stage)] min-h-0 overflow-clip lg:h-auto lg:min-w-0 lg:flex-1"
       >
         {/* Fades in with the controls: the card it grows from has no dots. */}
         <div
@@ -375,7 +376,7 @@ function Playground({
             </div>
           </FitStage>
         </div>
-      </div>
+      </Panel>
       {/* Beside the demo, or under it on narrow screens. */}
       <div className="flex shrink-0 flex-col gap-1.5 pt-1.5 sm:flex-row sm:items-start sm:justify-between lg:min-h-0 lg:w-[var(--side)] lg:flex-col lg:items-stretch lg:justify-start lg:pt-11">
         {children}

@@ -1,5 +1,7 @@
+import { ArrowClockwise } from "@phosphor-icons/react";
 import { Component } from "react";
 import type { ReactNode } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const isStaleChunk = (error: Error) =>
   /ChunkLoadError|Failed to load chunk|Loading chunk|error loading dynamically imported module/i.test(
@@ -43,33 +45,19 @@ export class ErrorBoundary extends Component<
       return this.props.children;
     }
     return (
-      <main
-        style={{
-          maxWidth: 480,
-          margin: "20vh auto",
-          padding: "0 16px",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <h1 style={{ fontSize: 24, fontWeight: 600 }}>Something went wrong</h1>
-        <p style={{ color: "#a3a3a3" }}>Reload to get the latest version of the site.</p>
-        <button
-          type="button"
-          onClick={() => (isStaleChunk(error) ? location.reload() : this.reset())}
-          style={{
-            marginTop: 16,
-            height: 40,
-            padding: "0 20px",
-            borderRadius: 999,
-            border: 0,
-            background: "#f5f5f5",
-            color: "#0b0b0b",
-            fontSize: 14,
-            fontWeight: 500,
+      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center px-4 py-16">
+        <EmptyState
+          tone="error"
+          title="Something went wrong"
+          description="Reload to get the latest version of the site."
+          action={{
+            label: "Reload",
+            icon: ArrowClockwise,
+            iconWeight: "bold",
+            onClick: () => (isStaleChunk(error) ? location.reload() : this.reset()),
           }}
-        >
-          Reload
-        </button>
+          className="w-full"
+        />
       </main>
     );
   }

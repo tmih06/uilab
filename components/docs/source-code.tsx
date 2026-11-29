@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "@/components/ui/action-button";
+import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { Panel } from "@/components/ui/surface";
 
 type Source = { code: string; html: string };
 
@@ -53,24 +55,19 @@ export function SourceCode({ slug, title }: { slug: string; title: string }) {
         <CopyButton value={source.code} className="absolute top-2.5 right-2.5" />
       )}
       {source ? (
-        <div
-          className="code max-h-[560px] overflow-auto rounded-2xl bg-surface-inset"
+        <Panel
+          className="code max-h-[560px] overflow-auto"
           dangerouslySetInnerHTML={{ __html: source.html }}
         />
       ) : (
-        <div
-          aria-busy="true"
-          className="flex flex-col gap-2.5 rounded-2xl bg-surface-inset p-5"
-        >
-          <span className="sr-only">Loading source…</span>
-          {[72, 54, 88, 40, 66, 80, 48].map((w, i) => (
-            <span
-              key={i}
-              className="h-3 animate-pulse rounded-full bg-foreground/[0.06]"
-              style={{ width: `${w}%` }}
-            />
-          ))}
-        </div>
+        <Panel aria-busy="true" className="p-5">
+          <SkeletonGroup className="flex flex-col gap-2.5">
+            <span className="sr-only">Loading source…</span>
+            {[72, 54, 88, 40, 66, 80, 48].map((w) => (
+              <Skeleton key={w} className="h-3" style={{ width: `${w}%` }} />
+            ))}
+          </SkeletonGroup>
+        </Panel>
       )}
     </div>
   );

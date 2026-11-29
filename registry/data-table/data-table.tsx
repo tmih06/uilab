@@ -14,7 +14,7 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { isValidElement, useMemo, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -51,6 +51,13 @@ const hideBelow = {
 } as const;
 const priorityOf = (c: { priority?: 1 | 2 | 3 }, i: number) =>
   hideBelow[c.priority ?? (i < 2 ? 1 : i < 4 ? 2 : 3)];
+
+const rowRadius = "[&>td:first-child]:rounded-s-xl [&>td:last-child]:rounded-e-xl";
+
+const mergeLabels = <L extends object>(labels: L, overrides?: Partial<L>): L => ({
+  ...labels,
+  ...overrides,
+});
 
 export type DataTableSkeletonOptions = {
   /** Number of row placeholders on the first page before the real cardinality is known. */
@@ -129,6 +136,171 @@ const defaultLabels: DataTableLabels = {
     `${count} rows${sort ? `, sorted by ${sort.key} ${sort.dir}ending` : ""}`,
 };
 
+export type DefinitionColumn<R extends object = object> = {
+  /** Key read from each row. */
+  key: keyof R & string;
+  /** Column heading. */
+  label: string;
+  /** Logical alignment; columns start-align by default. */
+  align?: "start" | "end";
+  /** Monospace text for identifiers, types and values. */
+  mono?: boolean;
+  /** Denser 0.75rem text for supporting metadata. */
+  small?: boolean;
+  /** Muted foreground for supporting cells. */
+  muted?: boolean;
+  /** Keep the cell on one line. */
+  nowrap?: boolean;
+  /** Narrow columns don't grow. */
+  width?: string;
+  /** Display value for a cell; omit it to render primitives and elements directly. */
+  format?: (value: R[keyof R & string], row: R) => React.ReactNode;
+  /** Append the accessible required marker in this column when the row matches. */
+  isRequired?: (row: R) => boolean;
+};
+
+export type DefinitionTableLabels = {
+  /** Screen-reader text that follows the required asterisk. */
+  required: string;
+};
+
+export type DefinitionTableProps<R extends object = object> = {
+  /** Static rows in display order. */
+  rows: Array<R>;
+  /** Column order, labels and cell presentation. */
+  columns: Array<DefinitionColumn<R>>;
+  /** Accessible table caption. It is visually hidden so the layout stays documentation-like. */
+  caption?: React.ReactNode;
+  /** UI strings, for translating the table. */
+  labels?: Partial<DefinitionTableLabels>;
+  /** React key override when the first column is not a unique primitive. */
+  getRowKey?: (row: R, index: number) => React.Key;
+  className?: string;
+};
+
+const defaultDefinitionLabels: DefinitionTableLabels = {
+  required: "required",
+};
+
+const definitionCellValue = (value: unknown): React.ReactNode => {
+  if (value === null || value === undefined || value === "") {
+    return "—";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  if (
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint"
+  ) {
+    return String(value);
+  }
+  if (isValidElement(value)) {
+    return value;
+  }
+  return String(value);
+};
+
+const defaultDefinitionRowKey = <R extends object>(
+  row: R,
+  columns: Array<DefinitionColumn<R>>,
+  index: number,
+) => {
+  const first = columns[0] ? row[columns[0].key] : undefined;
+  return typeof first === "string" || typeof first === "number" ? first : index;
+};
+
+const definitionCellClassName = <R extends object>(column: DefinitionColumn<R>) =>
+  cn(
+    "px-3 py-3",
+    column.align === "end" ? "text-end" : "text-start",
+    column.mono &&
+      (column.small ? "font-mono text-[0.75rem]" : "font-mono text-[0.8125rem]"),
+    !column.mono && column.small && "text-[0.75rem]",
+    column.muted && "text-muted-foreground",
+    column.nowrap && "whitespace-nowrap",
+  );
+
+/**
+ * Static documentation table: semantic table markup inside the same shell and
+ * inset scroll panel as the props tables, without DataTable's interactive chrome.
+ */
+export function DefinitionTable<R extends object = object>({
+  rows,
+  columns,
+  caption,
+  labels: labelOverrides,
+  getRowKey,
+  className,
+}: DefinitionTableProps<R>) {
+  const labels = mergeLabels(defaultDefinitionLabels, labelOverrides);
+
+  return (
+    <Shell className={className}>
+      <Panel className="overflow-x-auto p-1.5">
+        <table className="w-full min-w-[560px] text-start text-sm">
+          {caption && <caption className="sr-only">{caption}</caption>}
+          <thead>
+            <tr className="text-[0.8125rem] text-muted-foreground">
+              {columns.map((column) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  className={cn(
+                    "px-3 py-2 font-medium",
+                    column.align === "end" ? "text-end" : "text-start",
+                  )}
+                  style={{ width: column.width }}
+                >
+                  {column.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr
+                key={
+                  getRowKey?.(row, rowIndex) ??
+                  defaultDefinitionRowKey(row, columns, rowIndex)
+                }
+                className={cn("align-top odd:bg-foreground/[0.025]", rowRadius)}
+              >
+                {columns.map((column) => {
+                  const raw = row[column.key];
+                  const value = column.format
+                    ? column.format(raw, row)
+                    : definitionCellValue(raw);
+                  const required = column.isRequired?.(row) ?? false;
+                  const content = (
+                    <>
+                      {value}
+                      {required && (
+                        <>
+                          <span aria-hidden="true" className="text-negative">
+                            *
+                          </span>
+                          <span className="sr-only"> {labels.required}</span>
+                        </>
+                      )}
+                    </>
+                  );
+                  return (
+                    <td key={column.key} className={definitionCellClassName(column)}>
+                      {column.mono ? <span dir="ltr">{content}</span> : content}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
+    </Shell>
+  );
+}
+
 type Sort = { key: string; dir: "asc" | "desc" } | null;
 
 type CellValue = string | number | null | undefined;
@@ -157,7 +329,7 @@ function DataTableSkeleton<R extends DataRow>({
   labels: labelOverrides,
   className,
 }: Omit<DataTableProps<R>, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = mergeLabels(defaultLabels, labelOverrides);
   const rowCount = Math.max(
     1,
     skeleton?.count ?? (data ? Math.min(data.length, pageSize) : pageSize),
@@ -245,7 +417,7 @@ function DataTableSkeleton<R extends DataRow>({
                   <tr
                     key={rowIndex}
                     className={cn(
-                      "[&>td:first-child]:rounded-s-xl [&>td:last-child]:rounded-e-xl",
+                      rowRadius,
                       rowIndex % 2 === 1 && "bg-foreground/[0.025]",
                     )}
                   >
@@ -313,6 +485,7 @@ export function DataTable<R extends DataRow>({
   return <DataTableLoaded {...props} data={data} />;
 }
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function
 function DataTableLoaded<R extends DataRow>({
   data,
   columns,
@@ -328,7 +501,7 @@ function DataTableLoaded<R extends DataRow>({
   labels: labelOverrides,
   className,
 }: Omit<DataTableProps<R>, "data" | "loading" | "skeleton"> & { data: Array<R> }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = mergeLabels(defaultLabels, labelOverrides);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(null);
   const [page, setPage] = useState(0);
@@ -525,11 +698,13 @@ function DataTableLoaded<R extends DataRow>({
                 {visible.map((row, i) => {
                   const isSelected = selected.includes(row.id);
                   return (
+                    // react-doctor-disable-next-line react-doctor/click-events-have-key-events
                     <tr
                       key={row.id}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={cn(
-                        "transition-colors duration-150 [&>td:first-child]:rounded-s-xl [&>td:last-child]:rounded-e-xl",
+                        "transition-colors duration-150",
+                        rowRadius,
                         isSelected
                           ? "bg-brand/10"
                           : i % 2 === 1

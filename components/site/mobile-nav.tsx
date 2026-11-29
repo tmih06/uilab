@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { List } from "@phosphor-icons/react";
+import { IconButton } from "@/components/ui/action-button";
 import { lazyNull } from "@/lib/lazy";
 import { useState } from "react";
 
@@ -17,16 +18,16 @@ export function MobileNav() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Open navigation"
+      <IconButton
+        icon={List}
+        iconWeight="bold"
+        label="Open navigation"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97] lg:hidden"
-      >
-        <Menu className="size-4" aria-hidden="true" />
-      </button>
+        title={undefined}
+        className="lg:hidden"
+      />
       {open && <MobileNavDialog open={open} onOpenChange={setOpen} />}
     </>
   );

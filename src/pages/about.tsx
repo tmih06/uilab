@@ -1,5 +1,6 @@
-import { ArrowUpRight } from "lucide-react";
-import { Link } from "@/lib/navigation";
+import { ArrowUpRight } from "@phosphor-icons/react";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { ButtonLink } from "@/components/ui/link";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { aboutDescription, JsonLd, pageSchemaNodes, schemaIds } from "@/lib/seo";
@@ -24,19 +25,13 @@ export function AboutPage() {
       <SiteHeader />
       <main id="content" className="flex-1">
         <article className="mx-auto max-w-3xl px-4 py-20 sm:px-6 sm:py-28">
-          <nav aria-label="Breadcrumb" className="mb-4">
-            <ol className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <li>
-                <Link href="/" className="transition-colors hover:text-foreground">
-                  Home
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page" className="text-foreground">
-                About
-              </li>
-            </ol>
-          </nav>
+          <Breadcrumb
+            className="mb-4"
+            items={[
+              { href: "/", label: "Home" },
+              { href: "/about", label: "About" },
+            ]}
+          />
           <p className="mb-3 label">About</p>
           <h1 className="text-4xl font-semibold tracking-tight text-balance">
             About {siteConfig.name}
@@ -60,15 +55,15 @@ export function AboutPage() {
                   { href: siteConfig.maintainer.x, label: "X profile" },
                 ].map((link) => (
                   <li key={link.href}>
-                    <a
+                    <ButtonLink
                       href={link.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group inline-flex items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-sm font-medium transition-colors hover:text-brand"
+                      external
+                      variant="raised"
+                      icon={ArrowUpRight}
+                      iconWeight="bold"
                     >
                       {link.label}
-                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                    </a>
+                    </ButtonLink>
                   </li>
                 ))}
               </ul>
@@ -83,20 +78,12 @@ export function AboutPage() {
                 them into other projects with the shadcn CLI.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <Link
-                  href="/components"
-                  className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
-                >
+                <ButtonLink href="/components" variant="primary" size="md">
                   Browse components
-                </Link>
-                <a
-                  href={siteConfig.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 items-center rounded-full bg-surface px-5 text-sm font-medium transition-colors hover:text-brand"
-                >
+                </ButtonLink>
+                <ButtonLink href={siteConfig.github} external variant="raised" size="md">
                   View source on GitHub
-                </a>
+                </ButtonLink>
               </div>
             </section>
           </div>
