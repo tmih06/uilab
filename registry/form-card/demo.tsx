@@ -222,11 +222,20 @@ export default function FormCardDemo({
 }) {
   const text = copy[locale];
   const validation = variant === "Validation";
-  const { state, setState } = useMockRun<State>(
-    { values: {}, status: "editing", reveal: false },
-    validation ? invalid : filling,
-    { autoplay },
-  );
+  const empty: State = { values: {}, status: "editing", reveal: false };
+  // Without the walkthrough, Validation opens with its errors already showing.
+  let start = empty;
+  if (validation && !autoplay) {
+    for (const step of invalid) {
+      start = step.apply(start);
+      if (start.reveal) {
+        break;
+      }
+    }
+  }
+  const { state, setState } = useMockRun<State>(start, validation ? invalid : filling, {
+    autoplay,
+  });
 
   return (
     <FormCard

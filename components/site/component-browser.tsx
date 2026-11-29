@@ -9,6 +9,7 @@ import { filterSearch, matchesFilter, parseFilter } from "@/lib/catalog-filter";
 import { cn } from "@/lib/utils";
 import { ComponentCard } from "./component-card";
 import { useGridMotion, useMorph } from "./filter-motion";
+import { QuickViewHost } from "./quick-view";
 
 const FILTER_EVENT = "catalog-filter";
 
@@ -148,6 +149,7 @@ export function ComponentBrowser({
           />
         ))}
       </ul>
+      <QuickViewHost />
     </div>
   );
 }

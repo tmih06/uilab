@@ -2,23 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Demo } from "@/components/docs/demo";
+import { loadSnapshot } from "./thumbnail-snapshot";
 
 const STAGE = 600;
 
-const snapshots = new Map<string, Promise<string | null>>();
 const queue = new Set<() => void>();
 let flushing = false;
-
-function loadSnapshot(slug: string) {
-  let snapshot = snapshots.get(slug);
-  if (!snapshot) {
-    snapshot = fetch(`/thumbnails/${encodeURIComponent(slug)}.html`)
-      .then((response) => (response.ok ? response.text() : null))
-      .catch(() => null);
-    snapshots.set(slug, snapshot);
-  }
-  return snapshot;
-}
 
 // Cards enqueue in document order on mount, so everything is inserted during
 // the idle time before the user first scrolls — there is nothing left to do
@@ -47,19 +36,8 @@ function cancelMount(mount: () => void) {
   queue.delete(mount);
 }
 
-/**
- * Prerendered markup scaled down. Hovering or focusing the card swaps in the real
- * component and plays its scripted run.
- */
-export function ComponentThumbnail({
-  slug,
-  variant,
-  playing,
-}: {
-  slug: string;
-  variant: string;
-  playing: boolean;
-}) {
+/** Prerendered markup scaled down; the real component stands in if it is missing. */
+export function ComponentThumbnail({ slug, variant }: { slug: string; variant: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -107,12 +85,11 @@ export function ComponentThumbnail({
       observer.observe(stage.current);
     }
     return () => observer.disconnect();
-  }, [mounted, snapshot, liveFallback, playing]);
+  }, [mounted, snapshot, liveFallback]);
 
   const staticMarkup = snapshot ? (
     <div className="contents" dangerouslySetInnerHTML={{ __html: snapshot }} />
   ) : null;
-  const showLive = liveFallback || playing;
 
   return (
     <div
@@ -131,15 +108,8 @@ export function ComponentThumbnail({
             transformOrigin: "50% 50%",
           }}
         >
-          {showLive ? (
-            <Demo
-              key={playing ? "play" : "still"}
-              slug={slug}
-              variant={variant}
-              autoplay={playing}
-              thumbnail
-              fallback={staticMarkup}
-            />
+          {liveFallback ? (
+            <Demo slug={slug} variant={variant} thumbnail fallback={staticMarkup} />
           ) : (
             staticMarkup
           )}

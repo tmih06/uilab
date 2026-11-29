@@ -370,3 +370,15 @@
     }
   }
 }
+
+/* A card that is up in the preview leaves its place outlined in the grid. */
+@layer components {
+  li[data-placeholder] {
+    border-radius: 1.375rem;
+    outline: 1.5px dashed color-mix(in oklab, var(--foreground) 45%, transparent);
+    outline-offset: -1.5px;
+  }
+  li[data-placeholder] > * {
+    visibility: hidden;
+  }
+}

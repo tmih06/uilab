@@ -12,8 +12,9 @@ async function createLenis() {
       allowNestedScroll: true,
       anchors: true,
       stopInertiaOnNavigate: true,
-      // Modal dialogs lock the page; Lenis would otherwise scroll it behind them.
-      virtualScroll: () => !document.body.hasAttribute("data-scroll-locked"),
+      // Modal dialogs lock the page with overflow: hidden on the root element;
+      // Lenis would otherwise scroll it behind them.
+      virtualScroll: () => document.documentElement.style.overflow !== "hidden",
     });
   } catch {
     // Native scrolling still works. Swallowing also keeps a failed chunk from

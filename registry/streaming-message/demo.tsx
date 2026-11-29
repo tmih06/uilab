@@ -188,16 +188,24 @@ function Run({
   variant,
   locale,
   autoplay,
+  thumbnail = false,
   onRetry,
 }: {
   variant: string;
   locale: DemoLocale;
   autoplay: boolean;
+  thumbnail?: boolean;
   onRetry?: () => void;
 }) {
   const [all] = useState(() => scripts(locale));
   const script = isKeyOf(variant, all) ? all[variant] : all.Default;
-  const { state, replay } = useMockRun<State>(script.initial, script.steps, { autoplay });
+  // Without the walkthrough the answer is shown finished, ready to be used. The
+  // card thumbnail keeps the half-streamed moment.
+  const initial =
+    autoplay || thumbnail
+      ? script.initial
+      : script.steps.reduce<State>((state, step) => step.apply(state), script.initial);
+  const { state, replay } = useMockRun<State>(initial, script.steps, { autoplay });
   return (
     <StreamingMessage
       data={state}
@@ -211,10 +219,12 @@ function Run({
 export default function StreamingMessageDemo({
   variant = "Default",
   autoplay = true,
+  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
+  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   // Error variant: the first attempt fails, Retry streams a clean answer.
@@ -228,6 +238,7 @@ export default function StreamingMessageDemo({
       variant={variant}
       locale={locale}
       autoplay={autoplay}
+      thumbnail={thumbnail}
       onRetry={variant === "Error" ? () => setAttempt((n) => n + 1) : undefined}
     />
   );

@@ -122,16 +122,23 @@ export default function AgentStatusDemo({
   const text = copy[locale];
   // No clock during prerender; the timer shows 0s either way until it ticks.
   const [startedAt] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
-  const { state, setState } = useMockRun<State>(
-    {
-      label: text.reading,
-      detail: files[0],
-      steps: [],
-      status: "working",
-    },
-    script(text),
-    { autoplay },
-  );
+  const first: State = {
+    label: text.reading,
+    detail: files[0],
+    steps: [],
+    status: "working",
+  };
+  // Without the walkthrough, Steps opens with a few steps already behind it.
+  let start = first;
+  if (variant === "Steps" && !autoplay) {
+    for (const step of script(text)) {
+      if ((start.steps?.length ?? 0) >= 3) {
+        break;
+      }
+      start = step.apply(start);
+    }
+  }
+  const { state, setState } = useMockRun<State>(start, script(text), { autoplay });
 
   return (
     <AgentStatus

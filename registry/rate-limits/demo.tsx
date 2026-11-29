@@ -241,8 +241,12 @@ function RateLimitsLiveDemo({
 }) {
   const text = copy[locale];
   const isThrottled = variant === "Throttled";
+  const idle: State = { limits: full, queued: [], retryAfterMs: 0 };
+  // Without the walkthrough, Throttled opens at the moment the calls are queued.
   const { state, setState } = useMockRun<State>(
-    { limits: full, queued: [], retryAfterMs: 0 },
+    isThrottled && !autoplay
+      ? throttled.slice(0, 5).reduce((s, step) => step.apply(s), idle)
+      : idle,
     isThrottled ? throttled : healthy,
     { autoplay },
   );
