@@ -115,27 +115,26 @@ for (const [width, height] of [
   });
 }
 
-test("a tall component sits beside its details, a wide one above them", async ({
+test("details sit beside the demo on desktop and below it when narrow", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const places = async (slug: string) => {
+  const places = async (width: number, slug: string) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, slug);
     const stage = await dialog.locator('[data-flight="media"]').boundingBox();
     const info = await dialog.locator('[data-flight="info"]').boundingBox();
-    await dialog.getByRole("button", { name: "Close preview" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
     if (!stage || !info) {
       return "missing";
     }
     return info.x >= stage.x + stage.width ? "beside" : "below";
   };
-  expect(await places("form-card")).toBe("beside");
-  expect(await places("progress-bar")).toBe("below");
+  expect(await places(1440, "form-card")).toBe("beside");
+  expect(await places(1440, "progress-bar")).toBe("beside");
+  expect(await places(800, "progress-bar")).toBe("below");
 });
 
-test("a card clicked before its thumbnail is drawn still gets the right layout", async ({
+test("a card clicked before its thumbnail is drawn still gets room for its demo", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -148,8 +147,8 @@ test("a card clicked before its thumbnail is drawn still gets the right layout",
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "form-card");
   const stage = await dialog.locator('[data-flight="media"]').boundingBox();
-  const info = await dialog.locator('[data-flight="info"]').boundingBox();
-  expect(info?.x).toBeGreaterThanOrEqual((stage?.x ?? 0) + (stage?.width ?? Infinity));
+  // Taller than the smallest stage, so the height was measured.
+  expect(stage?.height).toBeGreaterThan(500);
 });
 
 test("variants that the walkthrough used to reach open in that state", async ({
