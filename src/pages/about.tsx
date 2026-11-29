@@ -61,6 +61,7 @@ export function AboutPage() {
                       variant="raised"
                       icon={ArrowUpRight}
                       iconWeight="bold"
+                      iconSide="end"
                     >
                       {link.label}
                     </ButtonLink>
