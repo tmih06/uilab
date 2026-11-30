@@ -7,7 +7,7 @@ const EASE_ARRIVE = "cubic-bezier(0.25, 0.8, 0.25, 1)";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Shows the matching children of a grid. Cards that drop out fade back, the ones
+ * Shows the matching children of a grid. Cards that drop out fade, the ones
  * that stay glide to their new place, new ones rise in and the height eases.
  * The hook owns each child's `hidden` attribute, so React must not set it.
  */
@@ -71,7 +71,7 @@ export function useGridMotion(
           (item) =>
             play(
               item,
-              { opacity: [1, 0], transform: ["none", "scale(0.94)"] },
+              { opacity: [1, 0] },
               { duration: 170, easing: EASE_TRAVEL, fill: "forwards" },
             ).finished,
         );
@@ -106,7 +106,7 @@ export function useGridMotion(
       entering.forEach((item, index) => {
         play(
           item,
-          { opacity: [0, 1], transform: ["translateY(16px) scale(0.96)", "none"] },
+          { opacity: [0, 1], transform: ["translateY(16px)", "none"] },
           {
             duration: 480,
             delay: 140 + Math.min(index * 50, 350),

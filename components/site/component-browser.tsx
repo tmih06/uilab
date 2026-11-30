@@ -146,7 +146,8 @@ export function ComponentBrowser({
         </div>
       </div>
 
-      <ul ref={grid} className={cn("grid gap-4", gridClassName)}>
+      {/* content-start: while the height eases, spare room must not stretch the rows. */}
+      <ul ref={grid} className={cn("grid content-start gap-4", gridClassName)}>
         {entries.map((entry) => (
           <ComponentCard
             key={entry.slug}
