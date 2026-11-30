@@ -11,6 +11,7 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { listRowClasses } from "@/components/ui/list-row";
 import { cn } from "@/lib/utils";
 
 export type SidebarNavLink = {
@@ -239,10 +240,9 @@ function NavGroup({
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex items-center justify-between rounded-xl px-3 py-1.5 transition-colors",
-                  active
-                    ? "bg-surface-raised font-medium text-foreground"
-                    : "text-foreground/75 hover:bg-tint hover:text-foreground",
+                  listRowClasses({ current: active }),
+                  "relative justify-between px-3 text-sm",
+                  active ? "font-medium" : "text-foreground/75",
                 )}
               >
                 <span className="truncate">{link.label}</span>

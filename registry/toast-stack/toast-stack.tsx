@@ -16,6 +16,7 @@ import {
 } from "@ui-sdk/react/toast";
 import { IconButton } from "@/components/ui/action-button";
 import { CSS_EASE_OUT } from "@/lib/motion-tokens";
+import { floating } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ToastTone = "default" | "success" | "error" | "loading";
@@ -176,7 +177,7 @@ export function Toaster({
               transition: `translate 400ms ${CSS_EASE_OUT}, scale 400ms ${CSS_EASE_OUT}, opacity ${state.leaving ? 150 : 250}ms ${CSS_EASE_OUT}, height 400ms ${CSS_EASE_OUT}, transform 400ms ${CSS_EASE_OUT}`,
             })}
           >
-            <div className="group flex items-start gap-3 rounded-2xl bg-surface-inset p-3 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.3)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]">
+            <div className={cn("group flex items-start gap-3 rounded-2xl p-3", floating)}>
               <ToneIcon
                 weight={tone === "loading" ? "bold" : "fill"}
                 aria-hidden="true"

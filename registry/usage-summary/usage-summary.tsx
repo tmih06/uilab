@@ -15,6 +15,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
+import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type UsageModel = {
@@ -503,15 +504,7 @@ const barHeights = [55, 80, 45, 70, 60, 90, 50, 65];
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
 function TextLine({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
-        className,
-      )}
-    />
-  );
+  return <span aria-hidden="true" className={cn(skeleton, className)} />;
 }
 
 function UsageSummarySkeleton({

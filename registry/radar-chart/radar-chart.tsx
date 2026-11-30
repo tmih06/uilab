@@ -10,6 +10,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
+import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type RadarSeries = {
@@ -565,7 +566,7 @@ function RadarChartLoaded({
             </AnimatePresence>
           </div>
 
-          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className={cn(legendRow, "justify-center")}>
             <span className="flex items-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -775,7 +776,7 @@ function RadarChartSkeleton({
             })}
           </svg>
 
-          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+          <div className={cn(legendRow, "justify-center gap-y-2")}>
             {Array.from({ length: legendCount }, (_, index) => (
               <Skeleton key={index} className="h-3 w-16 rounded-full" />
             ))}

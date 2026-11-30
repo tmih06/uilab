@@ -29,7 +29,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { Field, fieldClasses } from "@/components/ui/field";
+import type { FieldProps } from "@/components/ui/field";
+import { listRowClasses } from "@/components/ui/list-row";
+import { popup } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
 
@@ -43,72 +47,24 @@ export type SelectOption = {
 
 export type SelectGroup = { label?: string; options: Array<SelectOption> };
 
-type FieldProps = {
-  label?: React.ReactNode;
-  description?: React.ReactNode;
-  /** Error text; marks the control invalid and is announced with it. */
-  error?: React.ReactNode;
+type SelectFieldProps = FieldProps & {
   placeholder?: string;
   disabled?: boolean;
-  className?: string;
 };
 
-const control =
-  "flex h-9 w-full items-center gap-2 rounded-full bg-tint px-3.5 text-start text-sm text-foreground outline-none transition-[background-color] duration-150 ease-ui-out hover:bg-tint-strong focus-visible:bg-tint-strong disabled:opacity-40 aria-invalid:bg-negative/10 data-placeholder:text-muted-foreground";
-const surface =
-  "z-50 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
-const row =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl py-1.5 ps-2.5 pe-8 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-tint data-selected:bg-tint";
-
-function Field({
-  label,
-  description,
-  error,
-  className,
-  children,
-}: Pick<FieldProps, "label" | "description" | "error" | "className"> & {
-  children: (ids: {
-    id: string;
-    "aria-describedby"?: string;
-    "aria-invalid"?: "true";
-  }) => React.ReactNode;
-}) {
-  const id = useId();
-  const descriptionId = description ? `${id}-description` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      {label && (
-        <label htmlFor={id} className="px-1 text-[0.8125rem] font-medium">
-          {label}
-        </label>
-      )}
-      {children({
-        id,
-        "aria-describedby":
-          [descriptionId, errorId].filter(Boolean).join(" ") || undefined,
-        "aria-invalid": error ? "true" : undefined,
-      })}
-      {description && !error && (
-        <p id={descriptionId} className="px-1 text-xs text-muted-foreground">
-          {description}
-        </p>
-      )}
-      {error && (
-        <p id={errorId} className="px-1 text-xs text-negative">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
+const control = cn(
+  fieldClasses(),
+  "flex items-center gap-2 data-placeholder:text-muted-foreground",
+);
+const list = cn(popup, "w-(--anchor-width) min-w-48");
+const row = cn(listRowClasses({ item: true }), "pe-8");
 
 function useInstant() {
   const [instant, setInstant] = useState(false);
   return { instant, setInstant };
 }
 
-export type SelectProps = FieldProps & {
+export type SelectProps = SelectFieldProps & {
   /** Flat options, or groups with labels. */
   options: Array<SelectOption> | Array<SelectGroup>;
   value?: string;
@@ -166,7 +122,7 @@ export function Select({
             sideOffset={6}
             collisionPadding={12}
             data-instant={instant || undefined}
-            className={cn(surface, "w-(--anchor-width) min-w-48")}
+            className={list}
           >
             <div className="max-h-72 overflow-y-auto">
               {groups.map((group, g) => (
@@ -220,7 +176,7 @@ export function Select({
   );
 }
 
-export type ComboboxProps = FieldProps & {
+export type ComboboxProps = SelectFieldProps & {
   options: Array<SelectOption>;
   value?: string | null;
   onValueChange?: (value: string | null) => void;
@@ -287,7 +243,7 @@ export function Combobox({
               {...ids}
               disabled={disabled}
               placeholder={placeholder}
-              className={cn(control, "pe-9 placeholder:text-muted-foreground")}
+              className={cn(control, "pe-9")}
             />
             {loading ? (
               <Spinner
@@ -307,7 +263,7 @@ export function Combobox({
             sideOffset={6}
             collisionPadding={12}
             data-instant={instant || undefined}
-            className={cn(surface, "w-(--anchor-width) min-w-48")}
+            className={list}
           >
             <ComboboxEmpty className="px-2.5 py-2 text-[0.8125rem] text-muted-foreground">
               {loading ? labels.searchingList : emptyText}

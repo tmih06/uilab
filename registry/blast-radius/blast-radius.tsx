@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
+import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type BlastNode = {
@@ -539,7 +540,7 @@ function BlastRadiusLoaded({
             </AnimatePresence>
           </div>
 
-          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className={cn(legendRow, "justify-center")}>
             {legend.map((k) => (
               <span key={k} className="flex items-center gap-1.5">
                 <span
@@ -679,7 +680,7 @@ function BlastRadiusSkeleton({
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+          <div className={cn(legendRow, "justify-center gap-y-2")}>
             {Array.from({ length: legendCount }, (_, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 <Skeleton className="size-2 rounded-full" />

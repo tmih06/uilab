@@ -40,6 +40,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { StatusTone } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
+import { listRowClasses } from "@/components/ui/list-row";
+import { popup } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /** Who has the floor right now. */
@@ -749,13 +751,13 @@ function VoiceSelect({
         sideOffset={6}
         collisionPadding={12}
         data-instant={viaKeyboard || reduce || undefined}
-        className="z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-ui-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
+        className={cn(popup, "min-w-48")}
       >
         {options.map((o) => (
           <SelectItem
             key={o.value}
             value={o.value}
-            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-tint"
+            className={cn(listRowClasses({ item: true }), "gap-2 ps-2 pe-3")}
           >
             <span className="flex w-4 shrink-0 justify-center">
               <SelectItemIndicator>

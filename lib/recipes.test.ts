@@ -22,6 +22,15 @@ const rules = [
     use: "bg-surface-hover or bg-surface-focus",
     find: /color-mix\(in_oklab,var\(--surface-raised\)/,
   },
+  {
+    use: "`floating` or `popup` from @/lib/recipes",
+    find: /shadow-\[0_(?:12px_32px|16px_40px)/,
+  },
+  {
+    use: "listRowClasses for menu and option rows",
+    find: /data-highlighted:bg-tint(?!-)/,
+  },
+  { use: "`skeleton` or Skeleton", find: /animate-pulse rounded-lg bg-tint/ },
   { use: "Button, FieldTrigger or ListRow", find: /<(?:motion\.)?button\b/ },
 ];
 

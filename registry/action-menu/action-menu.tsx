@@ -23,6 +23,8 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { useState } from "react";
+import { listRowClasses } from "@/components/ui/list-row";
+import { popup } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 type Base = { id: string; label: React.ReactNode; icon?: Icon; disabled?: boolean };
@@ -58,10 +60,8 @@ export type MenuItem =
 /** Items separated by spacing, optionally under a small label. */
 export type MenuGroup = { id?: string; label?: string; items: Array<MenuItem> };
 
-const surface =
-  "z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
-const row =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-tint";
+const surface = cn(popup, "min-w-48");
+const row = listRowClasses({ item: true });
 
 // When any row in a group has an icon, rows without one keep an empty icon
 // column so every label starts on the same line.
@@ -162,7 +162,7 @@ function Entry({ item, reserve }: { item: MenuItem; reserve: boolean }) {
       label={textLabel(item.label)}
       className={cn(
         row,
-        item.destructive && "text-negative data-highlighted:bg-negative/10",
+        item.destructive && "text-negative data-highlighted:bg-negative-soft",
       )}
       disabled={item.disabled}
       destructive={item.destructive}

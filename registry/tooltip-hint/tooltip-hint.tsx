@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from "@ui-sdk/react/tooltip";
 import { cloneElement, isValidElement } from "react";
+import { popupMotion } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type TooltipProps = {
@@ -44,7 +45,9 @@ export function Tooltip({
         align={align}
         sideOffset={6}
         className={cn(
-          "pointer-events-none z-50 w-max max-w-64 origin-(--transform-origin) rounded-xl bg-surface-raised px-2.5 py-1.5 text-xs text-foreground transition-[opacity,scale] duration-[125ms] ease-ui-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
+          "pointer-events-none z-50 w-max max-w-64 rounded-xl bg-surface-raised px-2.5 py-1.5 text-xs text-foreground",
+          popupMotion,
+          "duration-[125ms] data-ending-style:scale-[0.97] data-ending-style:duration-[125ms]",
           className,
         )}
       >

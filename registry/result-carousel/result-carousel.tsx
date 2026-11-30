@@ -12,6 +12,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
+import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ResultItem = {
@@ -289,15 +290,7 @@ function ResultCarouselLoaded({
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
 function TextLine({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
-        className,
-      )}
-    />
-  );
+  return <span aria-hidden="true" className={cn(skeleton, className)} />;
 }
 
 // Deterministic per-card widths — varied enough to read as distinct results,

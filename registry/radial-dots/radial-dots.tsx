@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
+import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type RadialSeries = {
@@ -348,7 +349,7 @@ function RadialDotsLoaded({
           </div>
 
           {colored.length > 1 && (
-            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className={cn(legendRow, "justify-center")}>
               {colored.map((s) => (
                 <span key={s.id} className="flex items-center gap-1.5">
                   <span
@@ -468,7 +469,7 @@ function RadialDotsSkeleton({
           </div>
 
           {seriesCount > 1 && (
-            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+            <div className={cn(legendRow, "justify-center")}>
               {Array.from({ length: seriesCount }, (_, i) => (
                 <Skeleton key={i} className="h-3 w-16 rounded-full" />
               ))}

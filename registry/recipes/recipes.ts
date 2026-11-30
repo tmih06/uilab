@@ -59,6 +59,21 @@ export const tint = {
   thumb: "bg-foreground/20 data-dragging:bg-foreground/40",
 } as const;
 
-/** A floating list or panel: menus, selects and popovers. */
-export const popup =
-  "origin-(--transform-origin) rounded-2xl bg-surface-inset text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+/** What lifts anything that floats off the page. */
+export const floating =
+  "bg-surface-inset text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+
+/** A ui-sdk popup grows from its trigger and leaves faster than it came. */
+export const popupMotion =
+  "origin-(--transform-origin) transition-[opacity,scale] duration-[160ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none";
+
+/** A floating list: menus and selects. Add a width. */
+export const popup = `z-50 rounded-2xl p-1 outline-none ${floating} ${popupMotion}`;
+
+/** The placeholder block of a loading state. */
+export const skeleton =
+  "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none";
+
+/** The key under a chart. */
+export const legendRow =
+  "mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground";

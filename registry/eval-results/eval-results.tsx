@@ -16,7 +16,14 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { StatusTone } from "@/components/ui/status-pill";
-import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import {
+  IconTile,
+  Inset,
+  Panel,
+  Shell,
+  ShellHeader,
+  shellHeader,
+} from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -517,7 +524,7 @@ function EvalResultsSkeleton({
   return (
     <Shell className={cn("max-w-lg", className)}>
       {/* No suite name is known yet, so the loading header is visual chrome rather than a heading. */}
-      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+      <div className={shellHeader}>
         <IconTile icon={Flask} />
         <div className="min-w-0 flex-1">
           <Skeleton className="h-4 w-36" />

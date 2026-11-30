@@ -1,6 +1,7 @@
 // uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
+import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,16 +9,7 @@ import { cn } from "@/lib/utils";
  * under reduced motion. Size it with className (h-*, w-*, rounded-*).
  */
 export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <div aria-hidden="true" className={cn(skeleton, className)} {...props} />;
 }
 
 /** Wraps skeletons so assistive tech hears one "Loading" instead of empty blocks. */
