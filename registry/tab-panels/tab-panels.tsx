@@ -10,7 +10,7 @@ import {
   TabsPanel as UiTabsPanel,
   TabsTab as UiTabsTab,
 } from "@ui-sdk/react/tabs";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { CSS_EASE_IN_OUT, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +61,10 @@ export function Tabs({
   if (!visited.has(value)) {
     setVisited(new Set(visited).add(value));
   }
+  const context = useMemo(
+    () => ({ value, variant, instant, visited }),
+    [value, variant, instant, visited],
+  );
 
   return (
     <UiTabs
