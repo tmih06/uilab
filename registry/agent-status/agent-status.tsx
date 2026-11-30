@@ -134,9 +134,7 @@ function Indicator({ status }: { status: AgentStatusState }) {
               status === "error" && "bg-negative/15 text-negative",
             )}
           >
-            {status === "done" && (
-              <Check weight="bold" className="size-3" strokeWidth={3} />
-            )}
+            {status === "done" && <Check weight="bold" className="size-3" />}
             {status === "stopped" && (
               <Stop weight="fill" className="size-2.5" fill="currentColor" />
             )}
