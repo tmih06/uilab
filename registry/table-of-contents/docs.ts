@@ -29,7 +29,7 @@ const sections = [
       type: "TocItem[]",
       required: true,
       description:
-        "Section ids and titles in document order. Each id must match an element in the page; an IntersectionObserver highlights the link in the reading zone. An empty list renders nothing.",
+        "Section ids and titles in document order. Each id must match an element in the page; an IntersectionObserver highlights the link in the reading zone. A clicked link stays highlighted until the reader scrolls again. An empty list renders nothing.",
     },
     {
       name: "labels",
@@ -46,6 +46,7 @@ const sections = [
   types: `type TocItem = { id: string; title: string };
 type TableOfContentsLabels = { title: string; navigation: string };
 
-// The scrollspy zone is fixed: rootMargin "-72px 0px -70% 0px".
+// The scrollspy zone is fixed: the top 30% of the headings' scroll box, or of
+// the window below a 72px header when they scroll with the page.
 // SSR deterministically marks the first item; the observer corrects it after mount.`,
 };
