@@ -294,14 +294,14 @@ function useControllable<T>(
 type Mode = "idle" | "press" | "drag" | "key";
 
 const press =
-  "transition-[background-color,color,scale,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
+  "transition-[background-color,color,scale,opacity] duration-150 ease-ui-out outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
 const round = cn(
   press,
   "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
 );
 const quietRound = cn(
   round,
-  "bg-foreground/[0.06] text-muted-foreground hover:bg-foreground/[0.1] hover:text-foreground focus-visible:bg-foreground/[0.14]",
+  "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground focus-visible:bg-tint-strong",
 );
 const pill = cn(
   press,
@@ -540,7 +540,7 @@ export function ToneRewrite({
         <Panel className="px-3 pt-3 pb-2 @sm:px-4 @sm:pt-3.5">
           {attachment && (
             <div className="mb-3 flex items-center gap-2">
-              <span className="flex h-7 min-w-0 items-center gap-1.5 rounded-lg bg-foreground/[0.05] ps-2 text-xs">
+              <span className="flex h-7 min-w-0 items-center gap-1.5 rounded-lg bg-tint-soft ps-2 text-xs">
                 <FileText
                   weight="fill"
                   aria-hidden="true"
@@ -559,7 +559,7 @@ export function ToneRewrite({
                     onClick={onRemoveAttachment}
                     className={cn(
                       press,
-                      "ms-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground focus-visible:bg-foreground/[0.1]",
+                      "ms-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:bg-tint-strong",
                     )}
                   >
                     <X weight="bold" className="size-3" />
@@ -695,7 +695,7 @@ export function ToneRewrite({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            className="relative h-36 cursor-crosshair touch-none overflow-hidden rounded-xl bg-foreground/[0.04] select-none @md:h-44"
+            className="relative h-36 cursor-crosshair touch-none overflow-hidden rounded-xl bg-tint-soft select-none @md:h-44"
             style={{
               backgroundImage:
                 "radial-gradient(circle, color-mix(in oklab, var(--foreground) 16%, transparent) 1px, transparent 1.25px)",
@@ -706,11 +706,11 @@ export function ToneRewrite({
             {/* Axes. */}
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-foreground/[0.1]"
+              className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-tint-strong"
             />
             <span
               aria-hidden="true"
-              className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-foreground/[0.1]"
+              className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-tint-strong"
             />
             <AxisLabel className="start-2.5 top-1/2 -translate-y-1/2">
               {text.formal}
@@ -771,14 +771,14 @@ export function ToneRewrite({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute size-11 rounded-full bg-brand/15 transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-focus-visible:bg-brand/30",
+                  "absolute size-11 rounded-full bg-brand/15 transition-[background-color] duration-150 ease-ui-out group-focus-visible:bg-brand/30",
                   dragging && "bg-brand/25",
                 )}
               />
               <span
                 aria-hidden="true"
                 className={cn(
-                  "relative flex size-[1.125rem] items-center justify-center rounded-full bg-white transition-[scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                  "relative flex size-[1.125rem] items-center justify-center rounded-full bg-white transition-[scale] duration-150 ease-ui-out",
                   dragging && "scale-110",
                 )}
               >
@@ -854,7 +854,7 @@ export function ToneRewrite({
                             onClick={() => onInsert(outputText)}
                             className={cn(
                               pill,
-                              "bg-foreground/[0.07] ps-3.5 pe-1.5 text-foreground hover:bg-foreground/[0.11] focus-visible:bg-foreground/[0.14]",
+                              "bg-tint ps-3.5 pe-1.5 text-foreground hover:bg-tint-strong focus-visible:bg-tint-strong",
                             )}
                           >
                             {labels.insert}
@@ -916,7 +916,7 @@ export function ToneRewrite({
                     onClick={() => followUp(f)}
                     className={cn(
                       press,
-                      "inline-flex h-7 items-center gap-1.5 rounded-full bg-foreground/[0.06] ps-2.5 pe-3 text-xs font-medium hover:bg-foreground/[0.1] focus-visible:bg-foreground/[0.14]",
+                      "inline-flex h-7 items-center gap-1.5 rounded-full bg-tint ps-2.5 pe-3 text-xs font-medium hover:bg-tint-strong focus-visible:bg-tint-strong",
                     )}
                   >
                     <Sparkle
@@ -1010,10 +1010,10 @@ function StatusRow({
       )}
       <span
         aria-hidden="true"
-        className="relative h-1 w-10 shrink-0 overflow-hidden rounded-full bg-foreground/[0.1] @sm:w-14"
+        className="relative h-1 w-10 shrink-0 overflow-hidden rounded-full bg-tint-strong @sm:w-14"
       >
         <span
-          className="absolute inset-y-0 start-0 rounded-full bg-brand transition-[width] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+          className="absolute inset-y-0 start-0 rounded-full bg-brand transition-[width] duration-300 ease-ui-out"
           style={{ width: `${fill * 100}%` }}
         />
       </span>
@@ -1037,7 +1037,7 @@ function StatusRow({
             exit={{ opacity: 0, transition: exit }}
             className={cn(
               pill,
-              "h-7 gap-1.5 ps-2.5 pe-1 text-xs text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:bg-foreground/[0.1]",
+              "h-7 gap-1.5 ps-2.5 pe-1 text-xs text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:bg-tint-strong",
             )}
           >
             {labels.stop}
@@ -1155,7 +1155,7 @@ function PillSelect({
         data-instant={viaKeyboard || undefined}
         className={cn(
           pill,
-          "max-w-[10rem] min-w-0 shrink bg-foreground/[0.06] pe-2.5 text-foreground hover:bg-foreground/[0.1] focus-visible:bg-foreground/[0.14] data-open:bg-foreground/[0.12]",
+          "max-w-[10rem] min-w-0 shrink bg-tint pe-2.5 text-foreground hover:bg-tint-strong focus-visible:bg-tint-strong data-open:bg-tint-strong",
           IconComponent ? "ps-2.5" : "ps-3",
         )}
       >
@@ -1181,13 +1181,13 @@ function PillSelect({
         sideOffset={6}
         collisionPadding={12}
         data-instant={viaKeyboard || reduce || undefined}
-        className="z-50 min-w-52 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
+        className="z-50 min-w-52 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-ui-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
       >
         {options.map((o) => (
           <SelectItem
             key={o.value}
             value={o.value}
-            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-foreground/[0.07]"
+            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-tint"
           >
             <span className="flex w-4 shrink-0 justify-center">
               <SelectItemIndicator>

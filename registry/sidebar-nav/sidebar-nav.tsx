@@ -210,12 +210,12 @@ function NavGroup({
       <h2>
         <CollapsibleTrigger
           data-instant={instant || undefined}
-          className="group flex w-full items-center gap-1.5 rounded-lg px-3 py-1 text-[0.75rem] font-medium text-foreground/40 transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground/70 active:scale-[0.98]"
+          className="group flex w-full items-center gap-1.5 rounded-lg px-3 py-1 text-[0.75rem] font-medium text-foreground/40 transition-[color,scale] duration-150 ease-ui-out hover:text-foreground/70 active:scale-[0.98]"
         >
           <CaretRight
             weight="bold"
             aria-hidden="true"
-            className="size-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-data-instant:transition-none group-data-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
+            className="size-3.5 shrink-0 transition-transform duration-200 ease-ui-out group-data-instant:transition-none group-data-open:rotate-90 motion-reduce:transition-none rtl:-scale-x-100"
           />
           <span className="flex-1 text-start">{group.title}</span>
           {group.count !== undefined && (
@@ -228,7 +228,7 @@ function NavGroup({
       <CollapsiblePanel
         render={<ul />}
         data-instant={instant || undefined}
-        className="mt-0.5 flex h-(--collapsible-panel-height) flex-col gap-px overflow-hidden opacity-100 transition-[height,opacity] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-instant:transition-none data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
+        className="mt-0.5 flex h-(--collapsible-panel-height) flex-col gap-px overflow-hidden opacity-100 transition-[height,opacity] duration-[220ms] ease-ui-out data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-instant:transition-none data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]"
       >
         {group.links.map((link) => {
           const active = link.href === currentPath;
@@ -242,12 +242,12 @@ function NavGroup({
                   "relative flex items-center justify-between rounded-xl px-3 py-1.5 transition-colors",
                   active
                     ? "bg-surface-raised font-medium text-foreground"
-                    : "text-foreground/75 hover:bg-foreground/[0.05] hover:text-foreground",
+                    : "text-foreground/75 hover:bg-tint hover:text-foreground",
                 )}
               >
                 <span className="truncate">{link.label}</span>
                 {link.badge && (
-                  <span className="rounded-full bg-foreground/[0.06] px-1.5 text-[0.6875rem] leading-4 font-medium text-muted-foreground">
+                  <span className="rounded-full bg-tint px-1.5 text-[0.6875rem] leading-4 font-medium text-muted-foreground">
                     {link.badge}
                   </span>
                 )}

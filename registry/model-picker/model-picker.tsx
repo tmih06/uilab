@@ -526,7 +526,7 @@ function ModelPickerLoaded({
               setKeyboard(event.detail === 0);
               setOpenTo(!open, true);
             }}
-            className="inline-flex h-8 max-w-[14rem] min-w-0 items-center gap-1.5 rounded-full bg-foreground/[0.06] ps-1.5 pe-2.5 text-[0.8125rem] font-medium text-foreground transition-colors duration-150 outline-none select-none hover:bg-foreground/[0.1] focus-visible:bg-foreground/[0.14] aria-expanded:bg-foreground/[0.12]"
+            className="inline-flex h-8 max-w-[14rem] min-w-0 items-center gap-1.5 rounded-full bg-tint ps-1.5 pe-2.5 text-[0.8125rem] font-medium text-foreground transition-colors duration-150 outline-none select-none hover:bg-tint-strong focus-visible:bg-tint-strong aria-expanded:bg-tint-strong"
           >
             {selected && <Monogram provider={selected.provider} />}
             <span className="min-w-0 truncate">{selected?.name ?? labels.choose}</span>
@@ -732,7 +732,7 @@ function ModelPickerLoaded({
                                 ? "bg-positive/15 text-positive"
                                 : delta > 0.005
                                   ? "bg-warning/15 text-warning"
-                                  : "bg-foreground/[0.07] text-muted-foreground",
+                                  : "bg-tint text-muted-foreground",
                             )}
                           >
                             {delta > 0 ? "+" : delta < 0 ? "−" : "±"}
@@ -813,7 +813,7 @@ function ModelPickerSkeleton({
       className={cn("relative inline-flex", className)}
     >
       {/* The closed pill keeps its final height without inventing a selected model. */}
-      <span className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full bg-foreground/[0.06] ps-1.5 pe-2.5 select-none">
+      <span className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full bg-tint ps-1.5 pe-2.5 select-none">
         <Skeleton className="size-5 shrink-0 rounded-full" />
         <Skeleton className="h-3.5 w-20" />
         <CaretDown
@@ -1028,7 +1028,7 @@ function Bars({
                     ? on
                       ? "bg-brand"
                       : "bg-foreground/55"
-                    : "bg-foreground/[0.08]",
+                    : "bg-tint",
                 )}
               />
             ))}
@@ -1103,7 +1103,7 @@ function Row({
           transition={{ type: "spring", duration: 0.25, bounce: 0 }}
           className={cn(
             "absolute inset-0 rounded-xl",
-            reason ? "bg-brand/[0.1]" : "bg-foreground/[0.06]",
+            reason ? "bg-brand/[0.1]" : "bg-tint",
           )}
         />
       )}
@@ -1141,7 +1141,7 @@ function Row({
                     "relative inline-flex size-[1.125rem] items-center justify-center rounded-[5px]",
                     lacks
                       ? "bg-warning/15 text-warning"
-                      : "bg-foreground/[0.06] text-muted-foreground",
+                      : "bg-tint text-muted-foreground",
                   )}
                 >
                   <CapIcon weight="fill" aria-hidden="true" className="size-2.5" />

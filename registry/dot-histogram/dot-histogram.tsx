@@ -522,10 +522,10 @@ function DotHistogramSkeleton({
                 );
               })}
             </div>
-            <div className="absolute bottom-1 left-0 h-2 w-6 rounded-full bg-foreground/10" />
-            <div className="absolute bottom-1 left-1/2 h-2 w-8 -translate-x-1/2 rounded-full bg-foreground/10" />
+            <div className="absolute bottom-1 left-0 h-2 w-6 rounded-full bg-tint-strong" />
+            <div className="absolute bottom-1 left-1/2 h-2 w-8 -translate-x-1/2 rounded-full bg-tint-strong" />
             {threshold !== undefined && (
-              <div className="absolute right-8 bottom-1 h-2 w-8 rounded-full bg-foreground/10" />
+              <div className="absolute right-8 bottom-1 h-2 w-8 rounded-full bg-tint-strong" />
             )}
           </div>
 

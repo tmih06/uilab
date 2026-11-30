@@ -131,7 +131,7 @@ function Indicator({ status }: { status: AgentStatusState }) {
             className={cn(
               "flex size-5 items-center justify-center rounded-full",
               status === "done" && "bg-positive/15 text-positive",
-              status === "stopped" && "bg-foreground/[0.08] text-muted-foreground",
+              status === "stopped" && "bg-tint text-muted-foreground",
               status === "error" && "bg-negative/15 text-negative",
             )}
           >

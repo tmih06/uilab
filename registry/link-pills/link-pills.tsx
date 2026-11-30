@@ -5,6 +5,7 @@
 
 import type { MouseEvent } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CSS_EASE_ARRIVE, CSS_EASE_OUT, CSS_EASE_TRAVEL } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 /** Live `prefers-reduced-motion`, false on the server. */
@@ -56,10 +57,9 @@ export type LinkPillsProps = {
  * sliding; the pill text flips its color a beat later so the highlight is
  * already underneath it.
  */
-const indicatorTransition =
-  "transform 480ms cubic-bezier(0.25, 0.8, 0.25, 1), width 480ms cubic-bezier(0.25, 0.8, 0.25, 1), height 480ms cubic-bezier(0.25, 0.8, 0.25, 1), opacity 150ms linear";
-const pillTransition =
-  "color 300ms cubic-bezier(0.45, 0, 0.1, 1) 90ms, background-color 150ms cubic-bezier(0.23, 1, 0.32, 1)";
+const travel = `480ms ${CSS_EASE_ARRIVE}`;
+const indicatorTransition = `transform ${travel}, width ${travel}, height ${travel}, opacity 150ms linear`;
+const pillTransition = `color 300ms ${CSS_EASE_TRAVEL} 90ms, background-color 150ms ${CSS_EASE_OUT}`;
 
 /**
  * A wrapping row of real anchor pills — for filters that are links first —

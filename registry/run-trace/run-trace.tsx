@@ -256,7 +256,7 @@ function Flame({
               className={cn(
                 "rounded-full px-2 py-0.5 font-mono transition-[color,scale] duration-150 ease-out active:scale-[0.97]",
                 i === trail.length
-                  ? "bg-foreground/[0.06] text-foreground"
+                  ? "bg-tint text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -443,7 +443,7 @@ function Breakdown({ spans, elapsedMs }: { spans: Array<TraceSpan>; elapsedMs: n
             layout
             key={g.name}
             transition={{ layout: zoomMove }}
-            className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-3 rounded-xl px-2 py-2 hover:bg-foreground/[0.03] @md:grid-cols-[minmax(0,1fr)_3rem_4.5rem]"
+            className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-3 rounded-xl px-2 py-2 hover:bg-tint-faint @md:grid-cols-[minmax(0,1fr)_3rem_4.5rem]"
           >
             <div className="min-w-0">
               <p className="flex items-center gap-2 truncate font-mono text-xs">
@@ -468,7 +468,7 @@ function Breakdown({ spans, elapsedMs }: { spans: Array<TraceSpan>; elapsedMs: n
                 value={g[metric]}
                 max={total}
                 label={labels.share(g.name, labels.metrics[metric].toLowerCase())}
-                className="mt-1.5 bg-foreground/[0.06]"
+                className="mt-1.5 bg-tint"
               />
             </div>
             <span className="hidden text-end font-mono text-[0.6875rem] text-muted-foreground tabular-nums @md:block">

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export type StatusTone = "neutral" | "brand" | "positive" | "negative" | "warning";
 
 const tones: Record<StatusTone, string> = {
-  neutral: "bg-foreground/[0.07] text-muted-foreground",
+  neutral: "bg-tint text-muted-foreground",
   brand: "bg-brand/15 text-brand",
   positive: "bg-positive/15 text-positive",
   negative: "bg-negative/15 text-negative",
@@ -207,7 +207,7 @@ export function Tag({ className, ...props }: React.ComponentProps<"span">) {
     <span
       dir="auto"
       className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-md bg-foreground/[0.06] px-1.5 font-mono text-[0.6875rem] text-muted-foreground",
+        "inline-flex h-5 shrink-0 items-center rounded-md bg-tint px-1.5 font-mono text-[0.6875rem] text-muted-foreground",
         className,
       )}
       {...props}

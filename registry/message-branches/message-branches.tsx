@@ -231,7 +231,7 @@ export function MessageBranches({
                 role="group"
                 aria-label={labels.switchVersion}
                 onKeyDown={onKeyDown}
-                className="flex items-center rounded-full bg-foreground/[0.05] p-0.5"
+                className="flex items-center rounded-full bg-tint-soft p-0.5"
               >
                 <IconButton
                   icon={CaretLeft}
@@ -372,7 +372,7 @@ function BranchMap({
               animate={{ opacity: 1, y: 0 }}
               transition={enter}
               onClick={(e) => onPick(i, e.detail === 0)}
-              className="group flex h-7 min-w-0 items-center rounded-full pe-2.5 text-start transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.04] active:scale-[0.97]"
+              className="group flex h-7 min-w-0 items-center rounded-full pe-2.5 text-start transition-[background-color,scale] duration-150 ease-ui-out hover:bg-tint-soft active:scale-[0.97]"
             >
               <Link on={on} />
               <Dot on={on} size="lg" />

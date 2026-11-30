@@ -170,7 +170,7 @@ function ToolRow({
 }) {
   const labels = useContext(Labels);
   return (
-    <li className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-foreground/[0.03]">
+    <li className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-tint-faint">
       <span className="min-w-0 flex-1">
         <span className="block truncate font-mono text-[0.8125rem]">{tool.name}</span>
         {tool.description && (
@@ -397,7 +397,7 @@ function McpServersLoaded({
                           transition={instant || reduce ? noMotion : spring}
                           className="overflow-hidden"
                         >
-                          <div className="mx-1.5 mb-1.5 rounded-xl bg-foreground/[0.04] p-1">
+                          <div className="mx-1.5 mb-1.5 rounded-xl bg-tint-soft p-1">
                             <div className="flex items-center justify-between px-3 py-1.5 text-xs text-muted-foreground">
                               <span>{labels.allTools}</span>
                               <Switch
@@ -493,7 +493,7 @@ function McpServerSkeleton({
         </div>
       </div>
       {expanded && (
-        <div className="mx-1.5 mb-1.5 rounded-xl bg-foreground/[0.04] p-1">
+        <div className="mx-1.5 mb-1.5 rounded-xl bg-tint-soft p-1">
           <div className="flex items-center justify-between px-3 py-1.5">
             <Skeleton className="h-2.5 w-16" />
             <Skeleton className="h-7 w-12 rounded-full" />

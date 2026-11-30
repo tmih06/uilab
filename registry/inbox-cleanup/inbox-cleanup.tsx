@@ -385,7 +385,7 @@ function InboxCleanupSkeleton({
             <ul aria-hidden="true">
               {Array.from({ length: rows }, (_, i) => (
                 <li key={i} className="flex h-9 items-center gap-3 rounded-xl px-2.5">
-                  <span className="size-4 shrink-0 rounded-[5px] bg-foreground/[0.12]" />
+                  <span className="size-4 shrink-0 rounded-[5px] bg-tint-strong" />
                   <Skeleton className="h-3.5 w-32 flex-1" />
                   <Skeleton className="h-3 w-14" />
                   <Skeleton className="h-3 w-12" />
@@ -1145,8 +1145,8 @@ function InboxCleanupLoaded({
                                 setHoverId((h) => (h === s.id ? null : h))
                               }
                               className={cn(
-                                "flex h-9 cursor-pointer items-center gap-3 rounded-xl px-2.5 text-[0.8125rem] transition-colors duration-150 has-focus-visible:bg-foreground/[0.06]",
-                                hot && "bg-foreground/[0.04]",
+                                "flex h-9 cursor-pointer items-center gap-3 rounded-xl px-2.5 text-[0.8125rem] transition-colors duration-150 has-focus-visible:bg-tint",
+                                hot && "bg-tint-soft",
                               )}
                             >
                               <input
@@ -1163,7 +1163,7 @@ function InboxCleanupLoaded({
                                   "flex size-4 shrink-0 items-center justify-center rounded-[5px] transition-colors duration-150",
                                   on
                                     ? "bg-brand text-brand-foreground"
-                                    : "bg-foreground/[0.12]",
+                                    : "bg-tint-strong",
                                 )}
                               >
                                 <Check

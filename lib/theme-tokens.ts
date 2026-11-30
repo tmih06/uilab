@@ -19,7 +19,32 @@ export const shippedTokens = [
   "button-shadow",
   "button-secondary",
   "button-secondary-hover",
+  "tint-faint",
+  "tint-soft",
+  "tint",
+  "tint-strong",
+  "surface-hover",
+  "surface-focus",
+  "negative-soft",
+  "negative-soft-hover",
 ];
+
+/** Easing utilities, the same in both themes: `ease-ui-out` and friends. */
+export const themeEases = {
+  "ease-ui-out": "cubic-bezier(0.23, 1, 0.32, 1)",
+  "ease-ui-in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+  "ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+};
+
+/** The `@theme` entries that turn the tokens into utilities such as `bg-tint`. */
+export const themeEntries = {
+  ...Object.fromEntries(
+    shippedTokens.flatMap((name) =>
+      name.startsWith("button") ? [] : [[`color-${name}`, `var(--${name})`]],
+    ),
+  ),
+  ...themeEases,
+};
 
 export function parseTokens(css: string, selector: ":root" | ".dark") {
   const pattern = new RegExp(
@@ -44,11 +69,8 @@ export function tokensCss(css: string) {
     `${selector} {\n${Object.entries(parseTokens(css, selector))
       .map(([name, value]) => `  --${name}: ${value};`)
       .join("\n")}\n}`;
-  const theme = shippedTokens
-    .values()
-    .filter((name) => !name.startsWith("button"))
-    .map((name) => `  --color-${name}: var(--${name});`)
-    .toArray()
+  const theme = Object.entries(themeEntries)
+    .map(([name, value]) => `  --${name}: ${value};`)
     .join("\n");
   return `${block(":root")}\n\n${block(".dark")}\n\n@theme inline {\n${theme}\n}`;
 }

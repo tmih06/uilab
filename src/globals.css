@@ -146,6 +146,15 @@
   --button-shadow: 0 0 #0000;
   --button-secondary: linear-gradient(180deg, #e2e2e2 0%, #ececec 100%);
   --button-secondary-hover: linear-gradient(180deg, #dadada 0%, #e4e4e4 100%);
+
+  --tint-faint: color-mix(in oklab, var(--foreground) 3%, transparent);
+  --tint-soft: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --tint: color-mix(in oklab, var(--foreground) 6.5%, transparent);
+  --tint-strong: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --surface-hover: color-mix(in oklab, var(--surface-raised), var(--foreground) 7%);
+  --surface-focus: color-mix(in oklab, var(--surface-raised), var(--foreground) 11%);
+  --negative-soft: color-mix(in oklab, var(--negative) 15%, var(--surface));
+  --negative-soft-hover: color-mix(in oklab, var(--negative) 25%, var(--surface));
 }
 
 .dark {
@@ -171,6 +180,15 @@
   --button-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.1);
   --button-secondary: linear-gradient(180deg, #1d1d1d 0%, #262626 100%);
   --button-secondary-hover: linear-gradient(180deg, #242424 0%, #2d2d2d 100%);
+
+  --tint-faint: color-mix(in oklab, var(--foreground) 3%, transparent);
+  --tint-soft: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --tint: color-mix(in oklab, var(--foreground) 6.5%, transparent);
+  --tint-strong: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --surface-hover: color-mix(in oklab, var(--surface-raised), var(--foreground) 7%);
+  --surface-focus: color-mix(in oklab, var(--surface-raised), var(--foreground) 11%);
+  --negative-soft: color-mix(in oklab, var(--negative) 15%, var(--surface));
+  --negative-soft-hover: color-mix(in oklab, var(--negative) 25%, var(--surface));
 }
 
 /* Colours resolve where they are declared, so a themed subtree declares them again. */
@@ -188,6 +206,14 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-warning: var(--warning);
+  --color-tint-faint: var(--tint-faint);
+  --color-tint-soft: var(--tint-soft);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-focus: var(--surface-focus);
+  --color-negative-soft: var(--negative-soft);
+  --color-negative-soft-hover: var(--negative-soft-hover);
   color: var(--foreground);
 }
 
@@ -216,6 +242,14 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-warning: var(--warning);
+  --color-tint-faint: var(--tint-faint);
+  --color-tint-soft: var(--tint-soft);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-focus: var(--surface-focus);
+  --color-negative-soft: var(--negative-soft);
+  --color-negative-soft-hover: var(--negative-soft-hover);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

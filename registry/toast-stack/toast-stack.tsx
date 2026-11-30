@@ -144,7 +144,7 @@ export function Toaster({
       align={align}
       maxVisible={visible}
       className={cn(
-        "z-[60] w-[min(22rem,calc(100vw-2rem))] transition-[height] duration-[400ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+        "z-[60] w-[min(22rem,calc(100vw-2rem))] transition-[height] duration-[400ms] ease-ui-out motion-reduce:transition-none",
         className,
       )}
       style={regionStyle}

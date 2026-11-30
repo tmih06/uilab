@@ -283,10 +283,8 @@ export function Calendar(props: CalendarProps) {
                           onClick={() => pick(d)}
                           onMouseEnter={() => setHover(d)}
                           className={cn(
-                            "relative flex size-9 items-center justify-center rounded-full text-[0.8125rem] tabular-nums transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94]",
-                            chosen
-                              ? "bg-brand font-medium text-white"
-                              : "hover:bg-foreground/[0.07]",
+                            "relative flex size-9 items-center justify-center rounded-full text-[0.8125rem] tabular-nums transition-[background-color,color,scale] duration-150 ease-ui-out active:scale-[0.94]",
+                            chosen ? "bg-brand font-medium text-white" : "hover:bg-tint",
                             outside && !chosen && "text-muted-foreground/50",
                             off &&
                               "cursor-default line-through opacity-35 hover:bg-transparent active:scale-100",
@@ -362,7 +360,7 @@ export function DatePicker({
             type="button"
             aria-labelledby={label ? labelId : undefined}
             aria-haspopup="dialog"
-            className="flex h-10 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-4 text-start text-sm transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.08] focus-visible:bg-foreground/[0.1]"
+            className="flex h-10 w-full items-center gap-2 rounded-full bg-tint px-4 text-start text-sm transition-[background-color] duration-150 ease-ui-out hover:bg-tint-strong focus-visible:bg-tint-strong"
           >
             <CalendarBlank
               weight="fill"

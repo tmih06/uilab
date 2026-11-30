@@ -573,8 +573,8 @@ function MirrorStripsSkeleton({
                 <div key={column} className="relative">
                   {pinned.has(column) && (
                     <>
-                      <div className="absolute inset-0 rounded-md bg-foreground/[0.05]" />
-                      <div className="absolute -top-4 left-1/2 h-2.5 w-8 -translate-x-1/2 rounded-full bg-foreground/10" />
+                      <div className="absolute inset-0 rounded-md bg-tint-soft" />
+                      <div className="absolute -top-4 left-1/2 h-2.5 w-8 -translate-x-1/2 rounded-full bg-tint-strong" />
                     </>
                   )}
                 </div>
@@ -589,8 +589,8 @@ function MirrorStripsSkeleton({
                     className="absolute flex w-11 flex-col gap-1.5"
                     style={{ left: 0, top: rowTop + SKELETON_ROW_H / 2 - 10 }}
                   >
-                    <div className="h-2.5 w-8 rounded-full bg-foreground/12" />
-                    <div className="h-2 w-10 rounded-full bg-foreground/[0.07]" />
+                    <div className="h-2.5 w-8 rounded-full bg-tint-strong" />
+                    <div className="h-2 w-10 rounded-full bg-tint" />
                   </div>
                   <div
                     className="absolute grid"
@@ -616,7 +616,7 @@ function MirrorStripsSkeleton({
                     ))}
                   </div>
                   <div
-                    className="absolute h-2.5 w-8 rounded-full bg-foreground/12"
+                    className="absolute h-2.5 w-8 rounded-full bg-tint-strong"
                     style={{ right: 0, top: rowTop + SKELETON_ROW_H / 2 - 5 }}
                   />
                 </div>
@@ -630,7 +630,7 @@ function MirrorStripsSkeleton({
               {Array.from({ length: columnCount }, (_, column) => (
                 <div key={column} className="flex justify-center">
                   {column % labelEvery === 0 && (
-                    <div className="h-2 w-5 rounded-full bg-foreground/[0.08]" />
+                    <div className="h-2 w-5 rounded-full bg-tint" />
                   )}
                 </div>
               ))}

@@ -312,7 +312,7 @@ function DivergingBarsLoaded({
                     "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs transition-[background-color,color,opacity,scale] duration-150 ease-out active:scale-[0.97]",
                     s.id === below?.id && "sm:ms-auto",
                     on
-                      ? "bg-foreground/[0.06] text-foreground"
+                      ? "bg-tint text-foreground"
                       : "text-muted-foreground opacity-60 hover:opacity-100",
                   )}
                 >
@@ -589,9 +589,9 @@ function DivergingBarsLoaded({
 }
 
 const upperSegments = [
-  { grow: 0.42, className: "bg-foreground/[0.12]" },
-  { grow: 0.31, className: "bg-foreground/[0.09]" },
-  { grow: 0.27, className: "bg-foreground/[0.07]" },
+  { grow: 0.42, className: "bg-tint-strong" },
+  { grow: 0.31, className: "bg-tint" },
+  { grow: 0.27, className: "bg-tint" },
 ];
 
 function DivergingBarsSkeleton({
@@ -667,7 +667,7 @@ function DivergingBarsSkeleton({
             {[0.5, 1, 0].map((t, i) => (
               <div
                 key={i}
-                className="absolute right-0 h-1.5 w-5 rounded-full bg-foreground/[0.08]"
+                className="absolute right-0 h-1.5 w-5 rounded-full bg-tint"
                 style={{
                   top: i === 2 ? zero - 3 : zero - t * (UP_H - ZERO_GAP) - 3,
                 }}
@@ -675,7 +675,7 @@ function DivergingBarsSkeleton({
             ))}
             {showBelow && (
               <div
-                className="absolute right-0 h-1.5 w-5 rounded-full bg-foreground/[0.08]"
+                className="absolute right-0 h-1.5 w-5 rounded-full bg-tint"
                 style={{ top: zero + ZERO_GAP + DOWN_H - 3 }}
               />
             )}
@@ -728,7 +728,7 @@ function DivergingBarsSkeleton({
                   return (
                     <div key={column} className="relative">
                       <div
-                        className="absolute left-1/2 w-[46%] max-w-[22px] -translate-x-1/2 rounded-b-[3px] bg-foreground/[0.09]"
+                        className="absolute left-1/2 w-[46%] max-w-[22px] -translate-x-1/2 rounded-b-[3px] bg-tint"
                         style={{ height: `${Math.round((32 + wave * 52) * 100) / 100}%` }}
                       />
                     </div>
@@ -744,7 +744,7 @@ function DivergingBarsSkeleton({
               {Array.from({ length: columnCount }, (_, column) => (
                 <div key={column} className="flex justify-center">
                   {column % labelEvery === 0 && (
-                    <div className="h-2 w-6 rounded-full bg-foreground/[0.08]" />
+                    <div className="h-2 w-6 rounded-full bg-tint" />
                   )}
                 </div>
               ))}

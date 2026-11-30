@@ -726,7 +726,7 @@ function VoiceSelect({
         onKeyDown={() => setViaKeyboard(true)}
         data-instant={viaKeyboard || undefined}
         className={cn(
-          "inline-flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full bg-foreground/[0.06] pr-2.5 pl-2.5 text-[0.8125rem] font-medium text-foreground transition-colors duration-150 outline-none select-none hover:bg-foreground/[0.1] focus-visible:bg-foreground/[0.14] data-open:bg-foreground/[0.12]",
+          "inline-flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full bg-tint pr-2.5 pl-2.5 text-[0.8125rem] font-medium text-foreground transition-colors duration-150 outline-none select-none hover:bg-tint-strong focus-visible:bg-tint-strong data-open:bg-tint-strong",
         )}
       >
         <UserSound
@@ -749,13 +749,13 @@ function VoiceSelect({
         sideOffset={6}
         collisionPadding={12}
         data-instant={viaKeyboard || reduce || undefined}
-        className="z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
+        className="z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-ui-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
       >
         {options.map((o) => (
           <SelectItem
             key={o.value}
             value={o.value}
-            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-foreground/[0.07]"
+            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-tint"
           >
             <span className="flex w-4 shrink-0 justify-center">
               <SelectItemIndicator>

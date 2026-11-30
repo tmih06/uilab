@@ -276,7 +276,7 @@ function ChartCardLoaded({
                     className={cn(
                       "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs transition-[background-color,color,opacity,scale] duration-150 ease-out active:scale-[0.97]",
                       on
-                        ? "bg-foreground/[0.06] text-foreground"
+                        ? "bg-tint text-foreground"
                         : "text-muted-foreground opacity-60 hover:opacity-100",
                     )}
                   >

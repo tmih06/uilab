@@ -54,11 +54,11 @@ type FieldProps = {
 };
 
 const control =
-  "flex h-9 w-full items-center gap-2 rounded-full bg-foreground/[0.06] px-3.5 text-start text-sm text-foreground outline-none transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.08] focus-visible:bg-foreground/[0.1] disabled:opacity-40 aria-invalid:bg-negative/10 data-placeholder:text-muted-foreground";
+  "flex h-9 w-full items-center gap-2 rounded-full bg-tint px-3.5 text-start text-sm text-foreground outline-none transition-[background-color] duration-150 ease-ui-out hover:bg-tint-strong focus-visible:bg-tint-strong disabled:opacity-40 aria-invalid:bg-negative/10 data-placeholder:text-muted-foreground";
 const surface =
-  "z-50 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+  "z-50 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
 const row =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl py-1.5 ps-2.5 pe-8 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-foreground/[0.07] data-selected:bg-foreground/[0.07]";
+  "relative flex cursor-default items-center gap-2.5 rounded-xl py-1.5 ps-2.5 pe-8 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-tint data-selected:bg-tint";
 
 function Field({
   label,

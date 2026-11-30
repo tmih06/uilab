@@ -143,7 +143,7 @@ export function TableOfContents({
               className={cn(
                 "block rounded-full px-3 py-1 transition-colors",
                 active === item.id
-                  ? "bg-foreground/[0.06] text-foreground"
+                  ? "bg-tint text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

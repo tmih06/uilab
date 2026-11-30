@@ -435,7 +435,7 @@ function ToolApprovalQueueLoaded({
                             <div
                               className={cn(
                                 "rounded-xl transition-colors",
-                                (open || checked) && "bg-foreground/[0.035]",
+                                (open || checked) && "bg-tint-faint",
                               )}
                             >
                               <div
@@ -455,7 +455,7 @@ function ToolApprovalQueueLoaded({
                                   setExpanded(open ? null : r.id);
                                 }}
                                 onKeyDown={(e) => onRowKey(e, r)}
-                                className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 hover:bg-foreground/[0.03]"
+                                className="flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2.5 hover:bg-tint-faint"
                               >
                                 <Checkbox
                                   tabIndex={-1}
@@ -469,7 +469,7 @@ function ToolApprovalQueueLoaded({
                                 />
                                 <IconTile
                                   icon={Kind}
-                                  className="size-8 rounded-lg bg-foreground/[0.05]"
+                                  className="size-8 rounded-lg bg-tint-soft"
                                 />
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-sm">
@@ -500,7 +500,7 @@ function ToolApprovalQueueLoaded({
                                 <CaretDown
                                   weight="bold"
                                   className={cn(
-                                    "size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+                                    "size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-ui-out motion-reduce:transition-none",
                                     open && "rotate-180",
                                   )}
                                   aria-hidden="true"

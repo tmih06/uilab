@@ -104,7 +104,7 @@ export default function BreadcrumbDemo({
                 className={cn(
                   "col-start-1 row-start-1 min-w-0 p-4",
                   route.animate &&
-                    "transition-[translate,opacity,visibility] duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-[opacity,visibility]",
+                    "transition-[translate,opacity,visibility] duration-300 ease-ui-in-out motion-reduce:transition-[opacity,visibility]",
                   depth < route.depth &&
                     "invisible -translate-x-full opacity-0 rtl:translate-x-full",
                   depth > route.depth &&
@@ -119,7 +119,7 @@ export default function BreadcrumbDemo({
                 <a
                   href={next.href}
                   className={cn(
-                    "mt-3 flex h-9 items-center justify-between gap-2 rounded-xl bg-foreground/[0.04] px-3 text-[0.8125rem] transition-colors hover:bg-foreground/[0.07]",
+                    "mt-3 flex h-9 items-center justify-between gap-2 rounded-xl bg-tint-soft px-3 text-[0.8125rem] transition-colors hover:bg-tint",
                     !down && "flex-row-reverse justify-end",
                   )}
                 >

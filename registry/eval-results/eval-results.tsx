@@ -173,7 +173,7 @@ const statuses: Record<
   { cell: string; icon?: typeof Check; tone: StatusTone }
 > = {
   pending: {
-    cell: "bg-foreground/[0.07]",
+    cell: "bg-tint",
     tone: "neutral",
   },
   running: {
@@ -393,7 +393,7 @@ function EvalResultsLoaded({
                         onFocus={() => setFocus(i)}
                         onClick={(e) => select(c, e.detail === 0)}
                         className={cn(
-                          "flex aspect-square items-center justify-center rounded-[5px] transition-[background-color,opacity,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.92] motion-reduce:transition-none",
+                          "flex aspect-square items-center justify-center rounded-[5px] transition-[background-color,opacity,scale] duration-200 ease-ui-out active:scale-[0.92] motion-reduce:transition-none",
                           s.cell,
                           dim && "opacity-20",
                           // Selection changes the shape, not an outline.
@@ -653,7 +653,7 @@ function Compare({
               <button
                 type="button"
                 onClick={(e) => onSelect(c, e.detail === 0)}
-                className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-start transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.04] active:scale-[0.99]"
+                className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-start transition-[background-color,scale] duration-150 ease-ui-out hover:bg-tint-soft active:scale-[0.99]"
               >
                 <ArrowDown
                   weight="bold"

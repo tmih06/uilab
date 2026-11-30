@@ -10,7 +10,7 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
-import { easeOut, radius, tint } from "@/lib/recipes";
+import { radius, tint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ScrollAreaProps = {
@@ -54,8 +54,7 @@ export function ScrollArea({
       <ScrollAreaScrollbar
         className={cn(
           // Margins, not insets: ui-sdk positions the bar with inline styles.
-          "my-2 me-1 w-1.5 opacity-0 transition-opacity duration-200 data-visible:opacity-100",
-          easeOut,
+          "my-2 me-1 w-1.5 opacity-0 transition-opacity duration-200 ease-ui-out data-visible:opacity-100",
         )}
       >
         <ScrollAreaThumb className={cn("w-full rounded-full", tint.thumb)} />

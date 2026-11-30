@@ -8,10 +8,7 @@ import { ResponseFeedback, emptyFeedback } from "./response-feedback";
 import type { Feedback } from "./response-feedback";
 
 const code = (text: string) => (
-  <code
-    dir="ltr"
-    className="rounded-md bg-foreground/[0.06] px-1 font-mono text-[0.85em]"
-  >
+  <code dir="ltr" className="rounded-md bg-tint px-1 font-mono text-[0.85em]">
     {text}
   </code>
 );
@@ -30,7 +27,7 @@ const copy: Record<
     answer: (
       <>
         Cache resized images by content hash in{" "}
-        <code className="rounded-md bg-foreground/[0.06] px-1 font-mono text-[0.85em]">
+        <code className="rounded-md bg-tint px-1 font-mono text-[0.85em]">
           .pressd/cache
         </code>
         . On each build, hash the source and the resize options; if the key exists, copy

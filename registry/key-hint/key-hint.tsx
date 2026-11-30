@@ -19,7 +19,7 @@ export function Kbd({ size = "sm", className, ...props }: KbdProps) {
   return (
     <kbd
       className={cn(
-        "inline-flex shrink-0 items-center justify-center bg-foreground/[0.08] font-sans font-medium text-muted-foreground tabular-nums",
+        "inline-flex shrink-0 items-center justify-center bg-tint font-sans font-medium text-muted-foreground tabular-nums",
         sizes[size],
         className,
       )}

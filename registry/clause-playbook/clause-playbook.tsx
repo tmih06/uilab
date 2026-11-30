@@ -302,7 +302,7 @@ function ClausePlaybookSkeleton({
                       key={k}
                       className={cn(
                         "block size-1 rounded-full @md:size-[5px]",
-                        k < 5 + (i % 4) ? "bg-foreground/15" : "bg-foreground/[0.06]",
+                        k < 5 + (i % 4) ? "bg-foreground/15" : "bg-tint",
                       )}
                     />
                   ))}
@@ -312,11 +312,11 @@ function ClausePlaybookSkeleton({
 
             <div className="relative mt-2 h-8" aria-hidden="true">
               <span
-                className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-l-full bg-foreground/[0.05]"
+                className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-l-full bg-tint-soft"
                 style={{ width: `${fp}%`, backgroundImage: HATCH }}
               />
               <span
-                className="absolute top-1/2 h-2 -translate-y-1/2 bg-foreground/[0.12]"
+                className="absolute top-1/2 h-2 -translate-y-1/2 bg-tint-strong"
                 style={{ left: `${fp}%`, right: `${100 - pp}%` }}
               />
               <span
@@ -729,9 +729,9 @@ function ClausePlaybookLoaded({
                           key={k}
                           className={cn(
                             "block size-1 rounded-full @md:size-[5px]",
-                            k < dots ? tone : "bg-foreground/[0.06]",
+                            k < dots ? tone : "bg-tint",
                             mode !== "key" &&
-                              "transition-[background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                              "transition-[background-color] duration-200 ease-ui-out",
                           )}
                         />
                       ))}
@@ -754,7 +754,7 @@ function ClausePlaybookLoaded({
                   {labels.thresholds(clause)}
                 </span>
                 <span
-                  className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-l-full bg-foreground/[0.05]"
+                  className="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-l-full bg-tint-soft"
                   style={{
                     width: `${fp}%`,
                     backgroundImage: HATCH,
@@ -795,14 +795,14 @@ function ClausePlaybookLoaded({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "absolute size-7 rounded-full bg-brand/0 transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-focus-visible:bg-brand/20",
-                          active === i && "bg-foreground/[0.08]",
+                          "absolute size-7 rounded-full bg-brand/0 transition-[background-color] duration-150 ease-ui-out group-focus-visible:bg-brand/20",
+                          active === i && "bg-tint",
                         )}
                       />
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "relative h-5 w-2.5 rounded-full transition-[height] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                          "relative h-5 w-2.5 rounded-full transition-[height] duration-150 ease-ui-out",
                           i === 0 ? "bg-foreground" : "bg-brand",
                           active === i && "h-6",
                         )}
@@ -894,10 +894,7 @@ function ClausePlaybookLoaded({
                   type="button"
                   disabled={!edits}
                   onClick={discard}
-                  className={cn(
-                    pressable,
-                    "px-3.5 text-foreground hover:bg-foreground/[0.06]",
-                  )}
+                  className={cn(pressable, "px-3.5 text-foreground hover:bg-tint")}
                 >
                   {labels.discard}
                 </button>
@@ -922,7 +919,7 @@ function ClausePlaybookLoaded({
 }
 
 const pressable =
-  "inline-flex h-8 shrink-0 items-center rounded-full text-[0.8125rem] font-medium outline-none transition-[background-color,scale,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:bg-foreground/[0.1] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-8 shrink-0 items-center rounded-full text-[0.8125rem] font-medium outline-none transition-[background-color,scale,opacity] duration-150 ease-ui-out focus-visible:bg-tint-strong active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
 
 function Swatch({ hatched, className }: { hatched?: boolean; className?: string }) {
   return (
@@ -930,7 +927,7 @@ function Swatch({ hatched, className }: { hatched?: boolean; className?: string 
       aria-hidden="true"
       className={cn(
         "size-2.5 shrink-0 rounded-[3px]",
-        hatched && "bg-foreground/[0.05]",
+        hatched && "bg-tint-soft",
         className,
       )}
       style={hatched ? { backgroundImage: HATCH } : undefined}
@@ -995,7 +992,7 @@ function SettingRow({
         htmlFor={id}
         className={cn(
           row,
-          "cursor-pointer transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-foreground/[0.03]",
+          "cursor-pointer transition-[background-color] duration-150 ease-ui-out select-none hover:bg-tint-faint",
         )}
       >
         {text}
@@ -1045,13 +1042,13 @@ function Stepper({
   const labels = useContext(Labels);
   const { min = -Infinity, max = Infinity, step = 1, format = String } = setting;
   const button =
-    "flex size-7 items-center justify-center rounded-full text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.07] hover:text-foreground focus-visible:bg-foreground/[0.1] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35";
+    "flex size-7 items-center justify-center rounded-full text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 ease-ui-out hover:bg-tint hover:text-foreground focus-visible:bg-tint-strong active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35";
   const next = (d: number) => +clamp(value + d, min, max).toFixed(6);
   return (
     <div
       role="group"
       aria-labelledby={labelId}
-      className="flex shrink-0 items-center rounded-full bg-foreground/[0.06] p-0.5"
+      className="flex shrink-0 items-center rounded-full bg-tint p-0.5"
     >
       <button
         type="button"
@@ -1101,7 +1098,7 @@ function Menu({
         onKeyDown={() => setViaKeyboard(true)}
         data-instant={viaKeyboard || undefined}
         className={cn(
-          "flex h-8 max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full bg-foreground/[0.06] ps-3.5 pe-2.5 text-[0.8125rem] transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] outline-none hover:bg-foreground/[0.09] focus-visible:bg-foreground/[0.12] active:scale-[0.97] data-open:bg-foreground/[0.12]",
+          "flex h-8 max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full bg-tint ps-3.5 pe-2.5 text-[0.8125rem] transition-[background-color,scale] duration-150 ease-ui-out outline-none hover:bg-tint-strong focus-visible:bg-tint-strong active:scale-[0.97] data-open:bg-tint-strong",
         )}
       >
         <span className="relative min-w-0 flex-1 overflow-hidden">
@@ -1131,7 +1128,7 @@ function Menu({
         sideOffset={6}
         collisionPadding={12}
         data-instant={viaKeyboard || reduce || undefined}
-        className="z-50 min-w-60 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
+        className="z-50 min-w-60 origin-(--transform-origin) rounded-2xl bg-surface-raised p-1 text-foreground transition-[opacity,scale] duration-150 ease-ui-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
       >
         {options.map((o) => (
           // Shared compact-select markup is intentionally consistent across embedded pickers.
@@ -1139,7 +1136,7 @@ function Menu({
           <SelectItem
             key={o.value}
             value={o.value}
-            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-foreground/[0.07]"
+            className="flex cursor-default items-center gap-2 rounded-xl py-1.5 ps-2 pe-3 text-[0.8125rem] outline-none select-none data-highlighted:bg-tint"
           >
             <span className="flex w-4 shrink-0 justify-center">
               <SelectItemIndicator>

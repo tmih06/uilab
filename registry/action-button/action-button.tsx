@@ -11,7 +11,6 @@ import { Tooltip } from "@/components/ui/tooltip-hint";
 import {
   controlHeight,
   disabled as disabledLook,
-  easeOut,
   press,
   radius,
   solid,
@@ -246,8 +245,7 @@ export function CopyButton({
           weight="fill"
           aria-hidden="true"
           className={cn(
-            "size-3.5 transition-[opacity,scale] motion-reduce:scale-100 motion-reduce:transition-opacity",
-            easeOut,
+            "size-3.5 transition-[opacity,scale] ease-ui-out motion-reduce:scale-100 motion-reduce:transition-opacity",
             copied
               ? "scale-[0.8] opacity-0 duration-100"
               : "scale-100 opacity-100 duration-[180ms]",
@@ -257,8 +255,7 @@ export function CopyButton({
           weight="bold"
           aria-hidden="true"
           className={cn(
-            "absolute inset-0 size-3.5 text-positive transition-[opacity,scale] motion-reduce:scale-100 motion-reduce:transition-opacity",
-            easeOut,
+            "absolute inset-0 size-3.5 text-positive transition-[opacity,scale] ease-ui-out motion-reduce:scale-100 motion-reduce:transition-opacity",
             copied
               ? "scale-100 opacity-100 duration-[180ms]"
               : "scale-[0.8] opacity-0 duration-100",

@@ -481,7 +481,7 @@ function LapTimerLoaded({
                             isLive
                               ? "bg-brand"
                               : !has
-                                ? "bg-foreground/10"
+                                ? "bg-tint-strong"
                                 : faster
                                   ? "bg-positive"
                                   : "bg-foreground/35",

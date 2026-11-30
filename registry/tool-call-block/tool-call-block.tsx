@@ -81,7 +81,7 @@ const defaultLabels: ToolCallBlockLabels = {
 const statuses = {
   pending: {
     icon: Clock,
-    className: "bg-foreground/[0.06] text-muted-foreground",
+    className: "bg-tint text-muted-foreground",
   },
   running: { icon: CircleNotch, className: "bg-brand/15 text-brand" },
   success: { icon: Check, className: "bg-positive/15 text-positive" },
@@ -120,7 +120,7 @@ export function ToolCallBlock({
             setViaKeys(e.detail === 0);
             setOpen((o) => !o);
           }}
-          className="flex w-full items-center gap-2.5 rounded-[0.875rem] py-1.5 ps-1.5 pe-2.5 text-start text-sm transition-[background-color,scale] duration-150 ease-out hover:bg-foreground/[0.03] active:scale-[0.99]"
+          className="flex w-full items-center gap-2.5 rounded-[0.875rem] py-1.5 ps-1.5 pe-2.5 text-start text-sm transition-[background-color,scale] duration-150 ease-out hover:bg-tint-faint active:scale-[0.99]"
         >
           <span className="relative flex size-6 shrink-0 items-center justify-center">
             <AnimatePresence mode="popLayout" initial={false}>

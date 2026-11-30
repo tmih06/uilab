@@ -224,7 +224,7 @@ export function AvatarGroup({
               <span
                 dir="ltr"
                 className={cn(
-                  "flex items-center justify-center rounded-full bg-foreground/[0.08] font-medium text-muted-foreground tabular-nums",
+                  "flex items-center justify-center rounded-full bg-tint font-medium text-muted-foreground tabular-nums",
                   s.box,
                   s.text,
                 )}

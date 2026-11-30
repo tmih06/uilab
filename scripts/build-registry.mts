@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { catalog } from "../lib/catalog.ts";
 import { siteConfig } from "../lib/site.ts";
-import { parseTokens } from "../lib/theme-tokens.ts";
+import { parseTokens, themeEntries } from "../lib/theme-tokens.ts";
 import packageJson from "../package.json" with { type: "json" };
 
 const base = siteConfig.url.replace(/\/$/, "");
@@ -75,6 +75,7 @@ const items = [
     title: "Theme tokens",
     description: "Surface, accent and status tokens shared by every component.",
     cssVars: {
+      theme: themeEntries,
       light: parseTokens(globalsCss, ":root"),
       dark: parseTokens(globalsCss, ".dark"),
     },

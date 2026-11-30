@@ -33,7 +33,7 @@ export function SiteHeader() {
             target="_blank"
             rel="noreferrer"
             aria-label="GitHub repository"
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97]"
+            className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-tint hover:text-foreground active:scale-[0.97]"
           >
             <GitHubIcon className="size-4" />
           </a>
@@ -48,7 +48,7 @@ function HeaderLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <Link
       href={href}
-      className="rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+      className="rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-tint hover:text-foreground"
     >
       {children}
     </Link>

@@ -992,7 +992,7 @@ function DeployTimelineLoaded({
                       transition={enter}
                       className={cn(
                         "absolute flex flex-col items-center justify-center rounded-md font-mono leading-[15px] whitespace-nowrap transition-[background-color,opacity] duration-150",
-                        selected === it.d.id && "bg-foreground/[0.07]",
+                        selected === it.d.id && "bg-tint",
                         emphasis && emphasis !== it.d.id && "opacity-60",
                       )}
                       style={{
@@ -1042,7 +1042,7 @@ function DeployTimelineLoaded({
                       onClick={() => select(isSelected ? null : it.d.id)}
                       className={cn(
                         "pointer-events-auto absolute flex size-6 items-center justify-center rounded-full transition-colors duration-150",
-                        isSelected ? "bg-foreground/[0.1]" : "hover:bg-foreground/[0.06]",
+                        isSelected ? "bg-tint-strong" : "hover:bg-tint",
                       )}
                       style={{ left: x(it.at) - 12, top: railY - 12 }}
                     >
@@ -1116,8 +1116,8 @@ function DeployTimelineLoaded({
                     s.tone === "brand"
                       ? "bg-brand/[0.12] text-brand"
                       : s.tone === "negative"
-                        ? "bg-foreground/[0.05] text-negative"
-                        : "bg-foreground/[0.05] text-foreground",
+                        ? "bg-tint-soft text-negative"
+                        : "bg-tint-soft text-foreground",
                   )}
                 >
                   <RollingText

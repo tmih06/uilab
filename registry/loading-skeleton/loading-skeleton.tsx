@@ -12,7 +12,7 @@ export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     <div
       aria-hidden="true"
       className={cn(
-        "animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        "animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
         className,
       )}
       {...props}

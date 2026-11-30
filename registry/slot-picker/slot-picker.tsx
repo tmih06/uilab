@@ -336,7 +336,7 @@ function SlotPickerLoaded({
                       }
                       onClick={() => !slot.busy && select(active ? null : slot)}
                       className={cn(
-                        "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-xs tabular-nums transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+                        "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-xs tabular-nums transition-[background-color,color,scale] duration-150 ease-ui-out",
                         variant === "day" && "justify-between px-3.5",
                         slot.busy
                           ? cn(
@@ -345,7 +345,7 @@ function SlotPickerLoaded({
                             )
                           : active
                             ? "bg-brand text-white active:scale-[0.97]"
-                            : "bg-foreground/[0.06] hover:bg-foreground/[0.1] active:scale-[0.97]",
+                            : "bg-tint hover:bg-tint-strong active:scale-[0.97]",
                       )}
                     >
                       <span dir="ltr" className="truncate">
@@ -433,7 +433,7 @@ function TextLine({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
         className,
       )}
     />
