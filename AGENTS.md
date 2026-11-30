@@ -6,8 +6,9 @@ Every component follows these rules. Older ones may drift; bring the lines you t
 
 ### Bricks and recipes
 
-- `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions and the entrance. Change a look there. Do not restate one as a class string in a component.
-- The base bricks are `surface` (frames), `action-button` (buttons), `field` (inputs and field-shaped triggers), `list-row` (menu rows and navigation pills) and `scroll-area` (scrolling regions).
+- `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions, the entrance, floating popups, loading blocks and chart legends. Change a look there. Do not restate one as a class string in a component.
+- The theme ships short utilities for the rest: `ease-ui-out`, `ease-ui-in-out`, `ease-drawer`, `bg-tint-faint`/`-soft`/`bg-tint`/`-strong`, `bg-surface-hover`/`-focus` and `bg-negative-soft`. Add a token to `src/globals.css` and `lib/theme-tokens.ts` rather than writing an arbitrary value twice.
+- The base bricks are `surface` (frames), `action-button` (`Button`, `IconButton`, `ToggleButton`, and `Pressable` for a button you draw yourself), `field` (inputs and field-shaped triggers), `list-row` (menu rows and navigation pills) and `scroll-area` (scrolling regions).
 - Build a component from bricks. Extend one through its `variant`/`size`, `className`, or its class function (`buttonClasses`, `fieldClasses`, `listRowClasses`) on another element. When no brick fits, add one built from the recipes.
 - `lib/recipes.test.ts` enforces this for every component.
 
@@ -65,7 +66,7 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 
 ### Installable
 
-`registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens listed in `lib/theme-tokens.ts`. Utilities defined in `src/globals.css` (`ease-ui-*`, `animate-*`, `label`, `stagger-in`) stay in site code; inline the curve instead. A new primitive also needs its re-export in `components/ui/`. Other steps: README "Add a component".
+`registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens and easings listed in `lib/theme-tokens.ts`. Other utilities defined in `src/globals.css` (`animate-*`, `label`, `stagger-in`) stay in site code. A new primitive also needs its re-export in `components/ui/`. Other steps: README "Add a component".
 
 ### Done means
 
