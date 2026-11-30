@@ -1146,7 +1146,7 @@ function PillSelect({
           />
         )}
         <span className="min-w-0 truncate">
-          <SelectValue>selected?.label ?? value</SelectValue>
+          <SelectValue>{selected?.label ?? value}</SelectValue>
         </span>
         <CaretDown
           weight="bold"
