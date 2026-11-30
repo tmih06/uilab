@@ -59,10 +59,6 @@ export default function BreadcrumbDemo({
   const [route, setRoute] = useState({ depth: last, animate: false });
   const card = useRef<HTMLDivElement>(null);
   const items = text.items.slice(0, route.depth + 1);
-  // One level down, or back up from the deepest page.
-  const down = route.depth < last;
-  const next = text.items[down ? route.depth + 1 : route.depth - 1];
-  const Caret = down ? CaretRight : CaretLeft;
 
   const follow = (event: MouseEvent<HTMLElement>) => {
     const link = isElement(event.target) && event.target.closest("a[href]");
@@ -90,35 +86,53 @@ export default function BreadcrumbDemo({
         <Panel
           ref={card}
           tabIndex={-1}
-          className="p-4 outline-none focus-visible:outline-2 focus-visible:outline-ring"
+          className="grid overflow-hidden outline-none focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <div
-            key={route.depth}
-            className={cn(
-              route.animate &&
-                "transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:opacity-0",
-            )}
-          >
-            <p className="text-[0.9375rem] font-medium">{items.at(-1)?.label}</p>
-            {/* Two lines kept, so the card holds its height from page to page. */}
-            <p className="mt-1 min-h-10 text-[0.8125rem] leading-5 text-muted-foreground">
-              {text.descriptions[route.depth]}
-            </p>
-            <a
-              href={next.href}
-              className={cn(
-                "mt-3 flex h-9 items-center justify-between gap-2 rounded-xl bg-foreground/[0.04] px-3 text-[0.8125rem] transition-colors hover:bg-foreground/[0.07]",
-                !down && "flex-row-reverse justify-end",
-              )}
-            >
-              {next.label}
-              <Caret
-                weight="bold"
-                aria-hidden="true"
-                className="size-3.5 text-muted-foreground rtl:-scale-x-100"
-              />
-            </a>
-          </div>
+          {/*
+           * The pages share one cell and sit side by side in depth order, so a
+           * change slides the old one out as the new one comes in.
+           */}
+          {text.items.map((page, depth) => {
+            // One level down, or back up from the deepest page.
+            const down = depth < last;
+            const next = text.items[down ? depth + 1 : depth - 1];
+            const Caret = down ? CaretRight : CaretLeft;
+            return (
+              <div
+                key={page.href}
+                inert={depth !== route.depth}
+                className={cn(
+                  "col-start-1 row-start-1 min-w-0 p-4",
+                  route.animate &&
+                    "transition-[translate,opacity,visibility] duration-300 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transition-[opacity,visibility]",
+                  depth < route.depth &&
+                    "invisible -translate-x-full opacity-0 rtl:translate-x-full",
+                  depth > route.depth &&
+                    "invisible translate-x-full opacity-0 rtl:-translate-x-full",
+                )}
+              >
+                <p className="text-[0.9375rem] font-medium">{page.label}</p>
+                {/* Two lines kept, so the card holds its height from page to page. */}
+                <p className="mt-1 min-h-10 text-[0.8125rem] leading-5 text-muted-foreground">
+                  {text.descriptions[depth]}
+                </p>
+                <a
+                  href={next.href}
+                  className={cn(
+                    "mt-3 flex h-9 items-center justify-between gap-2 rounded-xl bg-foreground/[0.04] px-3 text-[0.8125rem] transition-colors hover:bg-foreground/[0.07]",
+                    !down && "flex-row-reverse justify-end",
+                  )}
+                >
+                  {next.label}
+                  <Caret
+                    weight="bold"
+                    aria-hidden="true"
+                    className="size-3.5 text-muted-foreground rtl:-scale-x-100"
+                  />
+                </a>
+              </div>
+            );
+          })}
         </Panel>
       </Shell>
     </div>
