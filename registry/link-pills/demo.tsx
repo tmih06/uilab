@@ -24,7 +24,7 @@ const items: Array<LinkPillItem> = [
   { key: "feedback", href: "?topic=feedback", label: "Feedback" },
 ];
 
-export default function LinkPillsDemo({ thumbnail }: { thumbnail?: boolean }) {
+export default function LinkPillsDemo() {
   const [active, setActive] = useState("all");
   const [via, setVia] = useState<"keyboard" | "pointer" | null>(null);
 
@@ -39,16 +39,14 @@ export default function LinkPillsDemo({ thumbnail }: { thumbnail?: boolean }) {
           setVia(details.keyboard ? "keyboard" : "pointer");
         }}
       />
-      {!thumbnail && (
-        <p className="text-xs text-muted-foreground">
-          {active === "all" ? (
-            "Showing everything"
-          ) : (
-            <>Filtered to “{items.find((item) => item.key === active)?.label}”</>
-          )}
-          {via ? ` · last change by ${via}` : " · tab to a pill, enter selects"}
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        {active === "all" ? (
+          "Showing everything"
+        ) : (
+          <>Filtered to “{items.find((item) => item.key === active)?.label}”</>
+        )}
+        {via ? ` · last change by ${via}` : " · tab to a pill, enter selects"}
+      </p>
     </div>
   );
 }

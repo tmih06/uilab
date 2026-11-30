@@ -195,7 +195,7 @@ export default function AgentComposerDemo({
   }, [manual, state.status, state.queue.length, setState]);
 
   return (
-    // Room above for the menus; the paused thumbnail has none, so no spacer.
+    // Room above for the menus; a paused demo has none, so no spacer.
     <div
       className={`flex w-full max-w-xl flex-col justify-end ${autoplay ? "pt-36" : ""}`}
     >

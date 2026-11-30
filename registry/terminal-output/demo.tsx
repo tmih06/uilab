@@ -76,7 +76,7 @@ export default function TerminalOutputDemo({
   const failed = variant === "Failed";
   const lines = failed ? failing : passing;
   const base = { command: "pnpm test", cwd: "~/repo/packages/cli" };
-  // The paused thumbnail shows the finished run.
+  // A paused demo shows the finished run.
   const initial: TerminalRun = autoplay
     ? { ...base, lines: [], status: "running" }
     : {

@@ -173,7 +173,7 @@ function FileChangesLiveDemo({
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  // The paused thumbnail shows the finished list.
+  // A paused demo shows the finished list.
   const { state, setState } = useMockRun<State>(
     { files: autoplay ? files.slice(0, 1) : files, selectedId: "cli" },
     script,

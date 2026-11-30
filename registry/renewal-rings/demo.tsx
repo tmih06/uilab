@@ -180,7 +180,6 @@ type State = { added: boolean; selected: string | null };
 export default function RenewalRingsDemo(props: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
@@ -189,13 +188,7 @@ export default function RenewalRingsDemo(props: {
   return <RenewalRingsLiveDemo {...props} />;
 }
 
-function RenewalRingsSkeletonDemo({
-  thumbnail = false,
-  locale = "en",
-}: {
-  thumbnail?: boolean;
-  locale?: DemoLocale;
-}) {
+function RenewalRingsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   const c = copy[locale];
   return (
     <RenewalRings
@@ -206,19 +199,16 @@ function RenewalRingsSkeletonDemo({
       maxRings={7}
       actions={actions(c)}
       formatMonth={c.formatMonth}
-      details={!thumbnail}
     />
   );
 }
 
 function RenewalRingsLiveDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const c = copy[locale];
@@ -249,7 +239,6 @@ function RenewalRingsLiveDemo({
       onSelectedChange={setPicked}
       actions={actions(c)}
       formatMonth={c.formatMonth}
-      details={!thumbnail}
       intro={autoplay}
     />
   );

@@ -13,8 +13,6 @@ export type DemoProps = {
   /** Picks the demo's own content; component strings come from the provider. */
   locale?: DemoLocale;
   autoplay?: boolean;
-  /** Rendered small on a home-page card: demos can skip details that only make it taller. */
-  thumbnail?: boolean;
 };
 
 /** Catalog-slug lookup for the demos below: keys are runtime strings, so the

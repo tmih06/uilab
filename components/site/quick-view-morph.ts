@@ -7,13 +7,13 @@
  * Parts are matched by `data-flight` on the card and on the panel.
  */
 
+import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
+
 const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
 const OPEN_MS = 440;
 /** Long enough for the component to morph back to its default on the way. */
 export const CLOSE_MS = 480;
 const HAND_OVER_MS = 180;
-/** The width a thumbnail lays its demo out at before scaling it down. */
-const THUMBNAIL_STAGE = 600;
 
 type Track = {
   element: HTMLElement;
@@ -158,10 +158,11 @@ function buildTracks(card: HTMLElement, panel: HTMLElement) {
     if (thumbnail && layer && frame) {
       const scale = thumbnail.getBoundingClientRect().width / THUMBNAIL_STAGE;
       const room = offsetIn(frame, media.target);
+      const size = contentSize(thumbnail);
       const fitted = Math.min(
         1,
-        (room.width - 32) / THUMBNAIL_STAGE,
-        room.height / thumbnail.offsetHeight,
+        (room.width - 32) / size.width,
+        room.height / size.height,
       );
       const x = media.start.width / 2;
       const y = media.start.height / 2;

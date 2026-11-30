@@ -4,7 +4,6 @@ import { ArrowUp, Image as ImageIcon, Plus } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/action-button";
 import { Panel, Shell } from "@/components/ui/surface";
 import type { DemoLocale } from "@/components/docs/demo";
-import { cn } from "@/lib/utils";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ModelPicker } from "./model-picker";
@@ -130,7 +129,6 @@ function script(): Array<MockStep<State>> {
 export default function ModelPickerDemo(props: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
@@ -139,16 +137,10 @@ export default function ModelPickerDemo(props: {
   return <ModelPickerLiveDemo {...props} />;
 }
 
-function ModelPickerSkeletonDemo({
-  thumbnail = false,
-  locale = "en",
-}: {
-  thumbnail?: boolean;
-  locale?: DemoLocale;
-}) {
+function ModelPickerSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   const text = copy[locale];
   return (
-    <ComposerScene text={text} thumbnail={thumbnail}>
+    <ComposerScene text={text}>
       <ModelPicker
         models={null}
         loading
@@ -164,12 +156,10 @@ function ModelPickerSkeletonDemo({
 
 function ModelPickerLiveDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
@@ -182,7 +172,7 @@ function ModelPickerLiveDemo({
   );
 
   return (
-    <ComposerScene text={text} thumbnail={thumbnail}>
+    <ComposerScene text={text}>
       <ModelPicker
         models={MODELS}
         value={state.value}
@@ -201,36 +191,27 @@ function ModelPickerLiveDemo({
 
 function ComposerScene({
   text,
-  thumbnail,
   children,
 }: {
   text: (typeof copy)[DemoLocale];
-  thumbnail: boolean;
   children: React.ReactNode;
 }) {
   return (
     // Room above the composer for the panel, which opens upward.
-    <div
-      className={cn(
-        "flex w-full max-w-xl flex-col justify-end",
-        thumbnail ? "pt-[21rem]" : "pt-[19.5rem]",
-      )}
-    >
+    <div className="flex w-full max-w-xl flex-col justify-end pt-[19.5rem]">
       <Shell>
         <Panel className="px-3.5 pt-3 pb-2.5">
-          {!thumbnail && (
-            <div className="mb-2.5 flex gap-1.5">
-              {["checkout-1.png", "checkout-2.png", "checkout-3.png"].map((name) => (
-                <span
-                  key={name}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-foreground/[0.05] ps-2 pe-2.5 text-xs text-muted-foreground"
-                >
-                  <ImageIcon weight="fill" aria-hidden="true" className="size-3.5" />
-                  {name}
-                </span>
-              ))}
-            </div>
-          )}
+          <div className="mb-2.5 flex gap-1.5">
+            {["checkout-1.png", "checkout-2.png", "checkout-3.png"].map((name) => (
+              <span
+                key={name}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-foreground/[0.05] ps-2 pe-2.5 text-xs text-muted-foreground"
+              >
+                <ImageIcon weight="fill" aria-hidden="true" className="size-3.5" />
+                {name}
+              </span>
+            ))}
+          </div>
           <p className="text-sm">{text.prompt}</p>
           <div className="mt-3 flex items-center gap-1.5">
             <IconButton
