@@ -16,7 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { isValidElement, useMemo, useState } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -670,11 +670,10 @@ function DataTableLoaded<R extends DataRow>({
                         style={{ width: c.width }}
                       >
                         {c.sortable ? (
-                          <button
-                            type="button"
+                          <Pressable
                             onClick={() => toggleSort(c.key)}
                             className={cn(
-                              "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-[background-color,color,scale] duration-150 ease-out hover:bg-tint hover:text-foreground active:scale-[0.97]",
+                              "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-tint hover:text-foreground",
                               dir && "text-foreground",
                               c.align === "right" && "flex-row-reverse",
                             )}
@@ -688,7 +687,7 @@ function DataTableLoaded<R extends DataRow>({
                                 dir ? "opacity-100" : "opacity-30",
                               )}
                             />
-                          </button>
+                          </Pressable>
                         ) : (
                           c.label
                         )}

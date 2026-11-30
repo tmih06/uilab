@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { buttonClasses, IconButton, Pressable } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import {
   ArrowUp,
@@ -34,6 +35,8 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell } from "@/components/ui/surface";
 import { CSS_EASE_IN_OUT, EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
+
+const MotionPressable = motion.create(Pressable);
 
 /**
  * A point on the tone pad. `x` runs from -1 (formal, left) to 1 (casual,
@@ -293,21 +296,6 @@ function useControllable<T>(
 
 type Mode = "idle" | "press" | "drag" | "key";
 
-const press =
-  "transition-[background-color,color,scale,opacity] duration-150 ease-ui-out outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
-const round = cn(
-  press,
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
-);
-const quietRound = cn(
-  round,
-  "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground focus-visible:bg-tint-strong",
-);
-const pill = cn(
-  press,
-  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full text-[0.8125rem] font-medium whitespace-nowrap",
-);
-
 export function ToneRewrite({
   source,
   attachment,
@@ -553,17 +541,14 @@ export function ToneRewrite({
                   </span>
                 )}
                 {onRemoveAttachment ? (
-                  <button
-                    type="button"
-                    aria-label={labels.remove(attachment.name)}
+                  <IconButton
+                    size="xs"
+                    icon={X}
+                    iconWeight="bold"
+                    label={labels.remove(attachment.name)}
                     onClick={onRemoveAttachment}
-                    className={cn(
-                      press,
-                      "ms-0.5 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:bg-tint-strong",
-                    )}
-                  >
-                    <X weight="bold" className="size-3" />
-                  </button>
+                    className="ms-0.5"
+                  />
                 ) : (
                   <span className="w-1.5" />
                 )}
@@ -603,15 +588,14 @@ export function ToneRewrite({
 
           <div className="mt-2.5 flex items-center gap-1.5">
             {onAttach && (
-              <button
-                type="button"
-                aria-label={labels.addContext}
-                title={labels.addContext}
+              <IconButton
+                variant="raised"
+                icon={Plus}
+                iconWeight="bold"
+                label={labels.addContext}
                 onClick={onAttach}
-                className={quietRound}
-              >
-                <Plus weight="bold" className="size-3.5" />
-              </button>
+                className="text-muted-foreground hover:text-foreground"
+              />
             )}
             {models.length > 0 && (
               <PillSelect
@@ -632,25 +616,22 @@ export function ToneRewrite({
             )}
             <span className="flex-1" />
             {onVoice && (
-              <button
-                type="button"
-                aria-label={labels.dictate}
-                title={labels.dictate}
+              <IconButton
+                variant="raised"
+                icon={Microphone}
+                label={labels.dictate}
                 onClick={onVoice}
-                className={cn(quietRound, "@max-[22rem]:hidden")}
-              >
-                <Microphone weight="fill" className="size-3.5" />
-              </button>
+                className="text-muted-foreground hover:text-foreground @max-[22rem]:hidden"
+              />
             )}
-            <button
-              type="button"
+            <Pressable
               aria-label={writing ? labels.stopWriting : labels.rewrite}
               title={writing ? labels.stop : labels.rewrite}
               disabled={writing ? !onStop : !prompt.trim()}
               onClick={writing ? onStop : send}
               className={cn(
-                round,
-                "relative overflow-hidden bg-foreground text-background hover:bg-foreground/90",
+                buttonClasses({ variant: "quiet", iconOnly: true }),
+                "relative overflow-hidden bg-foreground text-background hover:bg-foreground/90 hover:text-background",
               )}
             >
               <AnimatePresence mode="popLayout" initial={false}>
@@ -668,7 +649,7 @@ export function ToneRewrite({
                   )}
                 </motion.span>
               </AnimatePresence>
-            </button>
+            </Pressable>
           </div>
         </Panel>
 
@@ -831,12 +812,11 @@ export function ToneRewrite({
                     >
                       <div className="flex items-center gap-1.5 pt-4">
                         {onReplace && (
-                          <button
-                            type="button"
+                          <Pressable
                             onClick={() => onReplace(outputText)}
                             className={cn(
-                              pill,
-                              "bg-foreground ps-3.5 pe-1.5 text-background hover:bg-foreground/90",
+                              buttonClasses({ variant: "quiet" }),
+                              "gap-1.5 bg-foreground ps-3.5 pe-1.5 text-background hover:bg-foreground/90 hover:text-background",
                             )}
                           >
                             {labels.replace}
@@ -846,28 +826,29 @@ export function ToneRewrite({
                             >
                               ↵
                             </Kbd>
-                          </button>
+                          </Pressable>
                         )}
                         {onInsert && (
-                          <button
-                            type="button"
+                          <Pressable
                             onClick={() => onInsert(outputText)}
                             className={cn(
-                              pill,
-                              "bg-tint ps-3.5 pe-1.5 text-foreground hover:bg-tint-strong focus-visible:bg-tint-strong",
+                              buttonClasses({ variant: "raised" }),
+                              "gap-1.5 ps-3.5 pe-1.5",
                             )}
                           >
                             {labels.insert}
                             <KeyCombo keys="mod+enter" className="@max-[24rem]:hidden" />
-                          </button>
+                          </Pressable>
                         )}
                         <span className="flex-1" />
-                        <button
-                          type="button"
+                        <Pressable
                           aria-label={copied ? labels.copied : labels.copyRewrite}
                           title={labels.copy}
                           onClick={copy}
-                          className={quietRound}
+                          className={cn(
+                            buttonClasses({ variant: "raised", iconOnly: true }),
+                            "text-muted-foreground hover:text-foreground",
+                          )}
                         >
                           <AnimatePresence mode="popLayout" initial={false}>
                             <motion.span
@@ -884,7 +865,7 @@ export function ToneRewrite({
                               )}
                             </motion.span>
                           </AnimatePresence>
-                        </button>
+                        </Pressable>
                       </div>
                     </motion.div>
                   )}
@@ -910,13 +891,12 @@ export function ToneRewrite({
               >
                 <span className="me-1 text-xs text-muted-foreground">{labels.then}</span>
                 {followUps.map((f) => (
-                  <button
+                  <Pressable
                     key={f.id}
-                    type="button"
                     onClick={() => followUp(f)}
                     className={cn(
-                      press,
-                      "inline-flex h-7 items-center gap-1.5 rounded-full bg-tint ps-2.5 pe-3 text-xs font-medium hover:bg-tint-strong focus-visible:bg-tint-strong",
+                      buttonClasses({ variant: "raised" }),
+                      "h-7 gap-1.5 ps-2.5 pe-3 text-xs",
                     )}
                   >
                     <Sparkle
@@ -925,7 +905,7 @@ export function ToneRewrite({
                       className="size-3 text-brand"
                     />
                     {f.label}
-                  </button>
+                  </Pressable>
                 ))}
               </div>
             </motion.div>
@@ -1028,21 +1008,20 @@ function StatusRow({
       <span className="flex-1" />
       <AnimatePresence initial={false}>
         {writing && onStop && (
-          <motion.button
+          <MotionPressable
             key="stop"
-            type="button"
             onClick={onStop}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: enter }}
             exit={{ opacity: 0, transition: exit }}
             className={cn(
-              pill,
-              "h-7 gap-1.5 ps-2.5 pe-1 text-xs text-muted-foreground hover:bg-tint hover:text-foreground focus-visible:bg-tint-strong",
+              buttonClasses({ variant: "quiet" }),
+              "h-7 gap-1.5 ps-2.5 pe-1 text-xs",
             )}
           >
             {labels.stop}
             <Kbd aria-hidden="true">esc</Kbd>
-          </motion.button>
+          </MotionPressable>
         )}
       </AnimatePresence>
     </div>
@@ -1154,8 +1133,8 @@ function PillSelect({
         onKeyDown={() => setViaKeyboard(true)}
         data-instant={viaKeyboard || undefined}
         className={cn(
-          pill,
-          "max-w-[10rem] min-w-0 shrink bg-tint pe-2.5 text-foreground hover:bg-tint-strong focus-visible:bg-tint-strong data-open:bg-tint-strong",
+          buttonClasses({ variant: "raised" }),
+          "max-w-[10rem] min-w-0 shrink gap-1.5 pe-2.5 data-open:bg-surface-focus",
           IconComponent ? "ps-2.5" : "ps-3",
         )}
       >

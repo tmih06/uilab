@@ -13,13 +13,15 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { CSS_EASE_IN_OUT, enter, exit, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
+
+const MotionPressable = motion.create(Pressable);
 
 export type CheckpointFile = { path: string; additions: number; deletions: number };
 
@@ -363,13 +365,13 @@ function CheckpointTimelineLoaded({
                 const active = i === selectedIndex;
                 const changed = checkpoint.files.length;
                 return (
-                  <motion.button
+                  <MotionPressable
+                    press={false}
                     key={checkpoint.id}
                     ref={(el) => {
                       ticks.current[i] = el;
                     }}
                     layout="position"
-                    type="button"
                     role="tab"
                     aria-selected={active}
                     aria-label={labels.tick(
@@ -403,7 +405,7 @@ function CheckpointTimelineLoaded({
                     <span className="font-mono text-[0.625rem] text-muted-foreground tabular-nums">
                       {changed > 0 ? labels.files(changed) : "—"}
                     </span>
-                  </motion.button>
+                  </MotionPressable>
                 );
               })}
             </AnimatePresence>

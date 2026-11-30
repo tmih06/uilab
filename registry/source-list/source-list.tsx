@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { Pressable } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import { ArrowUpRight, BookOpenText } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
@@ -169,14 +170,13 @@ function Footnotes({
                     side="bottom"
                     content={<Preview source={sources[n]} index={n} />}
                   >
-                    <button
-                      type="button"
+                    <Pressable
                       onClick={() => jump(n)}
                       aria-label={labels.source(n + 1, sources[n].title)}
-                      className="h-[1.15rem] min-w-[1.15rem] rounded-md bg-brand/15 px-1 font-mono text-[0.6875rem] leading-[1.15rem] font-medium text-brand transition-[background-color,scale] duration-150 ease-out hover:bg-brand/25 active:scale-[0.95]"
+                      className="h-[1.15rem] min-w-[1.15rem] rounded-md bg-brand/15 px-1 font-mono text-[0.6875rem] leading-[1.15rem] font-medium text-brand hover:bg-brand/25 active:scale-[0.95]"
                     >
                       {n + 1}
-                    </button>
+                    </Pressable>
                   </Tooltip>
                 ) : null,
               )}

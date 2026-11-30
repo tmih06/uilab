@@ -7,7 +7,7 @@ import { useLabels } from "@/components/ui/i18n";
 import { CaretLeft, CaretRight, MagnifyingGlass, Star } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Shell, ShellHeader } from "@/components/ui/surface";
@@ -215,8 +215,7 @@ function ResultCarouselLoaded({
               )}
             >
               {!compact && (
-                <button
-                  type="button"
+                <Pressable
                   tabIndex={-1}
                   aria-hidden="true"
                   onClick={() => onOpen?.(item)}
@@ -232,18 +231,18 @@ function ResultCarouselLoaded({
                       {item.badge}
                     </span>
                   )}
-                </button>
+                </Pressable>
               )}
               <div className="flex flex-1 flex-col gap-1 p-3.5">
                 <h4 className="truncate text-[0.875rem] font-medium">
                   {onOpen ? (
-                    <button
-                      type="button"
+                    <Pressable
+                      press={false}
                       onClick={() => onOpen(item)}
                       className="max-w-full truncate text-start hover:underline"
                     >
                       {item.title}
-                    </button>
+                    </Pressable>
                   ) : (
                     item.title
                   )}

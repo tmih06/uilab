@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { listRowClasses } from "@/components/ui/list-row";
 import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowSquareOut,
@@ -17,7 +18,7 @@ import {
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill, Tag } from "@/components/ui/status-pill";
@@ -471,13 +472,12 @@ function ArtifactPanelLoaded({
                   const active = i === index;
                   return (
                     <li key={v.id}>
-                      <button
-                        type="button"
+                      <Pressable
                         aria-current={active ? "true" : undefined}
                         onClick={(e) => go(i, e.detail === 0)}
                         className={cn(
-                          "w-full rounded-xl px-3 py-2 text-start transition-[background-color,scale] duration-150 ease-ui-out active:scale-[0.98]",
-                          active ? "bg-tint" : "hover:bg-tint-soft",
+                          listRowClasses({ current: active }),
+                          "block px-3 py-2 text-foreground active:scale-[0.98]",
                         )}
                       >
                         <span className="flex items-center gap-2 text-[0.8125rem] font-medium">
@@ -494,7 +494,7 @@ function ArtifactPanelLoaded({
                         <span className="mt-0.5 block text-[0.6875rem] text-muted-foreground/80">
                           {v.createdAt}
                         </span>
-                      </button>
+                      </Pressable>
                     </li>
                   );
                 })}

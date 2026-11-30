@@ -903,6 +903,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/field.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/popover-panel.json",
@@ -969,6 +970,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/agent-avatar.json",
         "https://uilab.tmih06.com/r/key-hint.json",
@@ -1511,6 +1513,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/progress-bar.json",
         "https://uilab.tmih06.com/r/rolling-number.json",
@@ -1550,6 +1553,8 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/list-row.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/progress-bar.json",
@@ -1656,6 +1661,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/segmented-control.json",
         "https://uilab.tmih06.com/r/surface.json",
@@ -1729,6 +1735,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/key-hint.json",
         "https://uilab.tmih06.com/r/rolling-number.json",
@@ -1911,6 +1918,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/list-row.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/code-block.json",
@@ -2030,6 +2038,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/progress-bar.json",
@@ -2104,6 +2113,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/surface.json",
@@ -2173,6 +2183,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/list-row.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/action-menu.json",
@@ -2316,6 +2327,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/status-pill.json",
@@ -2351,6 +2363,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/rolling-number.json",
@@ -2584,6 +2597,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/rolling-number.json",
@@ -2979,6 +2993,7 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/list-row.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/rolling-number.json",
@@ -3136,7 +3151,8 @@
         "https://uilab.tmih06.com/r/key-hint.json",
         "https://uilab.tmih06.com/r/modal-sheet.json",
         "https://uilab.tmih06.com/r/surface.json",
-        "utils"
+        "utils",
+        "https://uilab.tmih06.com/r/field.json"
       ],
       "files": [
         {

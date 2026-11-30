@@ -6,6 +6,7 @@
 import { useLabels } from "@/components/ui/i18n";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { KeyCombo, useIsMac } from "@/components/ui/key-hint";
+import { FieldTrigger } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 export type SearchTriggerLabels = {
@@ -71,21 +72,23 @@ export function SearchTrigger({
   );
   const onMac = useIsMac();
   return (
-    <button
-      // oxlint-disable-next-line react/button-has-type -- type is destructured with a safe button default
+    <FieldTrigger
       type={type}
+      size="sm"
+      empty
       aria-keyshortcuts={shortcut ? ariaKeys(shortcut, onMac) : undefined}
-      className={cn(
-        "flex h-8 items-center gap-2 rounded-full bg-surface-raised ps-3 pe-1.5 text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out select-none hover:bg-surface-hover hover:text-foreground active:scale-[0.97]",
-        className,
-      )}
+      className={cn("w-auto ps-3 hover:text-foreground", className)}
+      icon={
+        <MagnifyingGlass weight="fill" className="size-3.5 shrink-0" aria-hidden="true" />
+      }
+      trailing={
+        shortcut && (
+          <KeyCombo keys={shortcut} aria-hidden="true" className="@max-sm:hidden" />
+        )
+      }
       {...props}
     >
-      <MagnifyingGlass weight="fill" className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate text-start">{labels.search}</span>
-      {shortcut && (
-        <KeyCombo keys={shortcut} aria-hidden="true" className="@max-sm:hidden" />
-      )}
-    </button>
+      {labels.search}
+    </FieldTrigger>
   );
 }

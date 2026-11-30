@@ -18,7 +18,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useId, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -441,10 +441,9 @@ function BackgroundAgentsLoaded({
                   const label = labels.status[agent.status];
                   const isSelected = agent.id === current?.id;
                   return (
-                    <button
+                    <Pressable
                       key={agent.id}
                       id={`${base}-tab-${agent.id}`}
-                      type="button"
                       role="tab"
                       aria-selected={isSelected}
                       aria-controls={`${base}-panel`}
@@ -452,7 +451,7 @@ function BackgroundAgentsLoaded({
                       tabIndex={isSelected || (!current && i === 0) ? 0 : -1}
                       onClick={() => select(isSelected ? null : agent)}
                       onKeyDown={(e) => onDockKey(e, i)}
-                      className="relative rounded-full p-1 transition-transform duration-150 ease-out outline-none focus-visible:bg-tint-strong active:scale-[0.95]"
+                      className="relative rounded-full p-1 outline-none focus-visible:bg-tint-strong active:scale-[0.95]"
                     >
                       {isSelected && (
                         <motion.span
@@ -488,7 +487,7 @@ function BackgroundAgentsLoaded({
                           />
                         )}
                       </span>
-                    </button>
+                    </Pressable>
                   );
                 })}
               </div>

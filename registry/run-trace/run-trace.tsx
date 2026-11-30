@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { Pressable } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { CaretRight } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
@@ -17,6 +18,8 @@ import { EASE_IN_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+
+const MotionPressable = motion.create(Pressable);
 
 export type SpanKind = "llm" | "tool" | "agent" | "retrieval";
 
@@ -246,22 +249,21 @@ function Flame({
                 aria-hidden="true"
               />
             )}
-            <button
-              type="button"
+            <Pressable
               onClick={(e) => {
                 setKeyboard(e.detail === 0);
                 onZoom(s?.id ?? null);
               }}
               aria-current={i === trail.length ? "location" : undefined}
               className={cn(
-                "rounded-full px-2 py-0.5 font-mono transition-[color,scale] duration-150 ease-out active:scale-[0.97]",
+                "rounded-full px-2 py-0.5 font-mono",
                 i === trail.length
                   ? "bg-tint text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
               {s?.name ?? labels.wholeRun}
-            </button>
+            </Pressable>
           </span>
         ))}
       </nav>
@@ -298,9 +300,9 @@ function Flame({
           const showName = px >= nameWidth;
           const showDuration = px >= nameWidth + 4 + duration.length * MONO_PX;
           return (
-            <motion.button
+            <MotionPressable
+              press={false}
               key={s.id}
-              type="button"
               initial={false}
               animate={{
                 left: `${left}%`,
@@ -322,7 +324,7 @@ function Flame({
                 error,
               )}
               className={cn(
-                "absolute flex h-7 items-center gap-1 overflow-hidden rounded-lg px-2 text-start text-[0.6875rem] font-medium whitespace-nowrap outline-offset-1 transition-opacity duration-150",
+                "absolute flex h-7 items-center gap-1 overflow-hidden rounded-lg px-2 text-start text-[0.6875rem] font-medium whitespace-nowrap outline-offset-1 transition-opacity",
                 hoverId && hoverId !== s.id && "opacity-70",
                 running && "animate-pulse",
               )}
@@ -337,7 +339,7 @@ function Flame({
               {showDuration && (
                 <span className="shrink-0 font-mono opacity-75">{duration}</span>
               )}
-            </motion.button>
+            </MotionPressable>
           );
         })}
         {hover && (

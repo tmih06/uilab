@@ -9,7 +9,7 @@ Every component follows these rules. Older ones may drift; bring the lines you t
 - `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions and the entrance. Change a look there. Do not restate one as a class string in a component.
 - The base bricks are `surface` (frames), `action-button` (buttons), `field` (inputs and field-shaped triggers), `list-row` (menu rows and navigation pills) and `scroll-area` (scrolling regions).
 - Build a component from bricks. Extend one through its `variant`/`size`, `className`, or its class function (`buttonClasses`, `fieldClasses`, `listRowClasses`) on another element. When no brick fits, add one built from the recipes.
-- `lib/recipes.test.ts` enforces this. Its `legacy` list holds the components still to move: remove a slug as you move it, and never add one.
+- `lib/recipes.test.ts` enforces this for every component.
 
 ### Translations
 

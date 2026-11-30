@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { listRowClasses } from "@/components/ui/list-row";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import {
   ArrowClockwise,
@@ -26,7 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { CodeBlock } from "@/components/ui/code-block";
 import type { CodeLanguage } from "@/components/ui/code-block";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -879,14 +880,14 @@ function MessageLogLoaded({
                       <span dir="ltr" className="whitespace-nowrap">
                         {range}
                       </span>
-                      <button
-                        type="button"
-                        aria-label={t.clearWindow}
+                      <IconButton
+                        size="xs"
+                        icon={X}
+                        iconWeight="bold"
+                        label={t.clearWindow}
                         onClick={() => setWindow(null)}
-                        className="flex size-5 items-center justify-center rounded-full transition-[background-color,scale] duration-150 ease-ui-out hover:bg-brand/20 active:scale-[0.9]"
-                      >
-                        <X weight="bold" aria-hidden="true" className="size-3" />
-                      </button>
+                        className="size-5 text-current hover:bg-brand/20 hover:text-current"
+                      />
                     </motion.span>
                   ) : (
                     <motion.span
@@ -1400,8 +1401,8 @@ function Row({
         )}
       >
         <div role="cell" className="min-w-0 [grid-area:ev]">
-          <button
-            type="button"
+          <Pressable
+            press={false}
             data-row
             aria-expanded={open}
             aria-controls={detailId}
@@ -1415,7 +1416,7 @@ function Row({
               <span className="text-muted-foreground/60"> · </span>
               <span className="font-mono">{e.id}</span>
             </span>
-          </button>
+          </Pressable>
         </div>
         <div
           role="cell"
@@ -1571,17 +1572,17 @@ function Detail({
                     />
                   )}
                   {pickable && a.body !== undefined ? (
-                    <button
-                      type="button"
+                    <Pressable
                       aria-pressed={active}
                       onClick={() => setPicked(i)}
+                      press={false}
                       className={cn(
-                        "flex w-full items-start gap-3 rounded-lg px-2.5 py-1.5 text-start transition-[background-color] duration-150 ease-ui-out outline-none hover:bg-tint-soft focus-visible:bg-tint",
-                        active && "bg-tint hover:bg-tint",
+                        listRowClasses({ current: active }),
+                        "items-start gap-3 text-foreground outline-none focus-visible:bg-tint",
                       )}
                     >
                       {inner}
-                    </button>
+                    </Pressable>
                   ) : (
                     <div className="flex items-start gap-3 px-2.5 py-1.5">{inner}</div>
                   )}

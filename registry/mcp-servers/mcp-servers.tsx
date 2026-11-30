@@ -17,7 +17,7 @@ import {
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/action-button";
+import { Button, Pressable } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -327,8 +327,8 @@ function McpServersLoaded({
                     className="rounded-2xl bg-surface-inset"
                   >
                     <div className="flex items-center gap-3 py-2.5 ps-3.5 pe-2.5">
-                      <button
-                        type="button"
+                      <Pressable
+                        press={false}
                         aria-expanded={expanded}
                         aria-controls={panelId}
                         onClick={(e) => {
@@ -362,7 +362,7 @@ function McpServersLoaded({
                             </span>
                           </span>
                         </span>
-                      </button>
+                      </Pressable>
                       {serverAction(server)}
                     </div>
                     <AnimatePresence initial={false}>

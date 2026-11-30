@@ -20,12 +20,14 @@ import {
   useSpring,
 } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/action-button";
+import { Button, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
+
+const MotionPressable = motion.create(Pressable);
 
 export type DeployKind = "prompt" | "model";
 
@@ -1025,9 +1027,9 @@ function DeployTimelineLoaded({
                   const on = it.d.id === emphasis;
                   const isSelected = it.d.id === selected;
                   return (
-                    <motion.button
+                    <MotionPressable
+                      press={false}
                       key={it.d.id}
-                      type="button"
                       aria-label={describe(it)}
                       aria-pressed={isSelected}
                       initial={false}
@@ -1041,7 +1043,7 @@ function DeployTimelineLoaded({
                       onBlur={() => setHovered(null)}
                       onClick={() => select(isSelected ? null : it.d.id)}
                       className={cn(
-                        "pointer-events-auto absolute flex size-6 items-center justify-center rounded-full transition-colors duration-150",
+                        "pointer-events-auto absolute flex size-6 items-center justify-center rounded-full",
                         isSelected ? "bg-tint-strong" : "hover:bg-tint",
                       )}
                       style={{ left: x(it.at) - 12, top: railY - 12 }}
@@ -1063,7 +1065,7 @@ function DeployTimelineLoaded({
                                 : "bg-foreground/40",
                         )}
                       />
-                    </motion.button>
+                    </MotionPressable>
                   );
                 })}
 

@@ -15,7 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Fragment, createContext, useContext, useEffect, useState } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -228,11 +228,10 @@ function Reasoning({
 
   return (
     <div className="mb-3 rounded-2xl bg-tint-soft">
-      <button
-        type="button"
+      <Pressable
         aria-expanded={open}
         onClick={() => setUserOpen(!open)}
-        className="flex w-full items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[0.8125rem] text-muted-foreground transition-[color,scale] duration-150 ease-ui-out hover:text-foreground active:scale-[0.99]"
+        className="flex w-full items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[0.8125rem] text-muted-foreground hover:text-foreground active:scale-[0.99]"
       >
         <Brain weight="fill" className="size-3.5" aria-hidden="true" />
         {streaming ? (
@@ -255,7 +254,7 @@ function Reasoning({
         >
           <CaretRight weight="bold" className="size-3.5" aria-hidden="true" />
         </motion.span>
-      </button>
+      </Pressable>
       <AnimatePresence initial={false}>
         {open && (
           <motion.div {...fold} className="overflow-hidden">

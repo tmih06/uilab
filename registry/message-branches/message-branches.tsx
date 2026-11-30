@@ -14,10 +14,12 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
-import { IconButton } from "@/components/ui/action-button";
+import { IconButton, Pressable } from "@/components/ui/action-button";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
 import { enter, exit, spring as morph } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
+
+const MotionPressable = motion.create(Pressable);
 
 export type BranchKind = "original" | "regenerated" | "edited";
 
@@ -359,12 +361,11 @@ function BranchMap({
         {versions.map((v, i) => {
           const on = i === current;
           return (
-            <motion.button
+            <MotionPressable
               key={v.id}
               ref={(el) => {
                 buttons.current[i] = el;
               }}
-              type="button"
               role="radio"
               aria-checked={on}
               tabIndex={on ? 0 : -1}
@@ -372,7 +373,7 @@ function BranchMap({
               animate={{ opacity: 1, y: 0 }}
               transition={enter}
               onClick={(e) => onPick(i, e.detail === 0)}
-              className="group flex h-7 min-w-0 items-center rounded-full pe-2.5 text-start transition-[background-color,scale] duration-150 ease-ui-out hover:bg-tint-soft active:scale-[0.97]"
+              className="group flex h-7 min-w-0 items-center rounded-full pe-2.5 text-start hover:bg-tint-soft"
             >
               <Link on={on} />
               <Dot on={on} size="lg" />
@@ -393,7 +394,7 @@ function BranchMap({
                 {labelOf(v, labels)}
                 {v.meta && <span className="text-muted-foreground"> · {v.meta}</span>}
               </span>
-            </motion.button>
+            </MotionPressable>
           );
         })}
       </div>

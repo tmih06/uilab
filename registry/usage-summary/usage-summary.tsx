@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { Pressable } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDownRight, ArrowUpRight, ChartBar, Warning } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
@@ -286,11 +287,11 @@ function UsageSummaryLoaded({
                   key={day.date}
                   className="relative flex h-full flex-1 flex-col justify-end"
                 >
-                  <button
+                  <Pressable
+                    press={false}
                     ref={(el) => {
                       bars.current[i] = el;
                     }}
-                    type="button"
                     tabIndex={i === focusIndex ? 0 : -1}
                     aria-label={describe(day)}
                     onMouseEnter={() => {
@@ -347,7 +348,7 @@ function UsageSummaryLoaded({
                         ) : null;
                       })}
                     </motion.span>
-                  </button>
+                  </Pressable>
                   {active === i && (
                     <motion.div
                       initial={instantTip ? false : { opacity: 0, scale: 0.97, y: 2 }}

@@ -7,7 +7,7 @@ import { useLabels } from "@/components/ui/i18n";
 import { ArrowClockwise, ArrowUpRight } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { IconTile } from "@/components/ui/surface";
 import { EASE_OUT, exit } from "@/lib/motion-tokens";
@@ -121,11 +121,11 @@ function PromptSuggestionsLoaded({
             <AnimatePresence mode="popLayout" initial={false}>
               {data.map((s, i) => (
                 <motion.li key={s.id} layout="position" {...appear(i)}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="raised"
                     onClick={() => send(s)}
                     disabled={refreshing}
-                    className="flex h-8 max-w-80 items-center gap-1.5 rounded-full bg-tint ps-3.5 pe-2.5 text-[0.8125rem] transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-tint-strong active:scale-[0.97] disabled:opacity-50"
+                    className="max-w-80 gap-1.5 pe-2.5 font-normal"
                   >
                     <span className="truncate">{s.title}</span>
                     <ArrowUpRight
@@ -133,7 +133,7 @@ function PromptSuggestionsLoaded({
                       className="size-3 shrink-0 text-muted-foreground rtl:-scale-x-100"
                       aria-hidden="true"
                     />
-                  </button>
+                  </Button>
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -172,10 +172,9 @@ function PromptSuggestionsLoaded({
         >
           {data.map((s, i) => (
             <motion.li key={s.id} {...appear(i)}>
-              <button
-                type="button"
+              <Pressable
                 onClick={() => send(s)}
-                className="group flex h-full w-full items-center gap-3 rounded-[1.125rem] bg-surface p-1.5 pe-3.5 text-start transition-[background-color,scale] duration-150 ease-out hover:bg-surface-raised active:scale-[0.98]"
+                className="group flex h-full w-full items-center gap-3 rounded-[1.125rem] bg-surface p-1.5 pe-3.5 text-start hover:bg-surface-raised active:scale-[0.98]"
               >
                 {s.icon && <IconTile icon={s.icon} />}
                 <span className={cn("min-w-0 flex-1 py-1", !s.icon && "ps-2")}>
@@ -193,7 +192,7 @@ function PromptSuggestionsLoaded({
                   aria-hidden="true"
                   className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-[opacity,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
                 />
-              </button>
+              </Pressable>
             </motion.li>
           ))}
         </ul>

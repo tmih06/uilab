@@ -7,7 +7,7 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { CalendarCheck, CalendarDots, CheckCircle, Sparkle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/action-button";
+import { Button, Pressable } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -324,9 +324,9 @@ function SlotPickerLoaded({
                 {slots.map((slot, row) => {
                   const active = slot.id === selectedId;
                   return (
-                    <button
+                    <Pressable
+                      press={!slot.busy}
                       key={slot.id}
-                      type="button"
                       data-cell={`${col}:${row}`}
                       aria-pressed={active}
                       aria-disabled={slot.busy}
@@ -336,7 +336,7 @@ function SlotPickerLoaded({
                       }
                       onClick={() => !slot.busy && select(active ? null : slot)}
                       className={cn(
-                        "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-xs tabular-nums transition-[background-color,color,scale] duration-150 ease-ui-out",
+                        "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-xs tabular-nums",
                         variant === "day" && "justify-between px-3.5",
                         slot.busy
                           ? cn(
@@ -344,8 +344,8 @@ function SlotPickerLoaded({
                               striped,
                             )
                           : active
-                            ? "bg-brand text-white active:scale-[0.97]"
-                            : "bg-tint hover:bg-tint-strong active:scale-[0.97]",
+                            ? "bg-brand text-white"
+                            : "bg-tint hover:bg-tint-strong",
                       )}
                     >
                       <span dir="ltr" className="truncate">
@@ -366,7 +366,7 @@ function SlotPickerLoaded({
                           )}
                         />
                       )}
-                    </button>
+                    </Pressable>
                   );
                 })}
               </div>

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { Button } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDown, Sparkle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -19,6 +20,8 @@ import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/agent-avatar";
+
+const MotionButton = motion.create(Button);
 
 export type ThreadMessage = {
   id: string;
@@ -340,8 +343,10 @@ function ChatThreadLoaded({
 
         <AnimatePresence>
           {away && (
-            <motion.button
-              type="button"
+            <MotionButton
+              variant="raised"
+              icon={ArrowDown}
+              iconWeight="bold"
               onClick={() => {
                 following.current = true;
                 setAway(false);
@@ -351,16 +356,15 @@ function ChatThreadLoaded({
               animate={{ opacity: 1, y: 0, scale: 1, transition: enter }}
               exit={{ opacity: 0, y: 4, transition: exit }}
               style={{ bottom: bottomInset + 12 }}
-              className="absolute left-1/2 flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface-raised px-3.5 text-[0.8125rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-surface-hover active:scale-[0.97]"
+              className="absolute left-1/2 -translate-x-1/2 transition-[background-color,scale]"
             >
-              <ArrowDown weight="bold" className="size-3.5" aria-hidden="true" />
               {labels.jumpToLatest}
               {fresh > 0 && (
                 <span className="text-muted-foreground tabular-nums">
                   · {labels.fresh(fresh)}
                 </span>
               )}
-            </motion.button>
+            </MotionButton>
           )}
         </AnimatePresence>
       </Frame>

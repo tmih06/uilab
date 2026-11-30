@@ -3,11 +3,12 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { FieldTrigger } from "@/components/ui/field";
 import { useI18n, useLabels } from "@/components/ui/i18n";
 import { CalendarBlank, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { IconButton } from "@/components/ui/action-button";
+import { IconButton, Pressable } from "@/components/ui/action-button";
 import { Popover } from "@/components/ui/popover-panel";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -270,8 +271,7 @@ export function Calendar(props: CalendarProps) {
                           isEnd && "rounded-e-full bg-brand/12",
                         )}
                       >
-                        <button
-                          type="button"
+                        <Pressable
                           data-day={key(d)}
                           tabIndex={sameDay(d, focus) ? 0 : -1}
                           // Disabled days stay focusable so arrow keys can pass over them.
@@ -283,7 +283,7 @@ export function Calendar(props: CalendarProps) {
                           onClick={() => pick(d)}
                           onMouseEnter={() => setHover(d)}
                           className={cn(
-                            "relative flex size-9 items-center justify-center rounded-full text-[0.8125rem] tabular-nums transition-[background-color,color,scale] duration-150 ease-ui-out active:scale-[0.94]",
+                            "relative flex size-9 items-center justify-center rounded-full text-[0.8125rem] tabular-nums active:scale-[0.94]",
                             chosen ? "bg-brand font-medium text-white" : "hover:bg-tint",
                             outside && !chosen && "text-muted-foreground/50",
                             off &&
@@ -300,7 +300,7 @@ export function Calendar(props: CalendarProps) {
                               )}
                             />
                           )}
-                        </button>
+                        </Pressable>
                       </div>
                     );
                   })}
@@ -356,23 +356,22 @@ export function DatePicker({
         align="start"
         className="w-auto"
         trigger={
-          <button
-            type="button"
+          <FieldTrigger
             aria-labelledby={label ? labelId : undefined}
             aria-haspopup="dialog"
-            className="flex h-10 w-full items-center gap-2 rounded-full bg-tint px-4 text-start text-sm transition-[background-color] duration-150 ease-ui-out hover:bg-tint-strong focus-visible:bg-tint-strong"
+            empty={!value}
+            icon={
+              <CalendarBlank
+                weight="fill"
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+            }
           >
-            <CalendarBlank
-              weight="fill"
-              aria-hidden="true"
-              className="size-4 text-muted-foreground"
-            />
-            <span className={cn("flex-1 truncate", !value && "text-muted-foreground")}>
-              {value
-                ? new Intl.DateTimeFormat(locale, formatOptions).format(value)
-                : placeholder}
-            </span>
-          </button>
+            {value
+              ? new Intl.DateTimeFormat(locale, formatOptions).format(value)
+              : placeholder}
+          </FieldTrigger>
         }
       >
         <Calendar
