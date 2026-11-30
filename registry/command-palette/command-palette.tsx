@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/modal-sheet";
 import { shellFrame } from "@/components/ui/surface";
 import { listRowClasses } from "@/components/ui/list-row";
+import { bareInput } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type CommandPaletteItem = {
@@ -105,7 +106,7 @@ export function CommandPalette({
   const labels = useLabels("command-palette", defaultLabels, labelOverrides);
   return (
     <Command loop={loop} filter={filter} onAction={onAction} className={className}>
-      <div className="flex items-center gap-2 px-3">
+      <div className="flex items-center px-3 py-1">
         <MagnifyingGlass
           weight="fill"
           className="size-4 shrink-0 text-muted-foreground"
@@ -115,9 +116,9 @@ export function CommandPalette({
           autoFocus={autoFocus}
           aria-label={labels.input}
           placeholder={labels.placeholder}
-          className="h-11 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className={cn(bareInput, "h-9 w-full min-w-0 px-2 text-sm")}
         />
-        <Kbd className="rounded-full bg-surface-raised px-2 font-mono leading-5 font-normal">
+        <Kbd className="ms-2 rounded-full bg-surface-raised px-2 font-mono leading-5 font-normal">
           esc
         </Kbd>
       </div>

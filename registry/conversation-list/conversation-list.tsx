@@ -35,6 +35,7 @@ import { Spinner } from "@/components/ui/loader";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { enter, exit } from "@/lib/motion-tokens";
+import { fieldClasses } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 export type Conversation = {
@@ -555,7 +556,7 @@ function RenameField({
           onDone(null);
         }
       }}
-      className="h-9 w-full rounded-xl bg-tint px-2.5 text-[0.8125rem] outline-none"
+      className={cn(fieldClasses(), "rounded-xl px-2.5 text-[0.8125rem]")}
     />
   );
 }
