@@ -82,6 +82,18 @@ import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
       description:
         "Reusable class recipe for button-like links and other anchor-based primitives.",
     },
+    {
+      name: "Pressable",
+      type: "<button> & { press?: boolean }",
+      description:
+        "A button with no shape of its own, for cards, rows, cells and chart marks. Brings the press, transition and disabled look; `press={false}` drops the scale.",
+    },
+    {
+      name: "ToggleButton",
+      type: '<button> & { pressed: boolean; variant?: "tint" | "strong" }',
+      description:
+        "A pill that stays pressed: `tint` for what is shown, such as a legend entry, `strong` for a choice being made.",
+    },
   ],
   types: `type CopyButtonLabels = {
   copy: string;
