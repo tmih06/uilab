@@ -11,6 +11,7 @@ import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit as leave, spring as slide } from "@/lib/motion-tokens";
+import { bareInput } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/key-hint";
 import { Spinner } from "@/components/ui/loader";
@@ -476,7 +477,10 @@ export function AgentComposer({
             aria-expanded={menuOpen}
             aria-controls={`${id}-menu`}
             aria-activedescendant={menuOpen ? `${id}-opt-${activeIndex}` : undefined}
-            className="block max-h-[180px] min-h-16 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-sm leading-6 outline-none placeholder:text-muted-foreground"
+            className={cn(
+              bareInput,
+              "block max-h-[180px] min-h-16 w-full resize-none rounded-2xl px-4 pt-3 pb-1 text-sm leading-6",
+            )}
           />
           <div className="flex items-center gap-2 ps-4 pe-2 pb-2">
             <p className="flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs text-muted-foreground">

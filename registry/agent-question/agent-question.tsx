@@ -19,6 +19,7 @@ import { Button, Pressable } from "@/components/ui/action-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Shell } from "@/components/ui/surface";
 import { enter, exit as leave } from "@/lib/motion-tokens";
+import { bareInput } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type QuestionOption = {
@@ -286,7 +287,7 @@ export function AgentQuestion({
                         onKeyDown={(e) => e.key === "Escape" && setWriting(false)}
                         placeholder={labels.otherPlaceholder}
                         aria-label={labels.yourAnswer}
-                        className="h-9 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground"
+                        className={cn(bareInput, "h-9 min-w-0 flex-1 px-2 text-sm")}
                       />
                       {!data.multiple && (
                         <Button type="submit" variant="primary" disabled={!other.trim()}>

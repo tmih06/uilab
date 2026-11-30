@@ -35,7 +35,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell } from "@/components/ui/surface";
 import { CSS_EASE_IN_OUT, EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
-import { popup } from "@/lib/recipes";
+import { bareInput, popup } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 const MotionPressable = motion.create(Pressable);
@@ -585,7 +585,10 @@ export function ToneRewrite({
             placeholder={placeholder}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={onPromptKeyDown}
-            className="mt-3 block min-h-6 w-full resize-none bg-transparent text-sm leading-6 caret-brand outline-none placeholder:text-muted-foreground"
+            className={cn(
+              bareInput,
+              "-mx-2 mt-3 block min-h-6 w-[calc(100%+1rem)] resize-none px-2 text-sm leading-6 caret-brand",
+            )}
           />
 
           <div className="mt-2.5 flex items-center gap-1.5">

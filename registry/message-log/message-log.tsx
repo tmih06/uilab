@@ -1579,6 +1579,8 @@ function Detail({
                       className={cn(
                         listRowClasses({ current: active }),
                         "items-start gap-3 text-foreground outline-none focus-visible:bg-tint",
+                        // A picked row is already tinted, so focus steps it up.
+                        active && "focus-visible:bg-tint-strong",
                       )}
                     >
                       {inner}

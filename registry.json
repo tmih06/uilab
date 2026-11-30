@@ -986,6 +986,7 @@
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/rolling-number.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -1196,6 +1197,7 @@
         "https://uilab.tmih06.com/r/segmented-control.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils",
         "https://uilab.tmih06.com/r/key-hint.json",
         "https://uilab.tmih06.com/r/loader.json"
@@ -1233,6 +1235,7 @@
         "https://uilab.tmih06.com/r/status-pill.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -2024,6 +2027,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/field.json",
         "utils"
       ],
       "files": [
@@ -2211,6 +2215,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/field.json",
         "utils"
       ],
       "files": [
@@ -3181,6 +3186,7 @@
         "https://uilab.tmih06.com/r/modal-sheet.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/list-row.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils",
         "https://uilab.tmih06.com/r/field.json"
       ],

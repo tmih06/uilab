@@ -32,6 +32,7 @@ import { Kbd } from "@/components/ui/key-hint";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
+import { bareInput } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ModelCapability = "vision" | "tools" | "reasoning";
@@ -568,7 +569,7 @@ function ModelPickerLoaded({
                   side === "top" ? "bottom-full mb-2" : "top-full mt-2",
                 )}
               >
-                <div className="flex items-center gap-2 px-2.5 pt-1 pb-2">
+                <div className="flex items-center gap-0.5 px-2.5 pt-1 pb-2">
                   <MagnifyingGlass
                     weight="fill"
                     aria-hidden="true"
@@ -589,7 +590,10 @@ function ModelPickerLoaded({
                       setHighlighted(null);
                     }}
                     onKeyDown={onKeyDown}
-                    className="h-7 min-w-0 flex-1 bg-transparent text-[0.8125rem] outline-none placeholder:text-muted-foreground"
+                    className={cn(
+                      bareInput,
+                      "h-7 min-w-0 flex-1 px-1.5 text-[0.8125rem]",
+                    )}
                   />
                   <span aria-hidden="true" className="hidden items-center gap-1 @sm:flex">
                     <Kbd>↑</Kbd>

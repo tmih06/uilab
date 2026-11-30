@@ -60,6 +60,13 @@ export const tint = {
   thumb: "bg-foreground/20 data-dragging:bg-foreground/40",
 } as const;
 
+/**
+ * A text input with no field fill, in a composer or a search row. The tint
+ * stands in for the outline it drops.
+ */
+export const bareInput =
+  "rounded-lg bg-transparent outline-none placeholder:text-muted-foreground focus-visible:bg-tint-soft";
+
 /** What lifts anything that floats off the page. */
 export const floating =
   "bg-surface-inset text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";

@@ -24,6 +24,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { exit as quickExit } from "@/lib/motion-tokens";
+import { fieldClasses } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 export type MemoryScope = "user" | "project" | "session";
@@ -449,7 +450,10 @@ function MemoryRow({
               }
             }}
             onBlur={onCancel}
-            className="w-full resize-none rounded-lg bg-tint-soft px-2.5 py-1.5 text-sm outline-none"
+            className={cn(
+              fieldClasses({ multiline: true }),
+              "resize-none rounded-lg px-2.5 py-1.5 leading-normal",
+            )}
           />
         ) : (
           <p

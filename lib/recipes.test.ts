@@ -31,6 +31,11 @@ const rules = [
     find: /data-highlighted:bg-tint(?!-)/,
   },
   { use: "`skeleton` or Skeleton", find: /animate-pulse rounded-lg bg-tint/ },
+  // An input that hides its outline must show focus another way.
+  {
+    use: "`bareInput` or fieldClasses for a text input",
+    find: /bg-transparent[^"]*outline-none[^"]*placeholder:/,
+  },
   { use: "Button, FieldTrigger or ListRow", find: /<(?:motion\.)?button\b/ },
 ];
 
