@@ -63,8 +63,8 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
    without them.
 2. Add an entry to `lib/catalog.ts`, including one reuse tag (`reusable`, `ai` or
    `scenario`) and the type tags that describe it.
-3. Import shared primitives as `@/components/ui/<name>` and motion values from
-   `@/lib/motion-tokens`. The registry build reads each file's imports and fills in npm
+3. Build from the shared bricks, imported as `@/components/ui/<name>`. Take shared
+   looks from `@/lib/recipes` and motion values from `@/lib/motion-tokens`. The registry build reads each file's imports and fills in npm
    and registry dependencies on its own.
 4. Register the demo in `components/docs/demo.tsx` and the docs in `lib/docs/index.ts`.
 

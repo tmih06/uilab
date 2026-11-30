@@ -73,7 +73,7 @@ import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui
     },
     {
       name: "ButtonLink.size",
-      type: '"sm" | "md"',
+      type: '"xs" | "sm" | "md"',
       default: '"sm"',
       description: "Height 32px or 36px, matching Button.",
     },
@@ -140,7 +140,7 @@ import { ButtonLink, IconLink, LinkCard, Pager, TextLink } from "@/components/ui
     },
   ],
   types: `type LinkVariant = "primary" | "secondary" | "quiet" | "danger" | "raised";
-type LinkSize = "sm" | "md";
+type LinkSize = "xs" | "sm" | "md";
 
 type PagerLink = Omit<LinkAnchorProps, "children" | "name"> & {
   href: string;

@@ -1,4 +1,7 @@
 import { docs as surface } from "@/registry/surface/docs";
+import { docs as field } from "@/registry/field/docs";
+import { docs as listRow } from "@/registry/list-row/docs";
+import { docs as scrollArea } from "@/registry/scroll-area/docs";
 import { docs as actionButton } from "@/registry/action-button/docs";
 import { docs as choiceControls } from "@/registry/choice-controls/docs";
 import { docs as statusPill } from "@/registry/status-pill/docs";
@@ -95,6 +98,9 @@ interface ComponentDocsRegistry {
 
 export const componentDocs: ComponentDocsRegistry = {
   surface,
+  field,
+  "list-row": listRow,
+  "scroll-area": scrollArea,
   "action-button": actionButton,
   "choice-controls": choiceControls,
   "status-pill": statusPill,

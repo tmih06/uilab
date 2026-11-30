@@ -2,6 +2,7 @@
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
 import type { Icon } from "@phosphor-icons/react";
+import { entrance, radius, textSize, tint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /*
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 type DivProps = React.ComponentProps<"div">;
 
 /** The frame's look alone, for an element that cannot be a `Shell`, such as a link. */
-export const shellFrame = "rounded-[1.375rem] bg-surface p-1.5";
+export const shellFrame = `${radius.shell} bg-surface p-1.5`;
 
 /**
  * Outer frame. Headers and footers sit in its padding, content in panels. It
@@ -23,11 +24,7 @@ export function Shell({ className, ...props }: React.ComponentProps<"section">) 
   return (
     <section
       data-shell=""
-      className={cn(
-        shellFrame,
-        "@container w-full transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-1.5 starting:opacity-0 motion-reduce:starting:translate-y-0",
-        className,
-      )}
+      className={cn(shellFrame, "@container w-full", entrance, className)}
       {...props}
     />
   );
@@ -35,12 +32,12 @@ export function Shell({ className, ...props }: React.ComponentProps<"section">) 
 
 /** Main content area inside a shell. */
 export function Panel({ className, ...props }: DivProps) {
-  return <div className={cn("rounded-2xl bg-surface-inset", className)} {...props} />;
+  return <div className={cn(radius.panel, "bg-surface-inset", className)} {...props} />;
 }
 
 /** One level deeper: code, payloads, details inside a panel. */
 export function Inset({ className, ...props }: DivProps) {
-  return <div className={cn("rounded-xl bg-foreground/[0.04]", className)} {...props} />;
+  return <div className={cn(radius.row, tint.inset, className)} {...props} />;
 }
 
 /** Icon in a tinted square. Pass a Phosphor icon, or children for anything else. */
@@ -54,7 +51,9 @@ export function IconTile({
     <div
       aria-hidden="true"
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.06] text-muted-foreground",
+        "flex size-9 shrink-0 items-center justify-center text-muted-foreground",
+        radius.row,
+        tint.tile,
         className,
       )}
       {...props}
@@ -94,9 +93,11 @@ export function ShellHeader({
     >
       {icon && <IconTile icon={icon} />}
       <div className={cn("min-w-0 flex-1", !icon && "ps-2")}>
-        <Heading className="truncate text-[0.9375rem] font-medium">{title}</Heading>
+        <Heading className={cn("truncate font-medium", textSize.title)}>{title}</Heading>
         {subtitle && (
-          <p className="truncate text-[0.8125rem] text-muted-foreground">{subtitle}</p>
+          <p className={cn("truncate text-muted-foreground", textSize.body)}>
+            {subtitle}
+          </p>
         )}
       </div>
       {aside && <div className="flex shrink-0 items-center gap-2">{aside}</div>}

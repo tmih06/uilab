@@ -17,6 +17,7 @@ export type LinkIconWeight = "fill" | "bold";
 
 /* Glyph sizes accompany action-button's shared shape recipe. */
 const glyphSizes: Record<LinkSize, string> = {
+  xs: "size-3",
   sm: "size-3.5",
   md: "size-4",
 };

@@ -24,6 +24,9 @@ interface DemoRegistry {
 // One lazy chunk per component, so a page only ships the demos it shows.
 const demos: DemoRegistry = {
   surface: lazyNull(() => import("@/registry/surface/demo")),
+  field: lazyNull(() => import("@/registry/field/demo")),
+  "list-row": lazyNull(() => import("@/registry/list-row/demo")),
+  "scroll-area": lazyNull(() => import("@/registry/scroll-area/demo")),
   "action-button": lazyNull(() => import("@/registry/action-button/demo")),
   "choice-controls": lazyNull(() => import("@/registry/choice-controls/demo")),
   "status-pill": lazyNull(() => import("@/registry/status-pill/demo")),
