@@ -265,7 +265,7 @@ export function Combobox({
             data-instant={instant || undefined}
             className={list}
           >
-            <ComboboxEmpty className="px-2.5 py-2 text-[0.8125rem] text-muted-foreground">
+            <ComboboxEmpty className="px-2.5 py-2 text-[0.8125rem] text-muted-foreground empty:py-0">
               {loading ? labels.searchingList : emptyText}
             </ComboboxEmpty>
             <ComboboxList className="max-h-72 overflow-y-auto">
