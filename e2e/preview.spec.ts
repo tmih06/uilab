@@ -320,7 +320,7 @@ test("links in a demo stay in the preview", async ({ page, context }) => {
   const toc = demoArea(page).getByRole("link").last();
   await toc.scrollIntoViewIfNeeded();
   const scrolled = await page.evaluate(() => window.scrollY);
-  const box = demoArea(page).locator(".overflow-y-auto");
+  const box = demoArea(page).locator('[data-slot="scroll-area-viewport"]');
   await toc.click();
   await expect.poll(() => box.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
