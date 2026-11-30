@@ -68,21 +68,25 @@ export default function TableOfContentsDemo({ locale = "en" }: { locale?: DemoLo
 
   return (
     <div className="flex h-56 w-full max-w-md items-start gap-4">
-      <div className="h-full min-w-0 flex-1 overflow-y-auto rounded-xl bg-foreground/[0.04] p-3">
-        {text.sections.map((section, index) => (
-          <section
-            key={ids[index]}
-            aria-labelledby={ids[index]}
-            className="pb-16 last:pb-24"
-          >
-            <h3 id={ids[index]} className="scroll-mt-20 text-[0.8125rem] font-medium">
-              {section.title}
-            </h3>
-            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              {section.body}
-            </p>
-          </section>
-        ))}
+      {/* Solid, so the preview's backdrop stays behind it. The padding keeps the
+          scrollbar clear of the rounded corners. */}
+      <div className="flex h-full min-w-0 flex-1 rounded-2xl bg-surface py-2 pe-1">
+        <div className="min-w-0 flex-1 overflow-y-auto px-3 py-1">
+          {text.sections.map((section, index) => (
+            <section
+              key={ids[index]}
+              aria-labelledby={ids[index]}
+              className="pb-16 last:pb-24"
+            >
+              <h3 id={ids[index]} className="scroll-mt-20 text-[0.8125rem] font-medium">
+                {section.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                {section.body}
+              </p>
+            </section>
+          ))}
+        </div>
       </div>
       <TableOfContents items={items} className="w-32 shrink-0" />
     </div>

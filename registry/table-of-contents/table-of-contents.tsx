@@ -4,7 +4,7 @@
 "use client";
 
 import { useLabels } from "@/components/ui/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type TocItem = { id: string; title: string };
@@ -43,6 +43,9 @@ export function TableOfContents({
     navigation: labelOverrides?.navigation ?? labelOverrides?.title ?? strings.navigation,
   };
   const [activeId, setActiveId] = useState(items[0]?.id);
+  // A clicked link keeps the highlight until the reader scrolls for themselves:
+  // the last sections may never reach the reading zone.
+  const locked = useRef(false);
   // Keep the first render deterministic when the item list changes; the observer
   // takes over after mount.
   const active = items.some((item) => item.id === activeId) ? activeId : items[0]?.id;
@@ -57,6 +60,22 @@ export function TableOfContents({
       .filter((target): target is HTMLElement => target !== null);
     if (targets.length === 0) {
       return;
+    }
+
+    // An article in its own scroll box is read against that box, not the window.
+    let root = targets[0].parentElement;
+    while (
+      root &&
+      root !== document.body &&
+      !(
+        root.scrollHeight > root.clientHeight &&
+        /auto|scroll/.test(getComputedStyle(root).overflowY)
+      )
+    ) {
+      root = root.parentElement;
+    }
+    if (root === document.body || root === document.documentElement) {
+      root = null;
     }
 
     const visible = new Set<string>();
@@ -77,17 +96,31 @@ export function TableOfContents({
           return;
         }
         const current = items.find((item) => visible.has(item.id));
-        if (current) {
+        if (current && !locked.current) {
           setActiveId(current.id);
         }
       },
-      { rootMargin: "-72px 0px -70% 0px" },
+      // The window's top margin clears a sticky header, which a scroll box lacks.
+      { root, rootMargin: root ? "0px 0px -70% 0px" : "-72px 0px -70% 0px" },
     );
 
     for (const target of new Set(targets)) {
       observer.observe(target);
     }
-    return () => observer.disconnect();
+    // Input that can scroll hands the highlight back to the observer.
+    const release = () => {
+      locked.current = false;
+    };
+    const inputs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const input of inputs) {
+      window.addEventListener(input, release, { capture: true, passive: true });
+    }
+    return () => {
+      observer.disconnect();
+      for (const input of inputs) {
+        window.removeEventListener(input, release, { capture: true });
+      }
+    };
   }, [items]);
 
   if (items.length === 0) {
@@ -103,6 +136,10 @@ export function TableOfContents({
             <a
               href={`#${item.id}`}
               aria-current={active === item.id ? "location" : undefined}
+              onClick={() => {
+                locked.current = true;
+                setActiveId(item.id);
+              }}
               className={cn(
                 "block rounded-full px-3 py-1 transition-colors",
                 active === item.id
