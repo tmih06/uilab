@@ -270,7 +270,7 @@ export function DefinitionTable<R extends object = object>({
                   getRowKey?.(row, rowIndex) ??
                   defaultDefinitionRowKey(row, columns, rowIndex)
                 }
-                className={cn("align-top odd:bg-foreground/[0.025]", rowRadius)}
+                className={cn("align-top odd:bg-tint-faint", rowRadius)}
               >
                 {columns.map((column) => {
                   const raw = row[column.key];
@@ -353,7 +353,7 @@ function DataTableSkeleton<R extends DataRow>({
         <Panel aria-hidden="true" className="p-2">
           {searchable && (
             <div className="flex items-center gap-2 p-1 pb-2" aria-hidden="true">
-              <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-foreground/[0.05] px-3">
+              <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-tint-soft px-3">
                 <MagnifyingGlass
                   weight="fill"
                   aria-hidden="true"
@@ -384,7 +384,7 @@ function DataTableSkeleton<R extends DataRow>({
                     <th scope="col" className="w-9 px-2 py-2">
                       <span
                         aria-hidden="true"
-                        className="block size-4 rounded-[5px] bg-foreground/[0.12]"
+                        className="block size-4 rounded-[5px] bg-tint-strong"
                       />
                     </th>
                   )}
@@ -422,14 +422,11 @@ function DataTableSkeleton<R extends DataRow>({
                 {Array.from({ length: rowCount }, (_, rowIndex) => (
                   <tr
                     key={rowIndex}
-                    className={cn(
-                      rowRadius,
-                      rowIndex % 2 === 1 && "bg-foreground/[0.025]",
-                    )}
+                    className={cn(rowRadius, rowIndex % 2 === 1 && "bg-tint-faint")}
                   >
                     {selectable && (
                       <td className="px-2 py-2.5">
-                        <span className="block size-4 rounded-[5px] bg-foreground/[0.12]" />
+                        <span className="block size-4 rounded-[5px] bg-tint-strong" />
                       </td>
                     )}
                     {columns.map((c, ci) => (
@@ -677,7 +674,7 @@ function DataTableLoaded<R extends DataRow>({
                             type="button"
                             onClick={() => toggleSort(c.key)}
                             className={cn(
-                              "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-[background-color,color,scale] duration-150 ease-out hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97]",
+                              "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-[background-color,color,scale] duration-150 ease-out hover:bg-tint hover:text-foreground active:scale-[0.97]",
                               dir && "text-foreground",
                               c.align === "right" && "flex-row-reverse",
                             )}
@@ -714,8 +711,8 @@ function DataTableLoaded<R extends DataRow>({
                         isSelected
                           ? "bg-brand/10"
                           : i % 2 === 1
-                            ? "bg-foreground/[0.025] hover:bg-foreground/[0.05]"
-                            : "hover:bg-foreground/[0.05]",
+                            ? "bg-tint-faint hover:bg-tint"
+                            : "hover:bg-tint",
                         onRowClick && "cursor-pointer",
                       )}
                     >

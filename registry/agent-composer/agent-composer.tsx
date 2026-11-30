@@ -316,7 +316,7 @@ export function AgentComposer({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => pick(item)}
                 onMouseMove={() => setActive(i)}
-                className="flex cursor-pointer items-baseline gap-3 rounded-xl px-3 py-2 text-[0.8125rem] aria-selected:bg-foreground/[0.07]"
+                className="flex cursor-pointer items-baseline gap-3 rounded-xl px-3 py-2 text-[0.8125rem] aria-selected:bg-tint"
               >
                 {/* A command or path keeps its own order inside RTL text. */}
                 <bdi className="truncate font-mono">{item.label}</bdi>
@@ -357,7 +357,7 @@ export function AgentComposer({
                 onClick={() =>
                   setModel(models[(models.indexOf(currentModel) + 1) % models.length].id)
                 }
-                className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-xs text-muted-foreground transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground active:scale-[0.97]"
+                className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-xs text-muted-foreground transition-[color,scale] duration-150 ease-ui-out hover:text-foreground active:scale-[0.97]"
               >
                 {currentModel.id}
                 <Repeat weight="fill" className="size-3" aria-hidden="true" />
@@ -378,7 +378,7 @@ export function AgentComposer({
                       key={q.id}
                       layout
                       {...pop}
-                      className="flex items-center gap-2 rounded-xl bg-foreground/[0.04] py-1.5 ps-3 pe-1 text-[0.8125rem]"
+                      className="flex items-center gap-2 rounded-xl bg-tint-soft py-1.5 ps-3 pe-1 text-[0.8125rem]"
                     >
                       <span className="min-w-0 flex-1 truncate">{q.text}</span>
                       <RemoveButton
@@ -404,7 +404,7 @@ export function AgentComposer({
                     key={c.id}
                     layout
                     {...pop}
-                    className="flex h-7 items-center gap-1.5 rounded-lg bg-foreground/[0.05] ps-2 pe-0.5 text-xs"
+                    className="flex h-7 items-center gap-1.5 rounded-lg bg-tint-soft ps-2 pe-0.5 text-xs"
                   >
                     <FileText
                       weight="fill"
@@ -442,7 +442,7 @@ export function AgentComposer({
                   <button
                     type="button"
                     onClick={() => fileInput.current?.click()}
-                    className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-[color,background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.05] hover:text-foreground active:scale-[0.97]"
+                    className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-tint hover:text-foreground active:scale-[0.97]"
                   >
                     <Paperclip weight="fill" className="size-3.5" aria-hidden="true" />
                     {context.length ? labels.add : labels.addContext}

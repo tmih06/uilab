@@ -76,7 +76,7 @@ export function SearchTrigger({
       type={type}
       aria-keyshortcuts={shortcut ? ariaKeys(shortcut, onMac) : undefined}
       className={cn(
-        "flex h-8 items-center gap-2 rounded-full bg-surface-raised ps-3 pe-1.5 text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-[color-mix(in_oklab,var(--surface-raised),var(--foreground)_7%)] hover:text-foreground active:scale-[0.97]",
+        "flex h-8 items-center gap-2 rounded-full bg-surface-raised ps-3 pe-1.5 text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out select-none hover:bg-surface-hover hover:text-foreground active:scale-[0.97]",
         className,
       )}
       {...props}

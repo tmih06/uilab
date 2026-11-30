@@ -227,12 +227,12 @@ function Reasoning({
   const labels = useContext(Labels);
 
   return (
-    <div className="mb-3 rounded-2xl bg-foreground/[0.04]">
+    <div className="mb-3 rounded-2xl bg-tint-soft">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setUserOpen(!open)}
-        className="flex w-full items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[0.8125rem] text-muted-foreground transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground active:scale-[0.99]"
+        className="flex w-full items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-[0.8125rem] text-muted-foreground transition-[color,scale] duration-150 ease-ui-out hover:text-foreground active:scale-[0.99]"
       >
         <Brain weight="fill" className="size-3.5" aria-hidden="true" />
         {streaming ? (
@@ -336,7 +336,7 @@ function Content({
                 <code
                   key={s}
                   dir="ltr"
-                  className="rounded-md bg-foreground/[0.07] px-1 py-px font-mono text-[0.75rem]"
+                  className="rounded-md bg-tint px-1 py-px font-mono text-[0.75rem]"
                 >
                   {nodes}
                 </code>
@@ -375,7 +375,7 @@ function CitationChip({ citation, index }: { citation: Citation; index: number }
         target="_blank"
         rel="noreferrer"
         aria-label={labels.source(index, citation.title, source)}
-        className="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-raised px-2.5 text-xs text-muted-foreground transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground active:scale-[0.97]"
+        className="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-raised px-2.5 text-xs text-muted-foreground transition-[color,scale] duration-150 ease-ui-out hover:text-foreground active:scale-[0.97]"
       >
         <span className="font-mono text-[0.6875rem] text-foreground tabular-nums">
           {index}

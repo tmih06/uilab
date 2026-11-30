@@ -589,10 +589,10 @@ function ToolCallGraphLoaded({
                               ? "bg-negative/15 text-negative"
                               : tone === "brand"
                                 ? "bg-brand/15 text-brand"
-                                : "bg-foreground/[0.08] text-foreground"
+                                : "bg-tint text-foreground"
                             : bad
-                              ? "bg-foreground/[0.05] text-negative"
-                              : "bg-foreground/[0.05] text-muted-foreground",
+                              ? "bg-tint-soft text-negative"
+                              : "bg-tint-soft text-muted-foreground",
                         )}
                       >
                         <bdi dir="ltr">{percent(t.errorRate)}</bdi>

@@ -205,7 +205,7 @@ function ConfirmationCardLoaded({
                             <div
                               role="group"
                               aria-label={labels.quantity(item.label)}
-                              className="flex items-center gap-1 rounded-full bg-foreground/[0.05] p-0.5"
+                              className="flex items-center gap-1 rounded-full bg-tint-soft p-0.5"
                             >
                               <IconButton
                                 icon={Minus}
@@ -434,7 +434,7 @@ function TextLine({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
         className,
       )}
     />

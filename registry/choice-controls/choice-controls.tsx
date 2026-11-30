@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 // Controls sit slightly recessed: a soft inner shadow on the track, the box and the dot.
 const inset =
   "shadow-[inset_0_1px_2px_rgb(0_0_0/0.14)] dark:shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]";
-const ease = "ease-[cubic-bezier(0.23,1,0.32,1)]";
+const ease = "ease-ui-out";
 
 type Labelled = {
   /** Visible label next to the control; clicking it toggles the control. */
@@ -86,7 +86,7 @@ export function Switch({
         "group relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-40 data-instant:transition-none rtl:-scale-x-100",
         ease,
         inset,
-        "bg-foreground/[0.12] data-checked:bg-[#34c759] dark:data-checked:bg-[#30d158]",
+        "bg-tint-strong data-checked:bg-[#34c759] dark:data-checked:bg-[#30d158]",
         !label && className,
       )}
       {...props}
@@ -158,7 +158,7 @@ export function Checkbox({
           "flex size-5 shrink-0 items-center justify-center rounded-[6px] transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
           ease,
           inset,
-          "bg-foreground/[0.12] hover:bg-foreground/[0.18] data-checked:bg-brand data-checked:text-white data-indeterminate:bg-brand data-indeterminate:text-white",
+          "bg-tint-strong hover:bg-foreground/20 data-checked:bg-brand data-checked:text-white data-indeterminate:bg-brand data-indeterminate:text-white",
           !label && className,
         )}
         {...props}
@@ -232,7 +232,7 @@ export function Radio({
           "flex size-5 shrink-0 items-center justify-center rounded-full transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
           ease,
           inset,
-          "bg-foreground/[0.12] hover:bg-foreground/[0.18] data-checked:bg-brand",
+          "bg-tint-strong hover:bg-foreground/20 data-checked:bg-brand",
           !label && className,
         )}
         {...props}

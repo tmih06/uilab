@@ -423,7 +423,7 @@ function MemoryRow({
   return (
     <div
       className={cn(
-        "group flex gap-3 rounded-xl px-2.5 transition-colors focus-within:bg-foreground/[0.03] hover:bg-foreground/[0.03]",
+        "group flex gap-3 rounded-xl px-2.5 transition-colors focus-within:bg-tint-faint hover:bg-tint-faint",
         compact ? "py-2" : "py-2.5",
       )}
     >
@@ -449,7 +449,7 @@ function MemoryRow({
               }
             }}
             onBlur={onCancel}
-            className="w-full resize-none rounded-lg bg-foreground/[0.05] px-2.5 py-1.5 text-sm outline-none"
+            className="w-full resize-none rounded-lg bg-tint-soft px-2.5 py-1.5 text-sm outline-none"
           />
         ) : (
           <p

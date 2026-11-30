@@ -12,11 +12,7 @@ type State = { versions: Array<MessageVersion>; index: number };
 const md = (text: string) =>
   text.split(/`([^`]+)`/).map((part, i) =>
     i % 2 ? (
-      <code
-        key={i}
-        dir="ltr"
-        className="rounded-md bg-foreground/[0.06] px-1 font-mono text-[0.85em]"
-      >
+      <code key={i} dir="ltr" className="rounded-md bg-tint px-1 font-mono text-[0.85em]">
         {part}
       </code>
     ) : (

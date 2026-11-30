@@ -12,11 +12,12 @@ import {
   SliderTrack,
 } from "@ui-sdk/react/slider";
 import { useId, useState } from "react";
+import { CSS_EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 const STRIPES =
   "repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.16) 0 3px, transparent 3px 7px)";
-const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE = CSS_EASE_OUT;
 
 export type SliderMark = { value: number; label?: string };
 
@@ -118,7 +119,7 @@ export function Slider<V extends Value>({
         className="group/slider relative flex h-7 w-full touch-none items-center select-none"
       >
         <SliderControl className="relative flex h-full w-full items-center">
-          <SliderTrack className="relative h-1.5 w-full overflow-visible rounded-full bg-foreground/[0.08]">
+          <SliderTrack className="relative h-1.5 w-full overflow-visible rounded-full bg-tint">
             <SliderIndicator
               className={cn(
                 "h-1.5 rounded-full bg-brand transition-[left,right,width] duration-150 group-data-dragging/slider:transition-none motion-reduce:transition-none",

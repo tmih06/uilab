@@ -115,7 +115,7 @@ export const emptyFeedback: Feedback = {
 };
 
 const press =
-  "transition-[background-color,color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]";
+  "transition-[background-color,color,scale] duration-150 ease-ui-out active:scale-[0.97]";
 
 /** Small round icon button for the inline action row. */
 const iconButton = (
@@ -130,8 +130,8 @@ const iconButton = (
     aria-pressed={pressed}
     onClick={onClick}
     className={cn(
-      "flex size-8 items-center justify-center rounded-full hover:bg-foreground/[0.06] hover:text-foreground",
-      pressed ? "bg-foreground/[0.08] text-foreground" : "text-muted-foreground",
+      "flex size-8 items-center justify-center rounded-full hover:bg-tint hover:text-foreground",
+      pressed ? "bg-tint text-foreground" : "text-muted-foreground",
       press,
     )}
   >
@@ -254,7 +254,7 @@ export function ResponseFeedback({
                 "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem]",
                 on
                   ? "bg-foreground text-background"
-                  : "bg-surface-raised hover:bg-[color-mix(in_oklab,var(--surface-raised),var(--foreground)_7%)]",
+                  : "bg-surface-raised hover:bg-surface-hover",
                 press,
               )}
             >
@@ -349,7 +349,7 @@ export function ResponseFeedback({
                             "flex flex-col items-center gap-0.5 rounded-xl py-2",
                             on
                               ? "bg-foreground text-background"
-                              : "bg-foreground/[0.04] hover:bg-foreground/[0.07]",
+                              : "bg-tint-soft hover:bg-tint",
                             press,
                           )}
                         >

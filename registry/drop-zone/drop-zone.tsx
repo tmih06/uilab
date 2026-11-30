@@ -201,7 +201,7 @@ export function DropZone({
           {...(disabled ? {} : handlers)}
           data-dragging={dragging || undefined}
           className={cn(
-            "flex flex-col items-center gap-3 rounded-2xl bg-foreground/[0.04] px-6 py-8 text-center transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
+            "flex flex-col items-center gap-3 rounded-2xl bg-tint-soft px-6 py-8 text-center transition-[background-color] duration-150 ease-ui-out",
             dragging && "bg-brand/12",
             disabled && "opacity-40",
           )}
@@ -210,7 +210,7 @@ export function DropZone({
             animate={{ y: dragging ? -3 : 0, scale: dragging ? 1.06 : 1 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
             className={cn(
-              "flex size-11 items-center justify-center rounded-xl bg-foreground/[0.06] text-muted-foreground transition-colors",
+              "flex size-11 items-center justify-center rounded-xl bg-tint text-muted-foreground transition-colors",
               dragging && "bg-brand/15 text-brand",
             )}
           >

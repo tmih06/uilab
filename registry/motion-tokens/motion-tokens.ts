@@ -13,6 +13,10 @@ export const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 export const CSS_EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 export const CSS_EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
 
+/** For a highlight travelling between targets, and content arriving after it. */
+export const CSS_EASE_TRAVEL = "cubic-bezier(0.45, 0, 0.1, 1)";
+export const CSS_EASE_ARRIVE = "cubic-bezier(0.25, 0.8, 0.25, 1)";
+
 export const spring = { type: "spring", duration: 0.3, bounce: 0 } as const;
 
 export const enter = { duration: 0.2, ease: EASE_OUT } as const;

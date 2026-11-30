@@ -85,13 +85,13 @@ export function ProgressBar({
       <Label className="sr-only">{label}</Label>
       <Track
         className={cn(
-          "relative w-full overflow-hidden rounded-full bg-foreground/[0.07]",
+          "relative w-full overflow-hidden rounded-full bg-tint",
           heights[size],
         )}
       >
         <Indicator
           className={cn(
-            "h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+            "h-full rounded-full transition-[width] duration-500 ease-ui-out motion-reduce:transition-none",
             !color && fills[tone],
           )}
           style={{
@@ -152,7 +152,7 @@ export function SegmentedBar({
           <span
             key={s.id}
             title={`${s.label} · ${s.value.toLocaleString(locale)}`}
-            className="h-full min-w-1.5 shrink-0 rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+            className="h-full min-w-1.5 shrink-0 rounded-full transition-[width] duration-500 ease-ui-out motion-reduce:transition-none"
             style={{
               width: `${(s.value / max) * 100}%`,
               backgroundColor: s.color,
@@ -160,7 +160,7 @@ export function SegmentedBar({
             }}
           />
         ))}
-        <span className="h-full min-w-0 flex-1 rounded-full bg-foreground/[0.07]" />
+        <span className="h-full min-w-0 flex-1 rounded-full bg-tint" />
       </div>
     </UiMeter>
   );

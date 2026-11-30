@@ -424,7 +424,7 @@ function FileChangesLoaded({
               onClick={() =>
                 setClosed((c) => (open ? [...c, dir] : c.filter((d) => d !== dir)))
               }
-              className="flex cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-muted-foreground hover:bg-foreground/[0.04]"
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl px-2 py-1.5 text-muted-foreground hover:bg-tint-soft"
             >
               <CaretRight
                 weight="bold"
@@ -459,9 +459,7 @@ function FileChangesLoaded({
                     }}
                     className={cn(
                       "flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 outline-offset-[-2px] transition-colors duration-150",
-                      f.id === selected?.id
-                        ? "bg-surface-raised"
-                        : "hover:bg-foreground/[0.04]",
+                      f.id === selected?.id ? "bg-surface-raised" : "hover:bg-tint-soft",
                     )}
                   >
                     <StatusBadge status={f.status} />
@@ -504,7 +502,7 @@ function FileChangesLoaded({
             "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.97]",
             f.id === selected?.id
               ? "bg-surface-raised"
-              : "text-muted-foreground hover:bg-foreground/[0.04]",
+              : "text-muted-foreground hover:bg-tint-soft",
           )}
         >
           <StatusBadge status={f.status} />

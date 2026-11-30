@@ -196,7 +196,7 @@ function Footnotes({
               rel="noreferrer"
               onClick={() => onOpen?.(s)}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[0.8125rem] transition-colors duration-200 hover:bg-foreground/[0.04]",
+                "flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[0.8125rem] transition-colors duration-200 hover:bg-tint-soft",
                 flash === n && "bg-brand/10",
               )}
             >
@@ -264,7 +264,7 @@ function SourcePanel({
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => onOpen?.(s)}
-                      className="group flex gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-foreground/[0.03]"
+                      className="group flex gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-tint-faint"
                     >
                       <span className="w-4 pt-0.5 text-end font-mono text-xs text-muted-foreground">
                         {n + 1}

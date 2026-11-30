@@ -186,10 +186,7 @@ function ContextWindowMeterLoaded({
           className={cn(
             "transition-colors duration-200 ease-out motion-reduce:duration-0",
             inline ? "h-2.5 rounded-[2px]" : "aspect-square rounded-[3px]",
-            !color &&
-              (i >= Math.round(warnAt * count)
-                ? "bg-warning/20"
-                : "bg-foreground/[0.07]"),
+            !color && (i >= Math.round(warnAt * count) ? "bg-warning/20" : "bg-tint"),
           )}
           style={{ background: color ?? undefined }}
         />

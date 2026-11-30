@@ -56,7 +56,7 @@ const copy: Record<
 
 function Hero({ text, cta, stats }: { text: HeroCopy; cta?: boolean; stats?: boolean }) {
   return (
-    <div className="w-full max-w-sm rounded-2xl bg-foreground/[0.04] p-5">
+    <div className="w-full max-w-sm rounded-2xl bg-tint-soft p-5">
       <p className="text-[0.6875rem] font-medium text-brand">pressd 3.1</p>
       <p className="mt-1 text-lg font-semibold tracking-tight text-balance rtl:tracking-normal">
         {text.headline}
@@ -67,15 +67,13 @@ function Hero({ text, cta, stats }: { text: HeroCopy; cta?: boolean; stats?: boo
           <span className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background">
             {text.start}
           </span>
-          <span className="rounded-full bg-foreground/[0.07] px-3.5 py-1.5 text-xs">
-            {text.docs}
-          </span>
+          <span className="rounded-full bg-tint px-3.5 py-1.5 text-xs">{text.docs}</span>
         </div>
       )}
       {stats && (
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           {["3.8×", "12.6s", "0"].map((n, i) => (
-            <div key={n} className="rounded-xl bg-foreground/[0.05] py-2">
+            <div key={n} className="rounded-xl bg-tint-soft py-2">
               <p dir="ltr" className="font-mono text-sm font-medium">
                 {n}
               </p>

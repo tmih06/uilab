@@ -300,7 +300,7 @@ export function AgentQuestion({
                       data-card
                       tabIndex={-1}
                       onClick={() => setWriting(true)}
-                      className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface-inset/50 p-3.5 text-start text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-surface-inset hover:text-foreground active:scale-[0.98]"
+                      className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface-inset/50 p-3.5 text-start text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-surface-inset hover:text-foreground active:scale-[0.98]"
                     >
                       <PencilSimpleLine
                         weight="fill"
@@ -426,7 +426,7 @@ function Card({
             "flex size-8 shrink-0 items-center justify-center rounded-xl",
             checked
               ? "bg-brand text-brand-foreground"
-              : "bg-foreground/[0.05] text-muted-foreground",
+              : "bg-tint-soft text-muted-foreground",
           )}
         >
           <Icon weight="fill" className="size-4" aria-hidden="true" />
@@ -474,7 +474,7 @@ function Card({
           aria-checked={checked}
           className={cn(
             base,
-            "w-full transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-surface-raised/60 active:scale-[0.98]",
+            "w-full transition-[background-color,scale] duration-150 ease-ui-out hover:bg-surface-raised/60 active:scale-[0.98]",
             checked && "hover:bg-brand/15",
           )}
           {...props}

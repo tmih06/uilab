@@ -214,7 +214,7 @@ export function CodeBlock({
               onClick={() => setUserWrap(!wrap)}
               className={cn(
                 "rtl:[&_svg]:-scale-x-100",
-                wrap && "bg-foreground/[0.08] text-foreground",
+                wrap && "bg-tint text-foreground",
               )}
             />
             <IconButton
@@ -285,7 +285,7 @@ export function CodeBlock({
                   aria-controls={id}
                   aria-expanded={false}
                   onClick={() => setExpanded(true)}
-                  className="h-8 rounded-full bg-surface-raised px-3.5 text-[0.8125rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--surface-raised),var(--foreground)_7%)] active:scale-[0.97]"
+                  className="h-8 rounded-full bg-surface-raised px-3.5 text-[0.8125rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-surface-hover active:scale-[0.97]"
                 >
                   {labels.showAll(lines.length)}
                 </button>

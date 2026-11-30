@@ -485,7 +485,7 @@ function DeliveryHeatmapLoaded({
                       animate={{ opacity: 1, transition: enter }}
                       exit={{ opacity: 0, transition: exit }}
                       transition={{ layout: active.keyboard ? { duration: 0 } : spring }}
-                      className="-mx-px rounded-[calc(var(--r)+2px)] bg-foreground/[0.05]"
+                      className="-mx-px rounded-[calc(var(--r)+2px)] bg-tint-soft"
                       style={{ gridColumn: active.c + 1, gridRow: 1 }}
                     />
                   )}
@@ -531,7 +531,7 @@ function DeliveryHeatmapLoaded({
                               className={cn(
                                 "size-(--dot) rounded-full transition-[background-color,opacity] duration-300 ease-ui-out",
                                 kk >= dots
-                                  ? "bg-foreground/[0.07]"
+                                  ? "bg-tint"
                                   : kk >= dots - bad
                                     ? "bg-negative"
                                     : "bg-brand",
@@ -613,8 +613,8 @@ function DeliveryHeatmapLoaded({
                                     ? "bg-negative/45"
                                     : "bg-negative/25"
                                   : on
-                                    ? "bg-foreground/[0.18]"
-                                    : "bg-foreground/[0.06]",
+                                    ? "bg-tint-strong"
+                                    : "bg-tint",
                               )}
                             >
                               <motion.span
@@ -643,7 +643,7 @@ function DeliveryHeatmapLoaded({
                         aria-hidden="true"
                         className="hidden w-(--share) shrink-0 items-center pl-2.5 @sm:flex"
                       >
-                        <span className="h-1 w-full overflow-hidden rounded-full bg-foreground/[0.07]">
+                        <span className="h-1 w-full overflow-hidden rounded-full bg-tint">
                           <motion.span
                             initial={appear ? { width: "0%" } : false}
                             animate={{ width: `${(total.attempts / sharePeak) * 100}%` }}
@@ -764,7 +764,7 @@ function DeliveryHeatmapLoaded({
                         className={cn(
                           "shrink-0 rounded-[3px] @max-[18rem]:hidden",
                           s.tone === "neutral"
-                            ? "size-2.5 bg-foreground/[0.14]"
+                            ? "size-2.5 bg-tint-strong"
                             : s.tone === "brand"
                               ? "h-[3px] w-3 rounded-full bg-brand"
                               : "h-[3px] w-3 rounded-full bg-negative",
@@ -955,7 +955,7 @@ function Swatch({ height, failing }: { height: number; failing?: boolean }) {
     <span
       className={cn(
         "relative block h-3.5 w-2.5 overflow-hidden rounded-[3px]",
-        failing ? "bg-negative/25" : "bg-foreground/[0.06]",
+        failing ? "bg-negative/25" : "bg-tint",
       )}
     >
       <span

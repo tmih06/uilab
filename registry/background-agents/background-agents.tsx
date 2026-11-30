@@ -139,7 +139,7 @@ const statuses: Record<
   queued: {
     icon: Clock,
     tone: "neutral",
-    fill: "bg-foreground/[0.04]",
+    fill: "bg-tint-soft",
     badge: "bg-surface-raised text-muted-foreground",
   },
   running: {
@@ -156,7 +156,7 @@ const statuses: Record<
   paused: {
     icon: Pause,
     tone: "neutral",
-    fill: "bg-foreground/[0.06]",
+    fill: "bg-tint",
     badge: "bg-surface-raised text-foreground",
   },
   done: {
@@ -174,7 +174,7 @@ const statuses: Record<
   cancelled: {
     icon: Prohibit,
     tone: "neutral",
-    fill: "bg-foreground/[0.03]",
+    fill: "bg-tint-faint",
     badge: "bg-surface-raised text-muted-foreground",
   },
 };
@@ -452,7 +452,7 @@ function BackgroundAgentsLoaded({
                       tabIndex={isSelected || (!current && i === 0) ? 0 : -1}
                       onClick={() => select(isSelected ? null : agent)}
                       onKeyDown={(e) => onDockKey(e, i)}
-                      className="relative rounded-full p-1 transition-transform duration-150 ease-out outline-none focus-visible:bg-foreground/[0.08] active:scale-[0.95]"
+                      className="relative rounded-full p-1 transition-transform duration-150 ease-out outline-none focus-visible:bg-tint-strong active:scale-[0.95]"
                     >
                       {isSelected && (
                         <motion.span

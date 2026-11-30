@@ -540,7 +540,7 @@ function EvalRaceLoaded({
                     className={cn(
                       "absolute inset-x-0 top-0 grid items-center gap-2.5 rounded-lg px-2 transition-colors duration-150",
                       compact ? COLS.standings : COLS.race,
-                      active === s.id && "bg-foreground/[0.05]",
+                      active === s.id && "bg-tint-soft",
                     )}
                     style={{ height: ROW }}
                   >
@@ -809,10 +809,7 @@ function Row({
     const fill = Math.min(Math.max((s.scored - k * perLap) / size, 0), 1);
     const current = fill > 0 && fill < 1;
     return (
-      <span
-        key={k}
-        className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/[0.08]"
-      >
+      <span key={k} className="h-1.5 flex-1 overflow-hidden rounded-full bg-tint">
         <span
           className={cn(
             "block h-full transition-transform duration-300 ease-ui-out ltr:origin-left rtl:origin-right",

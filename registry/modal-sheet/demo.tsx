@@ -93,7 +93,7 @@ export default function ModalSheetDemo({
               <DialogClose asChild>
                 <button
                   type="button"
-                  className="w-full truncate rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-foreground/[0.05]"
+                  className="w-full truncate rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-tint"
                 >
                   {chat}
                 </button>

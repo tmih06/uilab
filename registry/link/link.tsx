@@ -194,7 +194,7 @@ export function LinkCard({
       {...props}
       className={cn(
         shellFrame,
-        "group flex flex-col gap-1 px-5 py-4 transition-[background-color,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.99] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]",
+        "group flex flex-col gap-1 px-5 py-4 transition-[background-color,scale] duration-200 ease-ui-out active:scale-[0.99] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_oklab,var(--surface),var(--foreground)_5%)]",
         className,
       )}
     >

@@ -85,9 +85,7 @@ export function EmptyState({
           className={cn(
             "flex shrink-0 items-center justify-center",
             compact ? "size-9 rounded-xl" : "mb-4 size-12 rounded-2xl",
-            error
-              ? "bg-negative/12 text-negative"
-              : "bg-foreground/[0.06] text-muted-foreground",
+            error ? "bg-negative/12 text-negative" : "bg-tint text-muted-foreground",
           )}
         >
           <IconComponent weight="fill" className={compact ? "size-4" : "size-5"} />

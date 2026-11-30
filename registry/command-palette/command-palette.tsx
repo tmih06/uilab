@@ -66,7 +66,7 @@ const defaultLabels: CommandPaletteLabels = {
 };
 
 const row =
-  "group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-foreground/[0.06]";
+  "group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-tint";
 
 // When any row in a group has an icon, rows without one keep an empty icon
 // column so every label starts on the same line.
@@ -242,7 +242,7 @@ export function CommandDialog({
       <DialogPopup
         className={cn(
           shellFrame,
-          "top-[14vh] left-1/2 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden transition-[opacity,scale] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
+          "top-[14vh] left-1/2 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden transition-[opacity,scale] duration-[220ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
           className,
         )}
       >

@@ -205,7 +205,7 @@ function ComposerScene({
             {["checkout-1.png", "checkout-2.png", "checkout-3.png"].map((name) => (
               <span
                 key={name}
-                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-foreground/[0.05] ps-2 pe-2.5 text-xs text-muted-foreground"
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-tint-soft ps-2 pe-2.5 text-xs text-muted-foreground"
               >
                 <ImageIcon weight="fill" aria-hidden="true" className="size-3.5" />
                 {name}

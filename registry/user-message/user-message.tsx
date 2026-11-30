@@ -158,9 +158,9 @@ export function UserMessage({
             {attachments.map((file) => (
               <li
                 key={file.id}
-                className="flex items-center gap-2 rounded-xl bg-foreground/[0.05] py-1.5 ps-1.5 pe-3"
+                className="flex items-center gap-2 rounded-xl bg-tint-soft py-1.5 ps-1.5 pe-3"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-foreground/[0.06] text-muted-foreground">
+                <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-tint text-muted-foreground">
                   {file.previewUrl ? (
                     <img
                       src={file.previewUrl}

@@ -351,7 +351,7 @@ function ChatThreadLoaded({
               animate={{ opacity: 1, y: 0, scale: 1, transition: enter }}
               exit={{ opacity: 0, y: 4, transition: exit }}
               style={{ bottom: bottomInset + 12 }}
-              className="absolute left-1/2 flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface-raised px-3.5 text-[0.8125rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-[color-mix(in_oklab,var(--surface-raised),var(--foreground)_7%)] active:scale-[0.97]"
+              className="absolute left-1/2 flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface-raised px-3.5 text-[0.8125rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-surface-hover active:scale-[0.97]"
             >
               <ArrowDown weight="bold" className="size-3.5" aria-hidden="true" />
               {labels.jumpToLatest}
@@ -532,7 +532,7 @@ function Divider({ label, tone }: { label: string; tone?: "brand" }) {
           "rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium",
           tone === "brand"
             ? "bg-brand/15 text-brand"
-            : "bg-foreground/[0.05] text-muted-foreground",
+            : "bg-tint-soft text-muted-foreground",
         )}
       >
         {label}

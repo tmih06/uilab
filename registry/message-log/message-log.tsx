@@ -1011,7 +1011,7 @@ function MessageLogLoaded({
                   aria-valuetext={range ? t.windowText(range) : t.allText(minutes)}
                   onKeyDown={onBrushKey}
                   onBlur={() => setKeyed(false)}
-                  className="group/brush absolute inset-x-0 rounded-lg outline-none focus-visible:bg-foreground/[0.04]"
+                  className="group/brush absolute inset-x-0 rounded-lg outline-none focus-visible:bg-tint-soft"
                   style={{ top: LANE - 2, height: dotsH + 2 }}
                 >
                   <AnimatePresence initial={false}>
@@ -1388,15 +1388,15 @@ function Row({
       exit={{ height: 0, opacity: 0, transition: { height: smooth, opacity: exit } }}
       className={cn(
         "overflow-hidden rounded-xl transition-[background-color] duration-200 ease-ui-out",
-        open && "bg-foreground/[0.045]",
+        open && "bg-tint-soft",
       )}
     >
       <div
         role="row"
         className={cn(
           CELL_AREAS,
-          "relative rounded-xl px-3 py-2.5 text-[0.8125rem] transition-[background-color] duration-150 ease-ui-out has-[[data-row]:focus-visible]:bg-foreground/[0.06]",
-          !open && "hover:bg-foreground/[0.035]",
+          "relative rounded-xl px-3 py-2.5 text-[0.8125rem] transition-[background-color] duration-150 ease-ui-out has-[[data-row]:focus-visible]:bg-tint",
+          !open && "hover:bg-tint-faint",
         )}
       >
         <div role="cell" className="min-w-0 [grid-area:ev]">
@@ -1430,7 +1430,7 @@ function Row({
           role="cell"
           className="flex items-center gap-2 [grid-area:lt] @max-lg:justify-end"
         >
-          <span className="h-1.5 max-w-16 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/[0.07] @lg:max-w-none">
+          <span className="h-1.5 max-w-16 min-w-0 flex-1 overflow-hidden rounded-full bg-tint @lg:max-w-none">
             <motion.span
               initial={false}
               animate={{
@@ -1567,7 +1567,7 @@ function Detail({
                   {i < e.attempts.length - 1 && (
                     <span
                       aria-hidden="true"
-                      className="absolute start-[1.0625rem] top-6 bottom-0 w-px bg-foreground/12"
+                      className="absolute start-[1.0625rem] top-6 bottom-0 w-px bg-tint-strong"
                     />
                   )}
                   {pickable && a.body !== undefined ? (
@@ -1576,8 +1576,8 @@ function Detail({
                       aria-pressed={active}
                       onClick={() => setPicked(i)}
                       className={cn(
-                        "flex w-full items-start gap-3 rounded-lg px-2.5 py-1.5 text-start transition-[background-color] duration-150 ease-ui-out outline-none hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.07]",
-                        active && "bg-foreground/[0.06] hover:bg-foreground/[0.06]",
+                        "flex w-full items-start gap-3 rounded-lg px-2.5 py-1.5 text-start transition-[background-color] duration-150 ease-ui-out outline-none hover:bg-tint-soft focus-visible:bg-tint",
+                        active && "bg-tint hover:bg-tint",
                       )}
                     >
                       {inner}

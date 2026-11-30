@@ -506,7 +506,7 @@ function TextLine({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
         className,
       )}
     />

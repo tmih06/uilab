@@ -4,6 +4,7 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
+import { CSS_EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type RollingNumberProps = {
@@ -16,7 +17,7 @@ export type RollingNumberProps = {
 };
 
 const DIGITS = "0123456789";
-const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const EASE = CSS_EASE_OUT;
 
 /**
  * Odometer-style number: each digit rolls to its new value on its own wheel,

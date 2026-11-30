@@ -35,7 +35,7 @@ export function DialogBackdrop({
   return (
     <UiDialogBackdrop
       className={cn(
-        "fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/60",
+        "fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 ease-ui-out data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0 motion-reduce:transition-none dark:bg-black/60",
         className,
       )}
       {...props}
@@ -144,7 +144,7 @@ export function Dialog({
       <UiDialogContent
         className={cn(
           surface,
-          "fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-[1.375rem] p-1.5 transition-[opacity,scale] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
+          "fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-[1.375rem] p-1.5 transition-[opacity,scale] duration-[220ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
           sizes[size],
           className,
         )}
@@ -220,7 +220,7 @@ export function Sheet({
       <UiDialogContent
         className={cn(
           surface,
-          "fixed z-50 flex flex-col rounded-[1.375rem] p-1.5 transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:duration-[220ms] motion-reduce:translate-none motion-reduce:transition-opacity",
+          "fixed z-50 flex flex-col rounded-[1.375rem] p-1.5 transition-[translate,opacity] duration-[400ms] ease-drawer data-ending-style:duration-[220ms] motion-reduce:translate-none motion-reduce:transition-opacity",
           edge.className,
           edge.hidden,
           className,

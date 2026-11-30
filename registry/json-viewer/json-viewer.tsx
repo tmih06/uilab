@@ -428,7 +428,7 @@ function JsonViewerLoaded({
                     onKeyDown={(e) => onKeyDown(e, n)}
                     onClick={() => branch && toggle(n.path)}
                     className={cn(
-                      "group flex items-center gap-1 pr-2 outline-none hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.06]",
+                      "group flex items-center gap-1 pr-2 outline-none hover:bg-tint-faint focus-visible:bg-tint",
                       matches.has(n.path) && "bg-warning/[0.08]",
                     )}
                     style={{ paddingLeft: `${0.75 + n.depth * 1.1}rem` }}
@@ -450,7 +450,7 @@ function JsonViewerLoaded({
                         e.stopPropagation();
                         void copy("path", n.path, `p:${n.path}`);
                       }}
-                      className="max-w-[45%] shrink-0 truncate rounded px-0.5 text-[#0550ae] transition-colors hover:bg-foreground/[0.06] dark:text-[#79c0ff]"
+                      className="max-w-[45%] shrink-0 truncate rounded px-0.5 text-[#0550ae] transition-colors hover:bg-tint dark:text-[#79c0ff]"
                     >
                       <Highlight text={label} query={query} />
                     </button>
@@ -514,7 +514,7 @@ function TextLine({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
         className,
       )}
     />

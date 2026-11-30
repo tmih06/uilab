@@ -125,7 +125,7 @@ function PromptSuggestionsLoaded({
                     type="button"
                     onClick={() => send(s)}
                     disabled={refreshing}
-                    className="flex h-8 max-w-80 items-center gap-1.5 rounded-full bg-foreground/[0.06] ps-3.5 pe-2.5 text-[0.8125rem] transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-foreground/[0.1] active:scale-[0.97] disabled:opacity-50"
+                    className="flex h-8 max-w-80 items-center gap-1.5 rounded-full bg-tint ps-3.5 pe-2.5 text-[0.8125rem] transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-tint-strong active:scale-[0.97] disabled:opacity-50"
                   >
                     <span className="truncate">{s.title}</span>
                     <ArrowUpRight

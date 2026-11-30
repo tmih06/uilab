@@ -59,9 +59,9 @@ export type MenuItem =
 export type MenuGroup = { id?: string; label?: string; items: Array<MenuItem> };
 
 const surface =
-  "z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+  "z-50 min-w-48 origin-(--transform-origin) rounded-2xl bg-surface-inset p-1 text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] outline-none transition-[opacity,scale] duration-[160ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[0.97] data-starting-style:opacity-0 data-instant:transition-none motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
 const row =
-  "relative flex cursor-default items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-foreground/[0.07]";
+  "relative flex cursor-default items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.8125rem] outline-none select-none data-disabled:opacity-40 data-highlighted:bg-tint";
 
 // When any row in a group has an icon, rows without one keep an empty icon
 // column so every label starts on the same line.
@@ -142,10 +142,7 @@ function Entry({ item, reserve }: { item: MenuItem; reserve: boolean }) {
   if (item.type === "submenu") {
     return (
       <MenuSub>
-        <MenuSubTrigger
-          disabled={item.disabled}
-          className={cn(row, "data-open:bg-foreground/[0.07]")}
-        >
+        <MenuSubTrigger disabled={item.disabled} className={cn(row, "data-open:bg-tint")}>
           <Glyph icon={item.icon} reserve={reserve} />
           <span className="flex-1">{item.label}</span>
           <CaretRight

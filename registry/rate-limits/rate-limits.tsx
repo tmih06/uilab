@@ -399,7 +399,7 @@ function TextLine({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "block animate-pulse rounded-lg bg-foreground/[0.06] motion-reduce:animate-none",
+        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
         className,
       )}
     />
@@ -448,7 +448,7 @@ function RateLimitsSkeleton({
           </ul>
         </Panel>
         {throttledHint && (
-          <div className="mt-1.5 rounded-2xl bg-foreground/[0.04] p-4">
+          <div className="mt-1.5 rounded-2xl bg-tint-soft p-4">
             <div className="flex items-center gap-3">
               <Skeleton className="size-4 shrink-0 rounded-full" />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">

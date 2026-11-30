@@ -368,7 +368,7 @@ function ConversationListLoaded({
                               "flex h-9 w-full items-center gap-2 rounded-xl ps-2.5 pe-9 text-start text-[0.8125rem] transition-[background-color,scale] duration-150 ease-out active:scale-[0.99]",
                               c.id === activeId
                                 ? "bg-surface-raised font-medium"
-                                : "text-foreground/80 hover:bg-foreground/[0.04]",
+                                : "text-foreground/80 hover:bg-tint-soft",
                             )}
                           >
                             <span className="min-w-0 flex-1 truncate">{c.title}</span>
@@ -556,7 +556,7 @@ function RenameField({
           onDone(null);
         }
       }}
-      className="h-9 w-full rounded-xl bg-foreground/[0.06] px-2.5 text-[0.8125rem] outline-none"
+      className="h-9 w-full rounded-xl bg-tint px-2.5 text-[0.8125rem] outline-none"
     />
   );
 }

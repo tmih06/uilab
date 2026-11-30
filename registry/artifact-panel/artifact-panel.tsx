@@ -174,7 +174,7 @@ function ArtifactPanelSkeleton({
         </div>
       ) : (
         <div aria-hidden="true" className="flex min-h-64 items-center justify-center p-5">
-          <div className="w-full max-w-sm rounded-2xl bg-foreground/[0.04] p-5">
+          <div className="w-full max-w-sm rounded-2xl bg-tint-soft p-5">
             <Skeleton className="h-3 w-16" />
             <Skeleton className="mt-3 h-6 w-4/5" />
             <Skeleton className="mt-2 h-3.5 w-full" />
@@ -476,8 +476,8 @@ function ArtifactPanelLoaded({
                         aria-current={active ? "true" : undefined}
                         onClick={(e) => go(i, e.detail === 0)}
                         className={cn(
-                          "w-full rounded-xl px-3 py-2 text-start transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98]",
-                          active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.04]",
+                          "w-full rounded-xl px-3 py-2 text-start transition-[background-color,scale] duration-150 ease-ui-out active:scale-[0.98]",
+                          active ? "bg-tint" : "hover:bg-tint-soft",
                         )}
                       >
                         <span className="flex items-center gap-2 text-[0.8125rem] font-medium">

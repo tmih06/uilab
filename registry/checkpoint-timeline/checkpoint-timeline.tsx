@@ -347,7 +347,7 @@ function CheckpointTimelineLoaded({
           >
             <span
               aria-hidden="true"
-              className="absolute inset-x-6 top-3 h-2 -translate-y-1/2 rounded-full bg-foreground/[0.07]"
+              className="absolute inset-x-6 top-3 h-2 -translate-y-1/2 rounded-full bg-tint"
             />
             <span
               aria-hidden="true"
@@ -529,7 +529,7 @@ function CheckpointTimelineSkeleton({
           <div className="relative flex items-start justify-between">
             <span
               aria-hidden="true"
-              className="absolute inset-x-6 top-3 h-2 -translate-y-1/2 rounded-full bg-foreground/[0.07]"
+              className="absolute inset-x-6 top-3 h-2 -translate-y-1/2 rounded-full bg-tint"
             />
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className="relative flex w-12 flex-col items-center gap-1.5">

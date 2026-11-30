@@ -21,7 +21,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const panelClass =
-  "overflow-hidden opacity-100 transition-[height,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-closed:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none";
+  "overflow-hidden opacity-100 transition-[height,opacity] duration-200 ease-ui-out data-closed:opacity-0 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none";
 
 function TriggerContent({
   title,
@@ -50,14 +50,14 @@ function TriggerContent({
       <CaretDown
         weight="bold"
         aria-hidden="true"
-        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] group-data-instant:transition-none group-data-open:rotate-180 motion-reduce:transition-none"
+        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 ease-ui-in-out group-data-instant:transition-none group-data-open:rotate-180 motion-reduce:transition-none"
       />
     </>
   );
 }
 
 const triggerClass =
-  "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium transition-[background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-foreground/[0.03] active:scale-[0.99] data-disabled:opacity-40";
+  "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm font-medium transition-[background-color,scale] duration-150 ease-ui-out hover:bg-tint-faint active:scale-[0.99] data-disabled:opacity-40";
 
 export type AccordionItem = {
   id: string;
@@ -104,7 +104,7 @@ export function Accordion({
           key={item.id}
           value={item.id}
           disabled={item.disabled}
-          className="rounded-xl data-open:bg-foreground/[0.03]"
+          className="rounded-xl data-open:bg-tint-faint"
         >
           <AccordionHeader>
             <AccordionTrigger
@@ -162,7 +162,7 @@ export function Collapsible({
         setInstant(details.source === "keyboard");
         onOpenChange?.(next);
       }}
-      className={cn("rounded-xl bg-foreground/[0.03]", className)}
+      className={cn("rounded-xl bg-tint-faint", className)}
     >
       <CollapsibleTrigger data-instant={instant || undefined} className={triggerClass}>
         <TriggerContent title={title} icon={icon} meta={meta} />

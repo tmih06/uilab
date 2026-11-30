@@ -107,7 +107,7 @@ export function TabList({
         // Tabs wrap onto a second row instead of scrolling sideways when space runs out.
         "relative flex flex-wrap items-center",
         pill
-          ? "isolate w-fit max-w-full gap-0.5 rounded-[1.125rem] bg-foreground/[0.05] p-0.5"
+          ? "isolate w-fit max-w-full gap-0.5 rounded-[1.125rem] bg-tint-soft p-0.5"
           : "gap-1 pb-1.5",
         className,
       )}
@@ -160,14 +160,14 @@ export function Tab({ value, count, disabled, className, children, ...props }: T
       disabled={disabled}
       {...props}
       className={cn(
-        "group relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] disabled:opacity-40",
+        "group relative flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-[color,scale] duration-150 ease-ui-out active:scale-[0.97] disabled:opacity-40",
         "text-muted-foreground hover:text-foreground data-selected:text-foreground",
         className,
       )}
     >
       <span className="relative">{children}</span>
       {count !== undefined && (
-        <span className="relative rounded-full bg-foreground/[0.05] px-1.5 font-mono text-[0.6875rem] leading-4 tabular-nums group-data-selected:bg-foreground/[0.08]">
+        <span className="relative rounded-full bg-tint-soft px-1.5 font-mono text-[0.6875rem] leading-4 tabular-nums group-data-selected:bg-tint">
           {count}
         </span>
       )}

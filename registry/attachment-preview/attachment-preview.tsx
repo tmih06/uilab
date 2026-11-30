@@ -192,7 +192,7 @@ function ImageTile({
       type="button"
       onClick={onOpen}
       aria-label={labels.open(a.name)}
-      className="relative block size-20 overflow-hidden rounded-2xl bg-foreground/[0.06] transition-[scale] duration-150 ease-out active:scale-[0.97]"
+      className="relative block size-20 overflow-hidden rounded-2xl bg-tint transition-[scale] duration-150 ease-out active:scale-[0.97]"
     >
       <img
         src={a.src}
@@ -235,15 +235,13 @@ function FileTile({
     <div
       className={cn(
         "flex h-20 w-56 items-center gap-3 rounded-2xl px-3",
-        failed ? "bg-negative/10" : "bg-foreground/[0.06]",
+        failed ? "bg-negative/10" : "bg-tint",
       )}
     >
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl",
-          failed
-            ? "bg-negative/15 text-negative"
-            : "bg-foreground/[0.06] text-muted-foreground",
+          failed ? "bg-negative/15 text-negative" : "bg-tint text-muted-foreground",
         )}
       >
         <FileGlyph type={a.type} className="size-5" />

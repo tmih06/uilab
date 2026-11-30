@@ -315,7 +315,7 @@ function MatchFieldLoaded({
           title={title}
           subtitle={subtitle}
           aside={
-            <span className="rounded-full bg-foreground/[0.06] px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
+            <span className="rounded-full bg-tint px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
               {labels.above(strong.length, pct(threshold))}
             </span>
           }
