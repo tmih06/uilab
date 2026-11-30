@@ -121,7 +121,7 @@ export function CommandPalette({
           esc
         </Kbd>
       </div>
-      <CommandEmpty className="px-3 py-8 text-center text-sm text-muted-foreground">
+      <CommandEmpty className="px-3 py-8 text-center text-sm text-muted-foreground empty:py-0">
         {labels.empty}
       </CommandEmpty>
       <CommandList className="max-h-[min(60dvh,420px)] scroll-py-2 overflow-y-auto rounded-2xl bg-surface-inset p-2">
