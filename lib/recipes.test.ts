@@ -31,6 +31,10 @@ const rules = [
     find: /data-highlighted:bg-tint(?!-)/,
   },
   { use: "`skeleton` or Skeleton", find: /animate-pulse rounded-lg bg-tint/ },
+  {
+    use: "`scrolling` from @/lib/recipes, so scrollbars match",
+    find: /overflow(?:-[xy])?-(?:auto|scroll)|\[scrollbar-/,
+  },
   // An input that hides its outline must show focus another way.
   {
     use: "`bareInput` or fieldClasses for a text input",

@@ -25,6 +25,7 @@ import { StatusPill, Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { EASE_OUT, exit, instant } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ArtifactVersion = {
@@ -350,7 +351,10 @@ function ArtifactPanelLoaded({
           ) : (
             <pre
               dir="ltr"
-              className="max-h-80 overflow-x-hidden overflow-y-auto py-3 font-mono text-xs leading-5"
+              className={cn(
+                scrolling.y,
+                "max-h-80 overflow-x-hidden py-3 font-mono text-xs leading-5",
+              )}
             >
               {version.source.split("\n").map((line, i) => (
                 <div key={i} className="flex">

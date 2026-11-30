@@ -32,7 +32,7 @@ import { Kbd } from "@/components/ui/key-hint";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
-import { bareInput } from "@/lib/recipes";
+import { bareInput, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ModelCapability = "vision" | "tools" | "reasoning";
@@ -612,7 +612,10 @@ function ModelPickerLoaded({
                     tabIndex={-1}
                     onKeyDown={onKeyDown}
                     onPointerMove={() => setKeyboard(false)}
-                    className="relative max-h-[17.5rem] [scrollbar-width:thin] overflow-y-auto rounded-2xl bg-surface-inset px-1 pb-4"
+                    className={cn(
+                      scrolling.y,
+                      "relative max-h-[17.5rem] rounded-2xl bg-surface-inset px-1 pb-4",
+                    )}
                   >
                     {/* Column heads stay put while the list scrolls. */}
                     <div
@@ -852,7 +855,12 @@ function ModelPickerSkeleton({
           </div>
 
           <div className="relative">
-            <div className="relative max-h-[17.5rem] [scrollbar-width:thin] overflow-y-auto rounded-2xl bg-surface-inset px-1 pb-4">
+            <div
+              className={cn(
+                scrolling.y,
+                "relative max-h-[17.5rem] rounded-2xl bg-surface-inset px-1 pb-4",
+              )}
+            >
               <div
                 aria-hidden="true"
                 className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_auto] items-end bg-surface-inset px-2 pt-2 pb-1"

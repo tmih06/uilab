@@ -22,6 +22,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type TerminalLine = {
@@ -220,7 +221,10 @@ export function TerminalOutput({
             // Output reads left to right in any language.
             dir="ltr"
             style={{ maxHeight }}
-            className="overflow-x-hidden overflow-y-auto rounded-2xl py-3 font-mono text-xs leading-5"
+            className={cn(
+              scrolling.y,
+              "overflow-x-hidden rounded-2xl py-3 font-mono text-xs leading-5",
+            )}
           >
             {lines.length === 0 && (
               <p dir="auto" className="px-4 text-muted-foreground">

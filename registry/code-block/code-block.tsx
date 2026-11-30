@@ -12,6 +12,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type CodeLanguage = "ts" | "tsx" | "js" | "json" | "bash" | "python" | "text";
@@ -235,7 +236,8 @@ export function CodeBlock({
             id={id}
             dir="ltr"
             className={cn(
-              "overflow-x-auto py-3 font-mono text-[0.8125rem] leading-6",
+              scrolling.x,
+              "py-3 font-mono text-[0.8125rem] leading-6",
               wrap ? "break-words whitespace-pre-wrap" : "whitespace-pre",
             )}
           >
@@ -420,7 +422,7 @@ export function HtmlCodeBlock({
   const labels = useLabels("code-block.html", defaultHtmlLabels, labelOverrides);
   const scroll = {
     dir: "ltr" as const,
-    className: cn(shikiTheme, "overflow-auto"),
+    className: cn(shikiTheme, scrolling.both),
     style: maxHeight === null || maxHeight === undefined ? undefined : { maxHeight },
   };
 

@@ -41,7 +41,7 @@ import type { StatusTone } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
-import { popup } from "@/lib/recipes";
+import { popup, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /** Who has the floor right now. */
@@ -342,7 +342,10 @@ export function VoiceSession({
                   const el = event.currentTarget;
                   stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
                 }}
-                className="flex h-[12rem] [scrollbar-width:none] flex-col overflow-y-auto [mask-image:linear-gradient(transparent,black_1.5rem)] px-3.5 py-3"
+                className={cn(
+                  scrolling.hiddenY,
+                  "flex h-[12rem] flex-col [mask-image:linear-gradient(transparent,black_1.5rem)] px-3.5 py-3",
+                )}
               >
                 <ol className="mt-auto flex flex-col gap-3 pt-2">
                   {turns.map((turn) => (

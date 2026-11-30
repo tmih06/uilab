@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/modal-sheet";
 import { shellFrame } from "@/components/ui/surface";
 import { listRowClasses } from "@/components/ui/list-row";
-import { bareInput } from "@/lib/recipes";
+import { bareInput, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type CommandPaletteItem = {
@@ -125,7 +125,12 @@ export function CommandPalette({
       <CommandEmpty className="px-3 py-8 text-center text-sm text-muted-foreground empty:py-0">
         {labels.empty}
       </CommandEmpty>
-      <CommandList className="max-h-[min(60dvh,420px)] scroll-py-2 overflow-y-auto rounded-2xl bg-surface-inset p-2">
+      <CommandList
+        className={cn(
+          scrolling.y,
+          "max-h-[min(60dvh,420px)] scroll-py-2 rounded-2xl bg-surface-inset p-2",
+        )}
+      >
         {groups.map((group) => (
           <CommandGroup key={group.id}>
             <CommandGroupLabel className="px-2.5 pt-2 pb-1 text-[0.75rem] font-medium text-muted-foreground">

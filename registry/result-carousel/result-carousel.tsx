@@ -12,7 +12,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
-import { skeleton } from "@/lib/recipes";
+import { skeleton, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ResultItem = {
@@ -195,7 +195,10 @@ function ResultCarouselLoaded({
           tabIndex={0}
           role="group"
           aria-label={labels.track(title)}
-          className="flex snap-x snap-mandatory scroll-px-0 [scrollbar-width:none] gap-1.5 overflow-x-auto rounded-2xl outline-offset-2 [&::-webkit-scrollbar]:hidden"
+          className={cn(
+            scrolling.hiddenX,
+            "flex snap-x snap-mandatory scroll-px-0 gap-1.5 rounded-2xl outline-offset-2",
+          )}
         >
           {data.map((item, i) => (
             <motion.article

@@ -11,6 +11,7 @@ import {
   solid,
   textSize,
   transition,
+  scrolling,
 } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +81,7 @@ export function fieldClasses({
   return cn(
     "w-full text-start text-sm text-foreground outline-none placeholder:text-muted-foreground",
     multiline
-      ? cn(radius.row, "px-3.5 py-2.5 leading-relaxed")
+      ? cn(radius.row, scrolling.y, "px-3.5 py-2.5 leading-relaxed")
       : cn(radius.control, controlHeight[size], "px-3.5"),
     solid.rest,
     solid.hover,

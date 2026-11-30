@@ -16,6 +16,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { isValidElement } from "react";
 import { IconButton } from "@/components/ui/action-button";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 /**
@@ -144,7 +145,8 @@ export function Dialog({
       <UiDialogContent
         className={cn(
           surface,
-          "fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] overflow-y-auto rounded-[1.375rem] p-1.5 transition-[opacity,scale] duration-[220ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
+          scrolling.y,
+          "fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] rounded-[1.375rem] p-1.5 transition-[opacity,scale] duration-[220ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
           sizes[size],
           className,
         )}
@@ -235,7 +237,8 @@ export function Sheet({
         {children && (
           <div
             className={cn(
-              "min-h-0 flex-1 overflow-y-auto rounded-2xl bg-surface-inset p-2 text-sm",
+              scrolling.y,
+              "min-h-0 flex-1 rounded-2xl bg-surface-inset p-2 text-sm",
               contentClassName,
             )}
           >

@@ -286,9 +286,43 @@
 @layer base {
   * {
     border-color: var(--color-border);
-    /* Thin, trackless scrollbars that only show the thumb. */
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
+  }
+
+  /* The `scrolling` recipe's bar, for what no component styles: the page and
+     site chrome. Chrome ignores these rules once `scrollbar-width` is set. */
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    margin: 8px;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 20%, transparent) padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover,
+  *::-webkit-scrollbar-thumb:active {
+    border-width: 1px;
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklab, var(--foreground) 40%, transparent);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent) transparent;
+    }
   }
 
   /* iOS Safari zooms the page into any field set below 16px. Touch devices

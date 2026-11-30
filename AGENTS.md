@@ -6,8 +6,9 @@ Every component follows these rules. Older ones may drift; bring the lines you t
 
 ### Bricks and recipes
 
-- `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions, the entrance, floating popups, loading blocks and chart legends. Change a look there. Do not restate one as a class string in a component.
+- `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions, the entrance, floating popups, loading blocks, scrollbars and chart legends. Change a look there. Do not restate one as a class string in a component.
 - The theme ships short utilities for the rest: `ease-ui-out`, `ease-ui-in-out`, `ease-drawer`, `bg-tint-faint`/`-soft`/`bg-tint`/`-strong`, `bg-surface-hover`/`-focus` and `bg-negative-soft`. Add a token to `src/globals.css` and `lib/theme-tokens.ts` rather than writing an arbitrary value twice.
+- Anything that scrolls takes its overflow from `scrolling` (`x`, `y`, `both`, or hidden for strips), so every bar looks like `ScrollArea`'s.
 - The base bricks are `surface` (frames), `action-button` (`Button`, `IconButton`, `ToggleButton`, and `Pressable` for a button you draw yourself), `field` (inputs and field-shaped triggers), `list-row` (menu rows and navigation pills) and `scroll-area` (scrolling regions).
 - Build a component from bricks. Extend one through its `variant`/`size`, `className`, or its class function (`buttonClasses`, `fieldClasses`, `listRowClasses`) on another element. When no brick fits, add one built from the recipes.
 - `lib/recipes.test.ts` enforces this for every component.

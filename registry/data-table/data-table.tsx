@@ -22,6 +22,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { enter, exit } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -243,7 +244,7 @@ export function DefinitionTable<R extends object = object>({
 
   return (
     <Shell className={className}>
-      <Panel className="overflow-x-auto p-1.5">
+      <Panel className={cn(scrolling.x, "p-1.5")}>
         <table className="w-full min-w-[560px] text-start text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>

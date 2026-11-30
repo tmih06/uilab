@@ -19,7 +19,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
-import { skeleton } from "@/lib/recipes";
+import { skeleton, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type JsonValue =
@@ -392,7 +392,10 @@ function JsonViewerLoaded({
             <Panel
               role="tree"
               aria-label={title}
-              className="max-h-96 overflow-x-hidden overflow-y-auto py-2 font-mono text-[0.8125rem] leading-6"
+              className={cn(
+                scrolling.y,
+                "max-h-96 overflow-x-hidden py-2 font-mono text-[0.8125rem] leading-6",
+              )}
             >
               {visible.map((n) => {
                 const branch = isBranch(n.value);
@@ -576,7 +579,12 @@ function JsonViewerSkeleton({
             <Skeleton className="h-9 w-full rounded-full" />
           </div>
           <SkeletonGroup label={labels.loading}>
-            <Panel className="max-h-96 overflow-x-hidden overflow-y-auto py-2 font-mono text-[0.8125rem] leading-6">
+            <Panel
+              className={cn(
+                scrolling.y,
+                "max-h-96 overflow-x-hidden py-2 font-mono text-[0.8125rem] leading-6",
+              )}
+            >
               {Array.from({ length: count }, (_, i) => {
                 const depth = depths[i % depths.length];
                 return (

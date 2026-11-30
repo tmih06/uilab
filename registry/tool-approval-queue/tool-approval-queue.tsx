@@ -27,6 +27,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, exit as exitFast, instant } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -838,7 +839,7 @@ function Payload({ payload }: { payload: ToolApprovalRequest["payload"] }) {
       return (
         <div
           dir="ltr"
-          className={cn(box, "max-h-40 overflow-x-hidden overflow-y-auto py-2")}
+          className={cn(box, scrolling.y, "max-h-40 overflow-x-hidden py-2")}
         >
           {payload.lines.map((line, i) => (
             <p
@@ -870,7 +871,8 @@ function Payload({ payload }: { payload: ToolApprovalRequest["payload"] }) {
           dir="ltr"
           className={cn(
             box,
-            "max-h-40 overflow-x-hidden overflow-y-auto px-3.5 py-3 [overflow-wrap:anywhere] whitespace-pre-wrap",
+            scrolling.y,
+            "max-h-40 overflow-x-hidden px-3.5 py-3 [overflow-wrap:anywhere] whitespace-pre-wrap",
           )}
         >
           {JSON.stringify(payload.args, null, 2)}

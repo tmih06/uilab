@@ -577,6 +577,7 @@
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -1274,6 +1275,7 @@
         "https://uilab.tmih06.com/r/segmented-control.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils",
         "https://uilab.tmih06.com/r/empty-state.json"
       ],
@@ -1346,6 +1348,7 @@
         "https://uilab.tmih06.com/r/segmented-control.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -1382,6 +1385,7 @@
         "https://uilab.tmih06.com/r/status-pill.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -2140,6 +2144,7 @@
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils",
         "https://uilab.tmih06.com/r/agent-avatar.json"
       ],
@@ -2320,6 +2325,7 @@
         "https://uilab.tmih06.com/r/status-pill.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -2769,6 +2775,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils",
         "https://uilab.tmih06.com/r/empty-state.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json"
@@ -3035,6 +3042,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [

@@ -11,7 +11,7 @@ import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit as leave, spring as slide } from "@/lib/motion-tokens";
-import { bareInput } from "@/lib/recipes";
+import { bareInput, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/key-hint";
 import { Spinner } from "@/components/ui/loader";
@@ -479,6 +479,7 @@ export function AgentComposer({
             aria-activedescendant={menuOpen ? `${id}-opt-${activeIndex}` : undefined}
             className={cn(
               bareInput,
+              scrolling.y,
               "block max-h-[180px] min-h-16 w-full resize-none rounded-2xl px-4 pt-3 pb-1 text-sm leading-6",
             )}
           />

@@ -67,6 +67,32 @@ export const tint = {
 export const bareInput =
   "rounded-lg bg-transparent outline-none placeholder:text-muted-foreground focus-visible:bg-tint-soft";
 
+/*
+ * A native scrollbar that looks like ScrollArea's: a 4px rounded thumb that
+ * widens to 8px under the pointer, with no track or arrows, held clear of
+ * rounded corners. The declarations are the ones the site gives its page, in
+ * plain CSS so the two cannot render differently. Chrome ignores them once
+ * `scrollbar-width` is set, so only other engines get that.
+ */
+const bar = [
+  "[&::-webkit-scrollbar]:size-2.5 [&::-webkit-scrollbar-corner]:bg-transparent [&::-webkit-scrollbar-track]:m-2",
+  "[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:[border:3px_solid_transparent]",
+  "[&::-webkit-scrollbar-thumb]:[background:color-mix(in_oklab,var(--foreground)_20%,transparent)_padding-box]",
+  "[&::-webkit-scrollbar-thumb:hover]:[border-width:1px] [&::-webkit-scrollbar-thumb:active]:[border-width:1px]",
+  "[&::-webkit-scrollbar-thumb:active]:[background-color:color-mix(in_oklab,var(--foreground)_40%,transparent)]",
+  "not-supports-[selector(::-webkit-scrollbar)]:[scrollbar-color:color-mix(in_oklab,var(--foreground)_20%,transparent)_transparent] not-supports-[selector(::-webkit-scrollbar)]:[scrollbar-width:thin]",
+].join(" ");
+const noBar = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+/** Anything that scrolls. The hidden ones are strips that show their overflow another way. */
+export const scrolling = {
+  x: `overflow-x-auto ${bar}`,
+  y: `overflow-y-auto ${bar}`,
+  both: `overflow-auto ${bar}`,
+  hiddenX: `overflow-x-auto ${noBar}`,
+  hiddenY: `overflow-y-auto ${noBar}`,
+} as const;
+
 /** What lifts anything that floats off the page. */
 export const floating =
   "bg-surface-inset text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";

@@ -14,6 +14,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type FileStatus = "added" | "modified" | "deleted" | "renamed";
@@ -486,7 +487,7 @@ function FileChangesLoaded({
     <div
       role="tablist"
       aria-label={labels.files}
-      className="flex [scrollbar-width:none] gap-1 overflow-x-auto px-1 pb-1.5 [&::-webkit-scrollbar]:hidden"
+      className={cn(scrolling.hiddenX, "flex gap-1 px-1 pb-1.5")}
     >
       {data.map((f) => (
         <Pressable

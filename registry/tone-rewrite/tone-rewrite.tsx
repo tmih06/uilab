@@ -35,7 +35,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell } from "@/components/ui/surface";
 import { CSS_EASE_IN_OUT, EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
-import { bareInput, popup } from "@/lib/recipes";
+import { bareInput, popup, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 const MotionPressable = motion.create(Pressable);
@@ -587,6 +587,7 @@ export function ToneRewrite({
             onKeyDown={onPromptKeyDown}
             className={cn(
               bareInput,
+              scrolling.y,
               "-mx-2 mt-3 block min-h-6 w-[calc(100%+1rem)] resize-none px-2 text-sm leading-6 caret-brand",
             )}
           />

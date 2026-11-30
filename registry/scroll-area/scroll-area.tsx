@@ -54,10 +54,16 @@ export function ScrollArea({
       <ScrollAreaScrollbar
         className={cn(
           // Margins, not insets: ui-sdk positions the bar with inline styles.
-          "my-2 me-1 w-1.5 opacity-0 transition-opacity duration-200 ease-ui-out data-visible:opacity-100",
+          "my-2 w-2.5 opacity-0 transition-opacity duration-200 ease-ui-out data-visible:opacity-100",
         )}
       >
-        <ScrollAreaThumb className={cn("w-full rounded-full", tint.thumb)} />
+        {/* The border is see-through room: 4px of thumb, 8px under the pointer. */}
+        <ScrollAreaThumb
+          className={cn(
+            "w-full rounded-full border-3 border-transparent bg-clip-padding hover:border-1 data-dragging:border-1",
+            tint.thumb,
+          )}
+        />
       </ScrollAreaScrollbar>
     </UiScrollArea>
   );

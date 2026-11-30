@@ -33,7 +33,7 @@ import { useState } from "react";
 import { Field, fieldClasses } from "@/components/ui/field";
 import type { FieldProps } from "@/components/ui/field";
 import { listRowClasses } from "@/components/ui/list-row";
-import { popup } from "@/lib/recipes";
+import { popup, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
 
@@ -124,7 +124,7 @@ export function Select({
             data-instant={instant || undefined}
             className={list}
           >
-            <div className="max-h-72 overflow-y-auto">
+            <div className={cn(scrolling.y, "max-h-72")}>
               {groups.map((group, g) => (
                 <SelectGroup key={group.label ?? g} className={cn(g > 0 && "mt-1 pt-1")}>
                   {group.label && (
@@ -268,7 +268,7 @@ export function Combobox({
             <ComboboxEmpty className="px-2.5 py-2 text-[0.8125rem] text-muted-foreground empty:py-0">
               {loading ? labels.searchingList : emptyText}
             </ComboboxEmpty>
-            <ComboboxList className="max-h-72 overflow-y-auto">
+            <ComboboxList className={cn(scrolling.y, "max-h-72")}>
               {options.map((option) => (
                 <ComboboxItem
                   key={option.value}

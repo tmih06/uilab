@@ -18,6 +18,7 @@ import {
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/agent-avatar";
 
@@ -236,7 +237,7 @@ function ChatThreadLoaded({
           aria-label={labels.conversation}
           aria-busy={streaming || undefined}
           tabIndex={0}
-          className="overflow-x-hidden overflow-y-auto overscroll-contain outline-none"
+          className={cn(scrolling.y, "overflow-x-hidden overscroll-contain outline-none")}
           style={{ height: height ?? (bare ? "100%" : 420) }}
         >
           <div
@@ -394,7 +395,7 @@ function ChatThreadSkeleton({
         aria-label={labels.conversation}
         aria-busy="true"
         tabIndex={0}
-        className="overflow-x-hidden overflow-y-auto overscroll-contain outline-none"
+        className={cn(scrolling.y, "overflow-x-hidden overscroll-contain outline-none")}
         style={{ height: height ?? (bare ? "100%" : 420) }}
       >
         <SkeletonGroup
