@@ -529,7 +529,7 @@ function ModelPickerLoaded({
             }}
             className={cn(
               buttonClasses({ variant: "raised" }),
-              "max-w-[14rem] min-w-0 shrink gap-1.5 ps-1.5 pe-2.5 outline-none focus-visible:bg-surface-focus aria-expanded:bg-surface-focus",
+              "max-w-[14rem] min-w-0 shrink gap-1.5 ps-1.5 pe-2.5 aria-expanded:bg-surface-focus",
             )}
           >
             {selected && <Monogram provider={selected.provider} />}
