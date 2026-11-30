@@ -146,8 +146,12 @@ export function ComponentBrowser({
         </div>
       </div>
 
-      {/* content-start: while the height eases, spare room must not stretch the rows. */}
-      <ul ref={grid} className={cn("grid content-start gap-4", gridClassName)}>
+      {/* content-start: while the height eases, spare room must not stretch the rows.
+          grid-cols-1: an implicit column grows to its widest card, past a phone. */}
+      <ul
+        ref={grid}
+        className={cn("grid grid-cols-1 content-start gap-4", gridClassName)}
+      >
         {entries.map((entry) => (
           <ComponentCard
             key={entry.slug}
