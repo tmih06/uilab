@@ -3,7 +3,7 @@
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import { ArtifactPanel } from "./artifact-panel";
-import type { ArtifactPanelLabels, ArtifactTab, ArtifactVersion } from "./artifact-panel";
+import type { ArtifactTab, ArtifactVersion } from "./artifact-panel";
 
 type HeroCopy = {
   headline: string;
@@ -20,7 +20,6 @@ const copy: Record<
     title: string;
     notes: [string, string, string];
     hero: HeroCopy;
-    labels?: Partial<ArtifactPanelLabels>;
   }
 > = {
   en: {
@@ -38,42 +37,6 @@ const copy: Record<
       stats: ["faster", "full build", "config"],
     },
   },
-  he: {
-    title: "אזור פתיחה לדף הנחיתה",
-    notes: [
-      "טיוטה ראשונה של הטקסט.",
-      "נוספו כפתור ראשי וקישור לתיעוד.",
-      "שורת נתונים מהרצת הביצועים האחרונה.",
-    ],
-    hero: {
-      headline: "אתרים סטטיים שנבנים תוך שניות",
-      body: "צינור תמונות עם מטמון, תצוגה מקדימה מיידית, בלי הגדרות.",
-      start: "להתחיל",
-      docs: "תיעוד",
-      stats: ["מהר יותר", "בנייה מלאה", "הגדרות"],
-    },
-    labels: {
-      loading: "טוען את הארטיפקט",
-      empty: "אין גרסאות עדיין",
-      version: "גרסה",
-      previousVersion: "הגרסה הקודמת",
-      nextVersion: "הגרסה הבאה",
-      of: "מתוך",
-      view: "תצוגה",
-      preview: "תצוגה מקדימה",
-      source: "קוד",
-      copySource: "העתקת הקוד",
-      copied: "הועתק",
-      download: "הורדה",
-      open: "פתיחה בכרטיסייה חדשה",
-      versions: "גרסאות",
-      current: "נוכחית",
-      viewing: (label, current) => `מוצגת ${label} · הנוכחית היא ${current}`,
-      restore: "שחזור הגרסה הזו",
-      sourceCopied: "הקוד הועתק",
-      status: (label, tab) => `${label}, ${tab === "source" ? "קוד" : "תצוגה מקדימה"}`,
-    },
-  },
   ar: {
     title: "واجهة صفحة الهبوط",
     notes: [
@@ -87,27 +50,6 @@ const copy: Record<
       start: "ابدأ الآن",
       docs: "التوثيق",
       stats: ["أسرع", "بناء كامل", "إعدادات"],
-    },
-    labels: {
-      loading: "جارٍ تحميل المخرَج",
-      empty: "لا توجد إصدارات بعد",
-      version: "الإصدار",
-      previousVersion: "الإصدار السابق",
-      nextVersion: "الإصدار التالي",
-      of: "من",
-      view: "العرض",
-      preview: "معاينة",
-      source: "الشيفرة",
-      copySource: "نسخ الشيفرة",
-      copied: "تم النسخ",
-      download: "تنزيل",
-      open: "فتح في علامة تبويب جديدة",
-      versions: "الإصدارات",
-      current: "الحالي",
-      viewing: (label, current) => `تعرض ${label} · الإصدار الحالي ${current}`,
-      restore: "استعادة هذا الإصدار",
-      sourceCopied: "تم نسخ الشيفرة",
-      status: (label, tab) => `${label}، ${tab === "source" ? "الشيفرة" : "معاينة"}`,
     },
   },
 };
@@ -203,13 +145,12 @@ export default function ArtifactPanelDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <ArtifactPanelSkeletonDemo {...props} />;
+    return <ArtifactPanelSkeletonDemo />;
   }
   return <ArtifactPanelLiveDemo {...props} />;
 }
 
-function ArtifactPanelSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
+function ArtifactPanelSkeletonDemo() {
   return (
     <ArtifactPanel
       view="versions"
@@ -217,7 +158,6 @@ function ArtifactPanelSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       loading
       skeleton={{ count: 3 }}
       onOpen={() => {}}
-      labels={text.labels}
     />
   );
 }
@@ -262,7 +202,6 @@ function ArtifactPanelLiveDemo({
       onTabChange={(tab) => setState((s) => ({ ...s, tab }))}
       onRestore={() => setState((s) => ({ ...s, versionId: "v3" }))}
       onOpen={() => {}}
-      labels={text.labels}
     />
   );
 }

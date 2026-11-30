@@ -38,14 +38,13 @@ type Scenario = {
   count?: DotHistogramLabels["count"];
 };
 
-/** Model names and units stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Model names and units stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
     latency: Scenario;
     tokens: Scenario;
     intl: string;
-    labels?: Partial<DotHistogramLabels>;
   }
 > = {
   en: {
@@ -62,32 +61,6 @@ const copy: Record<
       unit: "responses",
     },
     intl: "en-US",
-  },
-  he: {
-    latency: {
-      title: "זמן תגובה",
-      subtitle: "320 הריצות האחרונות · מגבלת זמן 15 שניות",
-      threshold: "חרגו מהזמן",
-      unit: "ריצות",
-      count: (n, f) => (n === 1 ? "ריצה אחת" : `${f} ריצות`),
-    },
-    tokens: {
-      title: "טוקני פלט",
-      subtitle: `לכל תשובה · ${ltr("sonnet-5.5")} · היום`,
-      threshold: `הגיעו ל־${ltr("max_tokens")}`,
-      unit: "תשובות",
-      count: (n, f) => (n === 1 ? "תשובה אחת" : `${f} תשובות`),
-    },
-    intl: "he-IL",
-    labels: {
-      loading: "טוען את התפלגות זמני התגובה",
-      median: "חציון",
-      p95: "p95",
-      perDot: (count) => `נקודה = ${count}`,
-      summary: (count, median, p95) => `${count}, חציון ${median}, p95 ${p95}`,
-      instructions: (title) => `${title}. אפשר לעבור בין העמודות עם מקשי החיצים.`,
-      range: (from, to, count) => `${from} עד ${to}: ${count}`,
-    },
   },
   ar: {
     latency: {
@@ -119,15 +92,6 @@ const copy: Record<
               : `${f} ردًّا`,
     },
     intl: "ar",
-    labels: {
-      loading: "جارٍ تحميل توزيع أزمنة الاستجابة",
-      median: "الوسيط",
-      p95: "p95",
-      perDot: (count) => `النقطة = ${count}`,
-      summary: (count, median, p95) => `${count}، الوسيط ${median}، p95 ${p95}`,
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة الأعمدة.`,
-      range: (from, to, count) => `من ${from} إلى ${to}: ${count}`,
-    },
   },
 };
 
@@ -144,7 +108,7 @@ export default function DotHistogramDemo(props: {
 function DotHistogramSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   const text = copy[locale];
   const scenario = text.latency;
-  const labels = scenario.count ? { ...text.labels, count: scenario.count } : text.labels;
+  const labels = scenario.count ? { count: scenario.count } : undefined;
   return (
     <DotHistogram
       title={scenario.title}
@@ -156,7 +120,6 @@ function DotHistogramSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       unit={scenario.unit}
       format={(v) => `${+v.toFixed(1)}s`}
       labels={labels}
-      locale={text.intl}
     />
   );
 }
@@ -170,7 +133,7 @@ function DotHistogramLiveDemo({
 }) {
   const text = copy[locale];
   const scenario = variant === "Tokens" ? text.tokens : text.latency;
-  const labels = scenario.count ? { ...text.labels, count: scenario.count } : text.labels;
+  const labels = scenario.count ? { count: scenario.count } : undefined;
   return variant === "Tokens" ? (
     <DotHistogram
       title={scenario.title}
@@ -181,7 +144,6 @@ function DotHistogramLiveDemo({
       unit={scenario.unit}
       format={(v) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${Math.round(v)}`)}
       labels={labels}
-      locale={text.intl}
     />
   ) : (
     <DotHistogram
@@ -193,7 +155,6 @@ function DotHistogramLiveDemo({
       unit={scenario.unit}
       format={(v) => `${+v.toFixed(1)}s`}
       labels={labels}
-      locale={text.intl}
     />
   );
 }

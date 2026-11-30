@@ -34,18 +34,6 @@ const copy: Record<
     stepsText:
       "Queried sign-ups by country, checked translation coverage, compared support volume.",
   },
-  he: {
-    response: "פרטי התשובה",
-    answer: "תשובה",
-    sources: "מקורות",
-    steps: "שלבים",
-    raw: "גולמי",
-    answerText: `כדאי להתחיל בגרמנית: 38% מההרשמות לניסיון בחודש שעבר הגיעו מאזור ${ltr("DACH")}, ומילון המונחים כבר עבר בדיקה.`,
-    sourcesText:
-      "6 מקורות — ייצוא מהאנליטיקס, מילון המונחים, שתי פניות לתמיכה ודף התמחור.",
-    stepsText:
-      "שלפתי הרשמות לפי מדינה, בדקתי את כיסוי התרגום והשוויתי את נפח הפניות לתמיכה.",
-  },
   ar: {
     response: "الرد",
     answer: "الإجابة",

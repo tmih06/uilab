@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowRight,
   Brain,
@@ -269,7 +270,7 @@ function ModelPickerLoaded({
 }: Omit<ModelPickerProps, "models" | "loading" | "skeleton"> & {
   models: Array<PickerModel>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("model-picker", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
   const listId = useId();
   const [value, setValue] = useControllable(
@@ -795,7 +796,7 @@ function ModelPickerSkeleton({
   className,
   skeleton,
 }: Omit<ModelPickerProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("model-picker", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? models?.length ?? 6;
   const providers = models ? new Set(models.map((model) => model.provider)).size : 3;
   const groups = distributeRows(count, Math.max(providers, 1));

@@ -10,7 +10,6 @@ import type { DemoLocale } from "@/components/docs/demo";
 
 const copy: Record<DemoLocale, { message: string; card: string }> = {
   en: { message: "Loading message", card: "Loading card" },
-  he: { message: "טוען הודעה", card: "טוען כרטיס" },
   ar: { message: "جارٍ تحميل الرسالة", card: "جارٍ تحميل البطاقة" },
 };
 

@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 import { lazyNull } from "@/lib/lazy";
 import type { PreloadableComponent } from "@/lib/lazy";
 
-/** Demo language: Hebrew and Arabic render right to left. */
-export type DemoLocale = "en" | "he" | "ar";
+/** Languages the demo content is written in; others fall back to English. */
+export type DemoLocale = "en" | "ar";
 
 export type DemoProps = {
   variant?: string;
-  /** Only passed to components marked `rtl` in the catalog. */
+  /** Picks the demo's own content; component strings come from the provider. */
   locale?: DemoLocale;
   autoplay?: boolean;
   /** Rendered small on a home-page card: demos can skip details that only make it taller. */

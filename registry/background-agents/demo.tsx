@@ -4,7 +4,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { BackgroundAgents } from "./background-agents";
-import type { BackgroundAgent, BackgroundAgentsLabels } from "./background-agents";
+import type { BackgroundAgent } from "./background-agents";
 
 type State = Array<BackgroundAgent>;
 
@@ -23,10 +23,9 @@ type Copy = {
   paused: string;
   cancelled: string;
   reviewed: string;
-  labels?: Partial<BackgroundAgentsLabels>;
 };
 
-/** The same four agents in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same four agents in each demo language; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     agents: {
@@ -72,79 +71,6 @@ const copy: Record<DemoLocale, Copy> = {
     cancelled: "Cancelled by you",
     reviewed: "Skipping invoices without a VAT ID",
   },
-  he: {
-    agents: {
-      licenses: {
-        name: "בדיקת רישיונות",
-        task: "בדיקה של כל תלות npm מול רשימת הרישיונות המותרים",
-      },
-      og: { name: "תמונות OG", task: "יצירת כרטיסי שיתוף ל־40 פוסטים בבלוג" },
-      invoices: {
-        name: "השלמת חשבוניות",
-        task: "הפקה מחדש של קובצי PDF לחשבוניות מרץ עם שורת המס החדשה",
-      },
-      docs: {
-        name: "תיעוד ביפנית",
-        task: "תרגום מדריך תחילת העבודה ומסמכי ה־API",
-      },
-    },
-    actions: {
-      licenses: [
-        `קורא את ${ltr("node_modules/sharp/package.json")}`,
-        `${ltr("sharp — Apache-2.0")} · מותר`,
-        `סומן: ${ltr("caniuse-lite — CC-BY-4.0")}`,
-        `קורא את ${ltr("node_modules/@img/…")}`,
-        `כותב את ${ltr("licenses.csv")}`,
-        "412 חבילות · אחת דורשת בדיקה משפטית",
-      ],
-      og: [
-        `נוצרו 24 מתוך 40 · ${ltr("/blog/edge-caching")}`,
-        `נוצרו 27 מתוך 40 · ${ltr("/blog/rsc-patterns")}`,
-        `נוצרו 32 מתוך 40 · ${ltr("/blog/vector-search")}`,
-        `נוצרו 37 מתוך 40 · ${ltr("/blog/zero-downtime")}`,
-        `40 תמונות ב־${ltr("public/og")} · ${ltr("3.1 MB")}`,
-      ],
-      invoices: "ל־3 חשבוניות אין מספר עוסק — צריך החלטה",
-      docs: [
-        "ממתין ל־worker פנוי",
-        "מחלק 18 עמודים לקטעים",
-        `מתרגם את ${ltr("getting-started.mdx")}`,
-        `מתרגם את ${ltr("api/authentication.mdx")}`,
-      ],
-    },
-    paused: "הושהה על ידך",
-    cancelled: "בוטל על ידך",
-    reviewed: "מדלג על חשבוניות בלי מספר עוסק",
-    labels: {
-      loading: "טוען סוכנים ברקע",
-      status: {
-        queued: "בתור",
-        running: "רץ",
-        waiting: "דורש בדיקה",
-        paused: "מושהה",
-        done: "הסתיים",
-        failed: "נכשל",
-        cancelled: "בוטל",
-      },
-      region: "סוכנים ברקע",
-      agents: "סוכנים",
-      review: "לבדיקה",
-      action: {
-        pause: (name) => `השהיית ${name}`,
-        resume: (name) => `המשך ${name}`,
-        open: (name) => `פתיחת ${name}`,
-        cancel: (name) => `ביטול ${name}`,
-      },
-      announce: {
-        review: (name) => `בודקים את ${name}`,
-        pause: (name) => `${name} הושהה`,
-        resume: (name) => `${name} ממשיך`,
-        open: (name) => `${name} נפתח`,
-        cancel: (name) => `${name} בוטל`,
-      },
-      card: (name, status, percent) => `${name}, ${status}, ${percent}%`,
-    },
-  },
   ar: {
     agents: {
       licenses: {
@@ -188,35 +114,6 @@ const copy: Record<DemoLocale, Copy> = {
     paused: "أوقفته مؤقتًا",
     cancelled: "ألغيته",
     reviewed: "تخطي الفواتير التي بلا رقم ضريبي",
-    labels: {
-      loading: "جارٍ تحميل الوكلاء في الخلفية",
-      status: {
-        queued: "في الانتظار",
-        running: "قيد التشغيل",
-        waiting: "بحاجة إلى مراجعة",
-        paused: "متوقف مؤقتًا",
-        done: "اكتمل",
-        failed: "فشل",
-        cancelled: "أُلغي",
-      },
-      region: "الوكلاء في الخلفية",
-      agents: "الوكلاء",
-      review: "مراجعة",
-      action: {
-        pause: (name) => `إيقاف ${name} مؤقتًا`,
-        resume: (name) => `استئناف ${name}`,
-        open: (name) => `فتح ${name}`,
-        cancel: (name) => `إلغاء ${name}`,
-      },
-      announce: {
-        review: (name) => `جارٍ مراجعة ${name}`,
-        pause: (name) => `أُوقف ${name} مؤقتًا`,
-        resume: (name) => `استُؤنف ${name}`,
-        open: (name) => `فُتح ${name}`,
-        cancel: (name) => `أُلغي ${name}`,
-      },
-      card: (name, status, percent) => `${name}، ${status}، ${percent}%`,
-    },
   },
 };
 
@@ -295,22 +192,13 @@ export default function BackgroundAgentsDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <BackgroundAgentsSkeletonDemo {...props} />;
+    return <BackgroundAgentsSkeletonDemo />;
   }
   return <BackgroundAgentsLiveDemo {...props} />;
 }
 
-function BackgroundAgentsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
-  return (
-    <BackgroundAgents
-      data={null}
-      loading
-      skeleton={{ count: 4 }}
-      layout="grid"
-      labels={text.labels}
-    />
-  );
+function BackgroundAgentsSkeletonDemo() {
+  return <BackgroundAgents data={null} loading skeleton={{ count: 4 }} layout="grid" />;
 }
 
 function BackgroundAgentsLiveDemo({
@@ -334,7 +222,6 @@ function BackgroundAgentsLiveDemo({
       data={state}
       layout={variant === "Dock" ? "dock" : "grid"}
       className={variant === "Dock" ? "max-w-md" : undefined}
-      labels={text.labels}
       onPause={(a) => set(a.id, { status: "paused", action: text.paused })}
       onResume={(a) => set(a.id, { status: "running" })}
       onCancel={(a) => set(a.id, { status: "cancelled", action: text.cancelled })}

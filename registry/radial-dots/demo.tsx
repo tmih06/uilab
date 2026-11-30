@@ -2,7 +2,6 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { RadialDots } from "./radial-dots";
-import type { RadialDotsLabels } from "./radial-dots";
 
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 
@@ -18,7 +17,7 @@ const retries = hours.map((_, h) => Math.round(curve(h, 14, 2.5, 30) + 2));
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** Agent names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Agent names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -40,7 +39,6 @@ const copy: Record<
       seconds: string;
     };
     intl: string;
-    strings?: Partial<RadialDotsLabels>;
   }
 > = {
   en: {
@@ -63,33 +61,6 @@ const copy: Record<
     },
     intl: "en-US",
   },
-  he: {
-    weekdays: {
-      title: "שיחות לפי יום בשבוע",
-      subtitle: "בוט תמיכה · 8 השבועות האחרונים",
-      days: ["ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳", "א׳"],
-      bot: "נפתרו בבוט",
-      human: "הועברו לנציג",
-      caption: "נפתרו בבוט",
-    },
-    hours: {
-      title: "ריצות לפי שעה",
-      subtitle: `${ltr("invoice-agent")} · 7 הימים האחרונים, ${ltr("UTC")}`,
-      people: "הופעלו ידנית",
-      scheduled: "מתוזמנות",
-      retries: "ניסיונות חוזרים",
-      perRun: "לריצה",
-      seconds: "32 שנ׳",
-    },
-    intl: "he-IL",
-    strings: {
-      loading: "טוען את מחזור הריצות",
-      instructions: (title, hourly) =>
-        `${title}. אפשר לעבור בין ${hourly ? "השעות" : "המקטעים"} עם מקשי החיצים.`,
-      summary: (title, label, value) =>
-        `${title}: העומס הגבוה ביותר ב־${label}, ${value}`,
-    },
-  },
   ar: {
     weekdays: {
       title: "المحادثات حسب أيام الأسبوع",
@@ -109,12 +80,6 @@ const copy: Record<
       seconds: "32 ث",
     },
     intl: "ar",
-    strings: {
-      loading: "جارٍ تحميل دورة التشغيل",
-      instructions: (title, hourly) =>
-        `${title}. استخدم مفاتيح الأسهم لقراءة كل ${hourly ? "ساعة" : "قسم"}.`,
-      summary: (title, label, value) => `${title}: الذروة في ${label} بعدد ${value}`,
-    },
   },
 };
 
@@ -136,8 +101,6 @@ function RadialDotsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       center={null}
       loading
       skeleton={{ count: 24 }}
-      strings={text.strings}
-      locale={text.intl}
     />
   );
 }
@@ -170,8 +133,6 @@ function RadialDotsLiveDemo({
         },
       ]}
       center={{ value: "78%", caption: text.weekdays.caption }}
-      strings={text.strings}
-      locale={text.intl}
     />
   ) : (
     <RadialDots
@@ -184,8 +145,6 @@ function RadialDotsLiveDemo({
         { id: "retries", label: text.hours.retries, values: retries },
       ]}
       center={{ value: text.hours.seconds, caption: text.hours.perRun }}
-      strings={text.strings}
-      locale={text.intl}
     />
   );
 }

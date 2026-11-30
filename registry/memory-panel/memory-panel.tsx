@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowUUpLeft,
   Brain,
@@ -159,7 +160,7 @@ function MemoryPanelLoaded({
   labels: labelOverrides,
   className,
 }: Omit<MemoryPanelProps, "data" | "loading" | "skeleton"> & { data: Array<Memory> }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("memory-panel", defaultLabels, labelOverrides);
   const title = titleProp ?? labels.title;
   const compact = variant === "compact";
   const list = useRef<HTMLUListElement>(null);
@@ -347,7 +348,7 @@ function MemoryPanelSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<MemoryPanelProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("memory-panel", defaultLabels, labelOverrides);
   const title = titleProp ?? labels.title;
   const compact = variant === "compact";
   const count = skeleton?.count ?? data?.length ?? 4;

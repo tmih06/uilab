@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Gauge } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -87,19 +88,23 @@ function TickGaugeLoaded({
   target,
   targetLabel,
   caption,
-  locale = "en-US",
-  format = (v) =>
-    new Intl.NumberFormat(locale, {
-      style: "percent",
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    }).format(v),
+  locale: localeProp,
+  format: formatProp,
   ticks = 44,
   aside,
   labels: labelOverrides,
   className,
 }: Omit<TickGaugeProps, "value" | "loading"> & { value: number }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const format =
+    formatProp ??
+    ((v: number) =>
+      new Intl.NumberFormat(locale, {
+        style: "percent",
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(v));
+  const labels = useLabels("tick-gauge", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
   // Ticks fill in order on mount; later changes recolor them in place.
   const [shown, setShown] = useState(reduce ? value : 0);
@@ -227,19 +232,23 @@ function TickGaugeSkeleton({
   target,
   targetLabel,
   caption,
-  locale = "en-US",
-  format = (v) =>
-    new Intl.NumberFormat(locale, {
-      style: "percent",
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    }).format(v),
+  locale: localeProp,
+  format: formatProp,
   ticks = 44,
   aside,
   labels: labelOverrides,
   className,
 }: Omit<TickGaugeProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const format =
+    formatProp ??
+    ((v: number) =>
+      new Intl.NumberFormat(locale, {
+        style: "percent",
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(v));
+  const labels = useLabels("tick-gauge", defaultLabels, labelOverrides);
   const goal = target === undefined ? undefined : Math.min(Math.max(target, 0), 1);
 
   return (

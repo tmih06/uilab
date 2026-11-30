@@ -5,12 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { VoiceSession } from "./voice-session";
-import type {
-  VoiceActivity,
-  VoiceOption,
-  VoiceSessionLabels,
-  VoiceTurn,
-} from "./voice-session";
+import type { VoiceActivity, VoiceOption, VoiceTurn } from "./voice-session";
 
 const VOICE_IDS = ["ember", "slate", "juniper", "basalt"];
 const VOICE_NAMES = ["Ember", "Slate", "Juniper", "Basalt"];
@@ -18,7 +13,7 @@ const VOICE_NAMES = ["Ember", "Slate", "Juniper", "Basalt"];
 /** Keeps an amount or card number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
-/** The same call in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same call in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -31,7 +26,6 @@ const copy: Record<
     cutAt: number;
     barge: string;
     fix: string;
-    labels?: Partial<VoiceSessionLabels>;
   }
 > = {
   en: {
@@ -47,38 +41,6 @@ const copy: Record<
     barge: "Can you just refund it now? Rent comes out Friday.",
     fix: "Of course. I've refunded the duplicate $24 to your Visa ending 4417. It should show up in three to five days.",
   },
-  he: {
-    title: "שיחת חיובים",
-    hints: ["חם", "רגוע", "בהיר", "עמוק"],
-    earlier: [
-      "היי Maya, כאן Wren ממחלקת החיובים. איך אפשר לעזור?",
-      "חויבתי פעמיים על חבילת Pro החודש.",
-    ],
-    answer: `אני רואה שני חיובים של ${ltr("$24")} מה־3 בנובמבר. השני הוא חיוב זמני שנוצר כשעדכנת את הכרטיס, ובדרך כלל הוא נעלם תוך חמישה ימי עסקים, כך שלא צריך לעשות כלום.`,
-    cutAt: 19,
-    barge: "אפשר פשוט להחזיר את זה עכשיו? שכר הדירה יורד ביום שישי.",
-    fix: `בטח. החזרתי את החיוב הכפול של ${ltr("$24")} לכרטיס ה־Visa שמסתיים ב־${ltr("4417")}. הכסף אמור להופיע תוך שלושה עד חמישה ימים.`,
-    labels: {
-      you: "אתה",
-      thinking: "חושבת",
-      listening: "מקשיבה",
-      connecting: "מתחבר",
-      muted: "מושתק",
-      onHold: "בהמתנה",
-      speaking: (agentName) => `${agentName} מדברת`,
-      voice: (voiceLabel) => `קול ${voiceLabel}`,
-      voicePicker: (voiceLabel) => `קול: ${voiceLabel}`,
-      callTime: (time) => `משך השיחה ${time}`,
-      emptyTranscript: "התמלול יופיע כאן כשתדברו.",
-      interrupted: "נקטע",
-      interruptedNote: " (נקטע)",
-      mute: "השתקה",
-      unmute: "ביטול השתקה",
-      hold: "המתנה",
-      resume: "חזרה לשיחה",
-      end: "סיום",
-    },
-  },
   ar: {
     title: "مكالمة الفوترة",
     hints: ["دافئ", "هادئ", "مشرق", "عميق"],
@@ -90,26 +52,6 @@ const copy: Record<
     cutAt: 18,
     barge: "هل يمكنك استرداده الآن فقط؟ الإيجار يُخصم يوم الجمعة.",
     fix: `بالتأكيد. استرددت الرسم المكرر بقيمة ${ltr("$24")} إلى بطاقة Visa المنتهية بـ ${ltr("4417")}. سيظهر خلال ثلاثة إلى خمسة أيام.`,
-    labels: {
-      you: "أنت",
-      thinking: "تفكّر",
-      listening: "تستمع",
-      connecting: "جارٍ الاتصال",
-      muted: "مكتوم",
-      onHold: "في الانتظار",
-      speaking: (agentName) => `${agentName} تتحدث`,
-      voice: (voiceLabel) => `صوت ${voiceLabel}`,
-      voicePicker: (voiceLabel) => `الصوت: ${voiceLabel}`,
-      callTime: (time) => `مدة المكالمة ${time}`,
-      emptyTranscript: "سيظهر النص المكتوب هنا أثناء حديثك.",
-      interrupted: "مقاطعة",
-      interruptedNote: " (مقاطعة)",
-      mute: "كتم",
-      unmute: "إلغاء الكتم",
-      hold: "انتظار",
-      resume: "استئناف",
-      end: "إنهاء",
-    },
   },
 };
 
@@ -283,7 +225,6 @@ export default function VoiceSessionDemo({
       held={held}
       onHeldChange={setHeld}
       voices={voices}
-      labels={text.labels}
       defaultVoice="ember"
       onEnd={() => {}}
     />

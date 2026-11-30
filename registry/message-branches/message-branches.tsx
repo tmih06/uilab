@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   CaretLeft,
@@ -107,7 +108,7 @@ export function MessageBranches({
   labels: labelOverrides,
   className,
 }: MessageBranchesProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("message-branches", defaultLabels, labelOverrides);
   const root = useRef<HTMLElement>(null);
   const [rtl, setRtl] = useState(false);
   useLayoutEffect(() => {

@@ -14,7 +14,7 @@ import {
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { CommandDialog, CommandPalette, SearchTrigger } from "./command-palette";
-import type { CommandDialogLabels, CommandPaletteGroup } from "./command-palette";
+import type { CommandPaletteGroup } from "./command-palette";
 
 const copy: Record<
   DemoLocale,
@@ -22,7 +22,6 @@ const copy: Record<
     groups: Array<CommandPaletteGroup>;
     ran: string;
     hint: string;
-    labels?: Partial<CommandDialogLabels>;
     triggerSearch?: string;
   }
 > = {
@@ -80,72 +79,6 @@ const copy: Record<
     ran: "Ran",
     hint: "or press ⌘K / Ctrl+K anywhere",
   },
-  he: {
-    groups: [
-      {
-        id: "actions",
-        label: "פעולות",
-        items: [
-          { value: "new-file", label: "קובץ חדש", icon: FilePlus, shortcut: "mod+n" },
-          { value: "new-folder", label: "תיקייה חדשה", icon: FolderPlus },
-          {
-            value: "copy-path",
-            label: "העתקת נתיב",
-            icon: Copy,
-            shortcut: "mod+shift+c",
-            keywords: ["clipboard", "location"],
-          },
-        ],
-      },
-      {
-        id: "navigate",
-        label: "ניווט",
-        items: [
-          { value: "docs", label: "פתיחת התיעוד", icon: BookOpen },
-          {
-            value: "settings",
-            label: "מעבר להגדרות",
-            icon: Gear,
-            shortcut: "mod+shift+s",
-          },
-          {
-            value: "shortcuts",
-            label: "קיצורי מקלדת",
-            icon: Keyboard,
-            keywords: ["hotkeys", "keys"],
-          },
-        ],
-      },
-      {
-        id: "preferences",
-        label: "העדפות",
-        items: [
-          {
-            value: "theme",
-            label: "החלפת מצב כהה",
-            icon: Moon,
-            keywords: ["theme", "light", "appearance"],
-          },
-          { value: "model", label: "החלפת מודל…", icon: Brain },
-          {
-            value: "archive",
-            label: "העברת הפרויקט לארכיון",
-            icon: Archive,
-            disabled: true,
-          },
-        ],
-      },
-    ],
-    ran: "הופעל",
-    hint: "או הקישו ⌘K / Ctrl+K בכל מקום",
-    labels: {
-      title: "לוח פקודות",
-      input: "חיפוש פקודות",
-      placeholder: "הקלידו פקודה או חפשו…",
-      empty: "אין תוצאות.",
-    },
-    triggerSearch: "חיפוש…",
-  },
   ar: {
     groups: [
       {
@@ -199,12 +132,6 @@ const copy: Record<
     ],
     ran: "تم التشغيل",
     hint: "أو اضغط ⌘K / Ctrl+K في أي مكان",
-    labels: {
-      title: "لوحة الأوامر",
-      input: "البحث في الأوامر",
-      placeholder: "اكتب أمرًا أو ابحث…",
-      empty: "لا توجد نتائج.",
-    },
     triggerSearch: "بحث…",
   },
 };
@@ -227,7 +154,6 @@ export default function CommandPaletteDemo({
       <div className="w-full max-w-xl overflow-hidden rounded-[1.375rem] bg-surface p-1.5">
         <CommandPalette
           groups={text.groups}
-          labels={text.labels}
           onAction={(value) => setLastRun(labelOf(value))}
         />
       </div>
@@ -238,7 +164,6 @@ export default function CommandPaletteDemo({
     <div className="flex flex-col items-center gap-3">
       <CommandDialog
         groups={text.groups}
-        labels={text.labels}
         trigger={
           <SearchTrigger
             className="w-64"

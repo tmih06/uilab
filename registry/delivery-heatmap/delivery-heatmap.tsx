@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { WebhooksLogo } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -229,8 +230,8 @@ function DeliveryHeatmapLoaded({
   date,
   stats,
   intro = true,
-  locale = "en-US",
-  formatCount = (n: number) => Math.round(n).toLocaleString(locale),
+  locale: localeProp,
+  formatCount: formatCountProp,
   strings,
   onSelect,
   className,
@@ -238,7 +239,10 @@ function DeliveryHeatmapLoaded({
   endpoints: Array<DeliveryEndpoint>;
   labels: Array<string>;
 }) {
-  const t = { ...defaultLabels, ...strings };
+  const locale = useLocale(localeProp);
+  const formatCount =
+    formatCountProp ?? ((n: number) => Math.round(n).toLocaleString(locale));
+  const t = useLabels("delivery-heatmap", defaultLabels, strings);
   const reduce = useReducedMotion();
   const summaryId = useId();
   const [inner, setInner] = useState<DeliveryRange>(defaultRange);
@@ -803,7 +807,7 @@ function DeliveryHeatmapSkeleton({
   onRangeChange,
   className,
 }: Omit<DeliveryHeatmapProps, "loading">) {
-  const t = { ...defaultLabels, ...strings };
+  const t = useLabels("delivery-heatmap", defaultLabels, strings);
   const rows = skeleton?.count ?? endpoints?.length ?? 4;
   const n = skeleton?.columns ?? labels?.length ?? 24;
   const dotCols = n <= 7 ? 3 : n <= 12 ? 2 : 1;

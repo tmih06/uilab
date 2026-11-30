@@ -4,7 +4,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { MemoryPanel } from "./memory-panel";
-import type { Memory, MemoryPanelLabels } from "./memory-panel";
+import type { Memory } from "./memory-panel";
 
 /** Keeps a Latin name, path or code in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -16,10 +16,9 @@ type Copy = {
   addedSource: string;
   edited: string;
   editedSource: string;
-  labels?: Partial<MemoryPanelLabels>;
 };
 
-/** The same memories in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same memories in each demo language; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     memories: [
@@ -39,53 +38,6 @@ const copy: Record<DemoLocale, Copy> = {
     edited: "Run the e2e suite in de-DE and ja-JP before calling i18n work done.",
     editedSource: "edited · just now",
   },
-  he: {
-    memories: [
-      `משתמש ב־${ltr("pnpm")} בכל ריפו, אף פעם לא ב־${ltr("npm")} או ב־${ltr("yarn")}.`,
-      "להריץ את בדיקות ה־e2e בכל שפה שיוצאת לפני שסוגרים עבודת תרגום.",
-      `שמות מוצרים נשארים באנגלית; המילון ב־${ltr("docs/glossary.md")} גובר על תרגום מכונה.`,
-      `בסשן הזה עובדים על ${ltr("feat/onboarding-de")}.`,
-    ],
-    sources: [
-      "מהשיחה · לפני 3 שבועות",
-      "מתיקון · לפני 4 ימים",
-      `מ־${ltr("docs/glossary.md")} · לפני יומיים`,
-      `מ־${ltr("git")} · הרגע`,
-    ],
-    added: `מעדיף לפתוח ${ltr("PR")} כטיוטה עד שה־${ltr("CI")} ירוק.`,
-    addedSource: "מהשיחה · הרגע",
-    edited: `להריץ את בדיקות ה־e2e ב־${ltr("de-DE")} וב־${ltr("ja-JP")} לפני שסוגרים עבודת תרגום.`,
-    editedSource: "נערך · הרגע",
-    labels: {
-      loading: "טוען זיכרונות",
-      title: "זיכרון",
-      count: (count, total) => (
-        <>
-          {count} {total === 1 ? "זיכרון" : "זיכרונות"}
-        </>
-      ),
-      search: "חיפוש",
-      searchMemories: "חיפוש בזיכרונות",
-      clearSearch: "ניקוי החיפוש",
-      scope: "היקף",
-      scopes: { all: "הכול", user: "משתמש", project: "פרויקט", session: "סשן" },
-      noMatch: "אין זיכרונות תואמים",
-      noMatchHint: "נסו חיפוש או היקף אחר.",
-      empty: "עוד לא נשמר כלום",
-      emptyHint: "זיכרונות יופיעו ככל שהסוכן לומד.",
-      footer: "הסוכן קורא אותם בתחילת כל הרצה.",
-      undo: "ביטול המחיקה",
-      forgot: (text) => `"${text}" נשכח. אפשר לבטל.`,
-      restored: "הזיכרון שוחזר",
-      updated: "הזיכרון עודכן",
-      editField: "עריכת זיכרון",
-      new: "חדש",
-      pinned: "מוצמד",
-      editHint: "Enter לשמירה · Esc לביטול",
-      edit: (text) => `עריכת "${text}"`,
-      forget: (text) => `שכחת "${text}"`,
-    },
-  },
   ar: {
     memories: [
       `يستخدم ${ltr("pnpm")} في كل مستودع، ولا يستخدم ${ltr("npm")} أو ${ltr("yarn")} أبدًا.`,
@@ -103,42 +55,6 @@ const copy: Record<DemoLocale, Copy> = {
     addedSource: "من المحادثة · الآن",
     edited: `شغّل اختبارات e2e بلغتَي ${ltr("de-DE")} و${ltr("ja-JP")} قبل اعتبار عمل الترجمة منتهيًا.`,
     editedSource: "عُدّل · الآن",
-    labels: {
-      loading: "جارٍ تحميل الذكريات",
-      title: "الذاكرة",
-      count: (count, total) => (
-        <>
-          {count}{" "}
-          {total === 1
-            ? "ذكرى"
-            : total === 2
-              ? "ذكريان"
-              : total <= 10
-                ? "ذكريات"
-                : "ذكرى"}
-        </>
-      ),
-      search: "بحث",
-      searchMemories: "البحث في الذكريات",
-      clearSearch: "مسح البحث",
-      scope: "النطاق",
-      scopes: { all: "الكل", user: "المستخدم", project: "المشروع", session: "الجلسة" },
-      noMatch: "لا ذكريات مطابقة",
-      noMatchHint: "جرّب بحثًا أو نطاقًا آخر.",
-      empty: "لا شيء محفوظ بعد",
-      emptyHint: "تظهر الذكريات كلما تعلّم الوكيل.",
-      footer: "يقرأ الوكيل هذه الذكريات في بداية كل تشغيل.",
-      undo: "تراجع عن النسيان",
-      forgot: (text) => `نُسيت «${text}». يمكنك التراجع.`,
-      restored: "استُعيدت الذكرى",
-      updated: "حُدّثت الذكرى",
-      editField: "تعديل الذكرى",
-      new: "جديدة",
-      pinned: "مثبّتة",
-      editHint: "Enter للحفظ · Esc للإلغاء",
-      edit: (text) => `تعديل «${text}»`,
-      forget: (text) => `نسيان «${text}»`,
-    },
   },
 };
 
@@ -174,22 +90,13 @@ export default function MemoryPanelDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <MemoryPanelSkeletonDemo {...props} />;
+    return <MemoryPanelSkeletonDemo />;
   }
   return <MemoryPanelLiveDemo {...props} />;
 }
 
-function MemoryPanelSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const t = copy[locale];
-  return (
-    <MemoryPanel
-      data={null}
-      loading
-      skeleton={{ count: 4 }}
-      labels={t.labels}
-      variant="panel"
-    />
-  );
+function MemoryPanelSkeletonDemo() {
+  return <MemoryPanel data={null} loading skeleton={{ count: 4 }} variant="panel" />;
 }
 
 function MemoryPanelLiveDemo({
@@ -210,7 +117,6 @@ function MemoryPanelLiveDemo({
     <MemoryPanel
       data={state}
       variant={variant === "Compact" ? "compact" : "panel"}
-      labels={t.labels}
       onEdit={(memory, text) =>
         setState((s) =>
           s.map((m) => (m.id === memory.id ? { ...m, text, source: t.editedSource } : m)),

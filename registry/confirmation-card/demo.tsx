@@ -3,16 +3,12 @@
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import { ConfirmationCard } from "./confirmation-card";
-import type {
-  ConfirmationCardLabels,
-  ConfirmationItem,
-  ConfirmationStatus,
-} from "./confirmation-card";
+import type { ConfirmationItem, ConfirmationStatus } from "./confirmation-card";
 
 /** Keeps a Latin name or code in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** The same booking in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same booking in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -25,7 +21,6 @@ const copy: Record<
     doneAt: string;
     confirm: string;
     done: string;
-    labels?: Partial<ConfirmationCardLabels>;
   }
 > = {
   en: {
@@ -44,40 +39,6 @@ const copy: Record<
     confirm: "Book",
     done: "Booked",
   },
-  he: {
-    locale: "he-IL",
-    title: "הזמנת כנס הצוות בפורטו",
-    subtitle: `${ltr("12–14")} במרץ · 6 אנשים`,
-    items: {
-      rooms: ["חדרים במלון", `${ltr("Casa do Rio, Porto")} · 2 לילות`],
-      venue: ["חדר ישיבות", "יום מלא, 13 במרץ"],
-      dinner: ["ארוחת צוות", "13 במרץ, 20:00 · 7 אנשים"],
-      transfer: ["הסעה משדה התעופה", "ואן, הלוך ושוב"],
-    },
-    fees: ["דמי שירות", "מס עירוני"],
-    warning: "מ־1 במרץ אי אפשר לקבל החזר על החדרים.",
-    doneAt: "הוזמן היום, 14:32",
-    confirm: "להזמין",
-    done: "הוזמן",
-    labels: {
-      loading: "טוען את הסיכום",
-      quantity: (item) => `כמות: ${item}`,
-      decrease: "הפחתה",
-      increase: "הוספה",
-      remove: (item) => `הסרת ${item}`,
-      subtotal: "סכום ביניים",
-      total: "סה״כ",
-      warning: "אזהרה: ",
-      cancel: "ביטול",
-      edit: "עריכה",
-      confirming: "מאשרים…",
-      confirmingStatus: "מאשרים",
-      undo: "ביטול פעולה",
-      undoTimeLeft: "הזמן שנותר לביטול",
-      seconds: (n) => `${n} שניות`,
-      secondsShort: String,
-    },
-  },
   ar: {
     locale: "ar",
     title: "حجز ملتقى الفريق في بورتو",
@@ -93,31 +54,6 @@ const copy: Record<
     doneAt: "حُجز اليوم، 14:32",
     confirm: "احجز",
     done: "تم الحجز",
-    labels: {
-      loading: "جارٍ تحميل الملخص",
-      quantity: (item) => `الكمية: ${item}`,
-      decrease: "إنقاص",
-      increase: "زيادة",
-      remove: (item) => `إزالة ${item}`,
-      subtotal: "المجموع الفرعي",
-      total: "الإجمالي",
-      warning: "تنبيه: ",
-      cancel: "إلغاء",
-      edit: "تعديل",
-      confirming: "جارٍ التأكيد…",
-      confirmingStatus: "جارٍ التأكيد",
-      undo: "تراجع",
-      undoTimeLeft: "الوقت المتبقي للتراجع",
-      seconds: (n) =>
-        n === 1
-          ? "ثانية واحدة"
-          : n === 2
-            ? "ثانيتان"
-            : n >= 3 && n <= 10
-              ? `${n} ثوانٍ`
-              : `${n} ثانية`,
-      secondsShort: String,
-    },
   },
 };
 
@@ -168,8 +104,6 @@ function ConfirmationCardSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }
       onCancel={() => {}}
       onConfirm={() => {}}
       confirmLabel={text.confirm}
-      locale={text.locale}
-      labels={text.labels}
     />
   );
 }
@@ -234,8 +168,6 @@ function ConfirmationCardLiveDemo({
       onUndo={() => setState((s) => ({ ...s, status: "review" }))}
       confirmLabel={text.confirm}
       doneLabel={text.done}
-      locale={text.locale}
-      labels={text.labels}
     />
   );
 }

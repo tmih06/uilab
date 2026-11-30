@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CaretRight, Check, Folder } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
@@ -311,7 +312,7 @@ function FileChangesLoaded({
 }: Omit<FileChangesProps, "data" | "loading" | "skeleton"> & {
   data: Array<FileChange>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("file-changes", defaultLabels, labelOverrides);
   const [ownId, setOwnId] = useState(defaultSelectedId ?? data[0]?.id);
   const selectedId = controlledId ?? ownId;
   const setSelectedId = (id: string) => {
@@ -611,7 +612,7 @@ function FileChangesSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<FileChangesProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("file-changes", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.length ?? 4;
 
   return (

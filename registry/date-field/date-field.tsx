@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useI18n, useLabels } from "@/components/ui/i18n";
 import { CalendarBlank, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
@@ -71,8 +72,10 @@ export type CalendarProps = Common &
 
 /** Month grid with single or range selection and full keyboard navigation. */
 export function Calendar(props: CalendarProps) {
-  const { min, max, isDisabled, locale, className } = props;
-  const labels = { ...defaultLabels, ...props.labels };
+  const { min, max, isDisabled, className } = props;
+  const provided = useI18n().locale;
+  const locale = props.locale ?? provided;
+  const labels = useLabels("date-field", defaultLabels, props.labels);
   const range = props.mode === "range";
   const reduce = useReducedMotion();
   const selected = range ? props.value : undefined;
@@ -331,10 +334,12 @@ export function DatePicker({
   label,
   placeholder = "Pick a date",
   formatOptions = { dateStyle: "medium" },
-  locale,
+  locale: localeProp,
   className,
   ...calendar
 }: DatePickerProps) {
+  const provided = useI18n().locale;
+  const locale = localeProp ?? provided;
   const [inner, setInner] = useState<Date | null>(defaultValue);
   const value = valueProp === undefined ? inner : valueProp;
   const [open, setOpen] = useState(false);

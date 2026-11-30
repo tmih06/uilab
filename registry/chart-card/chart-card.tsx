@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { ChartBar, ChartDonut, ChartLine, ChartLineUp } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -140,7 +141,7 @@ function ChartCardLoaded({
 }: Omit<ChartCardProps, "data" | "loading" | "skeleton"> & {
   data: { labels: Array<string>; series: Array<ChartSeries> };
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("chart-card", defaultLabels, labelOverrides);
   const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
@@ -609,7 +610,7 @@ function ChartCardSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ChartCardProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("chart-card", defaultLabels, labelOverrides);
   const legendCount =
     skeleton?.count ?? data?.series.length ?? (type === "donut" ? 3 : 2);
   const plotHeight = type === "donut" ? 220 : H;

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowUpRight,
   Check,
@@ -278,7 +279,7 @@ function BackgroundAgentsLoaded({
 }: Omit<BackgroundAgentsProps, "data" | "loading" | "skeleton"> & {
   data: Array<BackgroundAgent>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("background-agents", defaultLabels, labelOverrides);
   const base = useId();
   const [announcement, setAnnouncement] = useState("");
   const [picked, setPicked] = useState<string | null>(data[0]?.id ?? null);
@@ -625,7 +626,7 @@ function BackgroundAgentsSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<BackgroundAgentsProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("background-agents", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.length ?? 4;
   // Uncontrolled and controlled selections both reserve the dock detail shape;
   // only an explicit null means the loaded dock is collapsed.

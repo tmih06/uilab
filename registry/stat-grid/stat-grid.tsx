@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDownRight, ArrowUpRight, Minus } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { useId } from "react";
@@ -85,11 +86,12 @@ function StatGridLoaded({
   subtitle,
   sparklines = true,
   onSelect,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<StatGridProps, "data" | "loading" | "skeleton"> & { data: Array<Stat> }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("stat-grid", defaultLabels, labelOverrides);
   return (
     <MotionConfig reducedMotion="user">
       <Shell className={cn("max-w-2xl", className)}>
@@ -128,7 +130,7 @@ function StatGridSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<StatGridProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("stat-grid", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.length ?? 4;
 
   return (

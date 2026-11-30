@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowUUpLeft,
   ChatCircleDots,
@@ -131,7 +132,7 @@ export function AgentQuestion({
   labels: labelOverrides,
   className,
 }: AgentQuestionProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("agent-question", defaultLabels, labelOverrides);
   const [own, setOwn] = useState<{
     status: "pending" | "answered" | "delegated";
     answer?: QuestionAnswer;

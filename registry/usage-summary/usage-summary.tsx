@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDownRight, ArrowUpRight, ChartBar, Warning } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -162,13 +163,14 @@ function UsageSummaryLoaded({
   warnAt = 0.8,
   title: titleProp,
   onSelectDay,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<UsageSummaryProps, "data" | "loading" | "skeleton"> & {
   data: NonNullable<UsageSummaryProps["data"]>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("usage-summary", defaultLabels, labelOverrides);
   const title = titleProp ?? labels.title;
   const { days, budget, previousCost } = data;
   const money = (n: number) =>
@@ -518,7 +520,7 @@ function UsageSummarySkeleton({
   labels: labelOverrides,
   className,
 }: Omit<UsageSummaryProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("usage-summary", defaultLabels, labelOverrides);
   const title = titleProp ?? labels.title;
   const count = skeleton?.count ?? data?.days.length ?? 7;
   const modelRows = skeleton?.models ?? data?.models.length ?? 3;

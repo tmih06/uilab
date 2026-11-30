@@ -2,7 +2,7 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { IsoBars } from "./iso-bars";
-import type { IsoBarsLabels, IsoSeries } from "./iso-bars";
+import type { IsoSeries } from "./iso-bars";
 
 // Seeded noise so the server and the client draw the same chart.
 function rng(seed: number) {
@@ -118,7 +118,7 @@ const rework = [
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** Agent names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Agent names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -137,7 +137,6 @@ const copy: Record<
       caption: string;
       flag: (p: string) => string;
     };
-    strings?: Partial<IsoBarsLabels>;
   }
 > = {
   en: {
@@ -154,45 +153,6 @@ const copy: Record<
       subtitle: "Extraction pipeline · last 10 weeks",
       caption: "docs",
       flag: (p) => `scrap ${p}`,
-    },
-  },
-  he: {
-    intl: "he-IL",
-    names: {
-      input: "קלט",
-      cached: "מהמטמון",
-      output: "פלט",
-      reasoning: "חשיבה",
-      failed: "נכשלו",
-      retried: "נוסו שוב",
-      auto: "אושרו אוטומטית",
-      reviewed: "נבדקו ידנית",
-      escalated: "הוסלמו",
-      rework: "תיקון",
-      scrap: "נפסלו",
-    },
-    tokens: {
-      title: "טוקנים ביום",
-      subtitle: `${ltr("support-agent")} · 14 הימים האחרונים`,
-      caption: "טוקנים",
-      flag: (p) => `נכשלו ${p}`,
-    },
-    pipeline: {
-      title: "חשבוניות שעובדו",
-      subtitle: "תהליך חילוץ · 10 השבועות האחרונים",
-      caption: "מסמכים",
-      flag: (p) => `נפסלו ${p}`,
-    },
-    strings: {
-      loading: "טוען את תרשים הטוקנים",
-      total: "סה״כ",
-      period: "תקופה",
-      instructions: (title) =>
-        `${title}. חיצים ימינה ושמאלה עוברים בין התקופות, למעלה ולמטה בין השורות.`,
-      summary: (title, series, from, to, highest) =>
-        `${title}: ${series.join(", ")} מ־${from} עד ${to}${highest ? `, השיא ב־${highest}` : ""}`,
-      reading: (period, row, values) =>
-        `${period}, שורה ${row === "back" ? "אחורית" : "קדמית"}: ${values}`,
     },
   },
   ar: {
@@ -221,17 +181,6 @@ const copy: Record<
       subtitle: "مسار الاستخراج · آخر 10 أسابيع",
       caption: "مستند",
       flag: (p) => `مرفوض ${p}`,
-    },
-    strings: {
-      loading: "جارٍ تحميل مخطط الرموز",
-      total: "الإجمالي",
-      period: "الفترة",
-      instructions: (title) =>
-        `${title}. استخدم السهمين الأيمن والأيسر للتنقل بين الفترات، والأعلى والأسفل للتبديل بين الصفين.`,
-      summary: (title, series, from, to, highest) =>
-        `${title}: ${series.join("، ")} من ${from} إلى ${to}${highest ? `، والأعلى ${highest}` : ""}`,
-      reading: (period, row, values) =>
-        `${period}، الصف ${row === "back" ? "الخلفي" : "الأمامي"}: ${values}`,
     },
   },
 };
@@ -268,7 +217,6 @@ function IsoBarsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       aside={null}
       loading
       skeleton={{ count: 14 }}
-      strings={text.strings}
     />
   );
 }
@@ -308,7 +256,6 @@ function IsoBarsLiveDemo({
           tone: "negative",
         }}
         format={(v) => v.toLocaleString(text.intl)}
-        strings={text.strings}
       />
     );
   }
@@ -328,7 +275,6 @@ function IsoBarsLiveDemo({
         flag: text.tokens.flag(percent(lost / used)),
         tone: "warning",
       }}
-      strings={text.strings}
     />
   );
 }

@@ -1,6 +1,9 @@
 // uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
+"use client";
+
+import { useLocale } from "@/components/ui/i18n";
 import {
   Meter as UiMeter,
   MeterIndicator,
@@ -60,10 +63,11 @@ export function ProgressBar({
   kind = "progress",
   label,
   valueText,
-  locale = "en-US",
+  locale: localeProp,
   className,
   ...props
 }: ProgressBarProps) {
+  const locale = useLocale(localeProp);
   const Root = kind === "meter" ? UiMeter : UiProgress;
   const Track = kind === "meter" ? MeterTrack : ProgressTrack;
   const Label = kind === "meter" ? MeterLabel : ProgressLabel;
@@ -127,10 +131,11 @@ export function SegmentedBar({
   striped = false,
   label,
   valueText,
-  locale = "en-US",
+  locale: localeProp,
   className,
   ...props
 }: SegmentedBarProps) {
+  const locale = useLocale(localeProp);
   const total = segments.reduce((n, s) => n + s.value, 0);
   return (
     <UiMeter

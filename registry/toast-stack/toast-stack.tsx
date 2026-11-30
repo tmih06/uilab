@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CheckCircle, CircleNotch, Info, WarningCircle, X } from "@phosphor-icons/react";
 import {
   toast as sdkToast,
@@ -120,7 +121,7 @@ export function Toaster({
   labels: labelOverrides,
   className,
 }: ToasterProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("toast-stack", defaultLabels, labelOverrides);
   const align = position === "bottom-center" ? "center" : "end";
   const regionStyle = (state: { expanded: boolean }): React.CSSProperties => {
     const style: React.CSSProperties = {

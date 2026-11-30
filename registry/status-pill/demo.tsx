@@ -27,16 +27,6 @@ const copy: Record<
     healthy: "Healthy",
     risk: "High risk",
   },
-  he: {
-    queued: "בתור",
-    running: "רץ",
-    done: "הושלם",
-    failed: "נכשל",
-    review: "דורש בדיקה",
-    waiting: "ממתין",
-    healthy: "תקין",
-    risk: "סיכון גבוה",
-  },
   ar: {
     queued: "في قائمة الانتظار",
     running: "قيد التشغيل",

@@ -2,7 +2,7 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { SourceList } from "./source-list";
-import type { Source, SourceListLabels } from "./source-list";
+import type { Source } from "./source-list";
 
 /** Keeps a header name or path in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -26,7 +26,7 @@ const SOURCES = [
   },
 ];
 
-/** The same answer and sources in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same answer and sources in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -35,7 +35,6 @@ const copy: Record<
     sources: Array<[string, string]>;
     text: string;
     claims: [string, string, string];
-    labels?: Partial<SourceListLabels>;
   }
 > = {
   en: {
@@ -65,43 +64,6 @@ const copy: Record<
       "_headers sets Cache-Control",
     ],
   },
-  he: {
-    locale: "he-IL",
-    sources: [
-      [
-        "שמירת קבצים סטטיים במטמון בקצה הרשת",
-        "קבצים סטטיים נשמרים במטמון כברירת מחדל לפי סיומת הקובץ; HTML לא נשמר אלא אם כלל מגדיר זאת.",
-      ],
-      [
-        "ייצוא סטטי",
-        "Route Handlers מחזירים תגובה סטטית בזמן ה־build כשהם מסומנים force-static.",
-      ],
-      [
-        ltr("Cache-Control: immutable"),
-        "מציין שהתגובה לא תתעדכן כל עוד היא טרייה, ולכן הדפדפן מדלג על אימות מחדש.",
-      ],
-      [
-        "כותרות מותאמות לקבצים סטטיים",
-        `קובץ ${ltr("_headers")} בתיקיית הנכסים מוסיף כותרות לנתיבים תואמים.`,
-      ],
-    ],
-    text: `קבצי build עם hash בשם אפשר לשמור במטמון לשנה עם immutable [3], כי השם שלהם משתנה בכל פריסה [2]. Cloudflare שומר אותם לפי סיומת כבר מההתחלה [1], וקובץ ${ltr("_headers")} מגדיר Cache-Control ארוך עבור ${ltr("/_next/static/*")} [4, 1]. HTML לא נשמר במטמון, כך שפריסות חדשות מופיעות מיד [1].`,
-    claims: [
-      "קבצים עם hash נשמרים לשנה",
-      "נשמר לפי סיומת כברירת מחדל",
-      `${ltr("_headers")} מגדיר Cache-Control`,
-    ],
-    labels: {
-      loading: "טוען מקורות",
-      sources: "מקורות",
-      source: (n, title) => `מקור ${n}: ${title}`,
-      count: (sources) => (sources === 1 ? "מקור אחד" : `${sources} מקורות`),
-      summary: (sites, claims) =>
-        `${sites === 1 ? "אתר אחד" : `${sites} אתרים`} · ${claims === 1 ? "טענה אחת מגובה" : `${claims} טענות מגובות`}`,
-      supports: "תומך ב:",
-      opensInNewTab: "נפתח בכרטיסייה חדשה",
-    },
-  },
   ar: {
     locale: "ar",
     sources: [
@@ -128,44 +90,18 @@ const copy: Record<
       "التخزين حسب الامتداد افتراضيًا",
       `${ltr("_headers")} يضبط Cache-Control`,
     ],
-    labels: {
-      loading: "جارٍ تحميل المصادر",
-      sources: "المصادر",
-      source: (n, title) => `المصدر ${n}: ${title}`,
-      count: (sources) =>
-        sources === 1
-          ? "مصدر واحد"
-          : sources === 2
-            ? "مصدران"
-            : sources <= 10
-              ? `${sources} مصادر`
-              : `${sources} مصدرًا`,
-      summary: (sites, claims) =>
-        `${sites === 1 ? "موقع واحد" : sites === 2 ? "موقعان" : `${sites} مواقع`} · ${claims === 1 ? "ادعاء واحد موثّق" : claims === 2 ? "ادعاءان موثّقان" : `${claims} ادعاءات موثّقة`}`,
-      supports: "يدعم:",
-      opensInNewTab: "يُفتح في علامة تبويب جديدة",
-    },
   },
 };
 
 export default function SourceListDemo(props: { variant?: string; locale?: DemoLocale }) {
   if (props.variant === "Skeleton") {
-    return <SourceListSkeletonDemo {...props} />;
+    return <SourceListSkeletonDemo />;
   }
   return <SourceListLiveDemo {...props} />;
 }
 
-function SourceListSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
-  return (
-    <SourceList
-      variant="panel"
-      data={null}
-      loading
-      skeleton={{ count: 4 }}
-      labels={text.labels}
-    />
-  );
+function SourceListSkeletonDemo() {
+  return <SourceList variant="panel" data={null} loading skeleton={{ count: 4 }} />;
 }
 
 function SourceListLiveDemo({
@@ -191,7 +127,6 @@ function SourceListLiveDemo({
     return (
       <SourceList
         variant="panel"
-        labels={text.labels}
         data={{
           sources,
           claims: [
@@ -203,5 +138,5 @@ function SourceListLiveDemo({
       />
     );
   }
-  return <SourceList labels={text.labels} data={{ sources, text: text.text }} />;
+  return <SourceList data={{ sources, text: text.text }} />;
 }

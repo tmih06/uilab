@@ -4,7 +4,9 @@ import { X } from "@phosphor-icons/react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { containNavigation } from "@/components/docs/contain-navigation";
 import { PreviewDemo } from "@/components/docs/preview-demo";
+import { languageChoices, usePreviewLanguage } from "@/components/docs/preview-language";
 import { choices, motions, ResetButton } from "@/components/docs/component-preview";
 import { CopySetup } from "@/components/docs/copy-setup";
 import { FpsMeter } from "@/components/docs/fps-meter";
@@ -24,6 +26,7 @@ import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import type { CatalogEntry } from "@/lib/catalog";
 import { setOverlayHost } from "@/lib/overlay-host";
+import { languages } from "@/lib/locales";
 import { cn } from "@/lib/utils";
 import { CardInfo } from "./card-info";
 import { FitStage } from "./fit-stage";
@@ -284,6 +287,7 @@ function Playground({
   const { slug, variants } = entry;
   const [variant, setVariant] = useState(variants[0]);
   const [width, setWidth] = useState<(typeof widths)[number]>("Full");
+  const { language, load, reset: resetLanguage } = usePreviewLanguage();
   const [run, setRun] = useState(0);
   // The demo arrives by the card's morph, so it starts without an entrance.
   const [entrance, setEntrance] = useState(false);
@@ -307,7 +311,7 @@ function Playground({
 
   useImperativeHandle(ref, () => ({
     restore() {
-      const replaced = variant !== variants[0];
+      const replaced = variant !== variants[0] || language.code !== "en";
       if (!replaced && width === "Full") {
         return;
       }
@@ -317,6 +321,7 @@ function Playground({
           setWidth("Full");
           if (replaced) {
             setVariant(variants[0]);
+            resetLanguage();
             setEntrance(false);
             setRun((n) => n + 1);
           }
@@ -360,15 +365,19 @@ function Playground({
           >
             <div
               ref={stage}
+              dir={languages[language.code].dir}
+              lang={language.code}
               data-testid="component-demo"
               data-motion={reduced ? "reduced" : undefined}
               data-entrance={entrance ? undefined : "off"}
               className="flex w-full min-w-0 justify-center"
+              onClick={containNavigation}
             >
               {live && (
                 <PreviewDemo
-                  key={`${variant}-${run}`}
+                  key={`${variant}-${language.code}-${run}`}
                   slug={slug}
+                  language={language}
                   variant={variant}
                   entrance={entrance}
                 />
@@ -382,7 +391,8 @@ function Playground({
         {children}
         <div
           data-flight="chrome"
-          className="flex w-full min-w-0 flex-col gap-2 p-1.5 sm:max-w-[22rem] sm:flex-1 lg:min-h-0 lg:max-w-none lg:gap-3 lg:overflow-y-auto lg:px-3"
+          // Relative, so hidden absolute children scroll with the column.
+          className="relative flex w-full min-w-0 flex-col gap-2 p-1.5 sm:max-w-[22rem] sm:flex-1 lg:min-h-0 lg:max-w-none lg:gap-3 lg:overflow-y-auto lg:px-3"
         >
           {variants.length > 1 && (
             <Setting name="Variant">
@@ -398,6 +408,25 @@ function Playground({
               />
             </Setting>
           )}
+          <Setting name="Language">
+            <Segmented
+              label="Language"
+              options={languageChoices}
+              value={language.code}
+              onValueChange={(next, { keyboard }) =>
+                void load(next, (change) =>
+                  morphPreview(
+                    stage.current,
+                    () => {
+                      change();
+                      setEntrance(false);
+                    },
+                    keyboard,
+                  ),
+                )
+              }
+            />
+          </Setting>
           <Setting name="Width">
             <Segmented
               label="Width"

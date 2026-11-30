@@ -4,19 +4,15 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { RateLimits } from "./rate-limits";
-import type { QueuedCall, RateLimit, RateLimitsLabels } from "./rate-limits";
+import type { QueuedCall, RateLimit } from "./rate-limits";
 
-/** Keeps a Latin name or number in reading order inside RTL text. */
-const ltr = (text: string) => `\u2066${text}\u2069`;
-
-/** The same account in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same account in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
     locale: string;
     buckets: Record<string, string>;
     queue: Record<string, string>;
-    labels?: Partial<RateLimitsLabels>;
   }
 > = {
   en: {
@@ -28,45 +24,6 @@ const copy: Record<
       q3: "translate announcement",
     },
   },
-  he: {
-    locale: "he-IL",
-    buckets: { req: "בקשות", in: "טוקני קלט", out: "טוקני פלט" },
-    queue: {
-      q1: "סיכום הערות הגרסה",
-      q2: "טיוטת סעיף ביומן השינויים",
-      q3: "תרגום ההודעה",
-    },
-    labels: {
-      loading: "טוען מגבלות קצב",
-      title: "מגבלות קצב",
-      healthy: "תקין",
-      throttled: "מוגבל",
-      perMinute: "לדקה",
-      left: (remaining, limit) => (
-        <>
-          נשארו {remaining} מתוך {limit}
-        </>
-      ),
-      meter: (label) => `${label} שנותרו לדקה`,
-      meterValue: (remaining, limit, resets) =>
-        `נשארו ${remaining} מתוך ${limit}, מתאפס בעוד ${resets}`,
-      full: "מלא",
-      resetsIn: (time) => <>מתאפס בעוד {time}</>,
-      seconds: (n) => `${n} ש׳`,
-      countdown: (n) => <>{n} ש׳</>,
-      outOf: (label) => `נגמרו ${label}`,
-      rateLimited: "הקצב הוגבל",
-      capacityBack: "יש שוב קיבולת — הקריאות שבתור יכולות לרוץ",
-      retryAfter: (time) => <>ניסיון חוזר בעוד {time}</>,
-      retryAfterText: (time) => `ניסיון חוזר בעוד ${time}`,
-      retryNow: "לנסות עכשיו",
-      timeUntilRetry: "זמן עד לניסיון חוזר",
-      waiting: (count) => (count === 1 ? "קריאה אחת ממתינה" : `${count} קריאות ממתינות`),
-      tokens: (tokens) => `${ltr(tokens)} טוקנים`,
-      cleared: "מגבלת הקצב הוסרה",
-      limited: (time) => `הקצב הוגבל, ניסיון חוזר בעוד ${time}`,
-    },
-  },
   ar: {
     locale: "ar",
     buckets: { req: "الطلبات", in: "رموز الإدخال", out: "رموز الإخراج" },
@@ -74,43 +31,6 @@ const copy: Record<
       q1: "تلخيص ملاحظات الإصدار",
       q2: "مسودة قسم سجل التغييرات",
       q3: "ترجمة الإعلان",
-    },
-    labels: {
-      loading: "جارٍ تحميل حدود المعدّل",
-      title: "حدود المعدّل",
-      healthy: "سليم",
-      throttled: "مقيّد",
-      perMinute: "في الدقيقة",
-      left: (remaining, limit) => (
-        <>
-          يتبقى {remaining} من {limit}
-        </>
-      ),
-      meter: (label) => `${label} المتبقية في الدقيقة`,
-      meterValue: (remaining, limit, resets) =>
-        `يتبقى ${remaining} من ${limit}، يُعاد الضبط خلال ${resets}`,
-      full: "ممتلئ",
-      resetsIn: (time) => <>يُعاد الضبط خلال {time}</>,
-      seconds: (n) => `${n} ث`,
-      countdown: (n) => <>{n} ث</>,
-      outOf: (label) => `نفدت ${label}`,
-      rateLimited: "تم تقييد المعدّل",
-      capacityBack: "عادت السعة — يمكن تشغيل الاستدعاءات المنتظرة",
-      retryAfter: (time) => <>إعادة المحاولة خلال {time}</>,
-      retryAfterText: (time) => `إعادة المحاولة خلال ${time}`,
-      retryNow: "أعد المحاولة الآن",
-      timeUntilRetry: "الوقت حتى إعادة المحاولة",
-      waiting: (count) =>
-        count === 1
-          ? "استدعاء واحد في الانتظار"
-          : count === 2
-            ? "استدعاءان في الانتظار"
-            : count <= 10
-              ? `${count} استدعاءات في الانتظار`
-              : `${count} استدعاءً في الانتظار`,
-      tokens: (tokens) => `${ltr(tokens)} رمز`,
-      cleared: "رُفع تقييد المعدّل",
-      limited: (time) => `تم تقييد المعدّل، إعادة المحاولة خلال ${time}`,
     },
   },
 };
@@ -212,22 +132,13 @@ export default function RateLimitsDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <RateLimitsSkeletonDemo {...props} />;
+    return <RateLimitsSkeletonDemo />;
   }
   return <RateLimitsLiveDemo {...props} />;
 }
 
-function RateLimitsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
-  return (
-    <RateLimits
-      data={null}
-      loading
-      skeleton={{ count: full.length }}
-      locale={text.locale}
-      labels={text.labels}
-    />
-  );
+function RateLimitsSkeletonDemo() {
+  return <RateLimits data={null} loading skeleton={{ count: full.length }} />;
 }
 
 function RateLimitsLiveDemo({
@@ -260,8 +171,6 @@ function RateLimitsLiveDemo({
         limits: state.limits.map((l) => ({ ...l, label: text.buckets[l.id] })),
         queued: state.queued.map((q) => ({ ...q, label: text.queue[q.id] })),
       }}
-      locale={text.locale}
-      labels={text.labels}
       onRetry={() =>
         setState((s) => ({
           ...s,

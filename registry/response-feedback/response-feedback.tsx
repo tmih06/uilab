@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   ArrowUUpLeft,
@@ -152,7 +153,7 @@ export function ResponseFeedback({
   labels: labelOverrides,
   className,
 }: ResponseFeedbackProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("response-feedback", defaultLabels, labelOverrides);
   const [own, setOwn] = useState<Feedback>(emptyFeedback);
   const fb = value ?? own;
   const set = (next: Feedback) => {

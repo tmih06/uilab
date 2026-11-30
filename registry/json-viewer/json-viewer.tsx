@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowsInSimple,
   ArrowsOutSimple,
@@ -188,7 +189,7 @@ function JsonViewerLoaded({
   labels: labelOverrides,
   className,
 }: Omit<JsonViewerProps, "data" | "loading" | "skeleton"> & { data: JsonValue }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("json-viewer", defaultLabels, labelOverrides);
   const nodes = useMemo(() => walk(data), [data]);
   const byPath = useMemo(() => new Map(nodes.map((n) => [n.path, n])), [nodes]);
   const [expanded, setExpanded] = useState<Set<string>>(
@@ -534,7 +535,7 @@ function JsonViewerSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<JsonViewerProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("json-viewer", defaultLabels, labelOverrides);
   // Refetching with stale data sizes the placeholder tree from the stale node
   // count, capped at what the scrollable panel shows.
   const count =

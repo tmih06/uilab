@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { ChartBar } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -175,7 +176,7 @@ function DivergingBarsLoaded({
   labels: Array<string>;
   series: Array<DivergingSeries>;
 }) {
-  const text = { ...defaultLabels, ...strings };
+  const text = useLabels("diverging-bars", defaultLabels, strings);
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
   const [hidden, setHidden] = useState<Array<string>>([]);
@@ -605,7 +606,7 @@ function DivergingBarsSkeleton({
   strings,
   className,
 }: Omit<DivergingBarsProps, "loading">) {
-  const text = { ...defaultLabels, ...strings };
+  const text = useLabels("diverging-bars", defaultLabels, strings);
   const showBelow = skeleton?.below ?? below !== undefined;
   const columnCount = Math.max(1, skeleton?.count ?? labels?.length ?? 14);
   const legendCount = Math.max(

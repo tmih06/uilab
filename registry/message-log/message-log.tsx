@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import {
   ArrowClockwise,
   Check,
@@ -425,14 +426,15 @@ function MessageLogLoaded({
   total,
   totalLabel,
   formatTime = defaultTime,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<MessageLogProps, "events" | "buckets" | "loading" | "skeleton"> & {
   events: Array<MessageEvent>;
   buckets: Array<MessageBucket>;
 }) {
-  const t = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const t = useLabels("message-log", defaultLabels, labelOverrides);
   const count = (n: number) => n.toLocaleString(locale);
   const uid = useId();
   const [chart, width, measured] = useWidth();
@@ -1197,7 +1199,7 @@ function MessageLogSkeleton({
   skeleton,
   className,
 }: Omit<MessageLogProps, "loading">) {
-  const t = { ...defaultLabels, ...labelOverrides };
+  const t = useLabels("message-log", defaultLabels, labelOverrides);
   const rowCount = skeleton?.count ?? events?.length ?? 6;
   const columnCount = skeleton?.columns ?? buckets?.length ?? 60;
   const dotRows = MIN_ROWS;

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { FlagCheckered } from "@phosphor-icons/react";
 import {
   MotionConfig,
@@ -315,14 +316,15 @@ function EvalRaceLoaded({
   layout = "race",
   status,
   formatTime = (s) => `${s.toFixed(1)}s`,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   onSelect,
   className,
 }: Omit<EvalRaceProps, "racers" | "loading" | "skeleton"> & {
   racers: Array<EvalRacer>;
 }) {
-  const t = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const t = useLabels("eval-race", defaultLabels, labelOverrides);
   const [active, setActive] = useState<string | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
@@ -656,7 +658,7 @@ function EvalRaceSkeleton({
   skeleton,
   className,
 }: Omit<EvalRaceProps, "loading">) {
-  const t = { ...defaultLabels, ...labelOverrides };
+  const t = useLabels("eval-race", defaultLabels, labelOverrides);
   const count = skeletonCount(racers, skeleton?.count);
   const laps = Math.max(Math.ceil(total / perLap), 1);
   const compact = layout === "standings";

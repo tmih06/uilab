@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   CheckCircle,
@@ -143,13 +144,14 @@ function ConfirmationCardLoaded({
   undoSeconds = 30,
   confirmLabel = "Confirm",
   doneLabel = "Done",
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<ConfirmationCardProps, "data" | "loading" | "skeleton"> & {
   data: NonNullable<ConfirmationCardProps["data"]>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("confirmation-card", defaultLabels, labelOverrides);
   const money = (n: number) =>
     n.toLocaleString(locale, { style: "currency", currency, maximumFractionDigits: 2 });
   const items = data.items;
@@ -451,7 +453,7 @@ function ConfirmationCardSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ConfirmationCardProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("confirmation-card", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.items.length ?? 3;
   const feeRows = data ? (data.fees?.length ?? 0) : 2;
 

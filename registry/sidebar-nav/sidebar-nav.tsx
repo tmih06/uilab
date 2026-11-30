@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CaretRight } from "@phosphor-icons/react";
 import {
   Collapsible,
@@ -140,7 +141,7 @@ export function SidebarNav({
   className,
 }: SidebarNavProps) {
   // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("sidebar-nav", defaultLabels, labelOverrides);
   const { collapsed, write } = useCollapsedIds(storageKey);
   // The group holding the current page opens on arrival, but can still be
   // closed; that choice resets on the next navigation.

@@ -4,14 +4,14 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ToolCallGraph } from "./tool-call-graph";
-import type { ToolCallGraphLabels, ToolCallNode } from "./tool-call-graph";
+import type { ToolCallNode } from "./tool-call-graph";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
 const AGENT = "triage-l · v14";
 
-/** Tool names are code and stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Tool names are code and stay as they are; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -22,7 +22,6 @@ const copy: Record<
     latencyShare: string;
     retries: string;
     hotPath: string;
-    labels?: Partial<ToolCallGraphLabels>;
   }
 > = {
   en: {
@@ -34,34 +33,6 @@ const copy: Record<
     retries: "Retries",
     hotPath: "Hot path",
   },
-  he: {
-    locale: "he-IL",
-    subtitle: (calls) => `${ltr(AGENT)} · 24 השעות האחרונות · ${calls} קריאות`,
-    meta: `סוכן · ${ltr("3.1k")} הרצות`,
-    perRun: "קריאות להרצה",
-    latencyShare: "חלק הכלים בזמן התגובה",
-    retries: "ניסיונות חוזרים",
-    hotPath: "הנתיב החם",
-    labels: {
-      loading: "טוען את גרף קריאות הכלים",
-      title: "גרף קריאות לכלים",
-      metrics: { calls: "קריאות", latency: "זמן תגובה", errors: "שגיאות" },
-      nouns: {
-        calls: "נפח קריאות",
-        latency: `זמן תגובה ${ltr("p50")}`,
-        errors: "שיעור שגיאות",
-      },
-      edgeMetric: "מדד הקשתות",
-      calls: "קריאות",
-      errorRate: "שיעור שגיאות",
-      retries: "ניסיונות חוזרים",
-      node: (label, calls, latency, errors, highest) =>
-        `${ltr(label)}: ${calls} קריאות, ${ltr(`p50 ${latency}`)}, ${errors} שגיאות${highest ? `, הכי גבוה ב${highest}` : ""}`,
-      callCount: (calls) => `${calls} קריאות`,
-      err: "שגיאות",
-      highest: (noun, label) => `הכי גבוה ב${noun}: ${ltr(label)}`,
-    },
-  },
   ar: {
     locale: "ar",
     subtitle: (calls) => `${ltr(AGENT)} · آخر 24 ساعة · ${calls} استدعاء`,
@@ -70,25 +41,6 @@ const copy: Record<
     latencyShare: "حصة الأدوات من زمن الاستجابة",
     retries: "إعادات المحاولة",
     hotPath: "المسار الأكثر نشاطًا",
-    labels: {
-      loading: "جارٍ تحميل مخطط استدعاءات الأدوات",
-      title: "مخطط استدعاءات الأدوات",
-      metrics: { calls: "الاستدعاءات", latency: "زمن الاستجابة", errors: "الأخطاء" },
-      nouns: {
-        calls: "حجم الاستدعاءات",
-        latency: `زمن الاستجابة ${ltr("p50")}`,
-        errors: "معدل الأخطاء",
-      },
-      edgeMetric: "مقياس الروابط",
-      calls: "الاستدعاءات",
-      errorRate: "معدل الأخطاء",
-      retries: "إعادات المحاولة",
-      node: (label, calls, latency, errors, highest) =>
-        `${ltr(label)}: ${calls} استدعاء، ${ltr(`p50 ${latency}`)}، ${errors} أخطاء${highest ? `، الأعلى في ${highest}` : ""}`,
-      callCount: (calls) => `${calls} استدعاء`,
-      err: "أخطاء",
-      highest: (noun, label) => `الأعلى في ${noun}: ${ltr(label)}`,
-    },
   },
 };
 
@@ -206,8 +158,6 @@ function ToolCallGraphSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       tools={null}
       loading
       skeleton={{ count: 6 }}
-      locale={text.locale}
-      labels={text.labels}
     />
   );
 }
@@ -239,8 +189,6 @@ function ToolCallGraphLiveDemo({
       subtitle={text.subtitle(total.toLocaleString(text.locale))}
       agent={{ label: AGENT, meta: text.meta }}
       tools={tools}
-      locale={text.locale}
-      labels={text.labels}
       stats={[
         { label: text.perRun, value: (total / 3120).toFixed(1) },
         { label: text.latencyShare, value: "63%" },

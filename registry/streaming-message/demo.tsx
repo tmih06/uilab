@@ -5,7 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { StreamingMessage } from "./streaming-message";
-import type { StreamingMessageData, StreamingMessageLabels } from "./streaming-message";
+import type { StreamingMessageData } from "./streaming-message";
 
 /** Keeps a number with a Latin unit in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -16,7 +16,7 @@ const URLS = [
   "https://github.com/northwind/batch-runner/issues/212",
 ];
 
-/** The same answer in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same answer in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -27,7 +27,6 @@ const copy: Record<
     /** Start of the second paragraph where the Error variant cuts off. */
     cut: string;
     error: string;
-    labels?: Partial<StreamingMessageLabels>;
   }
 > = {
   en: {
@@ -44,35 +43,6 @@ Lower \`max_tokens\` to 1024 and cap concurrency at 8. If you still get throttle
     cut: "Lower the per-request ceiling and cap ",
     error: "Connection reset after 260 tokens.",
   },
-  he: {
-    answer: `שגיאות ה־429 מגיעות מהמגבלה של הארגון על **טוקני פלט לדקה**, לא על בקשות לדקה. משימת ה־batch שולחת 40 קריאות במקביל עם \`max_tokens: 8192\`, כך שתקציב הפלט השמור קופץ לכ־${ltr("327k")}, אף שרוב הסיכומים מסתיימים בפחות מ־600 טוקנים.
-
-הורידו את \`max_tokens\` ל־1024 והגבילו את המקביליות ל־8. אם עדיין יש האטה, קראו את הכותרת \`retry-after\` והמתינו עם jitter במקום לנסות שוב מיד.`,
-    reasoning: `שגיאות 429 במשימת batch — לבדוק איזו מגבלה נחצית. ${ltr("40 × 8192")} = ${ltr("327k")} טוקני פלט שמורים, הרבה מעל מכסה של ${ltr("160k OTPM")}. בקשות לדקה הן רק 40, אז זה לא RPM. הפתרון: max_tokens קטן יותר, פחות מקביליות, לכבד את retry-after.`,
-    titles: [
-      "מגבלות קצב — תיעוד ה־API",
-      "שגיאות והכותרת retry-after",
-      `${ltr("batch-runner#212")}: האטה בזמן הסיכומים הליליים`,
-    ],
-    cut: "הורידו את התקרה לכל בקשה והגבילו ",
-    error: "החיבור נותק אחרי 260 טוקנים.",
-    labels: {
-      messageFrom: (model) => `הודעה מ־${model}`,
-      responding: "עונה…",
-      thinking: "חושב…",
-      thoughtFor: (seconds) => `חשב ${seconds} שניות`,
-      sources: "מקורות",
-      source: (index, title, site) => `מקור ${index}: ${title} (${site})`,
-      interrupted: "התשובה נקטעה.",
-      genericError: "משהו השתבש.",
-      retry: "ניסיון חוזר",
-      regenerate: "יצירת תשובה מחדש",
-      copy: "העתקת ההודעה",
-      copied: "הועתק",
-      complete: "התשובה הושלמה",
-      failed: "התשובה נכשלה",
-    },
-  },
   ar: {
     answer: `أخطاء 429 سببها حد مؤسستك على **رموز الإخراج في الدقيقة**، لا على الطلبات في الدقيقة. مهمة الدفعات ترسل 40 طلبًا متوازيًا مع \`max_tokens: 8192\`، فيقفز رصيد الإخراج المحجوز إلى نحو ${ltr("327k")} مع أن معظم الملخصات تنتهي بأقل من 600 رمز.
 
@@ -85,23 +55,6 @@ Lower \`max_tokens\` to 1024 and cap concurrency at 8. If you still get throttle
     ],
     cut: "خفّض الحد الأقصى لكل طلب وحدّد ",
     error: "انقطع الاتصال بعد 260 رمزًا.",
-    labels: {
-      messageFrom: (model) => `رسالة من ${model}`,
-      responding: "يكتب الرد…",
-      thinking: "يفكّر…",
-      thoughtFor: (seconds) =>
-        `فكّر ${seconds === 1 ? "ثانية واحدة" : seconds === 2 ? "ثانيتين" : seconds <= 10 ? `${seconds} ثوانٍ` : `${seconds} ثانية`}`,
-      sources: "المصادر",
-      source: (index, title, site) => `المصدر ${index}: ${title} (${site})`,
-      interrupted: "انقطع الرد.",
-      genericError: "حدث خطأ ما.",
-      retry: "إعادة المحاولة",
-      regenerate: "إعادة توليد الرد",
-      copy: "نسخ الرسالة",
-      copied: "تم النسخ",
-      complete: "اكتمل الرد",
-      failed: "تعذّر الرد",
-    },
   },
 };
 
@@ -207,12 +160,7 @@ function Run({
       : script.steps.reduce<State>((state, step) => step.apply(state), script.initial);
   const { state, replay } = useMockRun<State>(initial, script.steps, { autoplay });
   return (
-    <StreamingMessage
-      data={state}
-      model="Claude Opus 5.5"
-      labels={copy[locale].labels}
-      onRetry={onRetry ?? replay}
-    />
+    <StreamingMessage data={state} model="Claude Opus 5.5" onRetry={onRetry ?? replay} />
   );
 }
 

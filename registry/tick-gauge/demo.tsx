@@ -5,7 +5,6 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { TickGauge } from "./tick-gauge";
-import type { TickGaugeLabels } from "./tick-gauge";
 
 type State = { ok: number; total: number };
 
@@ -19,7 +18,7 @@ const script: Array<MockStep<State>> = [
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** Tool names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Tool names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -30,7 +29,6 @@ const copy: Record<
     within: string;
     below: string;
     numbers: string;
-    labels?: Partial<TickGaugeLabels>;
   }
 > = {
   en: {
@@ -42,19 +40,6 @@ const copy: Record<
     below: "Below SLO",
     numbers: "en-US",
   },
-  he: {
-    title: "הצלחת קריאות לכלים",
-    window: "יממה אחרונה",
-    target: `${ltr("SLO")} 99%`,
-    caption: (failed, total) => `${failed} מתוך ${total} נכשלו`,
-    within: `עומד ב־${ltr("SLO")}`,
-    below: `מתחת ל־${ltr("SLO")}`,
-    numbers: "he-IL",
-    labels: {
-      loading: "טוען את מד ההצלחה",
-      target: (label) => `יעד ${label}`,
-    },
-  },
   ar: {
     title: "نجاح استدعاءات الأدوات",
     window: "آخر 24 ساعة",
@@ -63,10 +48,6 @@ const copy: Record<
     within: `ضمن ${ltr("SLO")}`,
     below: `دون ${ltr("SLO")}`,
     numbers: "ar",
-    labels: {
-      loading: "جارٍ تحميل مقياس النجاح",
-      target: (label) => `الهدف ${label}`,
-    },
   },
 };
 
@@ -96,8 +77,6 @@ function TickGaugeSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       target={0.99}
       targetLabel={text.target}
       caption={null}
-      labels={text.labels}
-      locale={text.numbers}
       aside={null}
     />
   );
@@ -137,8 +116,6 @@ function TickGaugeLiveDemo({
         failed.toLocaleString(text.numbers),
         state.total.toLocaleString(text.numbers),
       )}
-      labels={text.labels}
-      locale={text.numbers}
       aside={
         <StatusPill tone={met ? "positive" : "negative"}>
           {met ? text.within : text.below}

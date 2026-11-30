@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
@@ -181,7 +182,7 @@ export function CopyButton({
   labels: overrides,
   className,
 }: CopyButtonProps) {
-  const text = { ...copyLabels, ...overrides };
+  const text = useLabels("action-button", copyLabels, overrides);
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);

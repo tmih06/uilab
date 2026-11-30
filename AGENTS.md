@@ -4,6 +4,13 @@ uilab is a personal lab: the components and their controls are the page. The loo
 
 Every component follows these rules. Older ones may drift; bring the lines you touch into line, and copy from the rules rather than from a neighbouring file. For a new frame, `registry/stat-grid` shows the shape; for a new control, `registry/action-button` and `registry/select-field`.
 
+### Translations
+
+- Read strings with `useLabels("<slug>", defaultLabels, labels)` and the locale with `useLocale(locale)` from `@/components/ui/i18n`; never merge defaults by hand. A second set of strings in one component is `"<slug>.<part>"`.
+- A new or changed string goes into `lib/locales/messages.ts` and every file beside it; the type check lists what is missing.
+- Demos do not pass `labels` or `locale`: the preview's provider does. Their own content is `copy` by `DemoLocale`.
+- A new language is `lib/locales/<code>.tsx` (`satisfies AllMessages`) and one entry in `lib/locales/index.ts`.
+
 ### Compose from primitives
 
 Build from what `@/components/ui/*` already has before writing markup: `surface` (frame, header, icon tile), `action-button`, `text-field`, `select-field`, `choice-controls`, `segmented-control`, `tab-panels`, `modal-sheet`, `popover-panel`, `action-menu`, `tooltip-hint`, `status-pill`, `progress-bar`, `loading-skeleton`, `loader`, `empty-state`, `rolling-number`, `key-hint`. A missing variant belongs in the primitive.
@@ -46,7 +53,7 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 ### Easy to use
 
 - Works from its data props alone, with sensible defaults. Stateful props come as `value`/`defaultValue`/`onValueChange` (or `open`/`onOpenChange`). `className` merges through `cn`.
-- Strings are overridable through a `labels` prop; number and date formats take `locale`.
+- Strings are overridable through a `labels` prop; number and date formats take `locale`. See Translations.
 - Data-backed components cover loading and empty states. A `Skeleton` variant is last in the switcher and has a `loading` prop; the registry build enforces this.
 
 ### Installable

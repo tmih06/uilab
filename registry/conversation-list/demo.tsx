@@ -5,7 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ConversationList } from "./conversation-list";
-import type { Conversation, ConversationListLabels } from "./conversation-list";
+import type { Conversation } from "./conversation-list";
 
 const hours = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
@@ -15,10 +15,9 @@ const ltr = (text: string) => `\u2066${text}\u2069`;
 type Copy = {
   titles: Record<string, string>;
   newChat: string;
-  labels?: Partial<ConversationListLabels>;
 };
 
-/** The same sidebar in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same sidebar in each demo language; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     titles: {
@@ -33,50 +32,6 @@ const copy: Record<DemoLocale, Copy> = {
     },
     newChat: "New chat",
   },
-  he: {
-    titles: {
-      glossary: "מילון מונחים למתרגמים",
-      de: "מיילי הצטרפות בגרמנית",
-      og: `תמונות ${ltr("OG")} לבלוג`,
-      pricing: "עריכת הטקסטים בעמוד המחירים",
-      licenses: `בדיקת רישיונות ${ltr("npm")}`,
-      cli: `העברת ה־${ltr("CLI")} ל־${ltr("commander")}`,
-      release: `הערות גרסה ל־${ltr("2.4")}`,
-      invoices: "השלמת החשבוניות של מרץ",
-    },
-    newChat: "שיחה חדשה",
-    labels: {
-      loading: "טוען שיחות",
-      chats: "שיחות",
-      newChat: "שיחה חדשה",
-      search: "חיפוש בשיחות",
-      clearSearch: "ניקוי החיפוש",
-      noResults: "לא נמצאו שיחות",
-      tryAnother: "אפשר לנסות חיפוש אחר.",
-      empty: "עדיין אין שיחות",
-      groups: {
-        pinned: "מוצמדות",
-        today: "היום",
-        yesterday: "אתמול",
-        week: "7 הימים האחרונים",
-        older: "ישנות יותר",
-        recent: "אחרונות",
-      },
-      agentWorking: "הסוכן עובד",
-      archived: (title) => `„${title}” הועברה לארכיון`,
-      deleted: (title) => `„${title}” נמחקה`,
-      undo: "ביטול",
-      archivedStatus: (title) => `${title} הועברה לארכיון. אפשר לבטל.`,
-      deletedStatus: (title) => `${title} נמחקה. אפשר לבטל.`,
-      chatTitle: "שם השיחה",
-      actionsFor: (title) => `פעולות עבור ${title}`,
-      pin: "הצמדה",
-      unpin: "ביטול הצמדה",
-      rename: "שינוי שם",
-      archive: "העברה לארכיון",
-      delete: "מחיקה",
-    },
-  },
   ar: {
     titles: {
       glossary: "مسرد المنتج للمترجمين",
@@ -89,37 +44,6 @@ const copy: Record<DemoLocale, Copy> = {
       invoices: "استكمال فواتير مارس",
     },
     newChat: "محادثة جديدة",
-    labels: {
-      loading: "جارٍ تحميل المحادثات",
-      chats: "المحادثات",
-      newChat: "محادثة جديدة",
-      search: "ابحث في المحادثات",
-      clearSearch: "مسح البحث",
-      noResults: "لا توجد محادثات مطابقة",
-      tryAnother: "جرّب بحثًا آخر.",
-      empty: "لا توجد محادثات بعد",
-      groups: {
-        pinned: "المثبّتة",
-        today: "اليوم",
-        yesterday: "أمس",
-        week: "آخر 7 أيام",
-        older: "الأقدم",
-        recent: "الأخيرة",
-      },
-      agentWorking: "الوكيل يعمل",
-      archived: (title) => `نُقلت «${title}» إلى الأرشيف`,
-      deleted: (title) => `حُذفت «${title}»`,
-      undo: "تراجع",
-      archivedStatus: (title) => `نُقلت ${title} إلى الأرشيف. يمكنك التراجع.`,
-      deletedStatus: (title) => `حُذفت ${title}. يمكنك التراجع.`,
-      chatTitle: "عنوان المحادثة",
-      actionsFor: (title) => `إجراءات ${title}`,
-      pin: "تثبيت",
-      unpin: "إلغاء التثبيت",
-      rename: "إعادة التسمية",
-      archive: "أرشفة",
-      delete: "حذف",
-    },
   },
 };
 
@@ -161,19 +85,17 @@ export default function ConversationListDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <ConversationListSkeletonDemo {...props} />;
+    return <ConversationListSkeletonDemo />;
   }
   return <ConversationListLiveDemo {...props} />;
 }
 
-function ConversationListSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
+function ConversationListSkeletonDemo() {
   return (
     <ConversationList
       data={null}
       loading
       skeleton={{ count: 8 }}
-      labels={text.labels}
       variant="sidebar"
       onNew={() => {}}
     />
@@ -208,7 +130,6 @@ function ConversationListLiveDemo({
     <ConversationList
       data={state.chats}
       activeId={state.active}
-      labels={text.labels}
       variant={variant === "Compact" ? "compact" : "sidebar"}
       onSelect={(c) => setState((s) => ({ ...s, active: c.id }))}
       onNew={() => {

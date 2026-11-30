@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowClockwise,
   File,
@@ -119,7 +120,7 @@ export function AttachmentPreview({
   labels: labelOverrides,
   className,
 }: AttachmentPreviewProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("attachment-preview", defaultLabels, labelOverrides);
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = data.find((a) => a.id === openId && isImage(a)) ?? null;
   const uploading = data.filter((a) => a.status === "uploading").length;

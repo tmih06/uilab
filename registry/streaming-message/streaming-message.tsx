@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   Brain,
@@ -99,7 +100,7 @@ export function StreamingMessage({
   labels: labelOverrides,
   className,
 }: StreamingMessageProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("streaming-message", defaultLabels, labelOverrides);
   const { content, status, reasoning, citations = [], error } = data;
   const streaming = status === "streaming";
   // Words present on first render (SSR, paused thumbnails) appear without animating in.

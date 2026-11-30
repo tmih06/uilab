@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Briefcase, Target } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -187,14 +188,15 @@ function MatchFieldLoaded({
   min = Math.max(0, Math.min(threshold, ...rings) - 0.15),
   icon: CenterIcon = Briefcase,
   onSelect,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<MatchFieldProps, "sectors" | "items" | "loading" | "skeleton"> & {
   sectors: Array<string>;
   items: Array<MatchItem>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("match-field", defaultLabels, labelOverrides);
   const pct = (score: number) =>
     new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
       score,
@@ -554,12 +556,13 @@ function MatchFieldSkeleton({
   threshold = rings.length ? Math.max(...rings) : 0.85,
   min = Math.max(0, Math.min(threshold, ...rings) - 0.15),
   icon: CenterIcon = Briefcase,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   skeleton,
   className,
 }: Omit<MatchFieldProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("match-field", defaultLabels, labelOverrides);
   const pct = (score: number) =>
     new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(
       score,

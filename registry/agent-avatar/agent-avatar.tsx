@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { createContext, useContext } from "react";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,11 @@ export function Avatar({
   labels: labelOverrides,
   className,
 }: AvatarProps) {
-  const labels = { ...defaultLabels, ...useContext(LabelsContext), ...labelOverrides };
+  const group = useContext(LabelsContext);
+  const labels = useLabels("agent-avatar", defaultLabels, {
+    ...group,
+    ...labelOverrides,
+  });
   const s = sizes[size];
   const shape = kind === "agent" ? "rounded-[30%]" : "rounded-full";
   const tint = tintFor(name);
@@ -180,7 +185,7 @@ export function AvatarGroup({
   labels: labelOverrides,
   className,
 }: AvatarGroupProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("agent-avatar", defaultLabels, labelOverrides);
   const shown = people.slice(0, max);
   const rest = people.slice(max);
   const s = sizes[size];

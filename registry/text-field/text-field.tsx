@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useId } from "react";
 import { cn } from "@/lib/utils";
@@ -102,7 +103,7 @@ export function SearchField({
   labels: labelOverrides,
   ...props
 }: SearchFieldProps) {
-  const labels = { ...defaultSearchLabels, ...labelOverrides };
+  const labels = useLabels("text-field.search", defaultSearchLabels, labelOverrides);
   return (
     <Field label={label} description={description} error={error} className={className}>
       {(ids) => (

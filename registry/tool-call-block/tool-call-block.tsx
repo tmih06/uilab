@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   CaretRight,
@@ -97,7 +98,7 @@ export function ToolCallBlock({
   labels: labelOverrides,
   className,
 }: ToolCallBlockProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("tool-call-block", defaultLabels, labelOverrides);
   const [open, setOpen] = useState(defaultOpen);
   // Toggling from the keyboard (detail === 0) or with reduced motion is instant.
   const [viaKeys, setViaKeys] = useState(false);

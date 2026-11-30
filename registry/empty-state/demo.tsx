@@ -2,7 +2,6 @@
 
 import { ChatsCircle, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { EmptyStateLabels } from "@/components/ui/empty-state";
 import type { DemoLocale } from "@/components/docs/demo";
 
 const copy: Record<
@@ -18,7 +17,6 @@ const copy: Record<
     import: string;
     noMatches: string;
     noMatchesText: string;
-    labels?: Partial<EmptyStateLabels>;
   }
 > = {
   en: {
@@ -34,19 +32,6 @@ const copy: Record<
     noMatches: "No matches",
     noMatchesText: "Nothing matches “stripe”.",
   },
-  he: {
-    loadFailed: "לא הצלחנו לטעון את השיחה",
-    loadFailedText: "החיבור נותק בזמן טעינת ההיסטוריה. ההודעות שלך שמורות.",
-    searchFailed: "החיפוש נכשל",
-    tryAgain: "נסו שוב בעוד רגע.",
-    empty: "עדיין אין שיחות",
-    emptyText: "התחילו צ׳אט והוא יופיע כאן, מקובץ לפי יום.",
-    newChat: "צ׳אט חדש",
-    import: "ייבוא",
-    noMatches: "אין תוצאות",
-    noMatchesText: 'לא נמצאה התאמה ל־"stripe".',
-    labels: { retry: "ניסיון חוזר" },
-  },
   ar: {
     loadFailed: "تعذّر تحميل هذه المحادثة",
     loadFailedText: "انقطع الاتصال أثناء جلب السجل. رسائلك محفوظة.",
@@ -58,7 +43,6 @@ const copy: Record<
     import: "استيراد",
     noMatches: "لا توجد نتائج",
     noMatchesText: "لا شيء يطابق «stripe».",
-    labels: { retry: "إعادة المحاولة" },
   },
 };
 
@@ -79,7 +63,6 @@ export default function EmptyStateDemo({
             title={text.loadFailed}
             description={text.loadFailedText}
             onRetry={() => {}}
-            labels={text.labels}
           />
         </div>
         <div className="rounded-2xl bg-surface-inset">
@@ -89,7 +72,6 @@ export default function EmptyStateDemo({
             title={text.searchFailed}
             description={text.tryAgain}
             onRetry={() => {}}
-            labels={text.labels}
           />
         </div>
       </div>

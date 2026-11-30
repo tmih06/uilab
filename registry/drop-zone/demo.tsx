@@ -4,7 +4,6 @@ import { Paperclip } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { DropOverlay, DropZone } from "./drop-zone";
-import type { DropZoneLabels } from "./drop-zone";
 
 // Fakes a drop so the preview shows accepted and rejected files without a real drag.
 // `dispatchEvent` is on every Element, so no narrower target type is needed.
@@ -24,16 +23,6 @@ function simulateDrop(target: Element | null, files: Array<File>) {
 const fake = (name: string, type: string, bytes: number) =>
   new File([new Uint8Array(bytes)], name, { type });
 
-/** Keeps a Latin size like "10.0 MB" in reading order inside RTL text. */
-const ltr = (text: string) => `⁦${text}⁩`;
-
-/** "application/pdf" → "PDF", ".csv" → "CSV". */
-const typeName = (rule: string) => {
-  const bare = rule.replace(/^\./, "");
-  // With no slash at all this slice yields the whole rule, so it never comes out empty.
-  return bare.slice(bare.lastIndexOf("/") + 1).toUpperCase();
-};
-
 const copy: Record<
   DemoLocale,
   {
@@ -43,7 +32,6 @@ const copy: Record<
     dragHint: string;
     none: string;
     attached: (files: string) => string;
-    labels?: Partial<DropZoneLabels>;
   }
 > = {
   en: {
@@ -52,23 +40,6 @@ const copy: Record<
     none: "No attachments",
     attached: (files) => `Attached: ${files}`,
   },
-  he: {
-    title: "גררו קבצים לכאן",
-    overlay: "שחררו כדי לצרף לשיחה",
-    question: "אפשר להשוות את המספרים האלה לרבעון הקודם?",
-    dragHint: "אפשר לגרור קובץ לכל מקום בשיחה.",
-    none: "אין קבצים מצורפים",
-    attached: (files) => `צורפו: ${files}`,
-    labels: {
-      release: "שחררו כדי לצרף",
-      browse: "בחירת קבצים",
-      unsupported: "סוג קובץ לא נתמך",
-      tooLarge: (max) => `גדול מ־${ltr(max)}`,
-      tooMany: "יותר מדי קבצים",
-      type: (rule) => (rule === "image/*" ? "תמונות" : typeName(rule)),
-      upTo: (max) => `עד ${ltr(max)}`,
-    },
-  },
   ar: {
     title: "أفلت الملفات هنا",
     overlay: "أفلت الملف لإرفاقه بهذه المحادثة",
@@ -76,15 +47,6 @@ const copy: Record<
     dragHint: "اسحب ملفًا إلى أي مكان في هذه المحادثة.",
     none: "لا توجد مرفقات",
     attached: (files) => `المرفقات: ${files}`,
-    labels: {
-      release: "أفلت للإرفاق",
-      browse: "تصفّح الملفات",
-      unsupported: "نوع غير مدعوم",
-      tooLarge: (max) => `أكبر من ${ltr(max)}`,
-      tooMany: "عدد الملفات كبير جدًا",
-      type: (rule) => (rule === "image/*" ? "الصور" : typeName(rule)),
-      upTo: (max) => `حتى ${ltr(max)}`,
-    },
   },
 };
 
@@ -133,7 +95,6 @@ export default function DropZoneDemo({
       <DropOverlay
         show={show || undefined}
         title={text.overlay}
-        labels={text.labels}
         onFiles={(files) => setAttached((a) => [...a, ...files.map((f) => f.name)])}
         className="w-full max-w-md rounded-[1.375rem] bg-surface p-1.5"
       >
@@ -157,7 +118,6 @@ export default function DropZoneDemo({
         accept="application/pdf,image/*,.csv"
         maxSize={10 * 1024 * 1024}
         title={text.title}
-        labels={text.labels}
         onFiles={(files) => setAttached((a) => [...a, ...files.map((f) => f.name)])}
       />
       {attached.length > 0 && (

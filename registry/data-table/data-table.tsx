@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   CaretDown,
   CaretLeft,
@@ -53,11 +54,6 @@ const priorityOf = (c: { priority?: 1 | 2 | 3 }, i: number) =>
   hideBelow[c.priority ?? (i < 2 ? 1 : i < 4 ? 2 : 3)];
 
 const rowRadius = "[&>td:first-child]:rounded-s-xl [&>td:last-child]:rounded-e-xl";
-
-const mergeLabels = <L extends object>(labels: L, overrides?: Partial<L>): L => ({
-  ...labels,
-  ...overrides,
-});
 
 export type DataTableSkeletonOptions = {
   /** Number of row placeholders on the first page before the real cardinality is known. */
@@ -239,7 +235,11 @@ export function DefinitionTable<R extends object = object>({
   getRowKey,
   className,
 }: DefinitionTableProps<R>) {
-  const labels = mergeLabels(defaultDefinitionLabels, labelOverrides);
+  const labels = useLabels(
+    "data-table.definition",
+    defaultDefinitionLabels,
+    labelOverrides,
+  );
 
   return (
     <Shell className={className}>
@@ -334,7 +334,7 @@ function DataTableSkeleton<R extends DataRow>({
   labels: labelOverrides,
   className,
 }: Omit<DataTableProps<R>, "loading">) {
-  const labels = mergeLabels(defaultLabels, labelOverrides);
+  const labels = useLabels("data-table", defaultLabels, labelOverrides);
   const rowCount = Math.max(
     1,
     skeleton?.count ?? (data ? Math.min(data.length, pageSize) : pageSize),
@@ -507,7 +507,7 @@ function DataTableLoaded<R extends DataRow>({
   labels: labelOverrides,
   className,
 }: Omit<DataTableProps<R>, "data" | "loading" | "skeleton"> & { data: Array<R> }) {
-  const labels = mergeLabels(defaultLabels, labelOverrides);
+  const labels = useLabels("data-table", defaultLabels, labelOverrides);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>(null);
   const [page, setPage] = useState(0);

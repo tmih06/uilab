@@ -4,46 +4,19 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ToolCallBlock } from "./tool-call-block";
-import type { ToolCall, ToolCallBlockLabels } from "./tool-call-block";
+import type { ToolCall } from "./tool-call-block";
 
-/** Tool names, arguments and results stay as they are; Hebrew and Arabic show the RTL layout. */
-const copy: Record<DemoLocale, { intro: string; labels?: Partial<ToolCallBlockLabels> }> =
-  {
-    en: {
-      intro:
-        "I'll check whether failover slots are enabled on the billing replica before changing anything.",
-    },
-    he: {
-      intro: "לפני שאני משנה משהו, אבדוק אם failover slots מופעלים ברפליקה של billing.",
-      labels: {
-        status: { pending: "בתור", running: "רץ", success: "הסתיים", error: "נכשל" },
-        arguments: "ארגומנטים",
-        result: "תוצאה",
-        failed: "הקריאה לכלי נכשלה.",
-        retry: "ניסיון חוזר",
-        copy: (section) => `העתקת ${section}`,
-        copied: (section) => `הועתק: ${section}`,
-      },
-    },
-    ar: {
-      intro:
-        "قبل أن أغيّر أي شيء، سأتحقق مما إذا كانت failover slots مفعّلة في نسخة billing المتماثلة.",
-      labels: {
-        status: {
-          pending: "في الانتظار",
-          running: "قيد التشغيل",
-          success: "تم",
-          error: "فشل",
-        },
-        arguments: "الوسائط",
-        result: "النتيجة",
-        failed: "فشل استدعاء الأداة.",
-        retry: "إعادة المحاولة",
-        copy: (section) => `نسخ ${section}`,
-        copied: (section) => `تم نسخ ${section}`,
-      },
-    },
-  };
+/** Tool names, arguments and results stay as they are; Arabic shows the RTL layout. */
+const copy: Record<DemoLocale, { intro: string }> = {
+  en: {
+    intro:
+      "I'll check whether failover slots are enabled on the billing replica before changing anything.",
+  },
+  ar: {
+    intro:
+      "قبل أن أغيّر أي شيء، سأتحقق مما إذا كانت failover slots مفعّلة في نسخة billing المتماثلة.",
+  },
+};
 
 type State = Array<ToolCall>;
 
@@ -123,9 +96,7 @@ export default function ToolCallBlockDemo({
     );
 
   if (!chat) {
-    return (
-      <ToolCallBlock key={state[0].id} data={state[0]} defaultOpen labels={text.labels} />
-    );
+    return <ToolCallBlock key={state[0].id} data={state[0]} defaultOpen />;
   }
 
   return (
@@ -137,7 +108,6 @@ export default function ToolCallBlockDemo({
           data={call}
           defaultOpen={call.id === "query"}
           onRetry={retry}
-          labels={text.labels}
         />
       ))}
     </div>

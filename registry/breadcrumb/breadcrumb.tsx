@@ -1,6 +1,9 @@
 // uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
+"use client";
+
+import { useLabels } from "@/components/ui/i18n";
 import { cn } from "@/lib/utils";
 
 export type BreadcrumbItem = {
@@ -34,9 +37,7 @@ export function Breadcrumb({
   labels: labelOverrides,
   className,
 }: BreadcrumbProps) {
-  const labels = {
-    navigation: labelOverrides?.navigation ?? defaultLabels.navigation,
-  };
+  const labels = useLabels("breadcrumb", defaultLabels, labelOverrides);
 
   if (items.length === 0) {
     return null;

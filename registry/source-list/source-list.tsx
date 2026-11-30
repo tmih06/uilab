@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { ArrowUpRight, BookOpenText } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react";
@@ -334,7 +335,7 @@ function SourceListLoaded({
   data: SourceListData;
 }) {
   return (
-    <Labels.Provider value={{ ...defaultLabels, ...labels }}>
+    <Labels.Provider value={useLabels("source-list", defaultLabels, labels)}>
       <MotionConfig reducedMotion="user">
         <div className={cn("w-full max-w-xl", className)}>
           {variant === "panel" ? (
@@ -477,7 +478,7 @@ function SourceListSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<SourceListProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("source-list", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.sources.length ?? 4;
 
   return (

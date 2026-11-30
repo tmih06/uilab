@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Polygon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -163,7 +164,7 @@ function RadarChartLoaded({
   series: RadarSeries;
 }) {
   const members = inputMembers ?? [];
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("radar-chart", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
   const id = useId();
   const [ref, width, measured, rtl] = useWidth();
@@ -664,7 +665,7 @@ function RadarChartSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<RadarChartProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("radar-chart", defaultLabels, labelOverrides);
   const n = Math.max(3, skeleton?.count ?? axes?.length ?? 6);
   const width = 560;
   const height = 320;

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
@@ -150,7 +151,7 @@ export function KeyCombo({
 }: KeyComboProps) {
   const onMac = useIsMac();
   const parts = formatKeys(keys, onMac);
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("key-hint", defaultLabels, labelOverrides);
   return (
     <span
       dir="ltr"

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { SearchField, TextArea, TextField } from "@/components/ui/text-field";
-import type { SearchFieldLabels } from "@/components/ui/text-field";
 
 const copy: Record<
   DemoLocale,
@@ -17,7 +16,6 @@ const copy: Record<
     agentHint: string;
     instructions: string;
     instructionsHint: string;
-    labels?: Partial<SearchFieldLabels>;
   }
 > = {
   en: {
@@ -31,18 +29,6 @@ const copy: Record<
     instructions: "Instructions",
     instructionsHint: "Keep product names in English…",
   },
-  he: {
-    query: "מילון מונחים",
-    apiKey: "מפתח API",
-    tooShort: "המפתח הזה קצר מדי.",
-    disabled: "מושבת",
-    searchMemories: "חיפוש בזיכרונות",
-    agentName: "שם הסוכן",
-    agentHint: "מוצג במעקב ובבקשות אישור.",
-    instructions: "הנחיות",
-    instructionsHint: "להשאיר שמות מוצרים באנגלית…",
-    labels: { clear: "ניקוי החיפוש" },
-  },
   ar: {
     query: "مسرد المصطلحات",
     apiKey: "مفتاح API",
@@ -53,7 +39,6 @@ const copy: Record<
     agentHint: "يظهر في سجلات التتبّع وطلبات الموافقة.",
     instructions: "التعليمات",
     instructionsHint: "أبقِ أسماء المنتجات بالإنجليزية…",
-    labels: { clear: "مسح البحث" },
   },
 };
 
@@ -82,7 +67,6 @@ export default function TextFieldDemo({
         onChange={(e) => setQuery(e.target.value)}
         onClear={() => setQuery("")}
         placeholder={text.searchMemories}
-        labels={text.labels}
       />
       <TextField
         label={text.agentName}

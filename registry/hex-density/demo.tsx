@@ -75,14 +75,13 @@ const arabic =
           ? `${f} ${few}`
           : `${f} ${many}`;
 
-/** Index and agent names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Index and agent names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
     latency: Scenario;
     retrieval: Scenario;
     intl: string;
-    labels?: Partial<HexDensityLabels>;
   }
 > = {
   en: {
@@ -108,48 +107,6 @@ const copy: Record<
     },
     intl: "en-US",
   },
-  he: {
-    latency: {
-      title: "זמן תגובה לפי גודל הפרומפט",
-      subtitle: `${ltr("support-agent")} · יממה אחרונה · ${ltr("SLO 4 s")}`,
-      x: "טוקנים בפרומפט",
-      y: "זמן תגובה",
-      threshold: "SLO 4 s",
-      above: `מעל ה־${ltr("SLO")}`,
-      below: `בתוך ה־${ltr("SLO")}`,
-      unit: "בקשות",
-      count: (n, f) => (n === 1 ? "בקשה אחת" : `${f} בקשות`),
-    },
-    retrieval: {
-      title: "מקטעי אחזור",
-      subtitle: `${ltr("docs-index")} · 300 שאילתות · ${ltr("top-k 8")}`,
-      x: "אורך מקטע",
-      y: "דמיון",
-      threshold: "סף 0.75",
-      above: "אוחזרו",
-      below: "נפסלו",
-      unit: "מקטעים",
-      count: (n, f) => (n === 1 ? "מקטע אחד" : `${f} מקטעים`),
-    },
-    intl: "he-IL",
-    labels: {
-      loading: "טוען את מפת הצפיפות",
-      above: "מעל",
-      below: "מתחת",
-      bin: "תא",
-      densest: "התא הצפוף ביותר",
-      fewer: "פחות",
-      more: "יותר",
-      binsPeak: (bins) => `${bins} תאים · שיא`,
-      instructions: (title) => `${title}. אפשר לעבור בין התאים עם מקשי החיצים.`,
-      summary: (total, bins, densest, split) =>
-        `${total} ב־${bins} תאים${densest ? `, בתא הצפוף ביותר ${densest}` : ""}${
-          split ? `, ${split.above} ו־${split.below}, ${split.label}` : ""
-        }`,
-      reading: (side, x, y, count) =>
-        `${side}: ${x[0]} עד ${x[1]}, ${y[0]} עד ${y[1]}, ${count}`,
-    },
-  },
   ar: {
     latency: {
       title: "زمن الاستجابة حسب حجم الطلب",
@@ -174,23 +131,6 @@ const copy: Record<
       count: arabic("مقطع واحد", "مقطعان", "مقاطع", "مقطعًا"),
     },
     intl: "ar",
-    labels: {
-      loading: "جارٍ تحميل خريطة الكثافة",
-      above: "فوق",
-      below: "تحت",
-      bin: "خلية",
-      densest: "الخلية الأكثر كثافة",
-      fewer: "أقل",
-      more: "أكثر",
-      binsPeak: (bins) => `${bins} خلية · الذروة`,
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم للتنقل بين الخلايا.`,
-      summary: (total, bins, densest, split) =>
-        `${total} في ${bins} خلية${densest ? `، أكثفها ${densest}` : ""}${
-          split ? `، ${split.above} و${split.below}، ${split.label}` : ""
-        }`,
-      reading: (side, x, y, count) =>
-        `${side}: من ${x[0]} إلى ${x[1]}، من ${y[0]} إلى ${y[1]}، ${count}`,
-    },
   },
 };
 
@@ -218,7 +158,7 @@ export default function HexDensityDemo(props: {
 function HexDensitySkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   const text = copy[locale];
   const scenario = text.retrieval;
-  const labels = scenario.count ? { ...text.labels, count: scenario.count } : text.labels;
+  const labels = scenario.count ? { count: scenario.count } : undefined;
 
   return (
     <HexDensity
@@ -237,7 +177,6 @@ function HexDensitySkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       }}
       unit={scenario.unit}
       labels={labels}
-      locale={text.intl}
     />
   );
 }
@@ -261,7 +200,7 @@ function HexDensityLiveDemo({
   );
   const share = state.count / 4;
   const scenario = variant === "Latency" ? text.latency : text.retrieval;
-  const labels = scenario.count ? { ...text.labels, count: scenario.count } : text.labels;
+  const labels = scenario.count ? { count: scenario.count } : undefined;
 
   if (variant === "Latency") {
     const points = BATCH.Latency.slice(0, Math.round(BATCH.Latency.length * share));
@@ -286,7 +225,6 @@ function HexDensityLiveDemo({
         tone="var(--brand)"
         unit={scenario.unit}
         labels={labels}
-        locale={text.intl}
       />
     );
   }
@@ -307,7 +245,6 @@ function HexDensityLiveDemo({
       }}
       unit={scenario.unit}
       labels={labels}
-      locale={text.intl}
     />
   );
 }

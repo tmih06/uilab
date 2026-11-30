@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import {
   ArrowUp,
   CaretDown,
@@ -332,7 +333,7 @@ export function ToneRewrite({
   formatEstimate,
   describeRegister: describeRegisterProp,
   labels: labelOverrides,
-  locale = "en-US",
+  locale: localeProp,
   status = "idle",
   output,
   progress,
@@ -349,7 +350,8 @@ export function ToneRewrite({
   onVoice,
   className,
 }: ToneRewriteProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("tone-rewrite", defaultLabels, labelOverrides);
   const placeholder = placeholderProp ?? labels.placeholder;
   const describeRegister = describeRegisterProp ?? labels.register;
   const writingLabel = writingProp ?? labels.writing;

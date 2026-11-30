@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Check, Stop, StopCircle, Warning } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -153,7 +154,7 @@ export function AgentStatus({
   labels: labelOverrides,
   className,
 }: AgentStatusProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("agent-status", defaultLabels, labelOverrides);
   const finalLabel: Record<Exclude<AgentStatusState, "working">, string> = {
     done: labels.done,
     stopped: labels.stopped,

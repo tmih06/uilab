@@ -4,7 +4,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { StatGrid } from "./stat-grid";
-import type { Stat, StatGridLabels } from "./stat-grid";
+import type { Stat } from "./stat-grid";
 
 type State = {
   mrr: number;
@@ -34,7 +34,7 @@ const script: Array<MockStep<State>> = [
 /** Keeps an amount or model name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** The same dashboard in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same dashboard in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -47,7 +47,6 @@ const copy: Record<
     target: (target: string) => string;
     /** Latin "s" in every language: the value sits in a left-to-right number. */
     seconds: (n: string) => string;
-    labels?: Partial<StatGridLabels>;
   }
 > = {
   en: {
@@ -65,28 +64,6 @@ const copy: Record<
     target: (target) => `Target ${target}`,
     seconds: (n) => `${n}s`,
   },
-  he: {
-    locale: "he-IL",
-    title: "אוקטובר במבט אחד",
-    subtitle: "מתעדכן בזמן אמת מממשקי החיוב והשימוש",
-    stats: {
-      mrr: "הכנסה חודשית חוזרת",
-      active: "צוותים פעילים בשבוע",
-      latency: "זמן תגובה חציוני",
-      churn: "נטישת לקוחות",
-    },
-    lastWeek: "לעומת השבוע שעבר",
-    goal: (target) => `יעד ${ltr(target)}`,
-    target: (target) => `יעד ${ltr(target)}`,
-    seconds: (n) => `${n}s`,
-    labels: {
-      loading: "טוען סטטיסטיקות",
-      flat: "ללא שינוי",
-      better: ", שיפור",
-      worse: ", הרעה",
-      goalProgress: (percent, goal) => `${percent}% מתוך ${goal}`,
-    },
-  },
   ar: {
     locale: "ar",
     title: "أكتوبر في لمحة",
@@ -101,13 +78,6 @@ const copy: Record<
     goal: (target) => `الهدف ${ltr(target)}`,
     target: (target) => `المستهدف ${ltr(target)}`,
     seconds: (n) => `${n}s`,
-    labels: {
-      loading: "جارٍ تحميل الإحصاءات",
-      flat: "دون تغيير",
-      better: "، تحسّن",
-      worse: "، تراجع",
-      goalProgress: (percent, goal) => `${percent}% من ${goal}`,
-    },
   },
 };
 
@@ -128,8 +98,6 @@ function StatGridSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
     <StatGrid
       title={text.title}
       subtitle={text.subtitle}
-      locale={text.locale}
-      labels={text.labels}
       data={null}
       loading
       skeleton={{ count: 4 }}
@@ -201,8 +169,6 @@ function StatGridLiveDemo({
     <StatGrid
       title={text.title}
       subtitle={text.subtitle}
-      locale={text.locale}
-      labels={text.labels}
       sparklines={sparklines}
       data={stats}
     />

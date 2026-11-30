@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ChartScatter } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -65,6 +66,19 @@ const R = 2.4;
 const MAX_ROWS = 18;
 const AXIS = 22;
 
+function baseLabels(unit: string): DotHistogramLabels {
+  return {
+    loading: "Loading distribution",
+    count: (_, formatted) => `${formatted} ${unit}`,
+    median: "Median",
+    p95: "p95",
+    perDot: (count) => `1 dot = ${count}`,
+    summary: (count, median, p95) => `${count}, median ${median}, p95 ${p95}`,
+    instructions: (title) => `${title}. Use arrow keys to read columns.`,
+    range: (from, to, count) => `${from} to ${to}: ${count}`,
+  };
+}
+
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   // null until measured: the chart draws once at its real width, so entrance
@@ -115,20 +129,11 @@ function DotHistogramLoaded({
   format = (v) => `${+v.toFixed(2)}`,
   onSelect,
   labels: labelOverrides,
-  locale = "en-US",
+  locale: localeProp,
   className,
 }: Omit<DotHistogramProps, "values" | "loading"> & { values: Array<number> }) {
-  const labels: DotHistogramLabels = {
-    loading: "Loading distribution",
-    count: (_, formatted) => `${formatted} ${unit}`,
-    median: "Median",
-    p95: "p95",
-    perDot: (count) => `1 dot = ${count}`,
-    summary: (count, median, p95) => `${count}, median ${median}, p95 ${p95}`,
-    instructions: (title) => `${title}. Use arrow keys to read columns.`,
-    range: (from, to, count) => `${from} to ${to}: ${count}`,
-    ...labelOverrides,
-  };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("dot-histogram", baseLabels(unit), labelOverrides);
   const count = (n: number) => labels.count(n, String(n));
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
@@ -445,17 +450,7 @@ function DotHistogramSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<DotHistogramProps, "loading">) {
-  const labels: DotHistogramLabels = {
-    loading: "Loading distribution",
-    count: (_, formatted) => `${formatted} ${unit}`,
-    median: "Median",
-    p95: "p95",
-    perDot: (count) => `1 dot = ${count}`,
-    summary: (count, median, p95) => `${count}, median ${median}, p95 ${p95}`,
-    instructions: (title) => `${title}. Use arrow keys to read columns.`,
-    range: (from, to, count) => `${from} to ${to}: ${count}`,
-    ...labelOverrides,
-  };
+  const labels = useLabels("dot-histogram", baseLabels(unit), labelOverrides);
   const columns = Math.max(binCount, 1);
   // Stale samples decide only how tall the plot reserve is; their distribution
   // is never drawn. First-time loads use the tallest layout the chart can take.

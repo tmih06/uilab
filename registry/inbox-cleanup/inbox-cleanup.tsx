@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Broom, Check, Sparkle } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -239,7 +240,7 @@ function InboxCleanupSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<InboxCleanupProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("inbox-cleanup", defaultLabels, labelOverrides);
   const count = Math.max(1, skeleton?.count ?? senders?.length ?? 24);
   const height = 224;
   const width = 640;
@@ -460,13 +461,14 @@ function InboxCleanupLoaded({
   formatXTick = defaultXTick,
   formatYTick: formatYTickProp,
   intro = true,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<InboxCleanupProps, "senders" | "loading" | "skeleton"> & {
   senders: Array<InboxSender>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("inbox-cleanup", defaultLabels, labelOverrides);
   const formatOpenRate = formatOpenRateProp ?? defaultOpenRate(locale);
   const formatYTick = formatYTickProp ?? defaultYTick(locale);
   const reduce = useReducedMotion();

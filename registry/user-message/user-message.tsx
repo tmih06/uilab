@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowClockwise,
   Check,
@@ -106,7 +107,7 @@ export function UserMessage({
   labels: labelOverrides,
   className,
 }: UserMessageProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("user-message", defaultLabels, labelOverrides);
   const { content, attachments = [], sentAt, status = "sent", edited } = data;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(content);

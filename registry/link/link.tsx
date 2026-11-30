@@ -1,6 +1,9 @@
 // uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
+"use client";
+
+import { useLabels } from "@/components/ui/i18n";
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { buttonClasses } from "@/components/ui/action-button";
@@ -294,11 +297,11 @@ export type PagerProps = {
 
 /** Previous/next navigation as a responsive pair of surface-card links. */
 export function Pager({ prev, next, labels: labelOverrides, className }: PagerProps) {
+  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
+  const labels = useLabels("link.pager", defaultPagerLabels, labelOverrides);
   if (!prev && !next) {
     return null;
   }
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
-  const labels = { ...defaultPagerLabels, ...labelOverrides };
   return (
     <nav
       aria-label={labels.pagination}

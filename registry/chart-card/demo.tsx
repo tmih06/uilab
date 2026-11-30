@@ -4,7 +4,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ChartCard } from "./chart-card";
-import type { ChartCardLabels, ChartSeries, ChartType } from "./chart-card";
+import type { ChartSeries, ChartType } from "./chart-card";
 
 type Dataset = {
   title: string;
@@ -111,44 +111,14 @@ type Translation = {
   series?: Record<string, string>;
 };
 
-/** Model and plan names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Model and plan names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   Exclude<DemoLocale, "en">,
   {
     intl: string;
     sets: Record<ChartType, Translation>;
-    labels: Partial<ChartCardLabels>;
   }
 > = {
-  he: {
-    intl: "he-IL",
-    sets: {
-      bar: {
-        title: "הרשמות שבועיות",
-        subtitle: "עצמאי מול מכירות · 8 השבועות האחרונים",
-        series: { self: "הרשמה עצמאית", sales: "דרך מכירות" },
-      },
-      line: {
-        title: "זמן תגובה",
-        subtitle: `${ltr("opus-5.5")} · היום · ${ltr("p95")} אחרון`,
-      },
-      area: {
-        title: "טוקנים ביום",
-        subtitle: "קלט ופלט · אוקטובר",
-        series: { in: "קלט", out: "פלט" },
-      },
-      donut: { title: "הכנסות לפי תוכנית", subtitle: `${ltr("MRR")} באוקטובר` },
-    },
-    labels: {
-      loading: "טוען תרשים",
-      series: "סדרות",
-      label: "תווית",
-      total: "סה״כ",
-      instructions: (title) => `${title}. אפשר לעבור בין הערכים עם מקשי החיצים.`,
-      summary: (type, series, from, to) =>
-        `תרשים ${{ bar: "עמודות", line: "קו", area: "שטח", donut: "טבעת" }[type]} של ${series.join(", ")} מ־${from} עד ${to}`,
-    },
-  },
   ar: {
     intl: "ar",
     sets: {
@@ -167,15 +137,6 @@ const copy: Record<
         series: { in: "الإدخال", out: "الإخراج" },
       },
       donut: { title: "الإيرادات حسب الخطة", subtitle: `${ltr("MRR")} لشهر أكتوبر` },
-    },
-    labels: {
-      loading: "جارٍ تحميل المخطط",
-      series: "السلاسل",
-      label: "التسمية",
-      total: "الإجمالي",
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة القيم.`,
-      summary: (type, series, from, to) =>
-        `مخطط ${{ bar: "أعمدة", line: "خطي", area: "مساحي", donut: "حلقي" }[type]} لـ${series.join("، ")} من ${from} إلى ${to}`,
     },
   },
 };
@@ -229,7 +190,6 @@ function ChartCardSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       title={local?.title ?? set.title}
       subtitle={local?.subtitle ?? set.subtitle}
       total="0"
-      labels={text?.labels}
       data={null}
       loading
       skeleton={{ count: 2 }}
@@ -263,7 +223,6 @@ function ChartCardLiveDemo({
       total={set.total(state)}
       format={set.format}
       partialLast={set.partialLast}
-      labels={text?.labels}
       data={{
         labels:
           text && (type === "bar" || type === "area")

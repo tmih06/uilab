@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDown, ArrowUp, Check, CircleNotch, Flask, X } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useRef, useState } from "react";
@@ -235,13 +236,14 @@ function EvalResultsLoaded({
   onFilterChange,
   selectedId: selectedProp,
   onSelectCase,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<EvalResultsProps, "data" | "loading" | "skeleton"> & {
   data: NonNullable<EvalResultsProps["data"]>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("eval-results", defaultLabels, labelOverrides);
   const { cases } = data;
   const [filterState, setFilter] = useState<EvalFilter>("all");
   const [selectedState, setSelected] = useState<string | null>(null);
@@ -504,7 +506,7 @@ function EvalResultsSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<EvalResultsProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("eval-results", defaultLabels, labelOverrides);
   const gridCount = skeleton?.count ?? data?.cases.length ?? 60;
   const metricCount = skeleton?.metrics ?? (data ? (data.metrics?.length ?? 0) : 3);
   const regressedCount =
