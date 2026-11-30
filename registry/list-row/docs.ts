@@ -39,8 +39,9 @@ export const docs: ComponentDocs = {
     },
     {
       name: "listRowClasses",
-      type: '(options?: { shape?: "row" | "pill"; current?: boolean }) => string',
-      description: "The row look, for any other element.",
+      type: '(options?: { shape?: "row" | "pill"; current?: boolean; item?: boolean }) => string',
+      description:
+        "The row look, for any other element. `item` is for a menu or select choice.",
     },
   ],
 };

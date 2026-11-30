@@ -19,6 +19,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
+import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type JsonValue =
@@ -510,15 +511,7 @@ function JsonViewerLoaded({
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
 function TextLine({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
-        className,
-      )}
-    />
-  );
+  return <span aria-hidden="true" className={cn(skeleton, className)} />;
 }
 
 // Deterministic nesting and widths — branches open and close like real JSON,

@@ -22,6 +22,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit, spring } from "@/lib/motion-tokens";
+import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ConfirmationItem = {
@@ -430,15 +431,7 @@ function Done({
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<h3>`. */
 function TextLine({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
-        className,
-      )}
-    />
-  );
+  return <span aria-hidden="true" className={cn(skeleton, className)} />;
 }
 
 // Deterministic variation, so rows don't all end at the same edge.

@@ -10,6 +10,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
+import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type IsoSeries = {
@@ -616,7 +617,7 @@ function IsoBarsLoaded({
             </AnimatePresence>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <div className={legendRow}>
             {rows.map((r, i) => (
               <span key={r.row} className="contents">
                 {i > 0 && (

@@ -14,6 +14,7 @@ import {
 } from "@ui-sdk/react/popover";
 import { isValidElement, useState } from "react";
 import { IconButton } from "@/components/ui/action-button";
+import { popup } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type PopoverProps = {
@@ -77,7 +78,8 @@ export function Popover({
         aria-label={typeof title === "string" ? title : undefined}
         data-instant={instant || undefined}
         className={cn(
-          "z-50 w-72 origin-(--transform-origin) rounded-[1.25rem] bg-surface-inset p-3 text-sm text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] transition-[opacity,scale] duration-[180ms] ease-ui-out outline-none data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-[120ms] data-instant:transition-none data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]",
+          popup,
+          "w-72 rounded-[1.25rem] p-3 text-sm duration-[180ms] data-ending-style:duration-[120ms]",
           className,
         )}
       >

@@ -14,6 +14,7 @@ import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
+import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type Slot = {
@@ -429,15 +430,7 @@ function SlotPickerLoaded({
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
 function TextLine({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "block animate-pulse rounded-lg bg-tint motion-reduce:animate-none",
-        className,
-      )}
-    />
-  );
+  return <span aria-hidden="true" className={cn(skeleton, className)} />;
 }
 
 function SlotPickerSkeleton({

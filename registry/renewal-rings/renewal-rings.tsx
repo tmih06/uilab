@@ -21,6 +21,7 @@ import {
   instant,
   spring,
 } from "@/lib/motion-tokens";
+import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type RenewalContract = {
@@ -814,10 +815,7 @@ function RenewalRingsLoaded({
                 </div>
               </div>
 
-              <ul
-                aria-hidden="true"
-                className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
-              >
+              <ul aria-hidden="true" className={cn(legendRow, "justify-center")}>
                 <li className="flex items-center gap-1.5">
                   <span className="h-1.5 w-3.5 rounded-full bg-foreground/55" />
                   {labels.term}
@@ -1050,10 +1048,7 @@ function RenewalRingsSkeleton({
                 </div>
               </div>
 
-              <ul
-                aria-hidden="true"
-                className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground"
-              >
+              <ul aria-hidden="true" className={cn(legendRow, "justify-center")}>
                 <li className="flex items-center gap-1.5">
                   <span className="h-1.5 w-3.5 rounded-full bg-foreground/20" />
                   {labels.term}

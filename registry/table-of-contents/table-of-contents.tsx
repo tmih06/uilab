@@ -5,6 +5,7 @@
 
 import { useLabels } from "@/components/ui/i18n";
 import { useEffect, useRef, useState } from "react";
+import { listRowClasses } from "@/components/ui/list-row";
 import { cn } from "@/lib/utils";
 
 export type TocItem = { id: string; title: string };
@@ -141,10 +142,8 @@ export function TableOfContents({
                 setActiveId(item.id);
               }}
               className={cn(
-                "block rounded-full px-3 py-1 transition-colors",
-                active === item.id
-                  ? "bg-tint text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                listRowClasses({ shape: "pill", current: active === item.id }),
+                "text-sm",
               )}
             >
               {item.title}

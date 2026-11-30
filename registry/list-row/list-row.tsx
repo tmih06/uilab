@@ -14,20 +14,28 @@ export type ListRowShape = "row" | "pill";
  * of contents entries. Rows sit inside a surface, so their states are tints.
  * Put it on a link, a button or a ui-sdk item, whose highlight and selection
  * attributes it already styles.
+ *
+ * `item` is for a choice in a menu or select: full-strength text, and a
+ * highlight that follows the keyboard at once.
  */
 export function listRowClasses({
   shape = "row",
   current = false,
-}: { shape?: ListRowShape; current?: boolean } = {}) {
+  item = false,
+}: { shape?: ListRowShape; current?: boolean; item?: boolean } = {}) {
   return cn(
     "flex w-full min-w-0 items-center gap-2.5 text-start select-none",
     shape === "pill" ? cn(radius.control, "px-3 py-1") : cn(radius.row, "px-2.5 py-1.5"),
     textSize.body,
-    transition,
     tint.states,
-    current
-      ? cn("text-foreground", tint.selected)
-      : cn("text-muted-foreground hover:text-foreground", tint.hover),
+    item
+      ? "relative cursor-default text-foreground outline-none"
+      : cn(
+          transition,
+          current
+            ? cn("text-foreground", tint.selected)
+            : cn("text-muted-foreground hover:text-foreground", tint.hover),
+        ),
   );
 }
 

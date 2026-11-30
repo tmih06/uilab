@@ -28,6 +28,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/modal-sheet";
 import { shellFrame } from "@/components/ui/surface";
+import { listRowClasses } from "@/components/ui/list-row";
 import { cn } from "@/lib/utils";
 
 export type CommandPaletteItem = {
@@ -65,8 +66,7 @@ const defaultLabels: CommandPaletteLabels = {
   empty: "No results.",
 };
 
-const row =
-  "group flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-tint";
+const row = cn(listRowClasses({ item: true }), "group cursor-pointer py-2 text-sm");
 
 // When any row in a group has an icon, rows without one keep an empty icon
 // column so every label starts on the same line.

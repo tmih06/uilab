@@ -15,7 +15,13 @@ import {
 } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import {
+  IconTile,
+  Panel,
+  Shell,
+  ShellHeader,
+  shellHeader,
+} from "@/components/ui/surface";
 import { spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -680,7 +686,7 @@ function EvalRaceSkeleton({
 
   return (
     <Shell className={cn("max-w-xl", className)}>
-      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+      <div className={shellHeader}>
         <IconTile icon={FlagCheckered} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-[0.9375rem] font-medium">{title}</h3>

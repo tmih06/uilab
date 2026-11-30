@@ -10,7 +10,13 @@ import { MotionConfig, motion } from "motion/react";
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
-import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import {
+  IconTile,
+  Panel,
+  Shell,
+  ShellHeader,
+  shellHeader,
+} from "@/components/ui/surface";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -452,7 +458,7 @@ function SourcePanelSkeleton({
   return (
     <Shell aria-label={name}>
       {/* Same spacing as ShellHeader, with placeholders where the counts will be. */}
-      <div className="flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3">
+      <div className={shellHeader}>
         <IconTile icon={BookOpenText} />
         <div className="min-w-0 flex-1">
           <Skeleton className="h-4 w-24" />

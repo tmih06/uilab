@@ -63,6 +63,9 @@ export function IconTile({
   );
 }
 
+/** The header row's spacing, for a header `ShellHeader` cannot express. */
+export const shellHeader = "flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3";
+
 export type ShellHeaderProps = Omit<DivProps, "title"> & {
   icon?: Icon;
   title: React.ReactNode;
@@ -87,10 +90,7 @@ export function ShellHeader({
   ...props
 }: ShellHeaderProps) {
   return (
-    <div
-      className={cn("flex items-center gap-3 ps-1.5 pe-3.5 pt-1.5 pb-3", className)}
-      {...props}
-    >
+    <div className={cn(shellHeader, className)} {...props}>
       {icon && <IconTile icon={icon} />}
       <div className={cn("min-w-0 flex-1", !icon && "ps-2")}>
         <Heading className={cn("truncate font-medium", textSize.title)}>{title}</Heading>
