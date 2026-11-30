@@ -7,7 +7,7 @@ import { useLabels } from "@/components/ui/i18n";
 import { At, FileText, Paperclip, Repeat, X } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit as leave, spring as slide } from "@/lib/motion-tokens";
@@ -350,18 +350,17 @@ export function AgentComposer({
               </motion.p>
             )}
             {currentModel && (
-              <button
-                type="button"
+              <Pressable
                 title={`${currentModel.name}${currentModel.description ? ` — ${currentModel.description}` : ""}`}
                 aria-label={labels.switchModel(currentModel.name)}
                 onClick={() =>
                   setModel(models[(models.indexOf(currentModel) + 1) % models.length].id)
                 }
-                className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-xs text-muted-foreground transition-[color,scale] duration-150 ease-ui-out hover:text-foreground active:scale-[0.97]"
+                className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
               >
                 {currentModel.id}
                 <Repeat weight="fill" className="size-3" aria-hidden="true" />
-              </button>
+              </Pressable>
             )}
           </div>
         )}
@@ -439,14 +438,14 @@ export function AgentComposer({
                       event.target.value = "";
                     }}
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="quiet"
+                    icon={Paperclip}
                     onClick={() => fileInput.current?.click()}
-                    className="flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-tint hover:text-foreground active:scale-[0.97]"
+                    className="h-7 gap-1.5 px-2 text-xs"
                   >
-                    <Paperclip weight="fill" className="size-3.5" aria-hidden="true" />
                     {context.length ? labels.add : labels.addContext}
-                  </button>
+                  </Button>
                 </li>
               )}
               {total > 0 && (

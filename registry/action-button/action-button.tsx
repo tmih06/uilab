@@ -73,6 +73,69 @@ export function buttonClasses({
   return cn(base, iconOnly ? sizes[size].icon : sizes[size].base, variants[variant]);
 }
 
+export type PressableProps = React.ComponentProps<"button"> & {
+  /** The press scale. Off for chart marks and rows with a stretched hit area. */
+  press?: boolean;
+};
+
+/**
+ * A button with no shape of its own, for cards, rows, cells and chart marks. It
+ * brings the type, transition, press and disabled look; the caller draws it.
+ */
+export function Pressable({
+  press: presses = true,
+  type = "button",
+  className,
+  ...props
+}: PressableProps) {
+  return (
+    <button
+      // oxlint-disable-next-line react/button-has-type -- type is destructured with a safe button default
+      type={type}
+      className={cn(transition, presses && press, disabledLook, className)}
+      {...props}
+    />
+  );
+}
+
+export type ToggleButtonProps = PressableProps & {
+  pressed: boolean;
+  /**
+   * `tint` marks what is shown, such as a legend entry; `strong` inverts, for a
+   * choice being made.
+   */
+  variant?: "tint" | "strong";
+};
+
+/** A pill that stays pressed. */
+export function ToggleButton({
+  pressed,
+  variant = "tint",
+  className,
+  ...props
+}: ToggleButtonProps) {
+  return (
+    <Pressable
+      aria-pressed={pressed}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 px-3",
+        controlHeight.sm,
+        radius.control,
+        textSize.body,
+        variant === "strong"
+          ? pressed
+            ? "bg-foreground text-background"
+            : cn(solid.rest, solid.hover)
+          : pressed
+            ? cn("text-foreground", tint.selected)
+            : "text-muted-foreground hover:text-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export type ButtonProps = React.ComponentProps<"button"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;

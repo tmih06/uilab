@@ -16,7 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/action-button";
+import { IconButton, Pressable } from "@/components/ui/action-button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { enter, exit, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -188,11 +188,10 @@ function ImageTile({
 }) {
   const labels = useContext(Labels);
   return (
-    <button
-      type="button"
+    <Pressable
       onClick={onOpen}
       aria-label={labels.open(a.name)}
-      className="relative block size-20 overflow-hidden rounded-2xl bg-tint transition-[scale] duration-150 ease-out active:scale-[0.97]"
+      className="relative block size-20 overflow-hidden rounded-2xl bg-tint"
     >
       <img
         src={a.src}
@@ -218,7 +217,7 @@ function ImageTile({
           <span className="sr-only">{labels.uploadFailed}</span>
         </span>
       )}
-    </button>
+    </Pressable>
   );
 }
 
@@ -265,14 +264,13 @@ function FileTile({
           <span className="flex flex-col items-start gap-0.5 text-xs text-negative">
             <span className="max-w-full truncate">{a.error ?? labels.uploadFailed}</span>
             {onRetry && (
-              <button
-                type="button"
+              <Pressable
                 onClick={() => onRetry(a)}
-                className="-ms-1.5 inline-flex h-5 items-center gap-1 rounded-full px-1.5 font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-negative/15 active:scale-[0.97]"
+                className="-ms-1.5 inline-flex h-5 items-center gap-1 rounded-full px-1.5 font-medium hover:bg-negative/15"
               >
                 <ArrowClockwise weight="bold" className="size-3" aria-hidden="true" />
                 {labels.retry}
-              </button>
+              </Pressable>
             )}
           </span>
         ) : (

@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/action-button";
+import { IconButton, Pressable } from "@/components/ui/action-button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -442,18 +442,18 @@ function JsonViewerLoaded({
                         !branch && "invisible",
                       )}
                     />
-                    <button
-                      type="button"
+                    <Pressable
+                      press={false}
                       tabIndex={-1}
                       title={labels.copyPath(n.path)}
                       onClick={(e) => {
                         e.stopPropagation();
                         void copy("path", n.path, `p:${n.path}`);
                       }}
-                      className="max-w-[45%] shrink-0 truncate rounded px-0.5 text-[#0550ae] transition-colors hover:bg-tint dark:text-[#79c0ff]"
+                      className="max-w-[45%] shrink-0 truncate rounded px-0.5 text-[#0550ae] hover:bg-tint dark:text-[#79c0ff]"
                     >
                       <Highlight text={label} query={query} />
-                    </button>
+                    </Pressable>
                     <span className="text-muted-foreground">:</span>
                     <span
                       className={cn(

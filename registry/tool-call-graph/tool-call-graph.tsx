@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { Pressable } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Robot, TreeStructure } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -503,8 +504,7 @@ function ToolCallGraphLoaded({
                     : "text-muted-foreground";
                 return (
                   <li key={t.id}>
-                    <button
-                      type="button"
+                    <Pressable
                       dir={textDir(rtl)}
                       aria-label={labels.node(
                         t.label,
@@ -518,7 +518,7 @@ function ToolCallGraphLoaded({
                       onFocus={() => setActive(t.id)}
                       onBlur={() => setActive(null)}
                       onClick={() => onSelect?.(t.id)}
-                      className="relative flex w-full items-center gap-2.5 rounded-xl bg-[color-mix(in_oklab,var(--foreground)_4%,var(--surface-inset))] ps-3 pe-2.5 text-start transition-[background-color,scale] duration-150 ease-ui-out outline-none hover:bg-[color-mix(in_oklab,var(--foreground)_7%,var(--surface-inset))] focus-visible:bg-[color-mix(in_oklab,var(--foreground)_8%,var(--surface-inset))] active:scale-[0.98] @max-md:ps-2.5"
+                      className="relative flex w-full items-center gap-2.5 rounded-xl bg-[color-mix(in_oklab,var(--foreground)_4%,var(--surface-inset))] ps-3 pe-2.5 text-start outline-none hover:bg-[color-mix(in_oklab,var(--foreground)_7%,var(--surface-inset))] focus-visible:bg-[color-mix(in_oklab,var(--foreground)_8%,var(--surface-inset))] active:scale-[0.98] @max-md:ps-2.5"
                       style={{ height: ROW }}
                     >
                       {isHot && (
@@ -598,7 +598,7 @@ function ToolCallGraphLoaded({
                         <bdi dir="ltr">{percent(t.errorRate)}</bdi>
                         <span className="@max-md:hidden">&nbsp;{labels.err}</span>
                       </span>
-                    </button>
+                    </Pressable>
                   </li>
                 );
               })}

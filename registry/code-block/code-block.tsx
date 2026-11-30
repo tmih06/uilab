@@ -7,7 +7,7 @@ import { useLabels } from "@/components/ui/i18n";
 import { Check, Copy, TextAlignLeft } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { CopyButton, IconButton } from "@/components/ui/action-button";
+import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
@@ -280,30 +280,29 @@ export function CodeBlock({
                 exit={{ opacity: 0, transition: exit }}
                 className="absolute inset-x-0 bottom-0 flex h-24 items-end justify-center bg-gradient-to-t from-surface-inset via-surface-inset/80 to-transparent pb-3"
               >
-                <button
-                  type="button"
+                <Button
+                  variant="raised"
                   aria-controls={id}
                   aria-expanded={false}
                   onClick={() => setExpanded(true)}
-                  className="h-8 rounded-full bg-surface-raised px-3.5 text-[0.8125rem] font-medium transition-[background-color,scale] duration-150 ease-out hover:bg-surface-hover active:scale-[0.97]"
                 >
                   {labels.showAll(lines.length)}
-                </button>
+                </Button>
               </motion.div>
             )}
           </AnimatePresence>
         </Panel>
         {collapsible && expanded && (
           <div className="flex justify-center pt-1.5">
-            <button
-              type="button"
+            <Button
+              variant="quiet"
               aria-controls={id}
               aria-expanded
               onClick={() => setExpanded(false)}
-              className="h-7 rounded-full px-3 text-xs text-muted-foreground transition-[color,scale] duration-150 ease-out hover:text-foreground active:scale-[0.97]"
+              className="h-7 px-3 text-xs"
             >
               {labels.collapse}
-            </button>
+            </Button>
           </div>
         )}
         <p role="status" aria-live="polite" className="sr-only">

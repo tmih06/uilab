@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { ToggleButton } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import { ChartBar, ChartDonut, ChartLine, ChartLineUp } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -260,10 +261,9 @@ function ChartCardLoaded({
               {series.map((s) => {
                 const on = !hidden.includes(s.id);
                 return (
-                  <button
+                  <ToggleButton
                     key={s.id}
-                    type="button"
-                    aria-pressed={on}
+                    pressed={on}
                     onClick={() =>
                       setHidden((h) =>
                         on
@@ -274,10 +274,9 @@ function ChartCardLoaded({
                       )
                     }
                     className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs transition-[background-color,color,opacity,scale] duration-150 ease-out active:scale-[0.97]",
-                      on
-                        ? "bg-tint text-foreground"
-                        : "text-muted-foreground opacity-60 hover:opacity-100",
+                      "h-7 px-2.5 text-xs",
+
+                      !on && "opacity-60 hover:opacity-100",
                     )}
                   >
                     <span
@@ -289,7 +288,7 @@ function ChartCardLoaded({
                       }}
                     />
                     {s.label}
-                  </button>
+                  </ToggleButton>
                 );
               })}
             </div>

@@ -3,6 +3,8 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { listRowClasses } from "@/components/ui/list-row";
+import { Pressable } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDown, ArrowUp, Check, CircleNotch, Flask, X } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -379,12 +381,11 @@ function EvalResultsLoaded({
                     const Icon = s.icon;
                     const dim = !match(c.status);
                     return (
-                      <button
+                      <Pressable
                         key={c.id}
                         ref={(el) => {
                           cells.current[i] = el;
                         }}
-                        type="button"
                         role="gridcell"
                         tabIndex={i === focus ? 0 : -1}
                         aria-selected={c.id === selectedId}
@@ -393,7 +394,7 @@ function EvalResultsLoaded({
                         onFocus={() => setFocus(i)}
                         onClick={(e) => select(c, e.detail === 0)}
                         className={cn(
-                          "flex aspect-square items-center justify-center rounded-[5px] transition-[background-color,opacity,scale] duration-200 ease-ui-out active:scale-[0.92] motion-reduce:transition-none",
+                          "flex aspect-square items-center justify-center rounded-[5px] duration-200 active:scale-[0.92] motion-reduce:transition-none",
                           s.cell,
                           dim && "opacity-20",
                           // Selection changes the shape, not an outline.
@@ -411,7 +412,7 @@ function EvalResultsLoaded({
                             aria-hidden="true"
                           />
                         )}
-                      </button>
+                      </Pressable>
                     );
                   })}
                 </div>
@@ -650,10 +651,12 @@ function Compare({
         <ul>
           {regressed.map((c) => (
             <li key={c.id}>
-              <button
-                type="button"
+              <Pressable
                 onClick={(e) => onSelect(c, e.detail === 0)}
-                className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-start transition-[background-color,scale] duration-150 ease-ui-out hover:bg-tint-soft active:scale-[0.99]"
+                className={cn(
+                  listRowClasses(),
+                  "gap-2 px-2 py-2 text-foreground active:scale-[0.99]",
+                )}
               >
                 <ArrowDown
                   weight="bold"
@@ -668,7 +671,7 @@ function Compare({
                     {c.score.toFixed(2)}
                   </span>
                 )}
-              </button>
+              </Pressable>
             </li>
           ))}
         </ul>

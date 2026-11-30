@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { buttonClasses, Pressable } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowRight,
@@ -507,9 +508,8 @@ function ModelPickerLoaded({
     <Labels.Provider value={labels}>
       <MotionConfig reducedMotion="user">
         <div ref={root} className={cn("relative inline-flex", className)}>
-          <button
+          <Pressable
             ref={trigger}
-            type="button"
             aria-haspopup="listbox"
             aria-expanded={open}
             aria-controls={open ? listId : undefined}
@@ -526,7 +526,10 @@ function ModelPickerLoaded({
               setKeyboard(event.detail === 0);
               setOpenTo(!open, true);
             }}
-            className="inline-flex h-8 max-w-[14rem] min-w-0 items-center gap-1.5 rounded-full bg-tint ps-1.5 pe-2.5 text-[0.8125rem] font-medium text-foreground transition-colors duration-150 outline-none select-none hover:bg-tint-strong focus-visible:bg-tint-strong aria-expanded:bg-tint-strong"
+            className={cn(
+              buttonClasses({ variant: "raised" }),
+              "max-w-[14rem] min-w-0 shrink gap-1.5 ps-1.5 pe-2.5 outline-none focus-visible:bg-surface-focus aria-expanded:bg-surface-focus",
+            )}
           >
             {selected && <Monogram provider={selected.provider} />}
             <span className="min-w-0 truncate">{selected?.name ?? labels.choose}</span>
@@ -538,7 +541,7 @@ function ModelPickerLoaded({
                 open && side === "top" && "rotate-180",
               )}
             />
-          </button>
+          </Pressable>
 
           <AnimatePresence>
             {open && (

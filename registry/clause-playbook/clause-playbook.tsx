@@ -18,7 +18,7 @@ import {
 } from "@ui-sdk/react/select";
 import { createContext, useContext, useId, useRef, useState } from "react";
 import { Switch } from "@/components/ui/choice-controls";
-import { Button } from "@/components/ui/action-button";
+import { Button, IconButton } from "@/components/ui/action-button";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -890,14 +890,14 @@ function ClausePlaybookLoaded({
                 {edits ? labels.pending : labels.live}
               </p>
               {onDiscard && (
-                <button
-                  type="button"
+                <Button
+                  variant="quiet"
                   disabled={!edits}
                   onClick={discard}
-                  className={cn(pressable, "px-3.5 text-foreground hover:bg-tint")}
+                  className="text-foreground"
                 >
                   {labels.discard}
-                </button>
+                </Button>
               )}
               {onApply && (
                 <Button
@@ -917,9 +917,6 @@ function ClausePlaybookLoaded({
     </Labels.Provider>
   );
 }
-
-const pressable =
-  "inline-flex h-8 shrink-0 items-center rounded-full text-[0.8125rem] font-medium outline-none transition-[background-color,scale,opacity] duration-150 ease-ui-out focus-visible:bg-tint-strong active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
 
 function Swatch({ hatched, className }: { hatched?: boolean; className?: string }) {
   return (
@@ -1041,8 +1038,6 @@ function Stepper({
 }) {
   const labels = useContext(Labels);
   const { min = -Infinity, max = Infinity, step = 1, format = String } = setting;
-  const button =
-    "flex size-7 items-center justify-center rounded-full text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 ease-ui-out hover:bg-tint hover:text-foreground focus-visible:bg-tint-strong active:scale-[0.97] disabled:pointer-events-none disabled:opacity-35";
   const next = (d: number) => +clamp(value + d, min, max).toFixed(6);
   return (
     <div
@@ -1050,27 +1045,27 @@ function Stepper({
       aria-labelledby={labelId}
       className="flex shrink-0 items-center rounded-full bg-tint p-0.5"
     >
-      <button
-        type="button"
-        aria-label={labels.decrease}
+      <IconButton
+        size="xs"
+        icon={Minus}
+        iconWeight="bold"
+        label={labels.decrease}
         disabled={value <= min}
         onClick={() => onChange(next(-step))}
-        className={button}
-      >
-        <Minus weight="bold" className="size-3" />
-      </button>
+        className="size-7"
+      />
       <span className="min-w-9 text-center font-mono text-[0.8125rem] tabular-nums">
         <RollingNumber value={format(value)} />
       </span>
-      <button
-        type="button"
-        aria-label={labels.increase}
+      <IconButton
+        size="xs"
+        icon={Plus}
+        iconWeight="bold"
+        label={labels.increase}
         disabled={value >= max}
         onClick={() => onChange(next(step))}
-        className={button}
-      >
-        <Plus weight="bold" className="size-3" />
-      </button>
+        className="size-7"
+      />
     </div>
   );
 }

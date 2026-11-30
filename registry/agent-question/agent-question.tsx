@@ -15,7 +15,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { Button } from "@/components/ui/action-button";
+import { Button, Pressable } from "@/components/ui/action-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Shell } from "@/components/ui/surface";
 import { enter, exit as leave } from "@/lib/motion-tokens";
@@ -295,12 +295,11 @@ export function AgentQuestion({
                       )}
                     </motion.form>
                   ) : (
-                    <button
-                      type="button"
+                    <Pressable
                       data-card
                       tabIndex={-1}
                       onClick={() => setWriting(true)}
-                      className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface-inset/50 p-3.5 text-start text-sm text-muted-foreground transition-[color,background-color,scale] duration-150 ease-ui-out hover:bg-surface-inset hover:text-foreground active:scale-[0.98]"
+                      className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface-inset/50 p-3.5 text-start text-sm text-muted-foreground hover:bg-surface-inset hover:text-foreground active:scale-[0.98]"
                     >
                       <PencilSimpleLine
                         weight="fill"
@@ -308,7 +307,7 @@ export function AgentQuestion({
                         aria-hidden="true"
                       />
                       {labels.somethingElse}
-                    </button>
+                    </Pressable>
                   ))}
               </div>
             ) : (
@@ -467,20 +466,19 @@ function Card({
           {content}
         </div>
       ) : (
-        <button
-          type="button"
+        <Pressable
           data-card
           role={role}
           aria-checked={checked}
           className={cn(
             base,
-            "w-full transition-[background-color,scale] duration-150 ease-ui-out hover:bg-surface-raised/60 active:scale-[0.98]",
+            "w-full hover:bg-surface-raised/60 active:scale-[0.98]",
             checked && "hover:bg-brand/15",
           )}
           {...props}
         >
           {content}
-        </button>
+        </Pressable>
       )}
     </motion.div>
   );

@@ -8,7 +8,7 @@ import { CaretRight, Check, Folder } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { Button } from "@/components/ui/action-button";
+import { Button, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -489,9 +489,8 @@ function FileChangesLoaded({
       className="flex [scrollbar-width:none] gap-1 overflow-x-auto px-1 pb-1.5 [&::-webkit-scrollbar]:hidden"
     >
       {data.map((f) => (
-        <button
+        <Pressable
           key={f.id}
-          type="button"
           role="tab"
           aria-selected={f.id === selected?.id}
           onClick={() => {
@@ -499,7 +498,7 @@ function FileChangesLoaded({
             setSelectedId(f.id);
           }}
           className={cn(
-            "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] transition-[background-color,color,scale] duration-150 ease-out active:scale-[0.97]",
+            "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.8125rem]",
             f.id === selected?.id
               ? "bg-surface-raised"
               : "text-muted-foreground hover:bg-tint-soft",
@@ -508,7 +507,7 @@ function FileChangesLoaded({
           <StatusBadge status={f.status} />
           {split(f.path).name}
           <Counts hunks={f.hunks} />
-        </button>
+        </Pressable>
       ))}
     </div>
   );

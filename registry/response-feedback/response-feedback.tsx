@@ -15,7 +15,12 @@ import {
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
-import { Button } from "@/components/ui/action-button";
+import {
+  Button,
+  buttonClasses,
+  Pressable,
+  ToggleButton,
+} from "@/components/ui/action-button";
 import { Panel, Shell } from "@/components/ui/surface";
 import { TextArea } from "@/components/ui/text-field";
 import { EASE_OUT, enter, exit, spring } from "@/lib/motion-tokens";
@@ -114,9 +119,6 @@ export const emptyFeedback: Feedback = {
   status: "idle",
 };
 
-const press =
-  "transition-[background-color,color,scale] duration-150 ease-ui-out active:scale-[0.97]";
-
 /** Small round icon button for the inline action row. */
 const iconButton = (
   label: string,
@@ -124,19 +126,17 @@ const iconButton = (
   onClick: (e: MouseEvent) => void,
   icon: ReactNode,
 ) => (
-  <button
-    type="button"
+  <Pressable
     aria-label={label}
     aria-pressed={pressed}
     onClick={onClick}
     className={cn(
-      "flex size-8 items-center justify-center rounded-full hover:bg-tint hover:text-foreground",
-      pressed ? "bg-tint text-foreground" : "text-muted-foreground",
-      press,
+      buttonClasses({ variant: "quiet", iconOnly: true }),
+      pressed && "bg-tint text-foreground",
     )}
   >
     {icon}
-  </button>
+  </Pressable>
 );
 
 export function ResponseFeedback({
@@ -245,22 +245,15 @@ export function ResponseFeedback({
         {reasons.map((reason) => {
           const on = fb.reasons.includes(reason);
           return (
-            <button
+            <ToggleButton
               key={reason}
-              type="button"
-              aria-pressed={on}
+              variant="strong"
+              pressed={on}
               onClick={() => toggleReason(reason)}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem]",
-                on
-                  ? "bg-foreground text-background"
-                  : "bg-surface-raised hover:bg-surface-hover",
-                press,
-              )}
             >
               {on && <Check weight="bold" className="size-3.5" aria-hidden="true" />}
               {reason}
-            </button>
+            </ToggleButton>
           );
         })}
       </div>
@@ -336,9 +329,8 @@ export function ResponseFeedback({
                       const label = labels.scale[n - 1];
                       const on = fb.rating === n;
                       return (
-                        <button
+                        <Pressable
                           key={n}
-                          type="button"
                           role="radio"
                           aria-checked={on}
                           onClick={() => {
@@ -350,7 +342,6 @@ export function ResponseFeedback({
                             on
                               ? "bg-foreground text-background"
                               : "bg-tint-soft hover:bg-tint",
-                            press,
                           )}
                         >
                           <span className="font-mono text-sm tabular-nums">{n}</span>
@@ -362,7 +353,7 @@ export function ResponseFeedback({
                           >
                             {label}
                           </span>
-                        </button>
+                        </Pressable>
                       );
                     })}
                   </div>

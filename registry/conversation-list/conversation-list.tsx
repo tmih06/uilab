@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { listRowClasses } from "@/components/ui/list-row";
 import { useLabels } from "@/components/ui/i18n";
 import {
   Archive,
@@ -25,7 +26,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Menu } from "@/components/ui/action-menu";
 import type { MenuGroup, MenuItem } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -359,16 +360,14 @@ function ConversationListLoaded({
                             }}
                           />
                         ) : (
-                          <button
-                            type="button"
+                          <Pressable
                             data-row
                             aria-current={c.id === activeId ? "page" : undefined}
                             onClick={() => onSelect?.(c)}
                             className={cn(
-                              "flex h-9 w-full items-center gap-2 rounded-xl ps-2.5 pe-9 text-start text-[0.8125rem] transition-[background-color,scale] duration-150 ease-out active:scale-[0.99]",
-                              c.id === activeId
-                                ? "bg-surface-raised font-medium"
-                                : "text-foreground/80 hover:bg-tint-soft",
+                              listRowClasses({ current: c.id === activeId }),
+                              "h-9 gap-2 pe-9 active:scale-[0.99]",
+                              c.id === activeId ? "font-medium" : "text-foreground/80",
                             )}
                           >
                             <span className="min-w-0 flex-1 truncate">{c.title}</span>
@@ -379,7 +378,7 @@ function ConversationListLoaded({
                                 className="text-brand"
                               />
                             )}
-                          </button>
+                          </Pressable>
                         )}
                         {renaming !== c.id && (
                           <RowMenu
@@ -414,10 +413,10 @@ function ConversationListLoaded({
                     removed.conversation.title,
                   )}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="raised"
                   onClick={() => setRemoved(null)}
-                  className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-surface-raised px-2.5 font-medium transition-[background-color,scale] duration-150 ease-out active:scale-[0.97]"
+                  className="h-7 gap-1 px-2.5"
                 >
                   <ArrowUUpLeft
                     weight="bold"
@@ -425,7 +424,7 @@ function ConversationListLoaded({
                     aria-hidden="true"
                   />
                   {labels.undo}
-                </button>
+                </Button>
               </motion.div>
             )}
           </AnimatePresence>

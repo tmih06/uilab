@@ -2,47 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
 
 /*
- * Keeps components built from the shared bricks and recipes. A new component
- * is checked from the start. `legacy` lists the ones not yet moved over: take a
- * slug out as you move it, and never add one.
+ * Keeps every component built from the shared bricks and recipes, so a look
+ * is changed in one place.
  */
-const legacy = new Set([
-  "agent-composer",
-  "agent-question",
-  "artifact-panel",
-  "attachment-preview",
-  "background-agents",
-  "chart-card",
-  "chat-thread",
-  "checkpoint-timeline",
-  "clause-playbook",
-  "code-block",
-  "command-palette",
-  "conversation-list",
-  "data-table",
-  "date-field",
-  "deploy-timeline",
-  "diverging-bars",
-  "eval-results",
-  "file-changes",
-  "json-viewer",
-  "mcp-servers",
-  "message-branches",
-  "message-log",
-  "model-picker",
-  "prompt-suggestions",
-  "response-feedback",
-  "result-carousel",
-  "run-trace",
-  "slot-picker",
-  "source-list",
-  "streaming-message",
-  "tone-rewrite",
-  "tool-approval-queue",
-  "tool-call-block",
-  "tool-call-graph",
-  "usage-summary",
-]);
 
 /** The files that define the looks themselves. */
 const sources = new Set(["recipes", "motion-tokens"]);
@@ -80,13 +42,6 @@ function broken(slug: string) {
 
 describe("shared recipes", () => {
   test("components do not restate the shared looks", () => {
-    expect(slugs.filter((slug) => !legacy.has(slug)).flatMap(broken)).toEqual([]);
-  });
-
-  test("the legacy list holds only components still to move", () => {
-    const done = [...legacy].filter(
-      (slug) => !slugs.includes(slug) || !broken(slug).length,
-    );
-    expect(done).toEqual([]);
+    expect(slugs.flatMap(broken)).toEqual([]);
   });
 });

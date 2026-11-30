@@ -20,7 +20,7 @@ import {
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { Button } from "@/components/ui/action-button";
+import { Button, Pressable } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
@@ -361,13 +361,13 @@ function ToolApprovalQueueLoaded({
                     <span className="font-medium text-brand tabular-nums">
                       {labels.selected(<RollingNumber value={String(bulk.length)} />)}
                     </span>
-                    <button
-                      type="button"
+                    <Pressable
+                      press={false}
                       onClick={() => setSelected([])}
-                      className="text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       {labels.clear}
-                    </button>
+                    </Pressable>
                     <Button
                       className="ms-auto"
                       onClick={() => decide(bulk, "denied", "once")}

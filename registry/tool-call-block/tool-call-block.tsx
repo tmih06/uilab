@@ -15,7 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useState } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
 import {
   EASE_OUT,
@@ -112,15 +112,14 @@ export function ToolCallBlock({
   return (
     <MotionConfig reducedMotion="user">
       <Shell className={cn("max-w-xl overflow-hidden rounded-[1.125rem] p-1", className)}>
-        <button
-          type="button"
+        <Pressable
           aria-expanded={open}
           aria-controls={panelId}
           onClick={(e) => {
             setViaKeys(e.detail === 0);
             setOpen((o) => !o);
           }}
-          className="flex w-full items-center gap-2.5 rounded-[0.875rem] py-1.5 ps-1.5 pe-2.5 text-start text-sm transition-[background-color,scale] duration-150 ease-out hover:bg-tint-faint active:scale-[0.99]"
+          className="flex w-full items-center gap-2.5 rounded-[0.875rem] py-1.5 ps-1.5 pe-2.5 text-start text-sm hover:bg-tint-faint active:scale-[0.99]"
         >
           <span className="relative flex size-6 shrink-0 items-center justify-center">
             <AnimatePresence mode="popLayout" initial={false}>
@@ -178,7 +177,7 @@ export function ToolCallBlock({
               />
             </motion.span>
           </span>
-        </button>
+        </Pressable>
         <AnimatePresence initial={false}>
           {open && (
             <motion.div
