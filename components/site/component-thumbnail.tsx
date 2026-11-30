@@ -10,15 +10,33 @@ import { loadSnapshot } from "./thumbnail-snapshot";
 const queue = new Set<() => void>();
 let flushing = false;
 
-// One demo per macrotask: a row of cards arrives together, and mounting them at
-// once would hold up a whole scroll frame.
-function enqueueMount(mount: () => void) {
-  queue.add(mount);
+/** How long the page must hold still before demos start or stop. */
+const REST = 180;
+let scrolled = 0;
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "scroll",
+    () => {
+      scrolled = performance.now();
+    },
+    { capture: true, passive: true },
+  );
+}
+
+// Starting or stopping a demo takes far longer than a frame, so none happens
+// while the page scrolls. At rest they go one per macrotask, so input stays live.
+function enqueue(task: () => void) {
+  queue.add(task);
   if (flushing) {
     return;
   }
   flushing = true;
   const drain = () => {
+    const moving = scrolled + REST - performance.now();
+    if (moving > 0) {
+      setTimeout(drain, moving);
+      return;
+    }
     const next = queue.values().next().value;
     if (!next) {
       flushing = false;
@@ -48,13 +66,15 @@ class KeepPicture extends Component<
 }
 
 /**
- * The preview's own demo, scaled down. It runs while the card is near the
- * viewport and shown; prerendered markup stands in otherwise.
+ * The preview's own demo, scaled down. It runs while the card rests near the
+ * viewport; prerendered markup stands in otherwise, including during a scroll.
  */
 export function ComponentThumbnail({ slug, variant }: { slug: string; variant: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  // Pictures are cheap, so they go in well ahead and never wait for rest.
+  const [ahead, setAhead] = useState(false);
   // True while this card's preview is open and has taken its place.
   const [away, setAway] = useState(false);
   const [snapshot, setSnapshot] = useState<string | null>();
@@ -65,14 +85,16 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
       return;
     }
     const mount = () => setNear(true);
+    const unmount = () => setNear(false);
     const observer = new IntersectionObserver(
       (entries) => {
         // The last entry is the current one when several arrive together.
         if (entries.at(-1)?.isIntersecting) {
-          enqueueMount(mount);
+          queue.delete(unmount);
+          enqueue(mount);
         } else {
           queue.delete(mount);
-          setNear(false);
+          enqueue(unmount);
         }
       },
       { rootMargin: "200px" },
@@ -81,7 +103,28 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     return () => {
       observer.disconnect();
       queue.delete(mount);
+      queue.delete(unmount);
     };
+  }, []);
+
+  useEffect(() => {
+    // The card, not the frame: content-visibility hides what is inside an
+    // offscreen card from observers, whatever their margin.
+    const card = ref.current?.closest("li");
+    if (!card) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setAhead(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "1200px" },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
   }, []);
 
   // The preview marks the card it came from. Two copies of a demo would share
@@ -100,10 +143,10 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
 
   // react-doctor-disable-next-line react-doctor/no-fetch-in-effect
   useEffect(() => {
-    if (near && snapshot === undefined) {
+    if ((ahead || near) && snapshot === undefined) {
       void loadSnapshot(slug).then(setSnapshot);
     }
-  }, [near, slug, snapshot]);
+  }, [ahead, near, slug, snapshot]);
 
   const ready = snapshot !== undefined;
 
@@ -127,17 +170,29 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     const observer = new ResizeObserver(fit);
     observer.observe(frame);
     observer.observe(inner);
-    // A demo can change width without changing the stage's size.
-    const changes = new MutationObserver(fit);
+    // A demo can change width without changing the stage's size. Measuring forces
+    // layout, so a burst of changes is measured once, in the next frame.
+    let pending = 0;
+    const changes = new MutationObserver(() => {
+      pending ||= requestAnimationFrame(() => {
+        pending = 0;
+        fit();
+      });
+    });
     changes.observe(inner, { childList: true, subtree: true });
     return () => {
+      cancelAnimationFrame(pending);
       observer.disconnect();
       changes.disconnect();
     };
   }, [ready]);
 
   const picture = snapshot ? (
-    <div className="contents" dangerouslySetInnerHTML={{ __html: snapshot }} />
+    // A picture holds still: its spinners and pulses would repaint every frame.
+    <div
+      className="contents [&_*]:animate-none!"
+      dangerouslySetInnerHTML={{ __html: snapshot }}
+    />
   ) : null;
 
   return (
