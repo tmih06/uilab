@@ -107,7 +107,6 @@ const SETTLED: State = {
 export default function InboxCleanupDemo(props: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
@@ -116,20 +115,13 @@ export default function InboxCleanupDemo(props: {
   return <InboxCleanupLiveDemo {...props} />;
 }
 
-function InboxCleanupSkeletonDemo({
-  thumbnail = false,
-  locale = "en",
-}: {
-  thumbnail?: boolean;
-  locale?: DemoLocale;
-}) {
+function InboxCleanupSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   const text = copy[locale];
   return (
     <InboxCleanup
       senders={null}
       loading
       skeleton={{ count: 28 }}
-      list={!thumbnail}
       onUnsubscribe={() => {}}
       onKeep={() => {}}
       onDigest={() => {}}
@@ -140,12 +132,10 @@ function InboxCleanupSkeletonDemo({
 
 function InboxCleanupLiveDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
@@ -219,7 +209,6 @@ function InboxCleanupLiveDemo({
         )
       }
       highlightedId={state.pointed}
-      list={!thumbnail}
       intro={autoplay}
       onUnsubscribe={() => {}}
       onKeep={() => {}}

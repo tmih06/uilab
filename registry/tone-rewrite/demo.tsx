@@ -186,12 +186,10 @@ function visible(s: State, c: Copy): Array<string> {
 
 export default function ToneRewriteDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const c = copy[locale];
@@ -235,7 +233,7 @@ export default function ToneRewriteDemo({
   }));
   return (
     <ToneRewrite
-      attachment={thumbnail ? undefined : { name: c.memo, words: 142, origin: "Docs" }}
+      attachment={{ name: c.memo, words: 142, origin: "Docs" }}
       onRemoveAttachment={() => {}}
       sourceWords={142}
       source={c.source}
@@ -265,7 +263,7 @@ export default function ToneRewriteDemo({
       }}
       onReplace={() => {}}
       onInsert={() => {}}
-      followUps={thumbnail ? [] : followUps}
+      followUps={followUps}
       onFollowUp={(f) => {
         // The chips are built from FOLLOW_UPS, so the id is always a rewrite key.
         if (isKeyOf(f.id, c.rewrites)) {

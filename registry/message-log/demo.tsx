@@ -243,7 +243,6 @@ type State = { tick: number };
 export default function MessageLogDemo(props: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
@@ -268,12 +267,10 @@ function MessageLogSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
 
 function MessageLogLiveDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
@@ -335,8 +332,7 @@ function MessageLogLiveDemo({
       buckets={bucketsAt(now)}
       perDot={20}
       defaultWindow={[end - 5 * MIN, end]}
-      // On a home-page card the open row would double the height and shrink it.
-      defaultSelectedId={thumbnail ? null : "msg_2Fk8pZ"}
+      defaultSelectedId="msg_2Fk8pZ"
       total={totalAt(now)}
       totalLabel={text.totalLabel}
       title={text.title}

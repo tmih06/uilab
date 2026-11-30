@@ -146,7 +146,7 @@ const earlier = (text: (typeof copy)[DemoLocale]): Array<VoiceTurn> => [
   { id: "t2", speaker: "user", text: text.earlier[1] },
 ];
 
-/** The barge-in moment, for the still thumbnail. */
+/** The barge-in moment, for when the walkthrough is off. */
 const still = (text: (typeof copy)[DemoLocale]): State => ({
   activity: "user",
   turns: [
@@ -171,12 +171,10 @@ function speech(t: number, seed: number) {
 
 export default function VoiceSessionDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
@@ -218,7 +216,7 @@ export default function VoiceSessionDemo({
       title={text.title}
       activity={state.activity}
       getLevel={getLevel}
-      turns={thumbnail ? state.turns.slice(1) : state.turns}
+      turns={state.turns}
       startedAt={startedAt}
       muted={muted}
       onMutedChange={setMuted}

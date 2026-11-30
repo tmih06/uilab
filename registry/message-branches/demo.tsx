@@ -92,7 +92,7 @@ export default function MessageBranchesDemo({
   const text = copy[locale];
   const [original, ...versions] = build(text);
   const { state, setState } = useMockRun<State>(
-    // A paused thumbnail shows every version already in place.
+    // A paused demo shows every version already in place.
     autoplay
       ? { versions: [original], index: 0 }
       : { versions: [original, ...versions], index: 3 },

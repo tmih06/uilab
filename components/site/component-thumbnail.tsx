@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { Component, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
+import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
-
-const STAGE = 600;
 
 const queue = new Set<() => void>();
 let flushing = false;
 
-// Cards enqueue in document order on mount, so everything is inserted during
-// the idle time before the user first scrolls — there is nothing left to do
-// mid-scroll. One insertion per macrotask: each costs only a few milliseconds
-// and yielding between them keeps frames free.
+// One demo per macrotask: a row of cards arrives together, and mounting them at
+// once would hold up a whole scroll frame.
 function enqueueMount(mount: () => void) {
   queue.add(mount);
   if (flushing) {
@@ -27,67 +26,117 @@ function enqueueMount(mount: () => void) {
     }
     queue.delete(next);
     next();
-    setTimeout(drain, 0);
+    setTimeout(drain, 32);
   };
-  setTimeout(drain, 0);
+  setTimeout(drain, 32);
 }
 
-function cancelMount(mount: () => void) {
-  queue.delete(mount);
+/** A demo that fails leaves its prerendered picture, not a broken home page. */
+class KeepPicture extends Component<
+  { picture: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override render() {
+    return this.state.failed ? this.props.picture : this.props.children;
+  }
 }
 
-/** Prerendered markup scaled down; the real component stands in if it is missing. */
+/**
+ * The preview's own demo, scaled down. It runs while the card is near the
+ * viewport and shown; prerendered markup stands in otherwise.
+ */
 export function ComponentThumbnail({ slug, variant }: { slug: string; variant: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
-  const [snapshot, setSnapshot] = useState<string | null>(null);
-  const [liveFallback, setLiveFallback] = useState(false);
+  const [near, setNear] = useState(false);
+  // True while this card's preview is open and has taken its place.
+  const [away, setAway] = useState(false);
+  const [snapshot, setSnapshot] = useState<string | null>();
+
+  useEffect(() => {
+    const frame = ref.current;
+    if (!frame) {
+      return;
+    }
+    const mount = () => setNear(true);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // The last entry is the current one when several arrive together.
+        if (entries.at(-1)?.isIntersecting) {
+          enqueueMount(mount);
+        } else {
+          queue.delete(mount);
+          setNear(false);
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(frame);
+    return () => {
+      observer.disconnect();
+      queue.delete(mount);
+    };
+  }, []);
+
+  // The preview marks the card it came from. Two copies of a demo would share
+  // what is global to it, such as toasts.
+  useEffect(() => {
+    const card = ref.current?.closest("li");
+    if (!card) {
+      return;
+    }
+    const observer = new MutationObserver(() =>
+      setAway(card.hasAttribute("data-placeholder")),
+    );
+    observer.observe(card, { attributeFilter: ["data-placeholder"] });
+    return () => observer.disconnect();
+  }, []);
 
   // react-doctor-disable-next-line react-doctor/no-fetch-in-effect
   useEffect(() => {
-    if (mounted) {
-      return;
+    if (near && snapshot === undefined) {
+      void loadSnapshot(slug).then(setSnapshot);
     }
-    const mount = () => {
-      void loadSnapshot(slug).then((html) => {
-        if (html === null) {
-          setLiveFallback(true);
-        } else {
-          setSnapshot(html);
-        }
-        setMounted(true);
-      });
-    };
-    enqueueMount(mount);
-    return () => cancelMount(mount);
-  }, [mounted, slug]);
+  }, [near, slug, snapshot]);
 
-  // Fit the demo inside the card both ways, then center it.
+  const ready = snapshot !== undefined;
+
+  // Fit the component inside the card both ways, then center it.
   useEffect(() => {
     const frame = ref.current;
-    if (!frame || !mounted) {
+    const inner = stage.current;
+    if (!frame || !inner) {
       return;
     }
     const fit = () => {
-      const width = (frame.clientWidth - 32) / STAGE;
-      const height = stage.current
-        ? (frame.clientHeight - 32) / Math.max(stage.current.offsetHeight, 1)
-        : 1;
-      if (stage.current) {
-        stage.current.style.transform = `translate(-50%, -50%) scale(${Math.min(1, width, height)})`;
-      }
+      const { width, height } = contentSize(inner);
+      const scale = Math.min(
+        1,
+        (frame.clientWidth - 32) / width,
+        (frame.clientHeight - 32) / height,
+      );
+      inner.style.transform = `translate(-50%, -50%) scale(${scale})`;
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(frame);
-    if (stage.current) {
-      observer.observe(stage.current);
-    }
-    return () => observer.disconnect();
-  }, [mounted, snapshot, liveFallback]);
+    observer.observe(inner);
+    // A demo can change width without changing the stage's size.
+    const changes = new MutationObserver(fit);
+    changes.observe(inner, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      changes.disconnect();
+    };
+  }, [ready]);
 
-  const staticMarkup = snapshot ? (
+  const picture = snapshot ? (
     <div className="contents" dangerouslySetInnerHTML={{ __html: snapshot }} />
   ) : null;
 
@@ -99,20 +148,24 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
       data-entrance="off"
       className="pointer-events-none relative h-full w-full overflow-hidden select-none [content-visibility:auto]"
     >
-      {mounted && (
+      {ready && (
         <div
           ref={stage}
-          className="absolute top-1/2 left-1/2 flex justify-center"
+          className="absolute top-1/2 left-1/2 flex justify-center px-4"
           style={{
-            width: STAGE,
+            width: THUMBNAIL_STAGE,
             transform: "translate(-50%, -50%) scale(0.5)",
             transformOrigin: "50% 50%",
           }}
         >
-          {liveFallback ? (
-            <Demo slug={slug} variant={variant} thumbnail fallback={staticMarkup} />
+          {near && !away ? (
+            <KeepPicture picture={picture}>
+              <AnimatePresence initial={false}>
+                <Demo key="demo" slug={slug} variant={variant} fallback={picture} />
+              </AnimatePresence>
+            </KeepPicture>
           ) : (
-            staticMarkup
+            picture
           )}
         </div>
       )}

@@ -54,15 +54,12 @@ export async function renderDemoThumbnail(slug: string, variant: string) {
   }
   await load;
   const errors: Array<unknown> = [];
-  const result = await prerenderToNodeStream(
-    <Demo slug={slug} variant={variant} thumbnail />,
-    {
-      identifierPrefix: `thumb-${slug}-`,
-      onError(error) {
-        errors.push(error);
-      },
+  const result = await prerenderToNodeStream(<Demo slug={slug} variant={variant} />, {
+    identifierPrefix: `thumb-${slug}-`,
+    onError(error) {
+      errors.push(error);
     },
-  );
+  });
   if (result.postponed) {
     throw new Error(`Prerender postponed for thumbnail ${slug}`);
   }

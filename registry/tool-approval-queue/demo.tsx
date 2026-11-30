@@ -140,7 +140,7 @@ function ToolApprovalQueueLiveDemo({
     ? requestsEn.map((r) => ({ ...r, title: titles[r.id] }))
     : requestsEn;
   const { state, setState } = useMockRun<State>(
-    // Paused thumbnails show the full queue.
+    // Paused demos show the full queue.
     { data: autoplay ? [] : requests, selected: [] },
     script(requests),
     { autoplay },

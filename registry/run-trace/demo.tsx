@@ -162,7 +162,7 @@ function RunTraceLiveDemo({
   autoplay?: boolean;
   locale?: DemoLocale;
 }) {
-  // Paused thumbnails show the finished run; live previews start from zero.
+  // Paused demos show the finished run; the walkthrough starts from zero.
   const { state } = useMockRun<State>(at(autoplay ? 0 : plan[0].endMs), script, {
     autoplay,
   });

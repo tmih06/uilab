@@ -195,7 +195,6 @@ function noteText(note: State["note"], c: Copy) {
 export default function ClausePlaybookDemo(props: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
@@ -204,13 +203,7 @@ export default function ClausePlaybookDemo(props: {
   return <ClausePlaybookLiveDemo {...props} />;
 }
 
-function ClausePlaybookSkeletonDemo({
-  thumbnail = false,
-  locale = "en",
-}: {
-  thumbnail?: boolean;
-  locale?: DemoLocale;
-}) {
+function ClausePlaybookSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
   const c = copy[locale];
   const all = settings(BASELINE, c);
   return (
@@ -223,7 +216,7 @@ function ClausePlaybookSkeletonDemo({
       skeleton={{ count: 25 }}
       domain={[0, 24]}
       unit={c.unit}
-      settings={thumbnail ? all.slice(0, 3) : all}
+      settings={all}
       sampleNoun={c.sampleNoun}
       onApply={() => {}}
       onDiscard={() => {}}
@@ -233,12 +226,10 @@ function ClausePlaybookSkeletonDemo({
 
 function ClausePlaybookLiveDemo({
   autoplay = true,
-  thumbnail = false,
   locale = "en",
 }: {
   variant?: string;
   autoplay?: boolean;
-  thumbnail?: boolean;
   locale?: DemoLocale;
 }) {
   const c = copy[locale];
@@ -272,7 +263,7 @@ function ClausePlaybookLiveDemo({
       defaultThresholds={BASELINE}
       thresholds={state.thresholds}
       onThresholdsChange={(thresholds) => setState((s) => ({ ...s, thresholds }))}
-      settings={thumbnail ? all.slice(0, 3) : all}
+      settings={all}
       values={state.values}
       onValuesChange={(values) => setState((s) => ({ ...s, values }))}
       note={noteText(state.note, c)}

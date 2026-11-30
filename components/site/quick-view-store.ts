@@ -2,6 +2,7 @@ import { loadDemo } from "@/components/docs/demo";
 import type { CatalogEntry } from "@/lib/catalog";
 import { lazyNull } from "@/lib/lazy";
 import type { QuickViewTarget } from "./quick-view-dialog";
+import { THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
 
 export const QuickViewDialog = lazyNull<{ target: QuickViewTarget }>(async () => ({
@@ -47,8 +48,7 @@ async function demoHeight(card: HTMLElement, slug: string) {
   // Clicked before the card drew its thumbnail: lay the same markup out unseen.
   const html = await loadSnapshot(slug);
   const stage = document.createElement("div");
-  stage.style.cssText =
-    "position:absolute;visibility:hidden;left:-9999px;width:600px;display:flex;justify-content:center";
+  stage.style.cssText = `position:absolute;visibility:hidden;left:-9999px;width:${THUMBNAIL_STAGE}px;display:flex;justify-content:center`;
   stage.innerHTML = html ?? "";
   document.body.append(stage);
   const height = measure(stage);
