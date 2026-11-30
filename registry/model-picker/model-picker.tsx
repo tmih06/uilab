@@ -472,14 +472,19 @@ function ModelPickerLoaded({
         el.parentElement?.closest(String.raw`.\@container`) ?? document.body
       ).getBoundingClientRect();
       const at = el.getBoundingClientRect();
-      const width = Math.min(464, bounds.width - 12);
+      // Rects are as painted; a scaled ancestor is divided out to get layout sizes.
+      const scale = at.width / el.offsetWidth || 1;
+      const width = Math.min(464, bounds.width / scale - 12);
       // The panel opens from the pill's start edge: left in LTR, right in RTL.
       const rtl = getComputedStyle(el).direction === "rtl";
       const left = Math.max(
-        bounds.left + 6 - at.left,
-        Math.min(rtl ? at.width - width : 0, bounds.right - 6 - at.left - width),
+        (bounds.left - at.left) / scale + 6,
+        Math.min(
+          rtl ? el.offsetWidth - width : 0,
+          (bounds.right - at.left) / scale - 6 - width,
+        ),
       );
-      const origin = rtl ? at.width - 24 - left : 24 - left;
+      const origin = rtl ? el.offsetWidth - 24 - left : 24 - left;
       setPlace((p) =>
         p && p.left === left && p.width === width && p.origin === origin
           ? p
