@@ -58,6 +58,21 @@
       ]
     },
     {
+      "name": "recipes",
+      "type": "registry:lib",
+      "title": "Style recipes",
+      "description": "The shared fills, shapes, sizes and transitions components are built from.",
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json"
+      ],
+      "files": [
+        {
+          "path": "registry/recipes/recipes.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "i18n",
       "type": "registry:ui",
       "title": "i18n",
@@ -100,11 +115,98 @@
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
         {
           "path": "registry/surface/surface.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "field",
+      "type": "registry:ui",
+      "title": "Field",
+      "description": "The base brick for inputs and field-shaped triggers, with label, description and error wiring.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "input"
+        ]
+      },
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/recipes.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/field/field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "list-row",
+      "type": "registry:ui",
+      "title": "List Row",
+      "description": "The base brick for menu items and navigation links: rows and pills with one highlight.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "layout"
+        ]
+      },
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/recipes.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/list-row/list-row.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "Scroll Area",
+      "description": "The base brick for scrolling regions: a solid frame with a scrollbar clear of its corners.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "layout"
+        ]
+      },
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/recipes.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/scroll-area/scroll-area.tsx",
           "type": "registry:ui"
         }
       ]
@@ -130,6 +232,7 @@
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/tooltip-hint.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [
@@ -305,6 +408,8 @@
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
+        "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/field.json",
         "utils"
       ],
       "files": [

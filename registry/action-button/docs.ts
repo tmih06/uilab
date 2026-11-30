@@ -22,7 +22,7 @@ import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
     },
     {
       name: "size",
-      type: '"sm" | "md"',
+      type: '"xs" | "sm" | "md"',
       default: '"sm"',
       description: "Height 32px or 36px.",
     },

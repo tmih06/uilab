@@ -2,7 +2,14 @@
 
 uilab is a personal lab: the components and their controls are the page. The look is calm, dense and Linear-like. Agree on a layout in a few lines before a broad restyle.
 
-Every component follows these rules. Older ones may drift; bring the lines you touch into line, and copy from the rules rather than from a neighbouring file. For a new frame, `registry/stat-grid` shows the shape; for a new control, `registry/action-button` and `registry/select-field`.
+Every component follows these rules. Older ones may drift; bring the lines you touch into line, and copy from the rules rather than from a neighbouring file. For a new frame, `registry/stat-grid` shows the shape.
+
+### Bricks and recipes
+
+- `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions and the entrance. Change a look there. Do not restate one as a class string in a component.
+- The base bricks are `surface` (frames), `action-button` (buttons), `field` (inputs and field-shaped triggers), `list-row` (menu rows and navigation pills) and `scroll-area` (scrolling regions).
+- Build a component from bricks. Extend one through its `variant`/`size`, `className`, or its class function (`buttonClasses`, `fieldClasses`, `listRowClasses`) on another element. When no brick fits, add one built from the recipes.
+- `lib/recipes.test.ts` enforces this. Its `legacy` list holds the components still to move: remove a slug as you move it, and never add one.
 
 ### Translations
 
@@ -25,7 +32,7 @@ Build from what `@/components/ui/*` already has before writing markup: `surface`
 ### Type, colour, icons
 
 - Sizes: `text-[0.9375rem]` titles, `text-[0.8125rem]` body and controls, `text-xs` meta, `text-[0.6875rem]` the smallest. `font-medium` is the emphasis weight. Changing numbers use `tabular-nums` or `RollingNumber`.
-- Colour comes from tokens (`src/globals.css`): `brand`, `positive`, `negative`, `warning`, the surfaces, and `foreground/[0.04]` inset, `/[0.06]` resting control, `/[0.07]` highlighted row. Literal colours are for data series only, and must read in light and dark.
+- Colour comes from tokens (`src/globals.css`): `brand`, `positive`, `negative`, `warning` and the surfaces. Anything that can stand on its own has a solid fill (`solid` in recipes), so nothing shows through it. See-through tints (`tint`) are only for things inside a surface: inset, icon tile, hover and selection. Literal colours are for data series only, and must read in light and dark.
 - Control heights are `h-8` and `h-9`.
 - Icons are Phosphor: `fill` by default, `bold` for line glyphs (check, x, arrows, carets).
 

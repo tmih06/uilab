@@ -8,10 +8,21 @@ import { Check, CircleNotch, Copy } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "@/components/ui/tooltip-hint";
+import {
+  controlHeight,
+  disabled as disabledLook,
+  easeOut,
+  press,
+  radius,
+  solid,
+  textSize,
+  tint,
+  transition,
+} from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "raised";
-export type ButtonSize = "sm" | "md";
+export type ButtonSize = "xs" | "sm" | "md";
 
 const variants: Record<ButtonVariant, string> = {
   // The silver primary is the one place a hairline edge and a drop shadow are allowed.
@@ -19,19 +30,36 @@ const variants: Record<ButtonVariant, string> = {
     "border border-(--button-edge) bg-(image:--button) bg-origin-border text-(--button-foreground) shadow-(--button-shadow) hover:bg-(image:--button-hover)",
   secondary:
     "bg-(image:--button-secondary) text-foreground hover:bg-(image:--button-secondary-hover)",
-  quiet: "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
-  danger: "bg-negative/15 text-negative hover:bg-negative/25",
-  raised:
-    "bg-surface-raised text-foreground hover:bg-[color-mix(in_oklab,var(--surface-raised),var(--foreground)_7%)]",
+  quiet: cn("text-muted-foreground hover:text-foreground", tint.hover),
+  danger: cn("text-negative", solid.danger),
+  raised: cn("text-foreground", solid.rest, solid.hover),
 };
 
 const sizes: Record<ButtonSize, { base: string; icon: string; glyph: string }> = {
-  sm: { base: "h-8 gap-1.5 px-3.5 text-[0.8125rem]", icon: "size-8", glyph: "size-3.5" },
-  md: { base: "h-9 gap-2 px-4 text-sm", icon: "size-9", glyph: "size-4" },
+  xs: {
+    base: cn(controlHeight.xs, "gap-1 px-2", textSize.caption),
+    icon: "size-6",
+    glyph: "size-3",
+  },
+  sm: {
+    base: cn(controlHeight.sm, "gap-1.5 px-3.5", textSize.body),
+    icon: "size-8",
+    glyph: "size-3.5",
+  },
+  md: {
+    base: cn(controlHeight.md, "gap-2 px-4 text-sm"),
+    icon: "size-9",
+    glyph: "size-4",
+  },
 };
 
-const base =
-  "inline-flex shrink-0 items-center justify-center rounded-full font-medium whitespace-nowrap transition-[background-color,color,scale,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
+const base = cn(
+  "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap select-none",
+  radius.control,
+  transition,
+  press,
+  disabledLook,
+);
 
 /** Class recipe shared by button-like links; keeps anchors and buttons visually identical. */
 export function buttonClasses({
@@ -205,10 +233,9 @@ export function CopyButton({
       aria-label={copied ? text.copied : label ? text.copyValue(label) : text.copy}
       onClick={() => void copy()}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-foreground/[0.07] hover:text-foreground active:scale-[0.97]",
-        label
-          ? "h-8 gap-1.5 bg-foreground/[0.05] px-3 text-[0.8125rem] font-medium"
-          : "size-7",
+        buttonClasses({ variant: label ? "raised" : "quiet", iconOnly: !label }),
+        "text-muted-foreground",
+        label ? "px-3" : "size-7",
         className,
       )}
     >
@@ -219,7 +246,8 @@ export function CopyButton({
           weight="fill"
           aria-hidden="true"
           className={cn(
-            "size-3.5 transition-[opacity,scale] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100 motion-reduce:transition-opacity",
+            "size-3.5 transition-[opacity,scale] motion-reduce:scale-100 motion-reduce:transition-opacity",
+            easeOut,
             copied
               ? "scale-[0.8] opacity-0 duration-100"
               : "scale-100 opacity-100 duration-[180ms]",
@@ -229,7 +257,8 @@ export function CopyButton({
           weight="bold"
           aria-hidden="true"
           className={cn(
-            "absolute inset-0 size-3.5 text-positive transition-[opacity,scale] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:scale-100 motion-reduce:transition-opacity",
+            "absolute inset-0 size-3.5 text-positive transition-[opacity,scale] motion-reduce:scale-100 motion-reduce:transition-opacity",
+            easeOut,
             copied
               ? "scale-100 opacity-100 duration-[180ms]"
               : "scale-[0.8] opacity-0 duration-100",

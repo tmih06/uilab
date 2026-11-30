@@ -21,6 +21,7 @@ const globalsCss = readFileSync("src/globals.css", "utf8");
  * component can never ship without the primitives or packages it uses.
  *   "@/components/ui/<name>" → <base>/r/<name>.json
  *   "@/lib/motion-tokens"    → <base>/r/motion-tokens.json
+ *   "@/lib/recipes"          → <base>/r/recipes.json
  *   "@/lib/utils"            → shadcn's built-in utils item
  *   any bare package         → npm dependency (react and next are assumed)
  */
@@ -39,8 +40,8 @@ function dependenciesOf(path: string) {
     const ui = spec.match(/^@\/components\/ui\/([\w-]+)$/);
     if (ui) {
       registry.add(`${base}/r/${ui[1]}.json`);
-    } else if (spec === "@/lib/motion-tokens") {
-      registry.add(`${base}/r/motion-tokens.json`);
+    } else if (spec === "@/lib/motion-tokens" || spec === "@/lib/recipes") {
+      registry.add(`${base}/r/${spec.slice("@/lib/".length)}.json`);
     } else if (spec === "@/lib/utils") {
       registry.add("utils");
     } else if (!spec.startsWith("@/") && !spec.startsWith(".") && !builtIn.test(spec)) {
@@ -84,6 +85,15 @@ const items = [
     title: "Motion tokens",
     description: "Shared easing curves, springs and enter/exit transitions.",
     files: [{ path: "registry/motion-tokens/motion-tokens.ts", type: "registry:lib" }],
+  },
+  {
+    name: "recipes",
+    type: "registry:lib",
+    title: "Style recipes",
+    description:
+      "The shared fills, shapes, sizes and transitions components are built from.",
+    registryDependencies: [`${base}/r/theme.json`],
+    files: [{ path: "registry/recipes/recipes.ts", type: "registry:lib" }],
   },
   {
     name: "i18n",

@@ -58,6 +58,7 @@ const migrated = [
   "clause-playbook",
   "tone-rewrite",
   "voice-session",
+  "scroll-area",
 ];
 
 describe("ui-sdk integration", () => {

@@ -120,6 +120,42 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
+    slug: "field",
+    name: "Field",
+    description:
+      "The base brick for inputs and field-shaped triggers, with label, description and error wiring.",
+    category: "foundations",
+    tags: ["reusable", "input"],
+    variants: ["Controls", "Bricks"],
+    status: "ready",
+    added: "2026-11-30",
+    rtl: true,
+  },
+  {
+    slug: "list-row",
+    name: "List Row",
+    description:
+      "The base brick for menu items and navigation links: rows and pills with one highlight.",
+    category: "foundations",
+    tags: ["reusable", "layout"],
+    variants: ["Rows"],
+    status: "ready",
+    added: "2026-11-30",
+    rtl: true,
+  },
+  {
+    slug: "scroll-area",
+    name: "Scroll Area",
+    description:
+      "The base brick for scrolling regions: a solid frame with a scrollbar clear of its corners.",
+    category: "foundations",
+    tags: ["reusable", "layout"],
+    variants: ["Default"],
+    status: "ready",
+    added: "2026-11-30",
+    rtl: true,
+  },
+  {
     slug: "action-button",
     name: "Action Button",
     description:
