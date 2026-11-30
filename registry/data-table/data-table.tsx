@@ -355,6 +355,7 @@ function DataTableSkeleton<R extends DataRow>({
             <div className="flex items-center gap-2 p-1 pb-2" aria-hidden="true">
               <div className="flex h-9 flex-1 items-center gap-2 rounded-full bg-foreground/[0.05] px-3">
                 <MagnifyingGlass
+                  weight="fill"
                   aria-hidden="true"
                   className="size-4 text-muted-foreground/50"
                 />

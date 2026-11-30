@@ -561,7 +561,7 @@ function ModelPickerLoaded({
               >
                 <div className="flex items-center gap-2 px-2.5 pt-1 pb-2">
                   <MagnifyingGlass
-                    weight="bold"
+                    weight="fill"
                     aria-hidden="true"
                     className="size-3.5 shrink-0 text-muted-foreground"
                   />
@@ -826,7 +826,7 @@ function ModelPickerSkeleton({
         >
           <div className="flex items-center gap-2 px-2.5 pt-1 pb-2">
             <MagnifyingGlass
-              weight="bold"
+              weight="fill"
               aria-hidden="true"
               className="size-3.5 shrink-0 text-muted-foreground"
             />
