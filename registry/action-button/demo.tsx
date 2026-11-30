@@ -43,24 +43,6 @@ const copy: Record<
     copyValue: (label) => `Copy ${label.toLowerCase()}`,
     copied: "Copied",
   },
-  he: {
-    applying: "מחיל",
-    disabled: "מושבת",
-    approve: "אישור",
-    retry: "ניסיון חוזר",
-    delete: "מחיקה",
-    dismiss: "סגירה",
-    send: "שליחה",
-    deny: "דחייה",
-    cancel: "ביטול",
-    discard: "מחיקה",
-    secondaryMd: "משני md",
-    open: "פתיחה",
-    usage: "שימוש",
-    copy: "העתקה ללוח",
-    copyValue: (label) => `העתקת ${label}`,
-    copied: "הועתק",
-  },
   ar: {
     applying: "جارٍ التطبيق",
     disabled: "معطّل",
@@ -91,11 +73,6 @@ export default function ActionButtonDemo({
   locale?: DemoLocale;
 }) {
   const text = copy[locale];
-  const copyLabels = {
-    copy: text.copy,
-    copyValue: text.copyValue,
-    copied: text.copied,
-  };
   if (variant === "States") {
     return (
       <div className="flex flex-col items-center gap-4">
@@ -155,8 +132,8 @@ export default function ActionButtonDemo({
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <CopyButton value={installCommand} labels={copyLabels} />
-        <CopyButton value={installCommand} label={text.usage} labels={copyLabels} />
+        <CopyButton value={installCommand} />
+        <CopyButton value={installCommand} label={text.usage} />
       </div>
     </div>
   );

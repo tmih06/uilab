@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   CaretDown,
   Check,
@@ -231,7 +232,7 @@ export function VoiceSession({
   labels: labelOverrides,
   className,
 }: VoiceSessionProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("voice-session", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
   const [muted, setMuted] = useControllable(mutedProp, onMutedChange, defaultMuted);
   const [held, setHeld] = useControllable(heldProp, onHeldChange, defaultHeld);

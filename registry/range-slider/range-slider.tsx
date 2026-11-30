@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   Slider as UiSlider,
   SliderControl,
@@ -69,7 +70,7 @@ export function Slider<V extends Value>({
   labels: labelOverrides,
   className,
 }: SliderProps<V>) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("range-slider", defaultLabels, labelOverrides);
   const labelId = useId();
   const [inner, setInner] = useState(defaultValue);
   const current = value ?? inner;

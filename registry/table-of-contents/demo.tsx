@@ -3,7 +3,6 @@
 import { useId } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { TableOfContents } from "./table-of-contents";
-import type { TableOfContentsLabels } from "./table-of-contents";
 
 /** Keeps an attribute or API name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -14,7 +13,6 @@ const copy: Record<
   DemoLocale,
   {
     sections: Array<{ title: string; body: string }>;
-    labels?: Partial<TableOfContentsLabels>;
   }
 > = {
   en: {
@@ -37,27 +35,6 @@ const copy: Record<
       },
     ],
   },
-  he: {
-    sections: [
-      {
-        title: "סקירה",
-        body: "מפה קצרה של הקטעים בעמוד תיעוד ארוך.",
-      },
-      {
-        title: "שימוש",
-        body: "מציבים אותו ליד המאמר ומעבירים את מזהי הכותרות לפי הסדר.",
-      },
-      {
-        title: "נגישות",
-        body: `קישור הקטע הנוכחי מסומן עם ${ltr("aria-current")}.`,
-      },
-      {
-        title: "ממשק",
-        body: `הרכיב מקבל פריטים, תוויות ו־${ltr("className")} בלבד.`,
-      },
-    ],
-    labels: { title: "בעמוד הזה", navigation: "תוכן העמוד" },
-  },
   ar: {
     sections: [
       {
@@ -77,7 +54,6 @@ const copy: Record<
         body: `يتلقى المكوّن العناصر والتسميات و${ltr("className")} فقط.`,
       },
     ],
-    labels: { title: "في هذه الصفحة", navigation: "محتوى الصفحة" },
   },
 };
 
@@ -108,7 +84,7 @@ export default function TableOfContentsDemo({ locale = "en" }: { locale?: DemoLo
           </section>
         ))}
       </div>
-      <TableOfContents items={items} labels={text.labels} className="w-32 shrink-0" />
+      <TableOfContents items={items} className="w-32 shrink-0" />
     </div>
   );
 }

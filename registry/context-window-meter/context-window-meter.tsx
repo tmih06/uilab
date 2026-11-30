@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowsIn, Lock, Warning } from "@phosphor-icons/react";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
@@ -138,13 +139,14 @@ function ContextWindowMeterLoaded({
   onCompact,
   compacting = false,
   variant = "card",
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<ContextWindowMeterProps, "data" | "loading" | "skeleton"> & {
   data: { limit: number; segments: Array<ContextSegment>; model?: string };
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("context-window-meter", defaultLabels, labelOverrides);
   const pct = (n: number) =>
     new Intl.NumberFormat(locale, { style: "percent" }).format(n / 100);
   const { limit, segments } = data;
@@ -337,7 +339,7 @@ function ContextWindowMeterSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ContextWindowMeterProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("context-window-meter", defaultLabels, labelOverrides);
   const inline = variant === "inline";
   const count = inline ? 20 : 100;
 

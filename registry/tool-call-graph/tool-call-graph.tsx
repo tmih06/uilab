@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Robot, TreeStructure } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -163,7 +164,7 @@ function ToolCallGraphSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ToolCallGraphProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("tool-call-graph", defaultLabels, labelOverrides);
   const count = Math.max(1, skeleton?.count ?? tools?.length ?? 5);
   const height = Math.max(count * ROW + (count - 1) * GAP, ROW);
   const footer = stats ?? [
@@ -307,13 +308,14 @@ function ToolCallGraphLoaded({
   stats,
   formatLatency = seconds,
   onSelect,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<ToolCallGraphProps, "tools" | "loading" | "skeleton"> & {
   tools: Array<ToolCallNode>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("tool-call-graph", defaultLabels, labelOverrides);
   const count = (n: number) => Math.round(n).toLocaleString(locale);
   const percent = (r: number) =>
     new Intl.NumberFormat(locale, {

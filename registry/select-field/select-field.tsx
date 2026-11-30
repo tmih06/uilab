@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CaretDown, Check } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import {
@@ -263,7 +264,11 @@ export function Combobox({
   labels: labelOverrides,
   className,
 }: ComboboxProps) {
-  const labels = { ...defaultComboboxLabels, ...labelOverrides };
+  const labels = useLabels(
+    "select-field.combobox",
+    defaultComboboxLabels,
+    labelOverrides,
+  );
   const { instant, setInstant } = useInstant();
 
   return (

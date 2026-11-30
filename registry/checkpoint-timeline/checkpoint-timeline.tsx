@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   CaretLeft,
@@ -144,7 +145,7 @@ function CheckpointTimelineLoaded({
 }: Omit<CheckpointTimelineProps, "data" | "loading" | "skeleton"> & {
   data: Array<Checkpoint>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("checkpoint-timeline", defaultLabels, labelOverrides);
   // Set from the first tick or button the user touches; flips motion and arrow keys.
   const [rtl, setRtl] = useState(false);
   const readDir = (el: Element | null) => {
@@ -505,7 +506,7 @@ function CheckpointTimelineSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<CheckpointTimelineProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("checkpoint-timeline", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.length ?? 8;
   const shapeCheckpoint = selectedId
     ? (data?.find((checkpoint) => checkpoint.id === selectedId) ?? data?.at(-1))

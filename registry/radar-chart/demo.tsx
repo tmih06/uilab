@@ -2,7 +2,7 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { RadarChart } from "./radar-chart";
-import type { RadarChartLabels, RadarMember } from "./radar-chart";
+import type { RadarMember } from "./radar-chart";
 
 const skills = [
   "Craft",
@@ -51,7 +51,7 @@ const models: Array<RadarMember> = [
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** People and model names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** People and model names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -65,7 +65,6 @@ const copy: Record<
       caption: string;
     };
     eval: { title: string; subtitle: string; mix: string; bar: string; caption: string };
-    labels?: Partial<RadarChartLabels>;
   }
 > = {
   en: {
@@ -84,46 +83,6 @@ const copy: Record<
       mix: "Routed mix",
       bar: "Ship bar",
       caption: "bar 77",
-    },
-  },
-  he: {
-    skills: [
-      "מקצועיות",
-      "חשיבה מערכתית",
-      "חוש מוצרי",
-      "שיתוף פעולה",
-      "תקשורת",
-      "מנהיגות",
-    ],
-    evals: [
-      "היסק",
-      "קוד",
-      "שימוש בכלים",
-      "הקשר ארוך",
-      "ציות להנחיות",
-      "בטיחות",
-      "מהירות",
-    ],
-    team: {
-      title: "כישורי הצוות",
-      subtitle: `עיצוב · סקירת ${ltr("Q3")} · 4 אנשים`,
-      average: "ממוצע הצוות",
-      bar: "רף בכיר",
-      caption: "רף 3.1",
-    },
-    eval: {
-      title: "הערכת מודלים",
-      subtitle: `סוכן תמיכה · חבילת הערכה ${ltr("v14")} · 1,200 מקרים`,
-      mix: "תמהיל מנותב",
-      bar: "רף לשחרור",
-      caption: "רף 77",
-    },
-    labels: {
-      loading: "טוען את תרשים הכישורים",
-      axis: "ציר",
-      instructions: (title) => `${title}. אפשר לעבור בין הצירים עם מקשי החיצים.`,
-      summary: (title, series, values, strongest) =>
-        `${title}: ${series} ${values}. החוזקה הבולטת: ${strongest}.`,
     },
   },
   ar: {
@@ -158,13 +117,6 @@ const copy: Record<
       bar: "معيار الإطلاق",
       caption: "المعيار 77",
     },
-    labels: {
-      loading: "جارٍ تحميل مخطط المهارات",
-      axis: "المحور",
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة كل محور.`,
-      summary: (title, series, values, strongest) =>
-        `${title}: ${series} ${values}. الأقوى في ${strongest}.`,
-    },
   },
 };
 
@@ -193,7 +145,6 @@ function RadarChartSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       headline={null}
       loading
       skeleton={{ count: 6 }}
-      labels={text.labels}
     />
   );
 }
@@ -223,7 +174,6 @@ function RadarChartLiveDemo({
           caption: text.eval.caption,
         }}
         format={(v) => `${Math.round(v)}`}
-        labels={text.labels}
       />
     );
   }
@@ -241,7 +191,6 @@ function RadarChartLiveDemo({
         value: (avg.reduce((a, b) => a + b, 0) / avg.length).toFixed(1),
         caption: text.team.caption,
       }}
-      labels={text.labels}
     />
   );
 }

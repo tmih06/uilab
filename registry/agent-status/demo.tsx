@@ -5,7 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { AgentStatus } from "./agent-status";
-import type { AgentStatusData, AgentStatusLabels, AgentStatusStep } from "./agent-status";
+import type { AgentStatusData, AgentStatusStep } from "./agent-status";
 
 type State = Omit<AgentStatusData, "startedAt">;
 
@@ -44,7 +44,6 @@ type Copy = {
   testing: string;
   result: string;
   share: string;
-  labels?: Partial<AgentStatusLabels>;
 };
 
 /** The same build investigation in each demo language. */
@@ -57,24 +56,6 @@ const copy: Record<DemoLocale, Copy> = {
     result: "Builds 3.8× faster: 48s → 12.6s",
     share: "sharp resize: 71% of 48s",
   },
-  he: {
-    reading: "קורא את תהליך הבנייה",
-    profiling: "מודד ביצועים של עיבוד התמונות",
-    caching: "שומר במטמון תמונות מוקטנות",
-    testing: "מריץ את הבדיקות",
-    result: `הבנייה מהירה פי 3.8: ${ltr("48s → 12.6s")}`,
-    share: "sharp resize: 71% of 48s",
-    labels: {
-      region: "סטטוס הסוכן",
-      steps: "שלבים שהסתיימו",
-      stepDone: "הסתיים",
-      done: "הסתיים",
-      stopped: "נעצר",
-      failed: "נכשל",
-      stop: "עצירה",
-      stopAgent: "עצירת הסוכן",
-    },
-  },
   ar: {
     reading: "يقرأ مسار البناء",
     profiling: "يقيس أداء معالجة الصور",
@@ -82,16 +63,6 @@ const copy: Record<DemoLocale, Copy> = {
     testing: "يشغّل الاختبارات",
     result: `البناء أسرع بـ3.8 مرات: ${ltr("48s → 12.6s")}`,
     share: "sharp resize: 71% of 48s",
-    labels: {
-      region: "حالة الوكيل",
-      steps: "الخطوات المكتملة",
-      stepDone: "اكتملت",
-      done: "تم",
-      stopped: "توقّف",
-      failed: "فشل",
-      stop: "إيقاف",
-      stopAgent: "إيقاف الوكيل",
-    },
   },
 };
 
@@ -144,7 +115,6 @@ export default function AgentStatusDemo({
     <AgentStatus
       data={{ ...state, startedAt }}
       maxSteps={variant === "Steps" ? 3 : 0}
-      labels={text.labels}
       onStop={() => setState((s) => ({ ...s, status: "stopped" }))}
     />
   );

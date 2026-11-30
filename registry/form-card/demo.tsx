@@ -4,7 +4,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { FormCard } from "./form-card";
-import type { FormCardLabels, FormField, FormStatus, FormValues } from "./form-card";
+import type { FormField, FormStatus, FormValues } from "./form-card";
 
 /** Keeps a Latin name or a numeric range in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -26,10 +26,9 @@ type Copy = {
     read: [string, string];
     buddy: string;
   };
-  labels?: Partial<FormCardLabels>;
 };
 
-/** The same onboarding form in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same onboarding form in each demo language; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     title: "New teammate details",
@@ -49,40 +48,6 @@ const copy: Record<DemoLocale, Copy> = {
       buddy: "Assign an onboarding buddy",
     },
   },
-  he: {
-    title: "פרטי העובד החדש",
-    description: "סוכן הקליטה צריך את הפרטים האלה כדי לפתוח חשבונות.",
-    submit: "שליחה לסוכן",
-    fields: {
-      name: "שם מלא",
-      email: "מייל עבודה",
-      emailHint: "ההזמנה לסביבת העבודה תישלח לכאן.",
-      team: "צוות",
-      teams: ["פלטפורמה", "צמיחה", "עיצוב"],
-      monitors: "מסכים נוספים",
-      monitorsHint: ltr("0–3"),
-      access: "גישה לפרודקשן",
-      none: ["ללא", "רק סביבת Staging"],
-      read: ["קריאה בלבד", "לוגים ודשבורדים"],
-      buddy: "שיבוץ חבר מלווה",
-    },
-    labels: {
-      required: (field) => `חובה למלא ${field}`,
-      invalidEmail: "יש להזין כתובת מייל תקינה",
-      notANumber: "יש להזין מספר",
-      atLeast: (min) => `לפחות ${min}`,
-      atMost: (max) => `לכל היותר ${max}`,
-      yes: "כן",
-      no: "לא",
-      requiredHint: "שדה חובה",
-      sending: "שולחים…",
-      choose: "בחירה…",
-      submitted: "נשלח",
-      editAnswers: "עריכת התשובות",
-      attention: (count) =>
-        count === 1 ? "שדה אחד דורש תיקון" : `${count} שדות דורשים תיקון`,
-    },
-  },
   ar: {
     title: "بيانات الزميل الجديد",
     description: "يحتاج وكيل التهيئة إلى هذه البيانات لإنشاء الحسابات.",
@@ -99,26 +64,6 @@ const copy: Record<DemoLocale, Copy> = {
       none: ["بلا وصول", "بيئة الاختبار فقط"],
       read: ["قراءة فقط", "السجلات ولوحات المتابعة"],
       buddy: "تعيين زميل مرشد",
-    },
-    labels: {
-      required: (field) => `حقل ${field} مطلوب`,
-      invalidEmail: "أدخل بريدًا إلكترونيًا صالحًا",
-      notANumber: "أدخل رقمًا",
-      atLeast: (min) => `يجب ألا يقل عن ${min}`,
-      atMost: (max) => `يجب ألا يزيد على ${max}`,
-      yes: "نعم",
-      no: "لا",
-      requiredHint: "مطلوب",
-      sending: "جارٍ الإرسال…",
-      choose: "اختر…",
-      submitted: "تم الإرسال",
-      editAnswers: "تعديل الإجابات",
-      attention: (count) =>
-        count === 1
-          ? "حقل واحد يحتاج إلى مراجعة"
-          : count === 2
-            ? "حقلان يحتاجان إلى مراجعة"
-            : `${count} حقول تحتاج إلى مراجعة`,
     },
   },
 };
@@ -249,7 +194,6 @@ export default function FormCardDemo({
       status={state.status}
       revealErrors={state.reveal}
       submitLabel={text.submit}
-      labels={text.labels}
       onStatusChange={(status) => setState((s) => ({ ...s, status }))}
       onSubmit={() =>
         new Promise((resolve) => {

@@ -3,7 +3,7 @@
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import { SlotPicker } from "./slot-picker";
-import type { Slot, SlotPickerLabels } from "./slot-picker";
+import type { Slot } from "./slot-picker";
 
 const day = (d: number) => `2026-11-${String(9 + d).padStart(2, "0")}`;
 const times = ["09:30", "11:00", "14:30", "16:00"];
@@ -28,7 +28,7 @@ const slots: Array<Slot> = Array.from({ length: 5 }, (_, d) =>
 /** Keeps a time range or UTC offset in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** The same meeting in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same meeting in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -36,7 +36,6 @@ const copy: Record<
     title: string;
     zone: string;
     attendeeZone: string;
-    labels?: Partial<SlotPickerLabels>;
   }
 > = {
   en: {
@@ -45,55 +44,11 @@ const copy: Record<
     zone: "Lisbon (UTC+0)",
     attendeeZone: "New York (UTC−5)",
   },
-  he: {
-    locale: "he-IL",
-    title: "סקירת עיצוב עם Ana",
-    zone: `ליסבון (${ltr("UTC+0")})`,
-    attendeeZone: `ניו יורק (${ltr("UTC−5")})`,
-    labels: {
-      loading: "טוען מועדים פנויים",
-      pickTime: "בחירת מועד",
-      timesIn: (zone) => `השעות לפי ${zone}`,
-      theirTime: "השעה אצלם",
-      day: "יום",
-      availableTimes: "מועדים פנויים",
-      slot: (day, time, { busy, suggested }) =>
-        `${day} ${ltr(time)}${busy ? ", תפוס" : ""}${suggested ? ", מומלץ" : ""}`,
-      duration: (minutes) => `${minutes} דק׳`,
-      suggested: "מומלץ",
-      busy: "תפוס",
-      confirm: "אישור",
-      selected: (day, time) => `נבחר ${day} ${ltr(time)}`,
-      meetingTime: "מועד הפגישה",
-      inviteSent: "ההזמנה נשלחה",
-      pickAnother: "בחירת מועד אחר",
-      confirmed: (day, time) => `אושר ${day} ${ltr(time)}`,
-    },
-  },
   ar: {
     locale: "ar",
     title: "مراجعة التصميم مع Ana",
     zone: `لشبونة (${ltr("UTC+0")})`,
     attendeeZone: `نيويورك (${ltr("UTC−5")})`,
-    labels: {
-      loading: "جارٍ تحميل المواعيد المتاحة",
-      pickTime: "اختر موعدًا",
-      timesIn: (zone) => `الأوقات بتوقيت ${zone}`,
-      theirTime: "توقيتهم",
-      day: "اليوم",
-      availableTimes: "المواعيد المتاحة",
-      slot: (day, time, { busy, suggested }) =>
-        `${day} ${ltr(time)}${busy ? "، محجوز" : ""}${suggested ? "، مقترح" : ""}`,
-      duration: (minutes) => `${minutes} د`,
-      suggested: "مقترح",
-      busy: "محجوز",
-      confirm: "تأكيد",
-      selected: (day, time) => `تم اختيار ${day} ${ltr(time)}`,
-      meetingTime: "موعد الاجتماع",
-      inviteSent: "أُرسلت الدعوة",
-      pickAnother: "اختيار موعد آخر",
-      confirmed: (day, time) => `تم تأكيد ${day} ${ltr(time)}`,
-    },
   },
 };
 
@@ -105,22 +60,13 @@ export default function SlotPickerDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <SlotPickerSkeletonDemo {...props} />;
+    return <SlotPickerSkeletonDemo />;
   }
   return <SlotPickerLiveDemo {...props} />;
 }
 
-function SlotPickerSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
-  return (
-    <SlotPicker
-      data={null}
-      loading
-      skeleton={{ count: 4 }}
-      locale={text.locale}
-      labels={text.labels}
-    />
-  );
+function SlotPickerSkeletonDemo() {
+  return <SlotPicker data={null} loading skeleton={{ count: 4 }} />;
 }
 
 function SlotPickerLiveDemo({
@@ -153,8 +99,6 @@ function SlotPickerLiveDemo({
         timeZone: { label: text.zone, offset: 0 },
         attendeeZone: { label: text.attendeeZone, offset: -5 },
       }}
-      locale={text.locale}
-      labels={text.labels}
       selectedId={state.selectedId}
       onSelect={(slot) => setState((s) => ({ ...s, selectedId: slot?.id ?? null }))}
       confirmedId={state.confirmedId}

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { X } from "@phosphor-icons/react";
 import {
   Dialog as UiDialog,
@@ -88,7 +89,7 @@ function Header({
   labels,
   className,
 }: Pick<OverlayProps, "title" | "description" | "labels"> & { className?: string }) {
-  const text = { ...defaultLabels, ...labels };
+  const text = useLabels("modal-sheet", defaultLabels, labels);
   return (
     <div className={cn("flex items-start gap-3 ps-2.5 pe-1 pt-1.5 pb-3", className)}>
       <div className="min-w-0 flex-1 pt-1">

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Graph } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -241,7 +242,7 @@ function BlastRadiusLoaded({
   center: NonNullable<BlastRadiusProps["center"]>;
   nodes: Array<BlastNode>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("blast-radius", defaultLabels, labelOverrides);
   const hops = labels.hops;
   const reduce = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
@@ -595,7 +596,7 @@ function BlastRadiusSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<BlastRadiusProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("blast-radius", defaultLabels, labelOverrides);
   const count = Math.max(0, skeleton?.count ?? nodes?.length ?? 10);
   const innerCount = Math.ceil(count / 2);
   const outerCount = count - innerCount;

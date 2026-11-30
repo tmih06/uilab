@@ -2,7 +2,7 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { DivergingBars } from "./diverging-bars";
-import type { DivergingBarsLabels, DivergingSeries } from "./diverging-bars";
+import type { DivergingSeries } from "./diverging-bars";
 
 // Seeded noise so the server and the client draw the same chart.
 function rng(seed: number) {
@@ -59,7 +59,7 @@ const handedOff: DivergingSeries = {
   values: daily(58, 15, { day: 9, boost: 1.9 }),
 };
 
-/** Product names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Product names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -68,7 +68,6 @@ const copy: Record<
     names: Record<string, string>;
     alerts: { title: string; subtitle: string; caption: string; aside: string };
     support: { title: string; subtitle: string; caption: string; aside: string };
-    strings?: Partial<DivergingBarsLabels>;
   }
 > = {
   en: {
@@ -85,42 +84,6 @@ const copy: Record<
       subtitle: "Support agent · last 30 days",
       caption: "tickets solved by the agent",
       aside: "resolution rate",
-    },
-  },
-  he: {
-    intl: "he-IL",
-    names: {
-      identity: "זהויות",
-      endpoint: "תחנות קצה",
-      cloud: "ענן",
-      email: "אימייל",
-      network: "רשת",
-      escalated: "הוסלמו",
-      chat: "צ׳אט",
-      voice: "טלפון",
-      "handed-off": "הועברו לנציג",
-    },
-    alerts: {
-      title: "התראות לפי מקור",
-      subtitle: "סוכן אבטחה · 30 הימים האחרונים",
-      caption: "התראות טופלו ב־30 יום",
-      aside: "נסגרו בלי מגע אדם",
-    },
-    support: {
-      title: "פניות לפי ערוץ",
-      subtitle: "סוכן תמיכה · 30 הימים האחרונים",
-      caption: "פניות נפתרו על ידי הסוכן",
-      aside: "שיעור פתרון",
-    },
-    strings: {
-      loading: "טוען את תרשים ההתראות",
-      series: "סדרות",
-      label: "תאריך",
-      total: "סה״כ",
-      instructions: (title) => `${title}. אפשר לעבור בין העמודות עם מקשי החיצים.`,
-      summary: (series, below, from, to, total) =>
-        `עמודות מוערמות של ${series.join(", ")}${below ? `, ו־${below} מתחת לקו` : ""}, ${from} עד ${to}, ${total} בסך הכול`,
-      columnTotal: (total) => `סה״כ ${total}`,
     },
   },
   ar: {
@@ -147,16 +110,6 @@ const copy: Record<
       subtitle: "وكيل الدعم · آخر 30 يومًا",
       caption: "تذكرة حلّها الوكيل",
       aside: "معدل الحل",
-    },
-    strings: {
-      loading: "جارٍ تحميل مخطط التنبيهات",
-      series: "السلاسل",
-      label: "التاريخ",
-      total: "الإجمالي",
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة الأعمدة.`,
-      summary: (series, below, from, to, total) =>
-        `أعمدة مكدّسة لـ${series.join("، ")}${below ? `، مع ${below} أسفل الخط` : ""}، من ${from} إلى ${to}، والإجمالي ${total}`,
-      columnTotal: (total) => `الإجمالي ${total}`,
     },
   },
 };
@@ -188,7 +141,6 @@ function DivergingBarsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       aside={null}
       loading
       skeleton={{ count: 30, series: 7, below: true }}
-      strings={text.strings}
     />
   );
 }
@@ -229,7 +181,6 @@ function DivergingBarsLiveDemo({
             {percent(solved / all)} {text.support.aside}
           </>
         }
-        strings={text.strings}
       />
     );
   }
@@ -252,7 +203,6 @@ function DivergingBarsLiveDemo({
           {percent(closed)} {text.alerts.aside}
         </>
       }
-      strings={text.strings}
     />
   );
 }

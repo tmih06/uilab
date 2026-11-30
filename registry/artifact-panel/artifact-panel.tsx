@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowSquareOut,
   CaretLeft,
@@ -126,7 +127,7 @@ function ArtifactPanelEmpty({
 }: Omit<ArtifactPanelProps, "data" | "loading" | "skeleton"> & {
   data: { title: string; kind: string; versions: Array<ArtifactVersion> };
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("artifact-panel", defaultLabels, labelOverrides);
   const EmptyIcon = icon;
   return (
     <Shell aria-label={data.title} className={cn("max-w-2xl", className)}>
@@ -157,7 +158,7 @@ function ArtifactPanelSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ArtifactPanelProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("artifact-panel", defaultLabels, labelOverrides);
   const count = Math.max(1, skeleton?.count ?? data?.versions.length ?? 3);
   const sourceLines = [86, 64, 78, 52, 70, 44, 74, 58];
   const canvas = (
@@ -272,7 +273,7 @@ function ArtifactPanelLoaded({
 }: Omit<ArtifactPanelProps, "data" | "loading" | "skeleton"> & {
   data: { title: string; kind: string; versions: Array<ArtifactVersion> };
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("artifact-panel", defaultLabels, labelOverrides);
   const canvasRef = useRef<HTMLDivElement>(null);
   const { versions } = data;
   const latest = versions.length - 1;

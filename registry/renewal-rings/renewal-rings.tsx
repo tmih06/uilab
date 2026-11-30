@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ClockCountdown } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -337,13 +338,14 @@ function RenewalRingsLoaded({
   formatValue: formatValueProp,
   formatDate: formatDateProp,
   formatMonth: formatMonthProp,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<RenewalRingsProps, "contracts" | "loading" | "skeleton"> & {
   contracts: Array<RenewalContract>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("renewal-rings", defaultLabels, labelOverrides);
   const title = titleProp ?? labels.title;
   const heading = headingProp ?? labels.heading;
   const intl = useMemo(() => formats(locale), [locale]);
@@ -977,7 +979,7 @@ function RenewalRingsSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<RenewalRingsProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("renewal-rings", defaultLabels, labelOverrides);
   const title = titleProp ?? labels.title;
   const heading = headingProp ?? labels.heading;
   const count = Math.max(0, skeleton?.count ?? contracts?.length ?? 5);

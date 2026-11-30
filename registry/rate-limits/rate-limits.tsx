@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowClockwise, Check, Clock, Gauge, Hourglass } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -226,13 +227,14 @@ export function RateLimits({
 function RateLimitsLoaded({
   data,
   onRetry,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<RateLimitsProps, "data" | "loading" | "skeleton"> & {
   data: NonNullable<RateLimitsProps["data"]>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("rate-limits", defaultLabels, labelOverrides);
   const compact = compactWith(locale);
   const seconds = secondsWith(labels);
   const countdown = countdownWith(labels);
@@ -410,7 +412,7 @@ function RateLimitsSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<RateLimitsProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("rate-limits", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.limits.length ?? 3;
   // Refetching a throttled card keeps a neutral placeholder for the retry and
   // queue area — never warning-tinted, so it can't be read as a real 429.

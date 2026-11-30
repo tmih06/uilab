@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { ArrowClockwise, ArrowUpRight } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -102,7 +103,7 @@ function PromptSuggestionsLoaded({
 }: Omit<PromptSuggestionsProps, "data" | "loading" | "skeleton"> & {
   data: Array<PromptSuggestion>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("prompt-suggestions", defaultLabels, labelOverrides);
   const send = (s: PromptSuggestion) => onSelect(s, s.prompt ?? s.title);
 
   if (variant === "chips") {
@@ -214,7 +215,7 @@ function PromptSuggestionsSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<PromptSuggestionsProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("prompt-suggestions", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.length ?? (variant === "chips" ? 3 : 4);
 
   if (variant === "chips") {

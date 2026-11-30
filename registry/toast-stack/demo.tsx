@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
 import { Toaster, toast } from "@/components/ui/toast-stack";
-import type { ToasterLabels } from "@/components/ui/toast-stack";
 
 const wait = (ms: number) =>
   new Promise((resolve) => {
@@ -36,7 +35,6 @@ const copy: Record<
     failed: string;
     deleted: string;
     buttons: { success: string; error: string; promise: string; action: string };
-    labels?: Partial<ToasterLabels>;
   }
 > = {
   en: {
@@ -65,28 +63,6 @@ const copy: Record<
       action: "With action",
     },
   },
-  he: {
-    copied: "הקישור הועתק",
-    archived: "השיחה הועברה לארכיון",
-    chatName: "מיילים לקליטת משתמשים בגרמנית",
-    undo: "ביטול",
-    restored: "שוחזר",
-    exporting: "מייצא את השיחה…",
-    exported: `יוצא לקובץ ${ltr("Markdown")}`,
-    exportFailed: "הייצוא נכשל",
-    unreachable: `אין חיבור ל־${ltr("linear")}`,
-    timedOut: `תם הזמן לחיבור לשרת ה־${ltr("MCP")}.`,
-    memory: "הזיכרון עודכן",
-    memoryHint: `מעדיף לפתוח ${ltr("PR")} כטיוטה`,
-    couldntSend: "השליחה נכשלה",
-    checkConnection: "כדאי לבדוק את החיבור לאינטרנט.",
-    saving: "שומר…",
-    saved: "נשמר",
-    failed: "נכשל",
-    deleted: "ההודעה נמחקה",
-    buttons: { success: "הצלחה", error: "שגיאה", promise: "טעינה", action: "עם פעולה" },
-    labels: { region: "התראות", fallback: "התראה", dismiss: "סגירה" },
-  },
   ar: {
     copied: "تم نسخ الرابط",
     archived: "تمت أرشفة المحادثة",
@@ -107,7 +83,6 @@ const copy: Record<
     failed: "فشل",
     deleted: "تم حذف الرسالة",
     buttons: { success: "نجاح", error: "خطأ", promise: "تحميل", action: "مع إجراء" },
-    labels: { region: "الإشعارات", fallback: "إشعار", dismiss: "إغلاق" },
   },
 };
 
@@ -193,10 +168,7 @@ export default function ToastStackDemo({
         </Button>
       </div>
       {/* Contained to the preview here; in an app it sits fixed to the viewport. */}
-      <Toaster
-        labels={text.labels}
-        className="absolute end-0 bottom-0 w-[min(22rem,100%)]"
-      />
+      <Toaster className="absolute end-0 bottom-0 w-[min(22rem,100%)]" />
     </div>
   );
 }

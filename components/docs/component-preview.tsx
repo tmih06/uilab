@@ -8,10 +8,13 @@ import { Button } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
+import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
+import { containNavigation } from "./contain-navigation";
 import { FpsMeter } from "./fps-meter";
 import { PreviewDemo } from "./preview-demo";
+import { languageChoices, usePreviewLanguage } from "./preview-language";
 import { morphPreview } from "./preview-morph";
 import { useForcedMotion, usePreviewTheme } from "./preview-tools";
 import { prefetchSource, SourceCode } from "./source-code";
@@ -26,6 +29,7 @@ export function ComponentPreview({
   className?: string;
 }) {
   const [variant, setVariant] = useState(variants[0]);
+  const { language, load } = usePreviewLanguage();
   const [run, setRun] = useState(0);
   const [entrance, setEntrance] = useState(true);
   const stage = useRef<HTMLDivElement>(null);
@@ -37,7 +41,7 @@ export function ComponentPreview({
     setEntrance(true);
     setRun((n) => n + 1);
   };
-  // A new variant morphs from the old one instead of entering.
+  // A new variant or language morphs from the old one instead of entering.
   const swap = (change: () => void, keyboard: boolean) =>
     morphPreview(
       stage.current,
@@ -73,6 +77,14 @@ export function ComponentPreview({
           ))}
         </TabList>
         <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Language"
+            options={languageChoices}
+            value={language.code}
+            onValueChange={(next, { keyboard }) =>
+              void load(next, (change) => swap(change, keyboard))
+            }
+          />
           {variants.length > 1 && (
             <Segmented
               label="Variant"
@@ -100,14 +112,18 @@ export function ComponentPreview({
         <Panel className="relative isolate flex min-h-[480px] items-center justify-center overflow-hidden dot-board px-4 py-12 sm:px-10 sm:py-16">
           <div
             ref={stage}
+            dir={languages[language.code].dir}
+            lang={language.code}
             data-testid="component-demo"
             data-motion={reduced ? "reduced" : undefined}
             data-entrance={entrance ? undefined : "off"}
             className="flex w-full justify-center"
+            onClick={containNavigation}
           >
             <PreviewDemo
-              key={`${variant}-${run}`}
+              key={`${variant}-${language.code}-${run}`}
               slug={slug}
+              language={language}
               variant={variant}
               entrance={entrance}
             />

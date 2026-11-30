@@ -5,7 +5,6 @@ import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ClausePlaybook, marketPercentile } from "./clause-playbook";
 import type {
-  ClausePlaybookLabels,
   ClauseBucket,
   ClauseSetting,
   ClauseThresholds,
@@ -56,17 +55,7 @@ type Copy = {
   suggestion: (preferred: number, percentile: number) => string;
   applied: (preferred: number) => string;
   discarded: string;
-  labels?: Partial<ClausePlaybookLabels>;
 };
-
-const arCount = (n: number, one: string, two: string, few: string, many: string) =>
-  n === 1
-    ? one
-    : n === 2
-      ? two
-      : n % 100 >= 3 && n % 100 <= 10
-        ? `${n} ${few}`
-        : `${n} ${many}`;
 
 const copy: Record<DemoLocale, Copy> = {
   en: {
@@ -95,53 +84,6 @@ const copy: Record<DemoLocale, Copy> = {
     applied: (p) => `Applied. The agent now opens at ${p} mo.`,
     discarded: "Discarded. Back to your playbook.",
   },
-  he: {
-    clause: "תקרת אחריות",
-    subtitle: `פלייבוק למשא ומתן · ${ltr("Corvane MSA")}`,
-    unit: "חודשים",
-    sampleNoun: "הסכמים",
-    superCap: ["תקרת־על לדליפת מידע", "מכפיל של התקרה הכללית"],
-    escalate: ["הסלמה אל", "למי הסוכן פונה לפני שהוא מוותר"],
-    options: {
-      legal: ["מחלקה משפטית", "תמיד"],
-      finance: ["כספים", ""],
-      security: ["אבטחת מידע", "דליפת מידע"],
-      gc: ["היועץ המשפטי", "קו אדום"],
-    },
-    below: (p) => `מתחת ל־${p} חודשים`,
-    autoAccept: [
-      "אישור אוטומטי בטווח הפשרה",
-      (t) => `הסוכן מאשר לבד ${ltr(`${t.fallback}–${t.preferred}`)} חודשים`,
-    ],
-    marketWording: ["הצעת נוסח מקובל בשוק", `מתוך ${SIGNED} הסכמים חתומים`],
-    block: ["חסימה מתחת לקו האדום", "רק היועץ המשפטי יכול לשחרר"],
-    comparing: `משווה את הפלייבוק שלך ל־${SIGNED} הסכמים חתומים…`,
-    suggestion: (p, pc) =>
-      `הסוכן מציע ${p} חודשים כיעד מועדף · ${ltr(`p${pc}`)} מהשוק. צדדים שכנגד כמעט לא מתנגדים לתקרה מעל 12 חודשים.`,
-    applied: (p) => `הוחל. מעכשיו הסוכן פותח ב־${p} חודשים.`,
-    discarded: "בוטל. חזרת לפלייבוק שלך.",
-    labels: {
-      loading: "טוען את פלייבוק הסעיף",
-      walkAway: "קו אדום",
-      fallback: "פשרה",
-      preferred: "מועדף",
-      edits: (n) => (n === 1 ? "עריכה" : "עריכות"),
-      noEdits: "אין עריכות",
-      market: "שוק",
-      perDot: (n, noun) => `נקודה ≈ ${n.toLocaleString("he-IL")} ${noun}`,
-      ofMarket: "מהשוק",
-      chart: (total, noun, preferred, pc) =>
-        `התפלגות השוק לפי ${total.toLocaleString("he-IL")} ${noun}. היעד המועדף, ${preferred}, נמצא ב־p${pc}.`,
-      thresholds: (clause) => `ספים: ${clause}`,
-      handle: (zone) => `תחילת ${zone}`,
-      pending: "לא פעיל עד ההחלה",
-      live: "פעיל בפלייבוק",
-      discard: "ביטול",
-      apply: "החלה",
-      decrease: "הפחתה",
-      increase: "הוספה",
-    },
-  },
   ar: {
     clause: "سقف المسؤولية",
     subtitle: `دليل التفاوض · ${ltr("Corvane MSA")}`,
@@ -167,29 +109,6 @@ const copy: Record<DemoLocale, Copy> = {
       `يقترح الوكيل ${p} شهرًا موقفًا مفضّلًا · ${ltr(`p${pc}`)} من السوق. نادرًا ما يعترض الطرف الآخر على سقف يتجاوز 12 شهرًا.`,
     applied: (p) => `تم التطبيق. يبدأ الوكيل التفاوض الآن من ${p} شهرًا.`,
     discarded: "تم التجاهل. عدت إلى دليلك.",
-    labels: {
-      loading: "جارٍ تحميل دليل البند",
-      walkAway: "الانسحاب",
-      fallback: "البديل",
-      preferred: "المفضّل",
-      edits: (n) =>
-        n === 1 ? "تعديل" : n === 2 ? "تعديلان" : n <= 10 ? "تعديلات" : "تعديلًا",
-      noEdits: "لا تعديلات",
-      market: "السوق",
-      perDot: (n) =>
-        `نقطة ≈ ${arCount(n, "اتفاقية واحدة", "اتفاقيتان", "اتفاقيات", "اتفاقية")}`,
-      ofMarket: "من السوق",
-      chart: (total, _noun, preferred, pc) =>
-        `توزيع السوق عبر ${total.toLocaleString("en-US")} اتفاقية. الموقف المفضّل ${preferred} عند p${pc}.`,
-      thresholds: (clause) => `حدود ${clause}`,
-      handle: (zone) => `بداية ${zone}`,
-      pending: "غير مفعّل حتى التطبيق",
-      live: "مفعّل في الدليل",
-      discard: "تجاهل",
-      apply: "تطبيق",
-      decrease: "إنقاص",
-      increase: "زيادة",
-    },
   },
 };
 
@@ -306,7 +225,6 @@ function ClausePlaybookSkeletonDemo({
       unit={c.unit}
       settings={thumbnail ? all.slice(0, 3) : all}
       sampleNoun={c.sampleNoun}
-      labels={c.labels}
       onApply={() => {}}
       onDiscard={() => {}}
     />
@@ -359,7 +277,6 @@ function ClausePlaybookLiveDemo({
       onValuesChange={(values) => setState((s) => ({ ...s, values }))}
       note={noteText(state.note, c)}
       sampleNoun={c.sampleNoun}
-      labels={c.labels}
       onApply={(t) =>
         setState((s) => ({ ...s, note: { kind: "applied", preferred: t.preferred } }))
       }

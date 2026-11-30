@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowUUpLeft,
   CaretDown,
@@ -217,7 +218,7 @@ function ToolApprovalQueueLoaded({
 }: Omit<ToolApprovalQueueProps, "data" | "loading" | "skeleton"> & {
   data: Array<ToolApprovalRequest>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("tool-approval-queue", defaultLabels, labelOverrides);
   const [local, setLocal] = useState<Record<string, Resolution>>({});
   const [ownSelected, setOwnSelected] = useState<Array<string>>([]);
   const [expanded, setExpanded] = useState<string | null>(defaultExpanded ?? null);
@@ -693,7 +694,7 @@ function ToolApprovalQueueSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ToolApprovalQueueProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("tool-approval-queue", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.length ?? 4;
   const staleExpanded = defaultExpanded
     ? data?.findIndex((request) => request.id === defaultExpanded)

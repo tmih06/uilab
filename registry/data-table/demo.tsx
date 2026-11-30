@@ -7,12 +7,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { DataTable, DefinitionTable } from "./data-table";
-import type {
-  DataColumn,
-  DataRow,
-  DataTableLabels,
-  DefinitionColumn,
-} from "./data-table";
+import type { DataColumn, DataRow, DefinitionColumn } from "./data-table";
 
 type Customer = DataRow & {
   name: string;
@@ -113,22 +108,15 @@ const tone = { Healthy: "positive", Watch: "warning", "At risk": "negative" } as
  * membership validates them; anything else falls back to neutral. */
 const isHealth = (key: string): key is keyof typeof tone => key in tone;
 
-/** Keeps a range like "1–6" in reading order inside RTL text. */
-const ltr = (text: string) => `⁦${text}⁩`;
-
-const arabicPlural = (n: number, one: string, two: string, few: string, many: string) =>
-  n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? few : many;
-
 type Copy = {
   title: string;
   columns: Record<"name" | "plan" | "seats" | "mrr" | "growth" | "health", string>;
   health: Record<keyof typeof tone, string>;
   exportLabel: string;
   draft: string;
-  labels?: Partial<DataTableLabels>;
 };
 
-/** Customer and plan names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Customer and plan names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     title: "Top customers by MRR",
@@ -144,39 +132,6 @@ const copy: Record<DemoLocale, Copy> = {
     exportLabel: "Export",
     draft: "Draft follow-up",
   },
-  he: {
-    title: "הלקוחות המובילים לפי MRR",
-    columns: {
-      name: "לקוח",
-      plan: "חבילה",
-      seats: "משתמשים",
-      mrr: "MRR",
-      growth: "30 יום",
-      health: "מצב",
-    },
-    health: { Healthy: "תקין", Watch: "במעקב", "At risk": "בסיכון" },
-    exportLabel: "ייצוא",
-    draft: "טיוטת מעקב",
-    labels: {
-      loading: "טוען את שורות הטבלה",
-      rows: (count) => (count === 1 ? "שורה" : "שורות"),
-      copyCsv: "העתקה כ־CSV",
-      copiedCsv: "הועתק כ־CSV",
-      filter: "סינון שורות",
-      clearFilter: "ניקוי החיפוש",
-      selected: (count) => (count === 1 ? "נבחרה" : "נבחרו"),
-      clearSelection: "ניקוי",
-      selectAll: "בחירת כל השורות בעמוד",
-      selectRow: (name) => `בחירת ${name}`,
-      noMatch: "אין שורות תואמות",
-      noMatchDescription: (query) => `אין תוצאות עבור „${query}”.`,
-      range: (from, to, total) => `${ltr(`${from}–${to}`)} מתוך ${total}`,
-      previousPage: "העמוד הקודם",
-      nextPage: "העמוד הבא",
-      status: (count, sort) =>
-        `${count} שורות${sort ? `, ממוינות לפי ${sort.label} בסדר ${sort.dir === "asc" ? "עולה" : "יורד"}` : ""}`,
-    },
-  },
   ar: {
     title: "أكبر العملاء حسب الإيراد الشهري",
     columns: {
@@ -190,25 +145,6 @@ const copy: Record<DemoLocale, Copy> = {
     health: { Healthy: "جيدة", Watch: "تحت المراقبة", "At risk": "معرّض للخطر" },
     exportLabel: "تصدير",
     draft: "صياغة متابعة",
-    labels: {
-      loading: "جارٍ تحميل صفوف الجدول",
-      rows: (count) => arabicPlural(count, "صف", "صفوف", "صفوف", "صفًا"),
-      copyCsv: "نسخ بصيغة CSV",
-      copiedCsv: "تم النسخ بصيغة CSV",
-      filter: "تصفية الصفوف",
-      clearFilter: "مسح البحث",
-      selected: (count) => (count === 1 ? "محدد" : "محددة"),
-      clearSelection: "مسح",
-      selectAll: "تحديد كل صفوف هذه الصفحة",
-      selectRow: (name) => `تحديد ${name}`,
-      noMatch: "لا توجد صفوف مطابقة",
-      noMatchDescription: (query) => `لا شيء يطابق «${query}».`,
-      range: (from, to, total) => `${ltr(`${from}–${to}`)} من ${total}`,
-      previousPage: "الصفحة السابقة",
-      nextPage: "الصفحة التالية",
-      status: (count, sort) =>
-        `${count} ${arabicPlural(count, "صف", "صفوف", "صفوف", "صفًا")}${sort ? `، مرتبة حسب ${sort.label} ${sort.dir === "asc" ? "تصاعديًا" : "تنازليًا"}` : ""}`,
-    },
   },
 };
 
@@ -314,18 +250,6 @@ const definitionCopy: Record<DemoLocale, DefinitionCopy> = {
       labels: "Overrides the interface strings.",
     }),
   },
-  he: {
-    caption: "המאפיינים של DataTable",
-    columns: { name: "מאפיין", type: "סוג", default: "ברירת מחדל", description: "תיאור" },
-    required: "חובה",
-    rows: propRows({
-      data: "שורות. אפשר להעביר null בזמן הטעינה.",
-      columns: "סדר העמודות, התוויות, היישור, העיצוב והמיון.",
-      title: "כותרת הטבלה והכיתוב הנגיש שלה.",
-      pageSize: "מספר השורות בעמוד.",
-      labels: "מחליף את מחרוזות הממשק.",
-    }),
-  },
   ar: {
     caption: "خصائص DataTable",
     columns: {
@@ -400,7 +324,6 @@ function DataTableSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       loading
       skeleton={{ count: 6 }}
       columns={columnsFor(text)}
-      labels={text.labels}
       selectable
     />
   );
@@ -426,7 +349,6 @@ function DataTableLiveDemo({
       title={text.title}
       data={customers}
       columns={columnsFor(text)}
-      labels={text.labels}
       selectable={selectable}
       selected={state}
       onSelectedChange={setState}

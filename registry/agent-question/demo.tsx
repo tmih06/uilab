@@ -5,11 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { AgentQuestion } from "./agent-question";
-import type {
-  AgentQuestionData,
-  AgentQuestionLabels,
-  QuestionAnswer,
-} from "./agent-question";
+import type { AgentQuestionData, QuestionAnswer } from "./agent-question";
 
 /** Keeps a Latin name or a number run in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -17,7 +13,6 @@ const ltr = (text: string) => `\u2066${text}\u2069`;
 type Copy = {
   single: AgentQuestionData;
   multiple: AgentQuestionData;
-  labels?: Partial<AgentQuestionLabels>;
 };
 
 const icons = {
@@ -46,7 +41,7 @@ const announce = (
   suggested: { optionId: "banner", reason },
 });
 
-/** The same two questions in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same two questions in each demo language; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     single: {
@@ -77,55 +72,6 @@ const copy: Record<DemoLocale, Copy> = {
       },
       "most users open the app daily.",
     ),
-  },
-  he: {
-    single: {
-      question: "באיזו שפה לשלוח קודם את מיילי ההצטרפות החדשים?",
-      options: [
-        { id: "de", label: "גרמנית", description: "31% מההרשמות בחודש שעבר" },
-        { id: "fr", label: "צרפתית", description: "18% · הפוטר צריך בדיקה משפטית" },
-        { id: "ja", label: "יפנית", description: "12% · תור התרגום הארוך ביותר" },
-        {
-          id: "pt",
-          label: "פורטוגזית (ברזיל)",
-          description: "9% · מילון המונחים עוד לא התחיל",
-        },
-      ],
-      allowOther: true,
-      suggested: {
-        optionId: "de",
-        reason: "מילון המונחים מוכן וזו הקבוצה הגדולה ביותר.",
-      },
-    },
-    multiple: announce(
-      `איפה להכריז על גרסה ${ltr("2.4")}?`,
-      {
-        banner: ["באנר באפליקציה", "מגיע למשתמשים היומיים"],
-        email: ["ניוזלטר", `${ltr("41k")} מנויים`],
-        blog: ["פוסט בבלוג", "טקסט ארוך, טוב לחיפוש"],
-        discord: ["Discord", ltr("#announcements")],
-      },
-      "רוב המשתמשים פותחים את האפליקציה כל יום.",
-    ),
-    labels: {
-      asks: (agent) => `${agent} שואל`,
-      suggests: "מציע",
-      suggested: "מוצע",
-      selected: "נבחר",
-      somethingElse: "משהו אחר…",
-      otherPlaceholder: "כתבו לסוכן מה אתם רוצים במקום",
-      yourAnswer: "התשובה שלך",
-      answer: "שליחה",
-      quote: (text) => `„${text}”`,
-      letAgentDecide: "שהסוכן יחליט",
-      send: (count) => (count === 1 ? "שליחת בחירה אחת" : `שליחת ${count} בחירות`),
-      leftTo: (agent) => `ההחלטה הועברה ל־${agent}`,
-      goingWith: (option) => `הולך על ${option}`,
-      answerSent: "התשובה נשלחה",
-      agentWillDecide: "הסוכן יחליט",
-      leftToAgent: "ההחלטה הועברה לסוכן",
-      undo: "ביטול",
-    },
   },
   ar: {
     single: {
@@ -160,32 +106,6 @@ const copy: Record<DemoLocale, Copy> = {
       },
       "معظم المستخدمين يفتحون التطبيق يوميًا.",
     ),
-    labels: {
-      asks: (agent) => `يسأل ${agent}`,
-      suggests: "يقترح",
-      suggested: "مقترح",
-      selected: "محدد",
-      somethingElse: "شيء آخر…",
-      otherPlaceholder: "أخبر الوكيل بما تريده بدلًا من ذلك",
-      yourAnswer: "إجابتك",
-      answer: "إرسال",
-      quote: (text) => `«${text}»`,
-      letAgentDecide: "دع الوكيل يقرر",
-      send: (count) =>
-        count === 1
-          ? "إرسال خيار واحد"
-          : count === 2
-            ? "إرسال خيارين"
-            : count <= 10
-              ? `إرسال ${count} خيارات`
-              : `إرسال ${count} خيارًا`,
-      leftTo: (agent) => `تُرك القرار لـ${ltr(agent)}`,
-      goingWith: (option) => `سيختار ${option}`,
-      answerSent: "أُرسلت الإجابة",
-      agentWillDecide: "سيقرر الوكيل",
-      leftToAgent: "تُرك القرار للوكيل",
-      undo: "تراجع",
-    },
   },
 };
 
@@ -235,7 +155,6 @@ export default function AgentQuestionDemo({
     <AgentQuestion
       data={isMultiple ? text.multiple : text.single}
       agent={isMultiple ? "launch-agent" : "Claude"}
-      labels={text.labels}
       status={state.status}
       answer={state.answer}
       selected={state.selected}

@@ -30,18 +30,6 @@ const copy: Record<
     cost: "Cost",
     calls: "Calls",
   },
-  he: {
-    mode: "מצב",
-    modes: ["שאלה", "תכנון", "ביצוע"],
-    period: "תקופה",
-    week: "שבוע",
-    month: "חודש",
-    metric: "מדד",
-    time: "זמן",
-    tokens: "טוקנים",
-    cost: "עלות",
-    calls: "קריאות",
-  },
   ar: {
     mode: "الوضع",
     modes: ["سؤال", "تخطيط", "تنفيذ"],

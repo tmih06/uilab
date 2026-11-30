@@ -4,7 +4,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { MessageBranches } from "./message-branches";
-import type { MessageBranchesLabels, MessageVersion } from "./message-branches";
+import type { MessageVersion } from "./message-branches";
 
 type State = { versions: Array<MessageVersion>; index: number };
 
@@ -28,7 +28,6 @@ type Copy = {
   /** The original answer, then three later versions. */
   answers: [string, string, string, string];
   prompt: string;
-  labels?: Partial<MessageBranchesLabels>;
 };
 
 /** The same caching answer in each demo language; model names stay Latin. */
@@ -42,26 +41,6 @@ const copy: Record<DemoLocale, Copy> = {
     ],
     prompt: "Same question, but the cache has to work on Vercel builds too.",
   },
-  he: {
-    answers: [
-      "שמרו את התמונות המוקטנות במטמון לפי גיבוב התוכן, בתיקייה `.pressd/cache`. בכל בנייה מחשבים גיבוב של קובץ המקור ושל אפשרויות ההקטנה; אם המפתח כבר קיים, מעתיקים את הפלט השמור במקום להריץ שוב את `sharp`.",
-      "המפתח של המטמון הוא גיבוב של בייטי המקור יחד עם אפשרויות ההקטנה. את הפלטים שומרים ב־`.pressd/cache/images`, ורשומות שלא נגעו בהן 30 יום נמחקות. כך ה־CI נשאר חם בלי שהמטמון יגדל בלי סוף.",
-      "הכי טוב לעבוד בשתי שכבות: מפה בזיכרון לבנייה הנוכחית, כך שתמונה שמופיעה פעמיים מוקטנת רק פעם אחת, ומטמון בדיסק לפי גיבוב התוכן לבנייה הבאה. בנייה של 48 שניות צפויה לרדת לכ־13 שניות.",
-      "ב־Vercel כתבו את המטמון ל־`node_modules/.cache/pressd` — התיקייה הזו נשמרת בין בניות. השאירו את המפתח לפי גיבוב התוכן, כדי שתמונה שהשתנתה תמיד תיבנה מחדש, ואל תפעילו שם את הניקוי של 30 יום.",
-    ],
-    prompt: "אותה שאלה, אבל המטמון צריך לעבוד גם בבניות ב־Vercel.",
-    labels: {
-      kinds: { original: "מקורית", regenerated: "נוצרה מחדש", edited: "בקשה ערוכה" },
-      editedPrompt: "בקשה ערוכה: ",
-      regenerate: "יצירת תשובה מחדש",
-      region: "גרסאות התשובה",
-      switchVersion: "מעבר בין גרסאות",
-      previous: "הגרסה הקודמת",
-      next: "הגרסה הבאה",
-      branches: "ענפים",
-      announce: (current, total, label) => `גרסה ${current} מתוך ${total}, ${label}`,
-    },
-  },
   ar: {
     answers: [
       "خزّن الصور المصغّرة مؤقتًا حسب تجزئة المحتوى في `.pressd/cache`. في كل عملية بناء، احسب تجزئة الملف المصدر وخيارات التصغير؛ وإذا كان المفتاح موجودًا فانسخ الناتج المخزّن بدل تشغيل `sharp` من جديد.",
@@ -71,17 +50,6 @@ const copy: Record<DemoLocale, Copy> = {
     ],
     prompt:
       "السؤال نفسه، لكن يجب أن يعمل التخزين المؤقت في عمليات البناء على Vercel أيضًا.",
-    labels: {
-      kinds: { original: "الأصلية", regenerated: "مُعاد إنشاؤها", edited: "طلب معدَّل" },
-      editedPrompt: "طلب معدَّل: ",
-      regenerate: "إعادة إنشاء الرد",
-      region: "نسخ الرد",
-      switchVersion: "التبديل بين النسخ",
-      previous: "النسخة السابقة",
-      next: "النسخة التالية",
-      branches: "الفروع",
-      announce: (current, total, label) => `النسخة ${current} من ${total}، ${label}`,
-    },
   },
 };
 
@@ -139,7 +107,6 @@ export default function MessageBranchesDemo({
       onIndexChange={(index) => setState((s) => ({ ...s, index }))}
       onRegenerate={() => {}}
       variant={variant === "Map" ? "map" : "inline"}
-      labels={text.labels}
     />
   );
 }

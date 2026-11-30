@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowDown,
   Check,
@@ -121,7 +122,7 @@ export function TerminalOutput({
   labels: labelOverrides,
   className,
 }: TerminalOutputProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("terminal-output", defaultLabels, labelOverrides);
   const { command, cwd, lines, status, exitCode, durationMs } = data;
   const running = status === "running";
   const elapsed = useElapsed(running);

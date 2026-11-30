@@ -4,7 +4,7 @@ import { Brain, Cpu, Lightning, Robot } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Combobox, Select } from "@/components/ui/select-field";
-import type { ComboboxLabels, SelectOption } from "@/components/ui/select-field";
+import type { SelectOption } from "@/components/ui/select-field";
 
 const copy: Record<
   DemoLocale,
@@ -23,7 +23,6 @@ const copy: Record<
     chooseLanguage: string;
     languageError: string;
     languages: [string, string, string];
-    labels?: Partial<ComboboxLabels>;
   }
 > = {
   en: {
@@ -42,23 +41,6 @@ const copy: Record<
     languageError: "Pick a language before sending.",
     languages: ["English", "German", "Japanese"],
   },
-  he: {
-    builtIn: "מובנה",
-    tool: "כלי",
-    toolHint: "חיפוש בכל שרתי ה־MCP המחוברים.",
-    searchTools: "חיפוש כלים…",
-    noTool: "לא נמצא כלי מתאים",
-    model: "מודל",
-    deep: "חשיבה מעמיקה",
-    fast: "מהיר ומוכשר",
-    quick: "עריכות קטנות",
-    local: "מקומי",
-    language: "שפת התשובה",
-    chooseLanguage: "בחירת שפה",
-    languageError: "צריך לבחור שפה לפני השליחה.",
-    languages: ["אנגלית", "גרמנית", "יפנית"],
-    labels: { searching: "מחפש", searchingList: "מחפש…" },
-  },
   ar: {
     builtIn: "مدمج",
     tool: "الأداة",
@@ -74,7 +56,6 @@ const copy: Record<
     chooseLanguage: "اختر لغة",
     languageError: "اختر لغة قبل الإرسال.",
     languages: ["الإنجليزية", "الألمانية", "اليابانية"],
-    labels: { searching: "جارٍ البحث", searchingList: "جارٍ البحث…" },
   },
 };
 
@@ -131,7 +112,6 @@ export default function SelectFieldDemo({
             setLoading(true);
           }}
           emptyText={text.noTool}
-          labels={text.labels}
         />
       </div>
     );

@@ -2,7 +2,7 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { MirrorStrips } from "./mirror-strips";
-import type { MirrorRow, MirrorStripsLabels } from "./mirror-strips";
+import type { MirrorRow } from "./mirror-strips";
 
 function rng(seed: number) {
   return () => {
@@ -82,7 +82,7 @@ const prs: Array<MirrorRow> = weeks.map((w, i) => ({
 /** Keeps a Latin name or clause number in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
-/** Directory names and round numbers stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Directory names and round numbers stay Latin; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -104,7 +104,6 @@ const copy: Record<
       down: string;
       note: string;
     };
-    labels?: Partial<MirrorStripsLabels>;
   }
 > = {
   en: {
@@ -127,31 +126,6 @@ const copy: Record<
       note: "lib/ — refactor still open",
     },
   },
-  he: {
-    intl: "he-IL",
-    contract: {
-      title: "עריכות לפי עמוד",
-      subtitle: "42 עמודים · 4 סבבים",
-      page: "עמ׳ 1",
-      up: "העריכות שלהם",
-      down: "ההערות שלנו",
-      today: "היום",
-      note: `${ltr("§ 12.4")} שיפוי — עדיין פתוח ב־${ltr("R4")}`,
-    },
-    prs: {
-      title: "שינויים לפי תיקייה",
-      subtitle: "בקשות מיזוג של הסוכן · 4 השבועות האחרונים",
-      week: (n) => `שבוע ${n}`,
-      up: "שורות שנוספו",
-      down: "שורות שנמחקו",
-      note: `${ltr("lib/")} — הריפקטור עדיין פתוח`,
-    },
-    labels: {
-      loading: "טוען את השוואת הסבבים",
-      perDot: (count) => `נקודה = ${count}`,
-      instructions: (title) => `${title}. אפשר לעבור בין העמודות עם מקשי החיצים.`,
-    },
-  },
   ar: {
     intl: "ar",
     contract: {
@@ -170,11 +144,6 @@ const copy: Record<
       up: "أسطر مضافة",
       down: "أسطر محذوفة",
       note: `${ltr("lib/")} — إعادة الهيكلة لا تزال مفتوحة`,
-    },
-    labels: {
-      loading: "جارٍ تحميل مقارنة الجولات",
-      perDot: (count) => `النقطة = ${count}`,
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة الأعمدة.`,
     },
   },
 };
@@ -208,8 +177,6 @@ function MirrorStripsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       skeleton={{ count: 4, columns: 42 }}
       series={{ up: { label: text.contract.up }, down: { label: text.contract.down } }}
       marks={[{ column: 20, label: "§ 12.4" }]}
-      labels={text.labels}
-      locale={text.intl}
     />
   );
 }
@@ -241,8 +208,6 @@ function MirrorStripsLiveDemo({
       }))}
       series={{ up: { label: text.prs.up }, down: { label: text.prs.down } }}
       marks={[{ column: 9, label: "lib", note: text.prs.note }]}
-      labels={text.labels}
-      locale={text.intl}
     />
   ) : (
     <MirrorStrips
@@ -255,8 +220,6 @@ function MirrorStripsLiveDemo({
       }))}
       series={{ up: { label: text.contract.up }, down: { label: text.contract.down } }}
       marks={[{ column: 20, label: "§ 12.4", note: text.contract.note }]}
-      labels={text.labels}
-      locale={text.intl}
     />
   );
 }

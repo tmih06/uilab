@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { KeyCombo, useIsMac } from "@/components/ui/key-hint";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,11 @@ export function SearchTrigger({
   type = "button",
   ...props
 }: SearchTriggerProps) {
-  const labels = { ...defaultTriggerLabels, ...labelOverrides };
+  const labels = useLabels(
+    "command-palette.trigger",
+    defaultTriggerLabels,
+    labelOverrides,
+  );
   const onMac = useIsMac();
   return (
     <button

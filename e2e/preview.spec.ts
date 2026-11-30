@@ -287,3 +287,58 @@ test.describe("motion", () => {
     await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   });
 });
+
+test("links in a demo stay in the preview", async ({ page, context }) => {
+  const watch = watchBrowser(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  // A breadcrumb has no Shell, so this does not go through openPreview.
+  await page.locator('#content ul.grid > li > a[href="/components/breadcrumb"]').click();
+  await expect(demoArea(page).getByRole("link").first()).toBeVisible();
+  const url = page.url();
+  await demoArea(page).getByRole("link").first().click();
+  await demoArea(page).getByRole("link").first().press("Enter");
+  await page.waitForTimeout(500);
+  expect(page.url()).toBe(url);
+  await expect(page.getByRole("dialog").first()).toBeVisible();
+
+  await page.goto("/components/link", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const here = page.url();
+  // A same-tab page, an external new tab and a hash.
+  for (const selector of ['a[href^="/"]', 'a[target="_blank"]', 'a[href^="#"]']) {
+    const link = demoArea(page).locator(selector).first();
+    if ((await link.count()) > 0) {
+      await link.click();
+    }
+  }
+  await page.waitForTimeout(500);
+  expect(page.url()).toBe(here);
+  expect(context.pages()).toHaveLength(1);
+
+  await page.goto("/components/table-of-contents", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const toc = demoArea(page).getByRole("link").last();
+  await toc.scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  const box = demoArea(page).locator(".overflow-y-auto");
+  await toc.click();
+  await expect.poll(() => box.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+  expect(new URL(page.url()).hash).toBe("");
+  expectCleanBrowser(watch);
+});
+
+test("the language switch translates the demo and turns it right to left", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.goto("/components/stat-grid", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const radio = page.getByRole("radio", { name: "العربية" });
+  await radio.click();
+  await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
+  await expect(demoArea(page).getByText("أكتوبر في لمحة")).toBeVisible();
+  await page.getByRole("radio", { name: "English" }).click();
+  await expect(demoArea(page).getByText("October at a glance")).toBeVisible();
+  expectCleanBrowser(watch);
+});

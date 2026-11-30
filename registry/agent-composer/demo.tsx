@@ -5,12 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { AgentComposer } from "./agent-composer";
-import type {
-  AgentComposerLabels,
-  ComposerContextItem,
-  ComposerMode,
-  ComposerQueued,
-} from "./agent-composer";
+import type { ComposerContextItem, ComposerMode, ComposerQueued } from "./agent-composer";
 
 /** Keeps a Latin name or locale code in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -23,7 +18,6 @@ type Copy = {
   question: string;
   followUp: string;
   placeholder: string;
-  labels?: Partial<AgentComposerLabels>;
 };
 
 /** The same session in each demo language; file paths and model names stay Latin. */
@@ -48,52 +42,6 @@ const copy: Record<DemoLocale, Copy> = {
     followUp: "And how do I fix it?",
     placeholder: "Message the agent…",
   },
-  he: {
-    models: ["החשיבה הכי עמוקה, משימות ארוכות", "מהיר ומוכשר", "עריכות ובדיקות מהירות"],
-    commands: [
-      "סקירת השינויים הנוכחיים",
-      "הרצת הבדיקות לקבצים שהשתנו",
-      "הסבר על קובץ או סמל",
-    ],
-    prompt: "תוסיף גרמנית לתהליך ההצטרפות",
-    queued: [
-      "אחר כך תעדכן את צילומי המסך של ההצטרפות",
-      `תריץ את בדיקות ה־${ltr("e2e")} עם השפה ${ltr("de-DE")}`,
-    ],
-    question: "למה שלב הפתיחה מתרנדר פעמיים?",
-    followUp: "ואיך מתקנים את זה?",
-    placeholder: "הודעה לסוכן…",
-    labels: {
-      modes: {
-        ask: { label: "שאלה", hint: "עונה על שאלות, לא משנה כלום" },
-        plan: { label: "תכנון", hint: "מכין תוכנית לאישור שלך" },
-        act: { label: "ביצוע", hint: "יכול לערוך קבצים ולהריץ פקודות" },
-      },
-      mode: "מצב",
-      placeholder: "תארו את השינוי, @ להוספת קבצים, / לפקודות",
-      followUp: "הוסיפו המשך — הוא ירוץ כשהסוכן יסיים",
-      message: "הודעה",
-      commands: "פקודות",
-      files: "קבצים",
-      switchModel: (model) => `מודל: ${model}. החלפת מודל`,
-      tokens: (count) => `${ltr(count)} טוקנים`,
-      totalTokens: (count) => `+ ${ltr(count)} טוקנים`,
-      queued: (count) => `בתור · ${count}`,
-      queuedMessages: "הודעות בתור",
-      removeQueued: (text) => `הסרת ההודעה מהתור: ${text}`,
-      context: "הקשר",
-      remove: (name) => `הסרת ${name}`,
-      add: "הוספה",
-      addContext: "הוספת הקשר",
-      agentWorking: "הסוכן עובד",
-      working: "עובד · הודעות חדשות ייכנסו לתור",
-      shortcuts: "קבצים · / פקודות",
-      stop: "עצירה",
-      queue: "לתור",
-      send: "שליחה",
-      workingStatus: (queued) => `הסוכן עובד${queued ? `, ${queued} בתור` : ""}`,
-    },
-  },
   ar: {
     models: ["أعمق استدلال للمهام الطويلة", "سريع وقادر", "تعديلات وبحث سريع"],
     commands: [
@@ -109,36 +57,6 @@ const copy: Record<DemoLocale, Copy> = {
     question: "لماذا تُعرض خطوة الترحيب مرتين؟",
     followUp: "وكيف أصلح ذلك؟",
     placeholder: "اكتب رسالة إلى الوكيل…",
-    labels: {
-      modes: {
-        ask: { label: "سؤال", hint: "يجيب عن الأسئلة ولا يغيّر شيئًا" },
-        plan: { label: "تخطيط", hint: "يُعدّ خطة لتوافق عليها" },
-        act: { label: "تنفيذ", hint: "يستطيع تعديل الملفات وتشغيل الأوامر" },
-      },
-      mode: "الوضع",
-      placeholder: "صِف التغيير، @ لإضافة ملفات، / للأوامر",
-      followUp: "أضف متابعة، وستُنفَّذ عندما ينتهي الوكيل",
-      message: "الرسالة",
-      commands: "الأوامر",
-      files: "الملفات",
-      switchModel: (model) => `النموذج: ${model}. تبديل النموذج`,
-      tokens: (count) => `${ltr(count)} رمز`,
-      totalTokens: (count) => `+ ${ltr(count)} رمز`,
-      queued: (count) => `في الانتظار · ${count}`,
-      queuedMessages: "الرسائل المنتظرة",
-      removeQueued: (text) => `إزالة الرسالة المنتظرة: ${text}`,
-      context: "السياق",
-      remove: (name) => `إزالة ${name}`,
-      add: "إضافة",
-      addContext: "إضافة سياق",
-      agentWorking: "الوكيل يعمل",
-      working: "يعمل · الرسائل الجديدة تنتظر دورها",
-      shortcuts: "الملفات · / الأوامر",
-      stop: "إيقاف",
-      queue: "إلى الانتظار",
-      send: "إرسال",
-      workingStatus: (queued) => `الوكيل يعمل${queued ? `، ${queued} في الانتظار` : ""}`,
-    },
   },
 };
 
@@ -304,7 +222,6 @@ export default function AgentComposerDemo({
         onStop={() => setState((s) => ({ ...s, status: "idle", queue: [] }))}
         allowAttachments={!minimal}
         placeholder={minimal ? text.placeholder : undefined}
-        labels={text.labels}
       />
     </div>
   );

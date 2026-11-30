@@ -6,7 +6,6 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Dialog, DialogClose, Sheet } from "@/components/ui/modal-sheet";
-import type { ModalLabels } from "@/components/ui/modal-sheet";
 import { TextField } from "@/components/ui/text-field";
 
 /** Keeps a Latin name or number in reading order inside RTL text. */
@@ -27,7 +26,6 @@ const copy: Record<
     link: string;
     include: string;
     includeHint: string;
-    labels?: Partial<ModalLabels>;
   }
 > = {
   en: {
@@ -50,27 +48,6 @@ const copy: Record<
     include: "Include files and tool output",
     includeHint: "Shared readers see attachments too.",
   },
-  he: {
-    chats: [
-      "מיילים לקליטת משתמשים בגרמנית",
-      "סקירת הטקסטים בדף התמחור",
-      `בדיקת רישיונות ${ltr("npm")}`,
-      `העברת ה־CLI ל־${ltr("commander")}`,
-      `הערות שחרור לגרסה ${ltr("2.4")}`,
-    ],
-    chatsTitle: "שיחות",
-    chatsHint: "השיחות האחרונות שלך",
-    openHistory: "פתיחת ההיסטוריה",
-    shareTitle: "שיתוף השיחה",
-    shareHint: "כל מי שיש לו את הקישור יכול לקרוא את השיחה.",
-    share: "שיתוף",
-    cancel: "ביטול",
-    copyLink: "העתקת הקישור",
-    link: "קישור",
-    include: "לכלול קבצים ופלט של כלים",
-    includeHint: "מי שמקבל את הקישור יראה גם את הקבצים המצורפים.",
-    labels: { close: "סגירה" },
-  },
   ar: {
     chats: [
       "رسائل الترحيب بالمستخدمين بالألمانية",
@@ -90,7 +67,6 @@ const copy: Record<
     link: "الرابط",
     include: "تضمين الملفات ومخرجات الأدوات",
     includeHint: "سيرى من يفتح الرابط المرفقات أيضًا.",
-    labels: { close: "إغلاق" },
   },
 };
 
@@ -109,7 +85,6 @@ export default function ModalSheetDemo({
       <Sheet
         title={text.chatsTitle}
         description={text.chatsHint}
-        labels={text.labels}
         trigger={<Button icon={ChatsCircle}>{text.openHistory}</Button>}
       >
         <ul className="flex flex-col gap-0.5">
@@ -134,7 +109,6 @@ export default function ModalSheetDemo({
     <Dialog
       title={text.shareTitle}
       description={text.shareHint}
-      labels={text.labels}
       trigger={<Button icon={ShareNetwork}>{text.share}</Button>}
       footer={
         <>

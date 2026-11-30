@@ -4,7 +4,7 @@ import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import type { DemoLocale } from "@/components/docs/demo";
 import { AttachmentPreview } from "./attachment-preview";
-import type { Attachment, AttachmentPreviewLabels } from "./attachment-preview";
+import type { Attachment } from "./attachment-preview";
 
 /** Keeps a Latin size in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
@@ -13,64 +13,19 @@ type Copy = {
   altOnboarding: string;
   altPlans: string;
   tooBig: string;
-  labels?: Partial<AttachmentPreviewLabels>;
 };
 
-/** File names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** File names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<DemoLocale, Copy> = {
   en: {
     altOnboarding: "German onboarding screen",
     altPlans: "Plan picker with shortened labels",
     tooBig: "Over the 25 MB limit",
   },
-  he: {
-    altOnboarding: "מסך ההצטרפות בגרמנית",
-    altPlans: "בורר החבילות עם תוויות מקוצרות",
-    tooBig: `חורג מהמגבלה של ${ltr("25 MB")}`,
-    labels: {
-      attachments: "קבצים מצורפים",
-      remove: (name) => `הסרת ${name}`,
-      open: (name) => `פתיחת ${name}`,
-      uploading: (name) => `מעלה את ${name}`,
-      progress: (percent, size) => `${percent}% מתוך ${ltr(size)}`,
-      uploadFailed: "ההעלאה נכשלה",
-      retry: "ניסיון חוזר",
-      closePreview: "סגירת התצוגה",
-      uploadingStatus: (count) => (count === 1 ? "מעלה קובץ אחד" : `מעלה ${count} קבצים`),
-      failedStatus: (count) =>
-        count === 1 ? "העלאה אחת נכשלה" : `${count} העלאות נכשלו`,
-    },
-  },
   ar: {
     altOnboarding: "شاشة التسجيل بالألمانية",
     altPlans: "أداة اختيار الباقة بتسميات مختصرة",
     tooBig: `يتجاوز الحد الأقصى ${ltr("25 MB")}`,
-    labels: {
-      attachments: "المرفقات",
-      remove: (name) => `إزالة ${name}`,
-      open: (name) => `فتح ${name}`,
-      uploading: (name) => `جارٍ رفع ${name}`,
-      progress: (percent, size) => `${percent}% من ${ltr(size)}`,
-      uploadFailed: "فشل الرفع",
-      retry: "إعادة المحاولة",
-      closePreview: "إغلاق المعاينة",
-      uploadingStatus: (count) =>
-        count === 1
-          ? "جارٍ رفع ملف واحد"
-          : count === 2
-            ? "جارٍ رفع ملفين"
-            : count <= 10
-              ? `جارٍ رفع ${count} ملفات`
-              : `جارٍ رفع ${count} ملفًا`,
-      failedStatus: (count) =>
-        count === 1
-          ? "فشل رفع ملف واحد"
-          : count === 2
-            ? "فشل رفع ملفين"
-            : count <= 10
-              ? `فشل رفع ${count} ملفات`
-              : `فشل رفع ${count} ملفًا`,
-    },
   },
 };
 
@@ -171,7 +126,6 @@ export default function AttachmentPreviewDemo({
     <AttachmentPreview
       className="max-w-lg"
       data={state.files}
-      labels={text.labels}
       onRemove={(a) => setState((s) => ({ files: s.files.filter((f) => f.id !== a.id) }))}
       onRetry={(a) =>
         setState((s) => ({

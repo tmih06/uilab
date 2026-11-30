@@ -4,68 +4,22 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { UsageSummary } from "./usage-summary";
-import type { UsageDay, UsageModel, UsageSummaryLabels } from "./usage-summary";
+import type { UsageDay, UsageModel } from "./usage-summary";
 
-/** Model names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Model names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
     locale: string;
     monthly: string;
     weekly: string;
-    labels?: Partial<UsageSummaryLabels>;
   }
 > = {
   en: { locale: "en-US", monthly: "Monthly budget", weekly: "Weekly budget" },
-  he: {
-    locale: "he-IL",
-    monthly: "תקציב חודשי",
-    weekly: "תקציב שבועי",
-    labels: {
-      loading: "טוען סיכום שימוש",
-      title: "שימוש",
-      subtitle: (days, tokens) => (
-        <>
-          {days} הימים האחרונים · {tokens} טוקנים
-        </>
-      ),
-      up: "עלייה",
-      down: "ירידה",
-      vsPrevious: (percent) => <>{percent} לעומת התקופה הקודמת</>,
-      chart: "עלות יומית לפי מודל. מעבר בין ימים עם מקשי החצים.",
-      tokens: (tokens) => `${tokens} טוקנים`,
-      overBudget: "חריגה מהתקציב",
-      closeToBudget: "קרוב לתקציב",
-      budget: "תקציב חודשי",
-      budgetUsed: "ניצול התקציב",
-      budgetValue: (spent, limit, percent) => `${spent} מתוך ${limit} (${percent})`,
-      budgetWarning: (percent) => `נוצלו ${percent} מהתקציב`,
-    },
-  },
   ar: {
     locale: "ar",
     monthly: "الميزانية الشهرية",
     weekly: "الميزانية الأسبوعية",
-    labels: {
-      loading: "جارٍ تحميل ملخص الاستخدام",
-      title: "الاستخدام",
-      subtitle: (days, tokens) => (
-        <>
-          آخر {days} {days <= 10 ? "أيام" : "يومًا"} · {tokens} رمز
-        </>
-      ),
-      up: "ارتفاع",
-      down: "انخفاض",
-      vsPrevious: (percent) => <>{percent} مقارنة بالفترة السابقة</>,
-      chart: "التكلفة اليومية حسب النموذج. استخدم مفاتيح الأسهم للتنقل بين الأيام.",
-      tokens: (tokens) => `${tokens} رمز`,
-      overBudget: "تجاوز الميزانية",
-      closeToBudget: "قريب من الميزانية",
-      budget: "الميزانية الشهرية",
-      budgetUsed: "المستخدم من الميزانية",
-      budgetValue: (spent, limit, percent) => `${spent} من ${limit} (${percent})`,
-      budgetWarning: (percent) => `استُخدم ${percent} من الميزانية`,
-    },
   },
 };
 
@@ -122,21 +76,14 @@ export default function UsageSummaryDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <UsageSummarySkeletonDemo {...props} />;
+    return <UsageSummarySkeletonDemo />;
   }
   return <UsageSummaryLiveDemo {...props} />;
 }
 
-function UsageSummarySkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
+function UsageSummarySkeletonDemo() {
   return (
-    <UsageSummary
-      data={null}
-      loading
-      skeleton={{ count: 7, models: models.length }}
-      locale={text.locale}
-      labels={text.labels}
-    />
+    <UsageSummary data={null} loading skeleton={{ count: 7, models: models.length }} />
   );
 }
 
@@ -180,8 +127,6 @@ function UsageSummaryLiveDemo({
           ? { limit: 600, label: text.monthly }
           : { limit: 160, label: text.weekly },
       }}
-      locale={text.locale}
-      labels={text.labels}
     />
   );
 }

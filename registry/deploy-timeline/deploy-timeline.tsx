@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import {
   ArrowCounterClockwise,
   ArrowsLeftRight,
@@ -406,13 +407,14 @@ function DeployTimelineLoaded({
   intro = true,
   formatScore = defaultScore,
   formatDate: formatDateProp,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<DeployTimelineProps, "deploys" | "loading" | "skeleton"> & {
   deploys: Array<Deploy>;
 }) {
-  const t = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const t = useLabels("deploy-timeline", defaultLabels, labelOverrides);
   const points = (delta: number) => t.points(signed(delta));
   const duration = t.duration;
   const formatDate =
@@ -1188,7 +1190,7 @@ function DeployTimelineSkeleton({
   skeleton,
   className,
 }: Omit<DeployTimelineProps, "loading">) {
-  const t = { ...defaultLabels, ...labelOverrides };
+  const t = useLabels("deploy-timeline", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? deploys?.length ?? 5;
   const statCount = stats?.length ?? 4;
   // Representative wide-card geometry: two rail rows, 112px plot, 26px axis.

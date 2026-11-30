@@ -5,7 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ResultCarousel } from "./result-carousel";
-import type { ResultCarouselLabels, ResultItem } from "./result-carousel";
+import type { ResultItem } from "./result-carousel";
 
 const HOTELS = [
   { id: "h1", title: "Casa do Rio", rating: 4.8, tint: "#0a84ff", price: 214 },
@@ -30,7 +30,6 @@ const copy: Record<
     price: (usd: number) => string;
     badge: string;
     action: string;
-    labels?: Partial<ResultCarouselLabels>;
   }
 > = {
   en: {
@@ -49,31 +48,6 @@ const copy: Record<
     badge: "Best match",
     action: "Book",
   },
-  he: {
-    title: "מלונות בליסבון",
-    subtitle: `${ltr("14–17")} בנובמבר · 2 אורחים · עד ${ltr("$260")}`,
-    booking: (hotel) => `מזמינים את ${hotel}…`,
-    meta: [
-      "אלפמה · 0.6 ק״מ מהמרכז",
-      "גראסה · מרפסת עם נוף לעיר",
-      "שיאדו · 0.3 ק״מ מהמרכז",
-      "קאיש דו סודרה · על הנהר",
-      "מורריה · רחוב שקט",
-      "באירו אלטו · בלי מעלית",
-    ],
-    price: (usd) => `${ltr(`$${usd}`)} ללילה`,
-    badge: "ההתאמה הטובה ביותר",
-    action: "להזמנה",
-    labels: {
-      loading: "טוען תוצאות",
-      results: "תוצאות",
-      previous: "התוצאות הקודמות",
-      next: "התוצאות הבאות",
-      track: (title) => `${title}, גלילה לרוחב`,
-      slide: (index, total, title) => `${index} מתוך ${total}: ${title}`,
-      outOfFive: "מתוך 5",
-    },
-  },
   ar: {
     title: "فنادق في لشبونة",
     subtitle: `${ltr("14–17")} نوفمبر · ضيفان · حتى ${ltr("$260")}`,
@@ -89,15 +63,6 @@ const copy: Record<
     price: (usd) => `${ltr(`$${usd}`)} لليلة`,
     badge: "الأنسب لك",
     action: "احجز",
-    labels: {
-      loading: "جارٍ تحميل النتائج",
-      results: "نتائج",
-      previous: "النتائج السابقة",
-      next: "النتائج التالية",
-      track: (title) => `${title}، مرّر أفقيًا`,
-      slide: (index, total, title) => `${index} من ${total}: ${title}`,
-      outOfFive: "من 5",
-    },
   },
 };
 
@@ -139,7 +104,6 @@ function ResultCarouselSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) 
       data={null}
       loading
       skeleton={{ count: 3 }}
-      labels={text.labels}
       onAction={() => {}}
     />
   );
@@ -169,7 +133,6 @@ function ResultCarouselLiveDemo({
       subtitle={picked ? text.booking(picked) : text.subtitle}
       compact={variant === "Compact"}
       data={state}
-      labels={text.labels}
       onAction={(item) => setPicked(item.title)}
     />
   );

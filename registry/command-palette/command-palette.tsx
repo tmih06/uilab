@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import {
@@ -101,7 +102,7 @@ export function CommandPalette({
   className,
 }: CommandPaletteProps) {
   // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("command-palette", defaultLabels, labelOverrides);
   return (
     <Command loop={loop} filter={filter} onAction={onAction} className={className}>
       <div className="flex items-center gap-2 px-3">
@@ -224,7 +225,7 @@ export function CommandDialog({
   labels: labelOverrides,
   className,
 }: CommandDialogProps) {
-  const labels = { ...defaultDialogLabels, ...labelOverrides };
+  const labels = useLabels("command-palette.dialog", defaultDialogLabels, labelOverrides);
   // Uncontrolled usage still closes on Esc, backdrop and action: the dialog is
   // always controlled at the ui-sdk level, with internal state as the fallback.
   const [internalOpen, setInternalOpen] = useState(false);
@@ -251,7 +252,7 @@ export function CommandDialog({
           filter={filter}
           loop={loop}
           autoFocus
-          labels={labels}
+          labels={labelOverrides}
           onAction={(value) => {
             const result = onAction?.(value);
             setOpen(false);

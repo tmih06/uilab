@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CaretUpDown, Check, Minus, Plus, Scales, Sparkle } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -231,7 +232,7 @@ function ClausePlaybookSkeleton({
   const fmt = (v: number) => (format ? format(v) : String(+v.toFixed(2)));
   const withUnit = (v: number) => (unit ? `${fmt(v)} ${unit}` : fmt(v));
   const pct = (v: number) => ((clamp(v, min, max) - min) / span) * 100;
-  const merged = { ...defaultLabels, ...labelOverrides };
+  const merged = useLabels("clause-playbook", defaultLabels, labelOverrides);
   const labels = {
     ...merged,
     walkAway: zoneLabels?.walkAway ?? merged.walkAway,
@@ -450,7 +451,7 @@ function ClausePlaybookLoaded({
   const fmt = (v: number) => (format ? format(v) : String(+v.toFixed(2)));
   const withUnit = (v: number) => (unit ? `${fmt(v)} ${unit}` : fmt(v));
   const pct = (v: number) => ((clamp(v, min, max) - min) / span) * 100;
-  const merged = { ...defaultLabels, ...labelOverrides };
+  const merged = useLabels("clause-playbook", defaultLabels, labelOverrides);
   const labels = {
     ...merged,
     walkAway: zoneLabels?.walkAway ?? merged.walkAway,

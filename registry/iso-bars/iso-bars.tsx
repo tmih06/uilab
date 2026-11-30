@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Cube } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -229,7 +230,7 @@ function IsoBarsLoaded({
   back: Array<IsoSeries>;
 }) {
   const front = inputFront ?? [];
-  const text = { ...defaultLabels, ...strings };
+  const text = useLabels("iso-bars", defaultLabels, strings);
   const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
@@ -719,7 +720,7 @@ function IsoBarsSkeleton({
   strings,
   className,
 }: Omit<IsoBarsProps, "loading">) {
-  const text = { ...defaultLabels, ...strings };
+  const text = useLabels("iso-bars", defaultLabels, strings);
   const n = Math.max(1, skeleton?.count ?? labels?.length ?? 10);
   const hasFront = front === null || (front?.length ?? 0) > 0;
   const depth = (hasFront ? ROW_V.front : 0) + 1;

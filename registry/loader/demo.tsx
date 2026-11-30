@@ -22,14 +22,6 @@ const copy: Record<
     words: ["Thinking", "Searching the docs", "Writing"],
     agentWords: ["Reading 12 files", "Running tests", "Summarizing"],
   },
-  he: {
-    loading: "טוען",
-    thinking: "חושב",
-    history: "טוען היסטוריה",
-    uploading: "מעלה 3 קבצים",
-    words: ["חושב", "מחפש בתיעוד", "כותב"],
-    agentWords: ["קורא 12 קבצים", "מריץ בדיקות", "מסכם"],
-  },
   ar: {
     loading: "جارٍ التحميل",
     thinking: "يفكّر",

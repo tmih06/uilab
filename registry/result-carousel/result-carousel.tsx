@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CaretLeft, CaretRight, MagnifyingGlass, Star } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -102,7 +103,7 @@ function ResultCarouselLoaded({
   labels: labelOverrides,
   className,
 }: Omit<ResultCarouselProps, "loading" | "skeleton"> & { data: Array<ResultItem> }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("result-carousel", defaultLabels, labelOverrides);
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
@@ -315,7 +316,7 @@ function ResultCarouselSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ResultCarouselProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("result-carousel", defaultLabels, labelOverrides);
   // Refetching with stale results keeps the stale card count; a first load
   // shows enough cards to hint that the track scrolls.
   const count = skeleton?.count ?? (data && data.length > 0 ? data.length : 3);

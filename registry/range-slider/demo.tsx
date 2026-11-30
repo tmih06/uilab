@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Slider } from "./range-slider";
-import type { SliderLabels } from "./range-slider";
 
 /** Keeps a Latin amount in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -20,7 +19,6 @@ const copy: Record<
     balanced: string;
     creative: string;
     steps: string;
-    labels?: Partial<SliderLabels>;
   }
 > = {
   en: {
@@ -34,18 +32,6 @@ const copy: Record<
     creative: "Creative",
     steps: "Max steps",
   },
-  he: {
-    length: "אורך התשובה",
-    words: (v) => `${v} מילים`,
-    budget: "תקציב להרצה",
-    money: ltr,
-    temperature: "טמפרטורה",
-    precise: "מדויק",
-    balanced: "מאוזן",
-    creative: "יצירתי",
-    steps: "מספר צעדים מרבי",
-    labels: { minimum: "מינימום", maximum: "מקסימום" },
-  },
   ar: {
     length: "طول الإجابة",
     // Every step is a multiple of 50, so the singular counted form fits throughout.
@@ -57,7 +43,6 @@ const copy: Record<
     balanced: "متوازن",
     creative: "إبداعي",
     steps: "الحد الأقصى للخطوات",
-    labels: { minimum: "الحد الأدنى", maximum: "الحد الأقصى" },
   },
 };
 
@@ -83,7 +68,6 @@ export default function RangeSliderDemo({
           step={50}
           striped
           format={text.words}
-          labels={text.labels}
           marks={[
             { value: 0, label: "0" },
             { value: 500, label: "500" },
@@ -97,7 +81,6 @@ export default function RangeSliderDemo({
           max={5}
           step={0.25}
           format={(v) => text.money(`$${v.toFixed(2)}`)}
-          labels={text.labels}
         />
       </div>
     );

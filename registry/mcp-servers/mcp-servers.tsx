@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   ArrowClockwise,
   CaretDown,
@@ -213,7 +214,7 @@ function McpServersLoaded({
 }: Omit<McpServersProps, "data" | "loading" | "skeleton"> & {
   data: Array<McpServer>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("mcp-servers", defaultLabels, labelOverrides);
   const [open, setOpen] = useState<string | null>(defaultExpanded ?? null);
   const [query, setQuery] = useState("");
   const [instant, setInstant] = useState(false);
@@ -528,7 +529,7 @@ function McpServersSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<McpServersProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("mcp-servers", defaultLabels, labelOverrides);
   const count =
     skeleton?.count ??
     (view === "tools" ? data?.flatMap((server) => server.tools).length : data?.length) ??

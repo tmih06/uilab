@@ -6,7 +6,7 @@ import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import type { DemoLocale } from "@/components/docs/demo";
 import { BlastRadius } from "./blast-radius";
-import type { BlastKind, BlastNode, BlastRadiusLabels } from "./blast-radius";
+import type { BlastKind, BlastNode } from "./blast-radius";
 
 const kinds = {
   service: { label: "Service", color: "var(--brand)" },
@@ -216,68 +216,10 @@ type Translation = {
     scanning: string;
   };
   tools: { title: string; subtitle: string; risk: (n: number) => string };
-  labels: Partial<BlastRadiusLabels>;
 };
 
-/** Resource, tool and person names stay Latin; Hebrew and Arabic show the RTL layout. */
+/** Resource, tool and person names stay Latin; Arabic shows the RTL layout. */
 const copy: Record<Exclude<DemoLocale, "en">, Translation> = {
-  he: {
-    kinds: {
-      service: "שירות",
-      database: "מסד נתונים",
-      bucket: "דלי אחסון",
-      key: "סוד",
-      person: "אדם",
-      tool: `כלי ${ltr("MCP")}`,
-    },
-    notes: {
-      warehouse: "הרשאת קריאה לכל הסכמות",
-      billing: "נקרא על ידי המפתח החדש",
-      events: "קריא דרך תצוגה במחסן הנתונים",
-      payments: `למפתח יש את ההרשאה ${ltr("payments:read")}`,
-      stripe: `מוגדר כמשתנה סביבה ב־${ltr("payments-api")}`,
-      ledger: "מדיניות ברמת השורה חוסמת את המפתח",
-      support: "אין הרשאה למפתח הזה",
-      ci: "פרויקט נפרד",
-      crm: `למפתח יש את ההרשאה ${ltr("contacts:read")}`,
-      contacts: "נקרא על ידי המפתח החדש",
-      sales: `הבעלים של ${ltr("crm-api")}`,
-      maya: "יצרה את המפתח",
-      gh: "קריאה בלבד, שני מאגרים",
-      pg: `מקבל ${ltr("SQL")} גולמי, לא רק ${ltr("SELECT")}`,
-      users: "הסוכן יכול לכתוב בו",
-      orders: "נגיש דרך מחיקה מדורגת של מפתח זר",
-      slack: `מוגבל ל־${ltr("#support")}`,
-      s3: "מדיניות הדלי מתירה דריסה",
-      backups: "הסוכן יכול לדרוס גיבויים",
-      shell: "רץ על שרת ה־worker",
-      worker: "מעטפת מלאה כמשתמש האפליקציה",
-      env: "קריא ממשתני הסביבה של התהליך",
-      fetch: "יוצא בלבד",
-      kb: "אינדקס לקריאה בלבד",
-    },
-    leaked: {
-      title: "רדיוס הפגיעה",
-      subtitle: `${ltr("sk-live-…7f2a")} · הונפק לפני 14 דקות`,
-      exposed: (n) => (n === 1 ? "משאב חשוף אחד" : `${n} חשופים`),
-      scanning: "סורק",
-    },
-    tools: {
-      title: "הרשאות כלים",
-      subtitle: `${ltr("support-agent")} · 6 כלי ${ltr("MCP")}`,
-      risk: (n) => `${n} בסיכון`,
-    },
-    labels: {
-      loading: "טוען את רדיוס הפגיעה",
-      hops: (depth) => (depth === 1 ? "קפיצה אחת" : `${depth} קפיצות`),
-      affected: "מושפע",
-      instructions: (title) => `${title}. אפשר לעבור בין הצמתים עם מקשי החיצים.`,
-      summary: (title, affected, total, center) =>
-        `${title}: ${affected} מתוך ${total} שנגישים מ־${center} מושפעים`,
-      reading: (node, flags) =>
-        `${node.label}, ${node.kind}, ${node.hops}${flags.affected ? ", מושפע" : ""}${flags.indirect ? ", עקיף" : ""}${node.note ? `. ${node.note}` : ""}`,
-    },
-  },
   ar: {
     kinds: {
       service: "خدمة",
@@ -324,23 +266,6 @@ const copy: Record<Exclude<DemoLocale, "en">, Translation> = {
       subtitle: `${ltr("support-agent")} · 6 أدوات ${ltr("MCP")}`,
       risk: (n) => `${n} في خطر`,
     },
-    labels: {
-      loading: "جارٍ تحميل نطاق الضرر",
-      hops: (depth) =>
-        depth === 1
-          ? "قفزة واحدة"
-          : depth === 2
-            ? "قفزتان"
-            : depth <= 10
-              ? `${depth} قفزات`
-              : `${depth} قفزة`,
-      affected: "متأثر",
-      instructions: (title) => `${title}. استخدم مفاتيح الأسهم لقراءة كل عقدة.`,
-      summary: (title, affected, total, center) =>
-        `${title}: ${affected} من ${total} يمكن الوصول إليها من ${center} متأثرة`,
-      reading: (node, flags) =>
-        `${node.label}، ${node.kind}، ${node.hops}${flags.affected ? "، متأثر" : ""}${flags.indirect ? "، غير مباشر" : ""}${node.note ? `. ${node.note}` : ""}`,
-    },
   },
 };
 
@@ -382,7 +307,6 @@ function BlastRadiusSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       center={null}
       nodes={null}
       kinds={kinds}
-      labels={text?.labels}
       loading
       skeleton={{ count: 12 }}
     />
@@ -411,7 +335,6 @@ function BlastRadiusLiveDemo({
         center={{ label: "support-agent", initials: "SA" }}
         nodes={local.nodes}
         kinds={local.kinds}
-        labels={text?.labels}
         aside={
           <StatusPill tone="negative">
             {text ? text.tools.risk(risky) : `${risky} at risk`}
@@ -434,7 +357,6 @@ function BlastRadiusLiveDemo({
       center={{ label: "sk-live-…7f2a", icon: Key }}
       nodes={local.nodes}
       kinds={local.kinds}
-      labels={text?.labels}
       aside={
         <StatusPill tone={count ? "negative" : "neutral"}>
           {count

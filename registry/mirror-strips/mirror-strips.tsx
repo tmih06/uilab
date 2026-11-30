@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Rows } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -148,14 +149,15 @@ function MirrorStripsLoaded({
   marks: inputMarks = [],
   onSelect,
   labels: labelOverrides,
-  locale = "en-US",
+  locale: localeProp,
   className,
 }: Omit<MirrorStripsProps, "columns" | "rows" | "loading" | "skeleton"> & {
   columns: Array<string>;
   rows: Array<MirrorRow>;
 }) {
+  const locale = useLocale(localeProp);
   const marks = inputMarks ?? [];
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("mirror-strips", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
   const [ref, width, measured] = useWidth();
   const [active, setActive] = useState<number | null>(null);
@@ -492,7 +494,7 @@ function MirrorStripsSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<MirrorStripsProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("mirror-strips", defaultLabels, labelOverrides);
   const upColor = series.up.color ?? "var(--foreground)";
   const downColor = series.down.color ?? "var(--brand)";
   const rowCount = Math.max(0, skeleton?.count ?? rows?.length ?? 4);

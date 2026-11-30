@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { CalendarCheck, CalendarDots, CheckCircle, Sparkle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
@@ -155,11 +156,12 @@ function SlotPickerLoaded({
   onConfirm,
   confirmedId: confirmedProp,
   onChange,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<SlotPickerProps, "data" | "loading" | "skeleton"> & { data: SlotPickerData }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("slot-picker", defaultLabels, labelOverrides);
   const dayLabel = (day: string) => formatDay(day, locale);
   const [innerSelected, setInnerSelected] = useState<string | null>(null);
   const selectedId = selectedProp !== undefined ? selectedProp : innerSelected;
@@ -445,7 +447,7 @@ function SlotPickerSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<SlotPickerProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("slot-picker", defaultLabels, labelOverrides);
 
   // Refetching with stale slots mirrors the stale shape — same days, same rows
   // per day — but never the stale times. A first load shows a uniform week.

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { X } from "@phosphor-icons/react";
 import {
   Popover as UiPopover,
@@ -55,7 +56,7 @@ export function Popover({
   labels: labelOverrides,
   className,
 }: PopoverProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("popover-panel", defaultLabels, labelOverrides);
   // Keyboard changes appear instantly; pointer changes scale in gently.
   const [instant, setInstant] = useState(false);
 

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Check, Copy, TextAlignLeft } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -150,7 +151,7 @@ export function CodeBlock({
   labels: labelOverrides,
   className,
 }: CodeBlockProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("code-block", defaultLabels, labelOverrides);
   const { code, language = "text", filename, highlight = [] } = data;
   const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
   const tokens = useMemo(
@@ -417,7 +418,7 @@ export function HtmlCodeBlock({
   className,
 }: HtmlCodeBlockProps) {
   // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
-  const labels = { ...defaultHtmlLabels, ...labelOverrides };
+  const labels = useLabels("code-block.html", defaultHtmlLabels, labelOverrides);
   const scroll = {
     dir: "ltr" as const,
     className: cn(shikiTheme, "overflow-auto"),

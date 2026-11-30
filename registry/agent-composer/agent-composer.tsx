@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { At, FileText, Paperclip, Repeat, X } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
@@ -183,7 +184,7 @@ export function AgentComposer({
   labels: labelOverrides,
   className,
 }: AgentComposerProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("agent-composer", defaultLabels, labelOverrides);
   const placeholder = placeholderProp ?? labels.placeholder;
   const modes = MODES.map((m) => ({ id: m, ...labels.modes[m] }));
   const id = useId();

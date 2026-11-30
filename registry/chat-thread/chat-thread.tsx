@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDown, Sparkle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import {
@@ -144,13 +145,14 @@ function ChatThreadLoaded({
   footer,
   bottomInset = 0,
   contentClassName,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<ChatThreadProps, "data" | "loading" | "skeleton"> & {
   data: { messages: Array<ThreadMessage>; unreadFrom?: string };
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("chat-thread", defaultLabels, labelOverrides);
   const hydrated = useHydrated();
   const dayKey = (iso: string) =>
     hydrated ? new Date(iso).toDateString() : iso.slice(0, 10);
@@ -377,7 +379,7 @@ function ChatThreadSkeleton({
   className,
   skeleton,
 }: Omit<ChatThreadProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("chat-thread", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.messages.length ?? 4;
   const dense = density === "dense";
 

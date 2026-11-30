@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { FileArrowUp, WarningCircle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useId, useRef, useState } from "react";
@@ -167,7 +168,7 @@ export function DropZone({
   className,
   ...rules
 }: DropZoneProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("drop-zone", defaultLabels, labelOverrides);
   const input = useRef<HTMLInputElement>(null);
   const [rejected, setRejected] = useState<Array<RejectedFile>>([]);
   const statusId = useId();
@@ -310,8 +311,9 @@ export function DropOverlay({
   className,
   ...rules
 }: DropOverlayProps) {
+  const strings = useLabels("drop-zone", defaultLabels, labels);
   const drag = useDragging((files) => {
-    const { accepted, rejected } = checkFiles(files, rules, labels);
+    const { accepted, rejected } = checkFiles(files, rules, strings);
     if (accepted.length) {
       onFiles(accepted);
     }

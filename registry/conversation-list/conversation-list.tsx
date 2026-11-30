@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import {
   Archive,
   ArrowUUpLeft,
@@ -222,7 +223,7 @@ function ConversationListLoaded({
 }: Omit<ConversationListProps, "data" | "loading" | "skeleton"> & {
   data: Array<Conversation>;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("conversation-list", defaultLabels, labelOverrides);
   const compact = variant === "compact";
   const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -473,7 +474,7 @@ function ConversationListSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<ConversationListProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("conversation-list", defaultLabels, labelOverrides);
   const compact = variant === "compact";
   const count = skeleton?.count ?? data?.length ?? (compact ? 5 : 7);
   const firstCount = compact ? count : Math.ceil(count / 2);

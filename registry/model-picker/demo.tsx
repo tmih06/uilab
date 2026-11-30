@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ModelPicker } from "./model-picker";
-import type { ModelPickerLabels, PickerModel } from "./model-picker";
+import type { PickerModel } from "./model-picker";
 
 const MODELS: Array<PickerModel> = [
   {
@@ -76,10 +76,7 @@ const MODELS: Array<PickerModel> = [
   },
 ];
 
-/** Keeps a Latin name, price or size in reading order inside RTL text. */
-const ltr = (text: string) => `⁦${text}⁩`;
-
-/** Model names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Model names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -88,7 +85,6 @@ const copy: Record<
     recommended: string;
     attach: string;
     send: string;
-    labels?: Partial<ModelPickerLabels>;
   }
 > = {
   en: {
@@ -99,94 +95,12 @@ const copy: Record<
     attach: "Attach",
     send: "Send",
   },
-  he: {
-    prompt: "תעבור על תהליך התשלום בצילומי המסך האלה ותפתח באג על כל דבר שלא עובד.",
-    requires: "לא יכול לקרוא את 3 צילומי המסך בשיחה הזו",
-    recommended: "קורא צילומי מסך, ברבע מהעלות של Halo 3",
-    attach: "צירוף קובץ",
-    send: "שליחה",
-    labels: {
-      loading: "טוען מודלים",
-      capabilities: { vision: "ראייה", tools: "כלים", reasoning: "חשיבה" },
-      lacks: (capability) => `בלי ${capability}`,
-      choose: "בחירת מודל",
-      trigger: (model) => `מודל: ${model ?? "לא נבחר"}. החלפת מודל`,
-      search: "חיפוש מודלים",
-      searchPlaceholder: "חיפוש לפי מודל או יכולת",
-      models: "מודלים",
-      count: (count) => (count === 1 ? "מודל אחד" : `${count} מודלים`),
-      recommended: "מומלץ למשימה הזו",
-      noMatch: (query) => `אין מודלים שתואמים ל־${query}.`,
-      columns: { speed: "מהירות", price: "מחיר", context: "הקשר" },
-      columnsShort: { speed: "מהירות", price: "מחיר", context: "הקשר" },
-      thisChat: "השיחה הזו",
-      usage: (input, output) => `קלט ${input} · פלט ${output}`,
-      summary: (m) =>
-        `${ltr(m.name)} · ${m.speed} טוקנים לשנייה · ${ltr(m.input)} / ${ltr(m.output)} למיליון · הקשר ${ltr(m.context)}`,
-      pick: "בחרו מודל להשוואה.",
-      wouldCost: (next, current) => `השיחה הזו תעלה ${next} במקום ${current}.`,
-      option: (m) =>
-        [
-          m.name,
-          m.provider,
-          m.reason ? `מומלץ: ${m.reason}` : "",
-          `${m.speed} טוקנים לשנייה`,
-          `$${m.input} לקלט, $${m.output} לפלט למיליון טוקנים`,
-          `הקשר ${m.context}`,
-          m.capabilities.join(", "),
-          m.missing.length ? `חסר: ${m.missing.join(", ")}` : "",
-        ]
-          .filter(Boolean)
-          .join(", "),
-    },
-  },
   ar: {
     prompt: "راجِع مسار الدفع في لقطات الشاشة هذه وافتح بلاغًا عن أي شيء لا يعمل.",
     requires: "لا يستطيع قراءة لقطات الشاشة الثلاث في هذه المحادثة",
     recommended: "يقرأ لقطات الشاشة بربع تكلفة Halo 3",
     attach: "إرفاق ملف",
     send: "إرسال",
-    labels: {
-      loading: "جارٍ تحميل النماذج",
-      capabilities: { vision: "الرؤية", tools: "الأدوات", reasoning: "الاستدلال" },
-      lacks: (capability) => `لا يدعم ${capability}`,
-      choose: "اختر نموذجًا",
-      trigger: (model) => `النموذج: ${model ?? "لا شيء"}. تغيير النموذج`,
-      search: "ابحث في النماذج",
-      searchPlaceholder: "ابحث عن نموذج أو قدرة",
-      models: "النماذج",
-      count: (count) =>
-        count === 1
-          ? "نموذج واحد"
-          : count === 2
-            ? "نموذجان"
-            : count <= 10
-              ? `${count} نماذج`
-              : `${count} نموذجًا`,
-      recommended: "موصى به لهذه المهمة",
-      noMatch: (query) => `لا توجد نماذج تطابق «${query}».`,
-      columns: { speed: "السرعة", price: "السعر", context: "السياق" },
-      columnsShort: { speed: "السرعة", price: "السعر", context: "السياق" },
-      thisChat: "هذه المحادثة",
-      usage: (input, output) => `الإدخال ${input} · الإخراج ${output}`,
-      summary: (m) =>
-        `${ltr(m.name)} · ${m.speed} رمزًا في الثانية · ${ltr(m.input)} / ${ltr(m.output)} لكل مليون · السياق ${ltr(m.context)}`,
-      pick: "اختر نموذجًا للمقارنة.",
-      wouldCost: (next, current) => `ستكلّف هذه المحادثة ${next} بدلًا من ${current}.`,
-      option: (m) =>
-        [
-          m.name,
-          m.provider,
-          m.reason ? `موصى به: ${m.reason}` : "",
-          `${m.speed} رمزًا في الثانية`,
-          `$${m.input} للإدخال و$${m.output} للإخراج لكل مليون رمز`,
-          `السياق ${m.context}`,
-          m.capabilities.join("، "),
-          m.missing.length ? `ينقصه: ${m.missing.join("، ")}` : "",
-        ]
-          .filter(Boolean)
-          .join("، "),
-    },
   },
 };
 
@@ -242,7 +156,6 @@ function ModelPickerSkeletonDemo({
         open
         recommended={{ id: "vela", reason: text.recommended }}
         requires={[{ capability: "vision", reason: text.requires }]}
-        labels={text.labels}
         usage={{ input: 182_400, output: 9350 }}
       />
     </ComposerScene>
@@ -280,7 +193,6 @@ function ModelPickerLiveDemo({
         onHighlightChange={(highlighted) => setState((s) => ({ ...s, highlighted }))}
         recommended={{ id: "vela", reason: text.recommended }}
         requires={[{ capability: "vision", reason: text.requires }]}
-        labels={text.labels}
         usage={{ input: 182_400, output: 9350 }}
       />
     </ComposerScene>

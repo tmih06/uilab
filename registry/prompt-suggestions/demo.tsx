@@ -6,14 +6,14 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { PromptSuggestions } from "./prompt-suggestions";
-import type { PromptSuggestion, PromptSuggestionsLabels } from "./prompt-suggestions";
+import type { PromptSuggestion } from "./prompt-suggestions";
 
 /** Keeps a version number or time in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
 
 const icons = [Globe, ChartBar, EnvelopeSimple, MagnifyingGlass];
 
-/** The same suggestions in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same suggestions in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -22,7 +22,6 @@ const copy: Record<
     followUps: [Array<string>, Array<string>];
     answer: string;
     sent: string;
-    labels?: Partial<PromptSuggestionsLabels>;
   }
 > = {
   en: {
@@ -45,33 +44,6 @@ const copy: Record<
       "All four onboarding emails now have German versions, with product names kept in English.",
     sent: "Sent:",
   },
-  he: {
-    heading: "על מה נעבוד?",
-    starters: [
-      ["תרגום תהליך ההצטרפות", "גרמנית ויפנית, לפי מילון המונחים"],
-      ["גרף ההרשמות של החודש שעבר", "לפי חבילה ולפי מדינה"],
-      [`טיוטת מייל לגרסה ${ltr("2.4")}`, "מתוך ה־pull requests שמוזגו"],
-      ["איתור feature flags שלא בשימוש", "ב־web וב־api"],
-    ],
-    followUps: [
-      ["שלח לי מיילים לבדיקה", "עכשיו להוסיף יפנית", "הצג את שורות הנושא בגרמנית"],
-      [
-        "השוואת שיעורי פתיחה לפי שפה",
-        `תזמון ליום שני ב־${ltr("9:00")}`,
-        "בדיקת שמות החבילות",
-      ],
-    ],
-    answer:
-      "לכל ארבעת מיילי ההצטרפות יש עכשיו גרסה בגרמנית, ושמות המוצרים נשארו באנגלית.",
-    sent: "נשלח:",
-    labels: {
-      loading: "טוען הצעות",
-      suggestedPrompts: "הצעות לבקשות",
-      suggestedFollowUps: "הצעות להמשך",
-      moreSuggestions: "הצעות נוספות",
-      loadingSuggestions: "טוען הצעות חדשות",
-    },
-  },
   ar: {
     heading: "على ماذا نعمل؟",
     starters: [
@@ -90,13 +62,6 @@ const copy: Record<
     ],
     answer: "أصبحت لرسائل التسجيل الأربع نسخ ألمانية، مع إبقاء أسماء المنتجات بالإنجليزية.",
     sent: "أُرسل:",
-    labels: {
-      loading: "جارٍ تحميل الاقتراحات",
-      suggestedPrompts: "اقتراحات للطلبات",
-      suggestedFollowUps: "اقتراحات للمتابعة",
-      moreSuggestions: "مزيد من الاقتراحات",
-      loadingSuggestions: "جارٍ تحميل اقتراحات جديدة",
-    },
   },
 };
 
@@ -127,7 +92,6 @@ function PromptSuggestionsSkeletonDemo({ locale = "en" }: { locale?: DemoLocale 
       data={null}
       loading
       skeleton={{ count: 4 }}
-      labels={text.labels}
       onSelect={() => {}}
     />
   );
@@ -159,7 +123,6 @@ function PromptSuggestionsLiveDemo({
       <PromptSuggestions
         heading={text.heading}
         data={starters}
-        labels={text.labels}
         onSelect={(_, prompt) => setSent(prompt)}
         className={sent ? "opacity-60" : undefined}
       />
@@ -180,7 +143,6 @@ function PromptSuggestionsLiveDemo({
         variant="chips"
         data={followUps}
         refreshing={state.refreshing}
-        labels={text.labels}
         onSelect={(_, prompt) => setSent(prompt)}
         onRefresh={() => {
           setState((s) => ({ ...s, refreshing: true }));

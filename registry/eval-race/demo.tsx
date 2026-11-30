@@ -4,7 +4,7 @@ import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import type { DemoLocale } from "@/components/docs/demo";
 import { EvalRace } from "./eval-race";
-import type { EvalRaceLabels, EvalRacer } from "./eval-race";
+import type { EvalRacer } from "./eval-race";
 
 // Seeded noise so the server and the client draw the same race.
 function rng(seed: number) {
@@ -153,11 +153,7 @@ const STANDINGS = {
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
-/** Arabic counted noun: 1, 2, 3–10, 11+. */
-const ar = (n: number, one: string, two: string, few: string, many: string) =>
-  n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`;
-
-/** Model names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Model names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -165,67 +161,11 @@ const copy: Record<
     standings: { title: string; subtitle: string };
     locale?: string;
     formatTime?: (seconds: number) => string;
-    labels?: Partial<EvalRaceLabels>;
   }
 > = {
   en: {
     race: { title: "Eval race", subtitle: "5 models · 400 cases · support-bench v3" },
     standings: { title: "Tool-use suite", subtitle: "6 models · 600 cases · run 2214" },
-  },
-  he: {
-    race: {
-      title: "מרוץ הערכה",
-      subtitle: `5 מודלים · 400 מקרים · ${ltr("support-bench v3")}`,
-    },
-    standings: {
-      title: "חבילת שימוש בכלים",
-      subtitle: "6 מודלים · 600 מקרים · ריצה 2214",
-    },
-    locale: "he-IL",
-    formatTime: (s) => `${s.toFixed(1)} שנ׳`,
-    labels: {
-      loading: "טוען את מרוץ ההערכה",
-      subtitle: (models, cases) => `${models} מודלים · ${cases} מקרים`,
-      leaderLine: (name, state, margin) =>
-        `${ltr(name)} ${state === "wins" ? "מנצח" : state === "finished" ? "סיים ראשון" : "מוביל"}${margin ? ` ${margin}` : ""}`,
-      byLaps: (n) => (n === 1 ? "בהפרש של הקפה" : `בהפרש של ${n} הקפות`),
-      byCases: (n) => (n === 1 ? "בהפרש של מקרה אחד" : `בהפרש של ${n} מקרים`),
-      byTime: (time) => `בהפרש של ${time}`,
-      noRacers: "אין עדיין משתתפים",
-      casesScored: (perLap) => `מקרים שנבדקו · הקפה = ${perLap}`,
-      final: "סופי",
-      live: "חי",
-      lapOf: (lap, laps) => `הקפה ${lap} מתוך ${laps}`,
-      lap: (lap) => `הקפה ${lap}`,
-      fastestLap: (name) => `ההקפה המהירה · ${ltr(name)}`,
-      firstLap: (perLap) => `הקפה ראשונה · ${perLap} מקרים`,
-      columns: {
-        pos: "מק׳",
-        model: "מודל",
-        laps: "הקפות",
-        gap: "פער",
-        last: "אחרונה",
-        best: "מיטבית",
-      },
-      leader: "מוביל",
-      lapsBehind: (n) => (n === 1 ? "+1 הקפה" : `+${n} הקפות`),
-      standingsAria: (title) => `דירוג ${title}. מקשי החיצים עוברים בין המודלים.`,
-      table: {
-        position: "מקום",
-        model: "מודל",
-        scored: "מקרים שנבדקו",
-        lap: "הקפה",
-        gap: "פער",
-        last: "הקפה אחרונה",
-        best: "הקפה מיטבית",
-      },
-      of: (value, total) => `${value} מתוך ${total}`,
-      finished: "סיים",
-      none: "אין",
-      focused: (rank, name, scored, total, gap) =>
-        `מקום ${rank}, ${ltr(name)}, ${scored} מתוך ${total} מקרים, ${gap}`,
-      status: (name, final) => `${ltr(name)} ${final ? "מנצח" : "מוביל"}`,
-    },
   },
   ar: {
     race: {
@@ -238,50 +178,6 @@ const copy: Record<
     },
     locale: "ar",
     formatTime: (s) => `${s.toFixed(1)} ث`,
-    labels: {
-      loading: "جارٍ تحميل سباق التقييم",
-      subtitle: (models, cases) =>
-        `${ar(models, "نموذج واحد", "نموذجان", "نماذج", "نموذجًا")} · ${cases} حالة`,
-      leaderLine: (name, state, margin) =>
-        `${state === "wins" ? "يفوز" : state === "finished" ? "أنهى أولًا" : "يتصدّر"} ${ltr(name)}${margin ? ` ${margin}` : ""}`,
-      byLaps: (n) => `بفارق ${ar(n, "لفة واحدة", "لفتين", "لفات", "لفة")}`,
-      byCases: (n) => `بفارق ${ar(n, "حالة واحدة", "حالتين", "حالات", "حالة")}`,
-      byTime: (time) => `بفارق ${time}`,
-      noRacers: "لا متسابقين بعد",
-      casesScored: (perLap) => `الحالات المقيَّمة · اللفة = ${perLap}`,
-      final: "نهائي",
-      live: "مباشر",
-      lapOf: (lap, laps) => `اللفة ${lap} من ${laps}`,
-      lap: (lap) => `اللفة ${lap}`,
-      fastestLap: (name) => `أسرع لفة · ${ltr(name)}`,
-      firstLap: (perLap) => `اللفة الأولى · ${perLap} حالة`,
-      columns: {
-        pos: "#",
-        model: "النموذج",
-        laps: "اللفات",
-        gap: "الفارق",
-        last: "الأخيرة",
-        best: "الأفضل",
-      },
-      leader: "المتصدّر",
-      lapsBehind: (n) => `+${n} ${n >= 3 && n <= 10 ? "لفات" : "لفة"}`,
-      standingsAria: (title) => `ترتيب ${title}. استخدم مفاتيح الأسهم للتنقل بين النماذج.`,
-      table: {
-        position: "المركز",
-        model: "النموذج",
-        scored: "الحالات المقيَّمة",
-        lap: "اللفة",
-        gap: "الفارق",
-        last: "آخر لفة",
-        best: "أفضل لفة",
-      },
-      of: (value, total) => `${value} من ${total}`,
-      finished: "أنهى السباق",
-      none: "لا شيء",
-      focused: (rank, name, scored, total, gap) =>
-        `المركز ${rank}، ${ltr(name)}، ${scored} من ${total} حالة، ${gap}`,
-      status: (name, final) => `${final ? "يفوز" : "يتصدّر"} ${ltr(name)}`,
-    },
   },
 };
 
@@ -304,9 +200,7 @@ function EvalRaceSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
     <EvalRace
       title={text.race.title}
       subtitle={text.race.subtitle}
-      locale={text.locale}
       formatTime={text.formatTime}
-      labels={text.labels}
       racers={null}
       loading
       skeleton={{ count: 5 }}
@@ -329,7 +223,6 @@ function EvalRaceLiveDemo({
   const shared = {
     locale: text.locale,
     formatTime: text.formatTime,
-    labels: text.labels,
   };
   const race = variant === "Standings" ? STANDINGS : RACE;
   const last = race.frames.length - 1;

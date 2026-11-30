@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { CheckCircle, ClipboardText, PencilSimple } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useState } from "react";
@@ -152,7 +153,7 @@ export function FormCard({
   labels: labelOverrides,
   className,
 }: FormCardProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("form-card", defaultLabels, labelOverrides);
   const [inner, setInner] = useState<FormValues>(defaultValues);
   const values = valuesProp ?? inner;
   const [innerStatus, setInnerStatus] = useState<FormStatus>("editing");

@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { CaretRight } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -499,13 +500,14 @@ function RunTraceLoaded({
   data,
   view = "flame",
   onZoom,
-  locale = "en-US",
+  locale: localeProp,
   labels: labelOverrides,
   className,
 }: Omit<RunTraceProps, "data" | "loading" | "skeleton"> & {
   data: { spans: Array<TraceSpan>; elapsedMs: number };
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels = useLabels("run-trace", defaultLabels, labelOverrides);
   const { spans, elapsedMs } = data;
   const [zoomId, setZoomId] = useState<string | null>(null);
   const running = spans.some((s) => s.endMs === undefined);
@@ -595,7 +597,7 @@ function RunTraceSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<RunTraceProps, "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("run-trace", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? data?.spans.length ?? (view === "flame" ? 6 : 4);
   const stale =
     view === "flame" && skeleton?.count === undefined && data?.spans.length

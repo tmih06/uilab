@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Hexagon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -245,12 +246,17 @@ function HexDensityLoaded({
   aside,
   onSelect,
   labels: labelOverrides,
-  locale = "en-US",
+  locale: localeProp,
   className,
 }: Omit<HexDensityProps, "points" | "loading" | "skeleton"> & {
   points: Array<[number, number]>;
 }) {
-  const labels: HexDensityLabels = { ...baseLabels(unit), ...labelOverrides };
+  const locale = useLocale(localeProp);
+  const labels: HexDensityLabels = useLabels(
+    "hex-density",
+    baseLabels(unit),
+    labelOverrides,
+  );
   const count = (n: number) => labels.count(n, String(n));
   const countLocal = (n: number) => labels.count(n, n.toLocaleString(locale));
   const reduce = useReducedMotion();
@@ -754,7 +760,11 @@ function HexDensitySkeleton({
   labels: labelOverrides,
   className,
 }: Omit<HexDensityProps, "loading">) {
-  const labels: HexDensityLabels = { ...baseLabels(unit), ...labelOverrides };
+  const labels: HexDensityLabels = useLabels(
+    "hex-density",
+    baseLabels(unit),
+    labelOverrides,
+  );
   const count = Math.max(12, skeleton?.count ?? Math.min(points?.length ?? 72, 108));
   const hexes = skeletonHexes(count);
   const hexR = Math.max(5, Math.min(radius * 0.8, 10));

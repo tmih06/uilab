@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -35,11 +36,11 @@ export function TableOfContents({
   labels: labelOverrides,
   className,
 }: TableOfContentsProps) {
+  const strings = useLabels("table-of-contents", defaultLabels, labelOverrides);
   const labels = {
-    title: labelOverrides?.title ?? defaultLabels.title,
+    title: strings.title,
     // The landmark follows a custom visible title unless it is overridden separately.
-    navigation:
-      labelOverrides?.navigation ?? labelOverrides?.title ?? defaultLabels.navigation,
+    navigation: labelOverrides?.navigation ?? labelOverrides?.title ?? strings.navigation,
   };
   const [activeId, setActiveId] = useState(items[0]?.id);
   // Keep the first render deterministic when the item list changes; the observer

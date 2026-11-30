@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ChartPolar } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
@@ -127,8 +128,8 @@ function RadialDotsLoaded({
   subtitle,
   center,
   axis,
-  locale = "en-US",
-  format = (v) => v.toLocaleString(locale),
+  locale: localeProp,
+  format: formatProp,
   onSelect,
   strings,
   className,
@@ -137,7 +138,9 @@ function RadialDotsLoaded({
   series: Array<RadialSeries>;
   center: { value: string; caption?: string };
 }) {
-  const text = { ...defaultLabels, ...strings };
+  const locale = useLocale(localeProp);
+  const format = formatProp ?? ((v: number) => v.toLocaleString(locale));
+  const text = useLabels("radial-dots", defaultLabels, strings);
   const reduce = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
@@ -387,7 +390,7 @@ function RadialDotsSkeleton({
   strings,
   className,
 }: Omit<RadialDotsProps, "loading">) {
-  const text = { ...defaultLabels, ...strings };
+  const text = useLabels("radial-dots", defaultLabels, strings);
   const sectorCount = Math.max(1, skeleton?.count ?? labels?.length ?? 24);
   const seriesCount = Math.max(0, series?.length ?? 3);
   const labeled = (

@@ -5,12 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ToneRewrite } from "./tone-rewrite";
-import type {
-  ToneRewriteFollowUp,
-  ToneRewriteLabels,
-  ToneRewriteStatus,
-  ToneValue,
-} from "./tone-rewrite";
+import type { ToneRewriteFollowUp, ToneRewriteStatus, ToneValue } from "./tone-rewrite";
 
 type RewriteId = "first" | "shorter" | "numbers" | "formal";
 
@@ -31,18 +26,7 @@ type Copy = {
   followUps: [string, string, string];
   rewrites: Record<RewriteId, Array<string>>;
   locale?: string;
-  labels?: Partial<ToneRewriteLabels>;
 };
-
-/** Arabic count of words: 1, 2, 3–10, 11+. */
-const arWords = (n: number) =>
-  n === 1
-    ? "كلمة واحدة"
-    : n === 2
-      ? "كلمتان"
-      : n % 100 >= 3 && n % 100 <= 10
-        ? `${n} كلمات`
-        : `${n} كلمة`;
 
 /** The same Q3 rewrite in each language; model names and "Docs" stay as they are. */
 const copy: Record<DemoLocale, Copy> = {
@@ -77,88 +61,6 @@ const copy: Record<DemoLocale, Copy> = {
       ],
     },
   },
-  he: {
-    source:
-      "הנטישה עלתה ב־4% ברבעון השלישי, בעיקר בשירות העצמי. הכנסות ההרחבה מ־18 לקוחות קיזזו אותה, ושימור ההכנסות נטו נשאר על 112%.",
-    prompt: "תהפוך את זה ל־3 נקודות לעדכון המשקיעים",
-    memo: "מזכר דירקטוריון, רבעון שלישי",
-    hints: ["הכי מהיר", "הכתיבה הטובה ביותר", "הכי זול"],
-    lengths: ["תמציתי", "מאוזן", "מעמיק"],
-    followUps: ["קצר יותר", "להוסיף מספרים", "רשמי יותר"],
-    rewrites: {
-      first: [
-        "שימור ההכנסות נטו נשאר על 112%, למרות עלייה של 4% בנטישה ברבעון השלישי, בעיקר בשירות העצמי.",
-        "הכנסות ההרחבה מ־18 לקוחות כיסו יותר מאת ההפסדים בשירות העצמי.",
-        "הצעד הבא: לתקן את תהליך ההצטרפות בשירות העצמי, שם מתחילה רוב הנטישה, ולהמשיך להרחיב לקוחות שממירים.",
-      ],
-      shorter: [
-        "שימור נטו נשאר על 112% למרות עלייה של 4% בנטישה.",
-        "הרחבה מ־18 לקוחות כיסתה את ההפסדים בשירות העצמי.",
-        "הצעד הבא: לתקן את ההצטרפות בשירות העצמי.",
-      ],
-      numbers: [
-        "שימור הכנסות נטו: 112%, עם עלייה של 4 נקודות בנטישה ברבעון השלישי.",
-        "הרחבה: 18 לקוחות קיזזו במלואה את הנטישה בשירות העצמי.",
-        "הצעד הבא: להוריד את הנטישה בשירות העצמי מ־4% ל־2% בעזרת תיקון ההצטרפות ברבעון הרביעי.",
-      ],
-      formal: [
-        "שיעור שימור ההכנסות נטו נותר ברמה של 112%, חרף עלייה של 4% בשיעור הנטישה.",
-        "הכנסות ההרחבה מ־18 לקוחות קיזזו במלואה את השחיקה במסלול השירות העצמי.",
-        "ברבעון הקרוב נעניק עדיפות לשיפור תהליך ההצטרפות במסלול השירות העצמי.",
-      ],
-    },
-    locale: "he-IL",
-    labels: {
-      formal: "רשמי",
-      casual: "קליל",
-      brief: "תמציתי",
-      detailed: "מפורט",
-      register: (x) =>
-        x <= -0.6
-          ? "רשמי"
-          : x <= -0.2
-            ? "די רשמי"
-            : x < 0.2
-              ? "ניטרלי"
-              : x < 0.6
-                ? "די קליל"
-                : "קליל",
-      tone: "טון",
-      aboutWords: (n) => `כ־${n} מילים`,
-      estimate: (count) => <>≈ {count} מילים</>,
-      words: (n) => `${n} מילים`,
-      remove: (name) => `הסרת ${name}`,
-      from: (origin) => `מתוך ${origin}`,
-      instructions: "הנחיות לשכתוב",
-      placeholder: "כתבו למודל איך לשכתב את הטקסט",
-      addContext: "הוספת הקשר",
-      model: "מודל",
-      length: "אורך",
-      dictate: "הכתבה",
-      rewrite: "שכתוב",
-      stop: "עצירה",
-      stopWriting: "עצירת הכתיבה",
-      writing: "כותב",
-      done: "הושלם",
-      ready: "מוכן",
-      progress: (current, total) => (
-        <>
-          {current} מתוך {total}
-        </>
-      ),
-      replace: "החלפת הבחירה",
-      insert: "הוספה מתחת",
-      copy: "העתקה",
-      copyRewrite: "העתקת השכתוב",
-      copied: "הועתק",
-      followUps: "המשך",
-      // oxlint-disable-next-line unicorn/no-thenable -- display-label key, not a thenable method
-      then: "ואז",
-      rewriteReady: (n) => `השכתוב מוכן, ${n} מילים`,
-      padHelp: ({ formal, casual, brief, detailed }) =>
-        `החיצים ימינה ושמאלה נעים בין ${formal} ל${casual}, למעלה ולמטה בין ${brief} ל${detailed}. Home מאפס לניטרלי.`,
-    },
-  },
   ar: {
     source:
       "ارتفع معدل التسرّب 4% في الربع الثالث، معظمه في الخدمة الذاتية. وعوّضته إيرادات التوسّع من 18 حسابًا، فبقي صافي الاحتفاظ عند 112%.",
@@ -190,60 +92,6 @@ const copy: Record<DemoLocale, Copy> = {
       ],
     },
     locale: "ar",
-    labels: {
-      formal: "رسمي",
-      casual: "ودّي",
-      brief: "موجز",
-      detailed: "مفصّل",
-      register: (x) =>
-        x <= -0.6
-          ? "رسمي"
-          : x <= -0.2
-            ? "رسمي إلى حدّ ما"
-            : x < 0.2
-              ? "محايد"
-              : x < 0.6
-                ? "ودّي إلى حدّ ما"
-                : "ودّي",
-      tone: "النبرة",
-      aboutWords: (n) => `نحو ${arWords(n)}`,
-      estimate: (count, n) => (
-        <>
-          ≈ {count} {n % 100 >= 3 && n % 100 <= 10 ? "كلمات" : "كلمة"}
-        </>
-      ),
-      words: (n) => `${n} كلمة`,
-      remove: (name) => `إزالة ${name}`,
-      from: (origin) => `من ${origin}`,
-      instructions: "تعليمات إعادة الصياغة",
-      placeholder: "أخبر النموذج كيف يعيد صياغة النص",
-      addContext: "إضافة سياق",
-      model: "النموذج",
-      length: "الطول",
-      dictate: "إملاء صوتي",
-      rewrite: "إعادة الصياغة",
-      stop: "إيقاف",
-      stopWriting: "إيقاف الكتابة",
-      writing: "جارٍ الكتابة",
-      done: "تم",
-      ready: "جاهز",
-      progress: (current, total) => (
-        <>
-          {current} من {total}
-        </>
-      ),
-      replace: "استبدال التحديد",
-      insert: "إدراج أسفله",
-      copy: "نسخ",
-      copyRewrite: "نسخ النص الجديد",
-      copied: "تم النسخ",
-      followUps: "متابعات",
-      // oxlint-disable-next-line unicorn/no-thenable -- display-label key, not a thenable method
-      then: "ثم",
-      rewriteReady: (n) => `النص الجديد جاهز، ${arWords(n)}`,
-      padHelp: ({ formal, casual, brief, detailed }) =>
-        `تنقل الأسهم يمينًا ويسارًا بين ${formal} و${casual}، وأعلى وأسفل بين ${brief} و${detailed}. يعيد Home الضبط إلى محايد.`,
-    },
   },
 };
 
@@ -424,8 +272,6 @@ export default function ToneRewriteDemo({
           run(f.id);
         }
       }}
-      locale={c.locale}
-      labels={c.labels}
     />
   );
 }

@@ -1,6 +1,9 @@
 // uilab (https://uilab.tmih06.com) · MIT License
 // Copyright (c) 2026 TUFFUI contributors
 // Copyright (c) 2026 tmih06
+"use client";
+
+import { useLabels } from "@/components/ui/i18n";
 import { ArrowClockwise, WarningCircle } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/action-button";
@@ -51,7 +54,7 @@ export function EmptyState({
   labels: labelOverrides,
   className,
 }: EmptyStateProps) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("empty-state", defaultLabels, labelOverrides);
   const error = tone === "error";
   const IconComponent = icon ?? (error ? WarningCircle : undefined);
   const primary =

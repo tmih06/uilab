@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { DeployTimeline } from "./deploy-timeline";
-import type { Deploy, DeployTimelineLabels } from "./deploy-timeline";
+import type { Deploy } from "./deploy-timeline";
 
 const HOUR = 3_600_000;
 
@@ -66,7 +66,7 @@ const beats = [
 /** Keeps a Latin name, version or number in reading order inside RTL text. */
 const ltr = (text: string) => `\u2066${text}\u2069`;
 
-/** Version names stay as they are; Hebrew and Arabic show the RTL layout. */
+/** Version names stay as they are; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -75,81 +75,11 @@ const copy: Record<
     subtitle: string;
     /** What changed in each deploy, by id. */
     changes?: Record<string, string>;
-    labels?: Partial<DeployTimelineLabels>;
   }
 > = {
   en: {
     title: "Deployments",
     subtitle: "triage-l · prompt & model versions · 14 days",
-  },
-  he: {
-    locale: "he-IL",
-    title: "פריסות",
-    subtitle: `${ltr("triage-l")} · גרסאות פרומפט ומודל · 14 ימים`,
-    changes: {
-      v11: "רענון דוגמאות few-shot",
-      v12: "פרומפט מערכת מקוצר",
-      "o4-mini": "החלפת מודל",
-      v13: "כללי הסלמה מחמירים",
-      v14: "כללי הסלמה, ניסיון שני",
-      v15: "רמזים לשימוש בכלים",
-    },
-    labels: {
-      loading: "טוען פריסות",
-      compare: "השוואה",
-      rollback: "שחזור",
-      compareAria: (target, live) => `השוואה בין ${ltr(target)} ל־${ltr(live)}`,
-      rollbackAria: (target) => `שחזור ל־${ltr(target)}`,
-      kinds: { prompt: "פרומפט", model: "מודל" },
-      live: "פעיל",
-      canary: (share) => `קנרי ${ltr(share)}`,
-      rolledBack: "בוטלה",
-      belowMin: "מתחת למינימום",
-      rolledBackIn: (d) => `בוטלה אחרי ${d}`,
-      backIn: (d) => `בוטלה אחרי ${d}`,
-      min: (score) => `מינ׳ ${score}`,
-      points: (delta) => `${ltr(delta)} נק׳`,
-      duration: (minutes) => {
-        if (minutes < 60) {
-          return `${Math.round(minutes)} דק׳`;
-        }
-        const h = Math.floor(minutes / 60);
-        const m = Math.round(minutes % 60);
-        return m ? `${h} שע׳ ${m} דק׳` : `${h} שע׳`;
-      },
-      statLive: "פעיל",
-      statEval: "הערכה",
-      statDeploys: "פריסות",
-      regressions: (n) => `${n} נסיגות`,
-      marker: (version, kind, label) =>
-        `${ltr(version)}, פריסת ${kind}${label ? `: ${label}` : ""}`,
-      evalScore: (score) => `ציון ${score}`,
-      rolledBackAfter: (d) => `בוטלה אחרי ${d}`,
-      belowMinimum: "מתחת למינימום",
-      canaryAt: (share) => `קנרי על ${ltr(share)} מהתנועה`,
-      deploysCount: (n) => `${n} פריסות`,
-      summaryLive: (version, score) => `פעיל: ${ltr(version)} עם ${score}`,
-      summaryRegression: (version, change, after) =>
-        `${ltr(version)} נסוגה ב־${change}${after ? ` ובוטלה אחרי ${after}` : ""}`,
-      summaryCanary: (version, share) => `${ltr(version)} בקנרי על ${share}`,
-      columns: {
-        version: "גרסה",
-        kind: "סוג",
-        deployed: "נפרסה",
-        score: "ציון הערכה",
-        change: "שינוי",
-        status: "סטטוס",
-      },
-      first: "ראשונה",
-      statuses: {
-        rolledBack: (d) => `בוטלה אחרי ${d}`,
-        below: "מתחת למינימום",
-        canary: (share) => `קנרי, ${ltr(share)} מהתנועה`,
-        live: "פעילה",
-        replaced: "הוחלפה",
-      },
-      selected: (version) => `נבחרה ${ltr(version)}`,
-    },
   },
   ar: {
     locale: "ar",
@@ -162,77 +92,6 @@ const copy: Record<
       v13: "قواعد تصعيد أكثر صرامة",
       v14: "قواعد التصعيد، المحاولة الثانية",
       v15: "تلميحات لاستخدام الأدوات",
-    },
-    labels: {
-      loading: "جارٍ تحميل عمليات النشر",
-      compare: "مقارنة",
-      rollback: "تراجع",
-      compareAria: (target, live) => `قارن ${ltr(target)} مع ${ltr(live)}`,
-      rollbackAria: (target) => `التراجع إلى ${ltr(target)}`,
-      kinds: { prompt: "تعليمات", model: "نموذج" },
-      live: "مباشر",
-      canary: (share) => `كناري ${ltr(share)}`,
-      rolledBack: "تم التراجع",
-      belowMin: "دون الحد",
-      rolledBackIn: (d) => `تم التراجع بعد ${d}`,
-      backIn: (d) => `تراجع بعد ${d}`,
-      min: (score) => `الحد ${score}`,
-      points: (delta) => `${ltr(delta)} نقطة`,
-      duration: (minutes) => {
-        if (minutes < 60) {
-          return `${Math.round(minutes)} دقيقة`;
-        }
-        const h = Math.floor(minutes / 60);
-        const m = Math.round(minutes % 60);
-        return m ? `${h} س ${m} د` : `${h} س`;
-      },
-      statLive: "مباشر",
-      statEval: "التقييم",
-      statDeploys: "عمليات النشر",
-      regressions: (n) =>
-        n === 1
-          ? "تراجع واحد"
-          : n === 2
-            ? "تراجعان"
-            : n <= 10
-              ? `${n} تراجعات`
-              : `${n} تراجعًا`,
-      separator: "، ",
-      marker: (version, kind, label) =>
-        `${ltr(version)}، نشر ${kind}${label ? `: ${label}` : ""}`,
-      evalScore: (score) => `التقييم ${score}`,
-      rolledBackAfter: (d) => `تم التراجع عنه بعد ${d}`,
-      belowMinimum: "دون الحد الأدنى",
-      canaryAt: (share) => `كناري على ${ltr(share)} من الحركة`,
-      deploysCount: (n) =>
-        n === 1
-          ? "عملية نشر واحدة"
-          : n === 2
-            ? "عمليتا نشر"
-            : n <= 10
-              ? `${n} عمليات نشر`
-              : `${n} عملية نشر`,
-      summaryLive: (version, score) => `المباشر ${ltr(version)} بتقييم ${score}`,
-      summaryRegression: (version, change, after) =>
-        `تراجع ${ltr(version)} بمقدار ${change}${after ? ` وأُلغي نشره بعد ${after}` : ""}`,
-      summaryCanary: (version, share) => `${ltr(version)} في الكناري على ${share}`,
-      columns: {
-        version: "الإصدار",
-        kind: "النوع",
-        deployed: "تاريخ النشر",
-        score: "درجة التقييم",
-        change: "التغيير",
-        status: "الحالة",
-      },
-      first: "الأول",
-      statuses: {
-        rolledBack: (d) => `أُلغي بعد ${d}`,
-        below: "دون الحد الأدنى",
-        canary: (share) => `كناري، ${ltr(share)} من الحركة`,
-        live: "مباشر",
-        replaced: "استُبدل",
-      },
-      selected: (version) => `تم تحديد ${ltr(version)}`,
     },
   },
 };
@@ -257,8 +116,6 @@ function DeployTimelineSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) 
     <DeployTimeline
       title={text.title}
       subtitle={text.subtitle}
-      locale={text.locale}
-      labels={text.labels}
       deploys={null}
       loading
       skeleton={{ count: 6 }}
@@ -320,8 +177,6 @@ function DeployTimelineLiveDemo({
     <DeployTimeline
       title={text.title}
       subtitle={text.subtitle}
-      locale={text.locale}
-      labels={text.labels}
       deploys={deploys}
       threshold={0.88}
       range={RANGE}

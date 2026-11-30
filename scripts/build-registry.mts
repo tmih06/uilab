@@ -86,6 +86,13 @@ const items = [
     files: [{ path: "registry/motion-tokens/motion-tokens.ts", type: "registry:lib" }],
   },
   {
+    name: "i18n",
+    type: "registry:ui",
+    title: "i18n",
+    description: "I18nProvider: one place to set the language of every component.",
+    files: [{ path: "registry/i18n/i18n.tsx", type: "registry:ui" }],
+  },
+  {
     name: "use-mock-run",
     type: "registry:hook",
     title: "useMockRun",

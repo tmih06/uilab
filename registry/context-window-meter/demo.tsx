@@ -5,7 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ContextWindowMeter } from "./context-window-meter";
-import type { ContextSegment, ContextWindowMeterLabels } from "./context-window-meter";
+import type { ContextSegment } from "./context-window-meter";
 
 type State = { segments: Array<ContextSegment>; compacting: boolean };
 
@@ -20,14 +20,13 @@ type Segment = "history" | "files" | "tools" | "system";
 const isSegment = (id: string): id is Segment =>
   id === "history" || id === "files" || id === "tools" || id === "system";
 
-/** The same session in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same session in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
     locale: string;
     segments: Record<Segment, { label: string; detail: string }>;
     prompt: string;
-    labels?: Partial<ContextWindowMeterLabels>;
   }
 > = {
   en: {
@@ -40,37 +39,6 @@ const copy: Record<
     },
     prompt: "Refactor the billing webhooks to use the new event schema…",
   },
-  he: {
-    locale: "he-IL",
-    segments: {
-      history: { label: "שיחה", detail: "22 תורות" },
-      files: { label: "קבצים בסביבת העבודה", detail: "4 פתוחים" },
-      tools: { label: `כלי ${ltr("MCP")}`, detail: "github, linear" },
-      system: { label: "הנחיות", detail: "AGENTS.md" },
-    },
-    prompt: "תעשה ריפקטור ל־webhooks של החיובים כך שישתמשו בסכמת האירועים החדשה…",
-    labels: {
-      loading: "טוען את ניצול ההקשר",
-      region: "חלון הקשר",
-      meter: "ניצול חלון ההקשר",
-      valueText: (used, limit, percent) => `${used} מתוך ${limit} טוקנים (${percent})`,
-      compact: "דחיסה",
-      compacting: "דוחס…",
-      compactAria: "דחיסת ההקשר",
-      compactingAria: "דוחס את ההקשר",
-      approaching: "מתקרבים למגבלת ההקשר",
-      nearLimit: "קרוב למגבלה",
-      context: "הקשר",
-      ofLimit: (limit, percent) => (
-        <>
-          מתוך {limit} · {percent} בשימוש
-        </>
-      ),
-      warningZone: (left) => `באזור האזהרה — נשארו ${ltr(left)} טוקנים`,
-      tinted: (percent) => `התאים הצבועים מסמנים את ה־${percent} האחרונים`,
-      pinned: "מוצמד",
-    },
-  },
   ar: {
     locale: "ar",
     segments: {
@@ -80,27 +48,6 @@ const copy: Record<
       system: { label: "التعليمات", detail: "AGENTS.md" },
     },
     prompt: "أعد هيكلة webhooks الفوترة لتستخدم مخطط الأحداث الجديد…",
-    labels: {
-      loading: "جارٍ تحميل استخدام السياق",
-      region: "نافذة السياق",
-      meter: "استخدام نافذة السياق",
-      valueText: (used, limit, percent) => `${used} من ${limit} رمز (${percent})`,
-      compact: "ضغط",
-      compacting: "جارٍ الضغط…",
-      compactAria: "ضغط السياق",
-      compactingAria: "جارٍ ضغط السياق",
-      approaching: "السياق يقترب من الحد",
-      nearLimit: "قريب من الحد",
-      context: "السياق",
-      ofLimit: (limit, percent) => (
-        <>
-          من {limit} · ممتلئ بنسبة {percent}
-        </>
-      ),
-      warningZone: (left) => `في منطقة التحذير — يتبقى ${ltr(left)} رمز`,
-      tinted: (percent) => `الخلايا الملوّنة تمثّل آخر ${percent}`,
-      pinned: "مثبّت",
-    },
   },
 };
 
@@ -152,20 +99,17 @@ export default function ContextWindowMeterDemo(props: {
   locale?: DemoLocale;
 }) {
   if (props.variant === "Skeleton") {
-    return <ContextWindowMeterSkeletonDemo {...props} />;
+    return <ContextWindowMeterSkeletonDemo />;
   }
   return <ContextWindowMeterLiveDemo {...props} />;
 }
 
-function ContextWindowMeterSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
-  const text = copy[locale];
+function ContextWindowMeterSkeletonDemo() {
   return (
     <ContextWindowMeter
       data={null}
       loading
       skeleton={{ count: 4 }}
-      locale={text.locale}
-      labels={text.labels}
       onCompact={() => {}}
       variant="card"
     />
@@ -210,8 +154,6 @@ function ContextWindowMeterLiveDemo({
         })),
         model: "opus-5.5",
       }}
-      locale={text.locale}
-      labels={text.labels}
       compacting={state.compacting}
       onCompact={onCompact}
       variant={variant === "Inline" ? "inline" : "card"}

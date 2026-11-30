@@ -5,7 +5,7 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ResponseFeedback, emptyFeedback } from "./response-feedback";
-import type { Feedback, ResponseFeedbackLabels } from "./response-feedback";
+import type { Feedback } from "./response-feedback";
 
 const code = (text: string) => (
   <code
@@ -16,7 +16,7 @@ const code = (text: string) => (
   </code>
 );
 
-/** The same answer and feedback in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same answer and feedback in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
@@ -24,7 +24,6 @@ const copy: Record<
     /** Inaccurate, Not helpful, Too long, Unsafe, Other. */
     reasons: [string, string, string, string, string];
     note: string;
-    labels?: Partial<ResponseFeedbackLabels>;
   }
 > = {
   en: {
@@ -41,40 +40,6 @@ const copy: Record<
     reasons: ["Inaccurate", "Not helpful", "Too long", "Unsafe", "Other"],
     note: "It skipped the Vercel cache folder",
   },
-  he: {
-    answer: (
-      <>
-        שמרו את התמונות המוקטנות במטמון לפי hash של התוכן, בתיקייה {code(".pressd/cache")}
-        . בכל build חשבו hash של קובץ המקור ושל הגדרות ההקטנה; אם המפתח כבר קיים, העתיקו
-        את הפלט מהמטמון במקום להריץ שוב את sharp.
-      </>
-    ),
-    reasons: ["לא מדויק", "לא עזר", "ארוך מדי", "לא בטוח", "אחר"],
-    note: "התשובה התעלמה מתיקיית המטמון של Vercel",
-    labels: {
-      helpful: "עזר לי",
-      notHelpful: "לא עזר",
-      copy: "העתקה",
-      copied: "הועתק",
-      regenerate: "תשובה חדשה",
-      thanks: "תודה",
-      whatWentWrong: "מה השתבש?",
-      whatStoodOut: "מה בלט?",
-      reasons: "סיבות",
-      note: "הוספת הערה",
-      notePlaceholder: "הוספת הערה (לא חובה)",
-      cancel: "ביטול",
-      send: "שליחת משוב",
-      sentThanks: "תודה — נשתמש בזה כדי להשתפר.",
-      undo: "בטל",
-      question: "איך הייתה התשובה?",
-      rating: "דירוג",
-      scale: ["גרועה", "חלשה", "סבירה", "טובה", "מצוינת"],
-      announceSent: "המשוב נשלח",
-      announceHelpful: "סומן כמועיל",
-      announceOpen: "ספרו לנו מה השתבש",
-    },
-  },
   ar: {
     answer: (
       <>
@@ -85,29 +50,6 @@ const copy: Record<
     ),
     reasons: ["غير دقيقة", "غير مفيدة", "طويلة جدًا", "غير آمنة", "أخرى"],
     note: "تجاهلت مجلد التخزين المؤقت في Vercel",
-    labels: {
-      helpful: "مفيدة",
-      notHelpful: "غير مفيدة",
-      copy: "نسخ",
-      copied: "تم النسخ",
-      regenerate: "إعادة التوليد",
-      thanks: "شكرًا",
-      whatWentWrong: "ما الخطأ؟",
-      whatStoodOut: "ما الذي لفت انتباهك؟",
-      reasons: "الأسباب",
-      note: "إضافة ملاحظة",
-      notePlaceholder: "إضافة ملاحظة (اختياري)",
-      cancel: "إلغاء",
-      send: "إرسال الملاحظات",
-      sentThanks: "شكرًا — سنستفيد من ذلك في التحسين.",
-      undo: "تراجع",
-      question: "ما رأيك في هذه الإجابة؟",
-      rating: "التقييم",
-      scale: ["سيئة", "ضعيفة", "مقبولة", "جيدة", "ممتازة"],
-      announceSent: "تم إرسال الملاحظات",
-      announceHelpful: "تم وضع علامة مفيدة",
-      announceOpen: "أخبرنا بما حدث من خطأ",
-    },
   },
 };
 
@@ -161,7 +103,6 @@ export default function ResponseFeedbackDemo({
       onRegenerate={() => {}}
       variant={isDetailed ? "detailed" : "inline"}
       reasons={locale === "en" ? undefined : text.reasons}
-      labels={text.labels}
     />
   );
 

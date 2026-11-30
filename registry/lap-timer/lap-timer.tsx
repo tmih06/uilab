@@ -3,6 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
+import { useLabels } from "@/components/ui/i18n";
 import { Timer } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -177,7 +178,7 @@ function LapTimerLoaded({
   sectors: Array<LapSector>;
   elapsed: number;
 }) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("lap-timer", defaultLabels, labelOverrides);
   const [ref, width, measured] = useWidth();
   const [hover, setHover] = useState<string | null>(null);
 
@@ -553,7 +554,7 @@ function LapTimerSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<LapTimerProps, "elapsed" | "loading">) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = useLabels("lap-timer", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? sectors?.length ?? 3;
 
   return (

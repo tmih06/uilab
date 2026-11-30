@@ -4,17 +4,16 @@ import type { DemoLocale } from "@/components/docs/demo";
 import { streamText, useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
 import { ChatThread } from "./chat-thread";
-import type { ChatThreadLabels, ThreadMessage } from "./chat-thread";
+import type { ThreadMessage } from "./chat-thread";
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
-/** The same conversation in each demo language; Hebrew and Arabic show the RTL layout. */
+/** The same conversation in each demo language; Arabic shows the RTL layout. */
 const copy: Record<
   DemoLocale,
   {
     locale: string;
     userName?: string;
-    labels?: Partial<ChatThreadLabels>;
     turns: [string, string, string, string];
     answer: string;
     followUp: string;
@@ -32,40 +31,9 @@ const copy: Record<
       "Done — all four templates now have a German version under emails/de. Product names stay in English and the plan names come from the glossary, so “Team” and “Business” match the pricing page. Want me to send test emails to your inbox?",
     followUp: "Yes, send them to me.",
   },
-  he: {
-    locale: "he-IL",
-    userName: "אתה",
-    labels: {
-      loading: "טוען את השיחה",
-      conversation: "שיחה",
-      today: "היום",
-      yesterday: "אתמול",
-      unread: "לא נקראו",
-      jumpToLatest: "מעבר להודעה האחרונה",
-      fresh: (count) => `${count} חדשות`,
-    },
-    turns: [
-      "אילו מיילים של תהליך ההצטרפות עדיין יוצאים רק באנגלית?",
-      "ארבעה מתוך שבעה: ברוכים הבאים, אימות מייל, סיום תקופת הניסיון והחשבונית הראשונה. שלושת האחרים כבר משתמשים בשפה שבפרופיל המשתמש.",
-      "תתרגם את הארבעה האלה לגרמנית.",
-      "את שמות המוצרים תשאיר באנגלית, ולשמות החבילות תשתמש במילון המונחים.",
-    ],
-    answer:
-      "בוצע — לכל ארבע התבניות יש עכשיו גרסה בגרמנית בתיקייה emails/de. שמות המוצרים נשארו באנגלית ושמות החבילות לקוחים ממילון המונחים, כך ש־Team ו־Business תואמים לעמוד המחירים. לשלוח לך מיילים לבדיקה?",
-    followUp: "כן, תשלח לי.",
-  },
   ar: {
     locale: "ar",
     userName: "أنت",
-    labels: {
-      loading: "جارٍ تحميل المحادثة",
-      conversation: "المحادثة",
-      today: "اليوم",
-      yesterday: "أمس",
-      unread: "غير مقروءة",
-      jumpToLatest: "الانتقال إلى الأحدث",
-      fresh: (count) => `${count} جديدة`,
-    },
     turns: [
       "أي رسائل التسجيل ما زالت تُرسل بالإنجليزية فقط؟",
       "أربع من سبع: الترحيب، وتأكيد البريد، وانتهاء الفترة التجريبية، والفاتورة الأولى. أما الثلاث الأخرى فتستخدم اللغة المحددة في ملف المستخدم.",
@@ -152,8 +120,6 @@ function ChatThreadSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
       skeleton={{ count: 5 }}
       agentName="Claude"
       userName={text.userName}
-      locale={text.locale}
-      labels={text.labels}
       height={420}
     />
   );
@@ -181,8 +147,6 @@ function ChatThreadLiveDemo({
       density={variant === "Dense" ? "dense" : "default"}
       agentName="Claude"
       userName={text.userName}
-      locale={text.locale}
-      labels={text.labels}
       height={variant === "Dense" ? 340 : 420}
     />
   );

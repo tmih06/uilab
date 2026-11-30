@@ -2,43 +2,6 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { CodeBlock, HtmlCodeBlock } from "./code-block";
-import type { CodeBlockLabels, HtmlCodeBlockLabels } from "./code-block";
-
-/** Only the chrome is translated; code stays as written. */
-const labels: Record<DemoLocale, Partial<CodeBlockLabels> | undefined> = {
-  en: undefined,
-  he: {
-    code: "קוד",
-    wrap: "גלישת שורות",
-    unwrap: "ביטול גלישת שורות",
-    copy: "העתקת הקוד",
-    copied: "הועתק",
-    copiedStatus: "הקוד הועתק",
-    showAll: (lines) => `הצגת כל ${lines} השורות`,
-    collapse: "כיווץ",
-  },
-  ar: {
-    code: "الشيفرة",
-    wrap: "التفاف الأسطر",
-    unwrap: "إيقاف التفاف الأسطر",
-    copy: "نسخ الشيفرة",
-    copied: "تم النسخ",
-    copiedStatus: "تم نسخ الشيفرة",
-    showAll: (lines) => `عرض كل الأسطر (${lines})`,
-    collapse: "طيّ",
-  },
-};
-
-const htmlLabels: Record<DemoLocale, Partial<HtmlCodeBlockLabels> | undefined> = {
-  en: undefined,
-  he: { code: "קוד", loading: "הקוד נטען", copy: "העתקת הקוד", copied: "הועתק" },
-  ar: {
-    code: "الشيفرة",
-    loading: "يجري تحميل الشيفرة",
-    copy: "نسخ الشيفرة",
-    copied: "تم النسخ",
-  },
-};
 
 const short = `import { createCache } from "./cache";
 
@@ -96,7 +59,6 @@ export default function CodeBlockDemo({
         html={metaHtml}
         title="lib/highlight.ts"
         lang="tsx"
-        labels={htmlLabels[locale]}
       />
     );
   }
@@ -108,7 +70,6 @@ export default function CodeBlockDemo({
         loading
         title="registry/code-block/code-block.tsx"
         maxHeight={560}
-        labels={htmlLabels[locale]}
       />
     );
   }
@@ -122,7 +83,6 @@ export default function CodeBlockDemo({
           filename: "routes.gen.ts",
         }}
         collapseAfter={12}
-        labels={labels[locale]}
       />
     );
   }
@@ -135,7 +95,6 @@ export default function CodeBlockDemo({
         filename: "src/site/images.ts",
         highlight: [5, 6, 7],
       }}
-      labels={labels[locale]}
     />
   );
 }

@@ -29,16 +29,6 @@ const copy: Record<
     below: "Opens below",
     fromEnd: "Opens above, from the right",
   },
-  he: {
-    good: "תשובה טובה",
-    bad: "תשובה גרועה",
-    copy: "העתקה",
-    regenerate: "יצירה מחדש",
-    hint: "רחפו מעל אחד והחליקו הלאה — השאר נפתחים מיד.",
-    fromStart: "נפתח למעלה, מימין",
-    below: "נפתח למטה",
-    fromEnd: "נפתח למעלה, משמאל",
-  },
   ar: {
     good: "إجابة جيدة",
     bad: "إجابة سيئة",

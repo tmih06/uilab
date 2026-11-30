@@ -68,6 +68,26 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
    and registry dependencies on its own.
 4. Register the demo in `components/docs/demo.tsx` and the docs in `lib/docs/index.ts`.
 
+## Translations
+
+Wrap your app in `I18nProvider` (`shadcn add https://uilab.tmih06.com/r/i18n.json`;
+components that need it pull it in) to set every component's language once:
+
+```tsx
+<I18nProvider locale="ar" messages={messages}>
+  <App />
+</I18nProvider>
+```
+
+`messages` is keyed by component, each value being that component's `Labels`:
+`{ "stat-grid": { loading: "…" } }`. Anything left out stays English, and a `labels`
+prop still wins. Set `dir` and `lang` on your own markup.
+
+To add a language to this site, copy `lib/locales/ar.tsx` to `lib/locales/<code>.tsx`,
+translate it, and add one entry to `lib/locales/index.ts`. `vp check` lists any string
+you missed. [`lib/locales/ar.tsx`](lib/locales/ar.tsx) is also a starting point for your
+own project.
+
 ## License
 
 MIT. uilab is a fork of TUFFUI; both copyright notices are retained in `LICENSE` and in

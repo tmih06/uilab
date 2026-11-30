@@ -34,19 +34,6 @@ const copy: Record<
     output: "Output tokens",
     queued: "Queued",
   },
-  he: {
-    intl: "he-IL",
-    context: "חלון הקשר",
-    conversation: "שיחה",
-    files: "קבצים",
-    tools: "כלים",
-    spend: "הוצאה לפי מודל",
-    upload: "העלאה",
-    requests: "בקשות שנותרו",
-    budget: "תקציב",
-    output: "טוקנים בפלט",
-    queued: "בתור",
-  },
   ar: {
     intl: "ar",
     context: "نافذة السياق",
@@ -91,7 +78,6 @@ export default function ProgressBarDemo({
       <div className="flex w-full max-w-sm flex-col gap-2">
         <SegmentedBar
           label={text.context}
-          locale={text.intl}
           max={200_000}
           segments={[
             {
@@ -106,7 +92,6 @@ export default function ProgressBarDemo({
         />
         <SegmentedBar
           label={text.spend}
-          locale={text.intl}
           size="sm"
           striped
           max={600}
@@ -123,38 +108,17 @@ export default function ProgressBarDemo({
   const value = 20 + step * 15;
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <ProgressBar label={text.upload} value={value} locale={text.intl} />
+      <ProgressBar label={text.upload} value={value} />
       <ProgressBar
         label={text.requests}
-        locale={text.intl}
         kind="meter"
         value={82}
         tone="positive"
         striped
       />
-      <ProgressBar
-        label={text.budget}
-        locale={text.intl}
-        kind="meter"
-        value={88}
-        tone="warning"
-        striped
-      />
-      <ProgressBar
-        label={text.output}
-        locale={text.intl}
-        kind="meter"
-        value={4}
-        tone="negative"
-        size="sm"
-      />
-      <ProgressBar
-        label={text.queued}
-        locale={text.intl}
-        value={35}
-        tone="neutral"
-        size="lg"
-      />
+      <ProgressBar label={text.budget} kind="meter" value={88} tone="warning" striped />
+      <ProgressBar label={text.output} kind="meter" value={4} tone="negative" size="sm" />
+      <ProgressBar label={text.queued} value={35} tone="neutral" size="lg" />
     </div>
   );
 }
