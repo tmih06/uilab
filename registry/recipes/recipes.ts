@@ -41,7 +41,8 @@ export const solid = {
   rest: "bg-surface-raised",
   hover: "hover:bg-surface-hover",
   focus: "focus-visible:bg-surface-focus",
-  invalid: "aria-invalid:bg-negative-soft",
+  invalid:
+    "aria-invalid:bg-negative-soft aria-invalid:focus-visible:bg-negative-soft-hover",
   danger: "bg-negative-soft hover:bg-negative-soft-hover",
 } as const;
 
