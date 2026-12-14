@@ -51,8 +51,17 @@ export async function openCommandPalette(page: Page) {
   await expect(page.getByRole("dialog")).toBeVisible();
 }
 
+export async function gotoPage(
+  page: Page,
+  path: string,
+  options?: Parameters<Page["goto"]>[1],
+) {
+  await page.goto(path, options);
+  await expect(page.locator("html")).toHaveAttribute("data-uilab-hydrated", "true");
+}
+
 export async function gotoComponent(page: Page, slug: string) {
-  await page.goto(`/components/${slug}`, { waitUntil: "domcontentloaded" });
+  await gotoPage(page, `/components/${slug}`, { waitUntil: "domcontentloaded" });
   await expect(page.locator("main")).toBeVisible();
 }
 

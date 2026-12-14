@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Agentation } from "agentation";
 import { ErrorBoundary } from "@/components/site/error-boundary";
@@ -23,6 +24,10 @@ export function App({
   data: StaticData;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    document.documentElement.dataset.uilabHydrated = "true";
+  }, []);
+
   return (
     <PathnameProvider pathname={pathname}>
       <StaticDataProvider value={data}>

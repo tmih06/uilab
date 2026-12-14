@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   demoArea,
   expectCleanBrowser,
+  gotoPage,
   mockExternalServices,
   watchBrowser,
 } from "./helpers";
@@ -38,7 +39,7 @@ const background = (page: Page, selector: string) =>
 
 test("the preview's theme toggle leaves the page alone", async ({ page }) => {
   const watch = watchBrowser(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "surface");
   const body = await background(page, "body");
   const stage = '[role="dialog"] [data-flight="media"]';
@@ -66,7 +67,7 @@ test("the preview shows and copies the command for each package manager", async 
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "surface");
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   const command = dialog.getByRole("region", { name: "Install" }).getByRole("tabpanel");
@@ -92,15 +93,40 @@ test("the preview shows and copies the command for each package manager", async 
   );
 });
 
-/** Runs animations twenty times slower, so a busy machine can still see them. */
-const slowAnimations = (page: Page) =>
+/** Freezes new animations so tests can inspect an exact middle, then finish them. */
+const pauseAnimations = (page: Page) =>
   page.evaluate(() => {
     const { animate } = Element.prototype;
-    Element.prototype.animate = function slowed(this: Element, ...args) {
+    Element.prototype.animate = function controlled(this: Element, ...args) {
       const animation = animate.apply(this, args);
-      animation.playbackRate = 0.05;
+      animation.pause();
       return animation;
     };
+  });
+
+const advanceAnimations = (page: Page, ms: number) =>
+  page.evaluate((time) => {
+    for (const animation of document.getAnimations()) {
+      if (animation.playState === "paused") {
+        const current =
+          typeof animation.currentTime === "number" ? animation.currentTime : 0;
+        animation.currentTime = current + time;
+      }
+    }
+  }, ms);
+
+const finishAnimations = (page: Page) =>
+  page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if (animation.playState !== "paused") {
+        continue;
+      }
+      try {
+        animation.finish();
+      } catch {
+        animation.cancel();
+      }
+    }
   });
 
 test.describe("motion", () => {
@@ -111,7 +137,7 @@ test.describe("motion", () => {
 
   test("Reduced tries the reduced mode on this preview only", async ({ page }) => {
     const watch = watchBrowser(page);
-    await page.goto("/components/surface", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
     await expect(shell(page)).toBeVisible();
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
 
@@ -123,7 +149,7 @@ test.describe("motion", () => {
   });
 
   test("closing a preview undoes reduced motion", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "surface");
     await dialog.getByRole("radio", { name: "Reduced" }).click();
     await page.keyboard.press("Escape");
@@ -133,10 +159,8 @@ test.describe("motion", () => {
 
   for (const variant of ["Layers", "Headers"]) {
     test(`changing width morphs ${variant} as one, staying centred`, async ({ page }) => {
-      // Twenty-times-slowed morphs take most of thirty seconds on their own.
-      test.setTimeout(60_000);
       const watch = watchBrowser(page);
-      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
       const dialog = await openPreview(page, "surface");
       await page.waitForTimeout(700);
       await dialog.getByRole("radio", { name: variant }).click();
@@ -161,11 +185,12 @@ test.describe("motion", () => {
           };
         });
       const full = (await surfaces()).shells[0].width;
-      await slowAnimations(page);
+      await pauseAnimations(page);
 
       for (const name of ["Phone", "Full"]) {
         await dialog.getByRole("radio", { name }).click();
-        await page.waitForTimeout(3000);
+        await expect.poll(async () => (await surfaces()).morphing).toBe(true);
+        await advanceAnimations(page, 210);
         const between = await surfaces();
         expect(between.morphing).toBe(true);
         const widths = new Set(between.shells.map((shell) => shell.width));
@@ -174,9 +199,8 @@ test.describe("motion", () => {
         if (name === "Phone") {
           expect([...widths][0]).toBeLessThan(full);
         }
-        await expect
-          .poll(async () => (await surfaces()).morphing, { timeout: 12_000 })
-          .toBe(false);
+        await finishAnimations(page);
+        await expect.poll(async () => (await surfaces()).morphing).toBe(false);
       }
       expect((await surfaces()).shells[0].width).toBe(full);
       expectCleanBrowser(watch);
@@ -186,13 +210,11 @@ test.describe("motion", () => {
   test("one frame clones itself into three, and they close up again", async ({
     page,
   }) => {
-    // Two morphs run in slow motion here.
-    test.slow();
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "surface");
     await page.waitForTimeout(700);
     const original = await shell(page).boundingBox();
-    await slowAnimations(page);
+    await pauseAnimations(page);
     const copies = page.locator("[data-morph-layer] > [data-shell]");
     const tops = () =>
       copies.evaluateAll((all) =>
@@ -206,19 +228,20 @@ test.describe("motion", () => {
       expect(Math.abs(top - (original?.y ?? 0))).toBeLessThan(15);
     }
     // They part: some go up, some go down.
-    await expect
-      .poll(async () => Math.max(...(await tops())) - Math.min(...(await tops())), {
-        timeout: 10_000,
-      })
-      .toBeGreaterThan(100);
-    await expect(copies).toHaveCount(0, { timeout: 15_000 });
+    await advanceAnimations(page, 210);
+    expect(Math.max(...(await tops())) - Math.min(...(await tops()))).toBeGreaterThan(
+      100,
+    );
+    await finishAnimations(page);
+    await expect(copies).toHaveCount(0);
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(3);
     await expect(shell(page)).toBeVisible();
 
     // Back again, three close up into one.
     await dialog.getByRole("radio", { name: "Layers" }).click();
     await expect(copies).toHaveCount(4);
-    await expect(copies).toHaveCount(0, { timeout: 15_000 });
+    await finishAnimations(page);
+    await expect(copies).toHaveCount(0);
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
 
     // The keyboard changes it at once.
@@ -228,7 +251,7 @@ test.describe("motion", () => {
   });
 
   test("a swapped variant does not replay the component's entrance", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "stat-grid");
     await page.waitForTimeout(700);
     // The faintest of the cards Motion would otherwise fade in.
@@ -241,20 +264,20 @@ test.describe("motion", () => {
         ),
       );
 
-    await slowAnimations(page);
+    await pauseAnimations(page);
 
     await dialog.getByRole("radio", { name: "Sparklines" }).click();
     expect(await faintest()).toBe(1);
     // Reset still replays it.
     await dialog.getByRole("button", { name: "Reset" }).click();
-    expect(await faintest()).toBeLessThan(1);
+    await expect.poll(faintest).toBeLessThan(1);
   });
 
   test("closing brings theme, variant and width back on the way out", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "surface");
     await page.waitForTimeout(700);
     await dialog.getByRole("button", { name: "Toggle preview theme" }).click();
@@ -265,10 +288,10 @@ test.describe("motion", () => {
     const ink = () =>
       panel.evaluate((el) => getComputedStyle(el).getPropertyValue("--foreground"));
     const light = await ink();
-    await slowAnimations(page);
+    await pauseAnimations(page);
 
     await dialog.getByRole("button", { name: "Close preview" }).click();
-    await page.waitForTimeout(3000);
+    await advanceAnimations(page, 240);
     // Part way: the colour is between the two themes, and the demo is still live.
     expect(await ink()).not.toBe(light);
     expect(await ink()).not.toBe(
@@ -277,12 +300,13 @@ test.describe("motion", () => {
       ),
     );
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
-    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 20_000 });
+    await finishAnimations(page);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expectCleanBrowser(watch);
   });
 
   test("the preview counts frames per second", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     await openPreview(page, "surface");
     await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   });
@@ -290,7 +314,7 @@ test.describe("motion", () => {
 
 test("links in a demo stay in the preview", async ({ page, context }) => {
   const watch = watchBrowser(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
   // A breadcrumb has no Shell, so this does not go through openPreview.
   await page.locator('#content ul.grid > li > a[href="/components/breadcrumb"]').click();
   await expect(demoArea(page).getByRole("link").first()).toBeVisible();
@@ -301,7 +325,7 @@ test("links in a demo stay in the preview", async ({ page, context }) => {
   expect(page.url()).toBe(url);
   await expect(page.getByRole("dialog").first()).toBeVisible();
 
-  await page.goto("/components/link", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/components/link", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   const here = page.url();
   // A same-tab page, an external new tab and a hash.
@@ -315,7 +339,9 @@ test("links in a demo stay in the preview", async ({ page, context }) => {
   expect(page.url()).toBe(here);
   expect(context.pages()).toHaveLength(1);
 
-  await page.goto("/components/table-of-contents", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/components/table-of-contents", {
+    waitUntil: "domcontentloaded",
+  });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   const toc = demoArea(page).getByRole("link").last();
   await toc.scrollIntoViewIfNeeded();
@@ -332,7 +358,7 @@ test("the language switch translates the demo and turns it right to left", async
   page,
 }) => {
   const watch = watchBrowser(page);
-  await page.goto("/components/stat-grid", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/components/stat-grid", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   const radio = page.getByRole("radio", { name: "العربية" });
   await radio.click();

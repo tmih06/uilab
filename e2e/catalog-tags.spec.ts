@@ -3,6 +3,7 @@ import { catalog } from "../src/lib/catalog";
 import { matchesFilter } from "../src/lib/catalog-filter";
 import {
   expectCleanBrowser,
+  gotoPage,
   mockExternalServices,
   openCommandPalette,
   watchBrowser,
@@ -18,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test("section pills filter the catalog and persist in the URL", async ({ page }) => {
   const watch = watchBrowser(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
 
   const counter = page.getByText(/^Showing \d+ of \d+ components$/);
   await expect(counter).toHaveText(showing({}));
@@ -54,7 +55,7 @@ test.describe("with motion", () => {
 
   test("clicking again mid-animation settles on the last filter", async ({ page }) => {
     const watch = watchBrowser(page);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const counter = page.getByText(/^Showing \d+ of \d+ components$/);
     await expect(counter).toHaveText(showing({}));
     expect(
@@ -86,7 +87,7 @@ test.describe("with motion", () => {
 
 test("command palette searches component tags", async ({ page }) => {
   const watch = watchBrowser(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
 
   await openCommandPalette(page);
   const dialog = page.getByRole("dialog");
