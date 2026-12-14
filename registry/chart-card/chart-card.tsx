@@ -555,40 +555,42 @@ function ChartCardLoaded({
             </AnimatePresence>
           </div>
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{donut ? labels.series : labels.label}</th>
-                {donut ? (
-                  <th scope="col">{labels.total}</th>
-                ) : (
-                  visible.map((s) => (
-                    <th key={s.id} scope="col">
-                      {s.label}
-                    </th>
-                  ))
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {donut
-                ? visible.map((s) => (
-                    <tr key={s.id}>
-                      <th scope="row">{s.label}</th>
-                      <td>{format(sum(s.values))}</td>
-                    </tr>
-                  ))
-                : data.labels.map((label, i) => (
-                    <tr key={label}>
-                      <th scope="row">{label}</th>
-                      {visible.map((s) => (
-                        <td key={s.id}>{format(s.values[i] ?? 0)}</td>
-                      ))}
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{donut ? labels.series : labels.label}</th>
+                  {donut ? (
+                    <th scope="col">{labels.total}</th>
+                  ) : (
+                    visible.map((s) => (
+                      <th key={s.id} scope="col">
+                        {s.label}
+                      </th>
+                    ))
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {donut
+                  ? visible.map((s) => (
+                      <tr key={s.id}>
+                        <th scope="row">{s.label}</th>
+                        <td>{format(sum(s.values))}</td>
+                      </tr>
+                    ))
+                  : data.labels.map((label, i) => (
+                      <tr key={label}>
+                        <th scope="row">{label}</th>
+                        {visible.map((s) => (
+                          <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                        ))}
+                      </tr>
+                    ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && activeIndex !== null
               ? donut

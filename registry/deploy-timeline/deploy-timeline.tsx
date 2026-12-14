@@ -1140,43 +1140,47 @@ function DeployTimelineLoaded({
             </div>
           )}
 
-          <table className="sr-only">
-            <caption>{`${title}: ${summary}.`}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t.columns.version}</th>
-                <th scope="col">{t.columns.kind}</th>
-                <th scope="col">{t.columns.deployed}</th>
-                <th scope="col">{t.columns.score}</th>
-                <th scope="col">{t.columns.change}</th>
-                <th scope="col">{t.columns.status}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((it) => (
-                <tr key={it.d.id}>
-                  <th scope="row">
-                    {it.d.label ? `${it.d.version}: ${it.d.label}` : it.d.version}
-                  </th>
-                  <td>{t.kinds[it.d.kind]}</td>
-                  <td>{formatDate(new Date(it.at))}</td>
-                  <td>{formatScore(it.d.score)}</td>
-                  <td>{it.before !== null ? points(it.d.score - it.before) : t.first}</td>
-                  <td>
-                    {it.status === "rolled-back"
-                      ? t.statuses.rolledBack(duration(it.d.rolledBackAfter ?? 0))
-                      : it.status === "below"
-                        ? t.statuses.below
-                        : it.status === "canary"
-                          ? t.statuses.canary(percent(it.d.canary ?? 0))
-                          : it.status === "live"
-                            ? t.statuses.live
-                            : t.statuses.replaced}
-                  </td>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{`${title}: ${summary}.`}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t.columns.version}</th>
+                  <th scope="col">{t.columns.kind}</th>
+                  <th scope="col">{t.columns.deployed}</th>
+                  <th scope="col">{t.columns.score}</th>
+                  <th scope="col">{t.columns.change}</th>
+                  <th scope="col">{t.columns.status}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((it) => (
+                  <tr key={it.d.id}>
+                    <th scope="row">
+                      {it.d.label ? `${it.d.version}: ${it.d.label}` : it.d.version}
+                    </th>
+                    <td>{t.kinds[it.d.kind]}</td>
+                    <td>{formatDate(new Date(it.at))}</td>
+                    <td>{formatScore(it.d.score)}</td>
+                    <td>
+                      {it.before !== null ? points(it.d.score - it.before) : t.first}
+                    </td>
+                    <td>
+                      {it.status === "rolled-back"
+                        ? t.statuses.rolledBack(duration(it.d.rolledBackAfter ?? 0))
+                        : it.status === "below"
+                          ? t.statuses.below
+                          : it.status === "canary"
+                            ? t.statuses.canary(percent(it.d.canary ?? 0))
+                            : it.status === "live"
+                              ? t.statuses.live
+                              : t.statuses.replaced}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {selected
               ? t.selected(items.find((it) => it.d.id === selected)?.d.version ?? "")

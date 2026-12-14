@@ -608,33 +608,35 @@ function RadarChartLoaded({
             ))}
           </div>
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{labels.axis}</th>
-                <th scope="col">{series.label}</th>
-                {baseline && <th scope="col">{baseline.label}</th>}
-                {people.map((m) => (
-                  <th key={m.id} scope="col">
-                    {m.name ?? m.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {axes.map((axis, i) => (
-                <tr key={axis}>
-                  <th scope="row">{axis}</th>
-                  <td>{values[i]}</td>
-                  {baseline && <td>{format(baseline.values[i] ?? 0)}</td>}
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{labels.axis}</th>
+                  <th scope="col">{series.label}</th>
+                  {baseline && <th scope="col">{baseline.label}</th>}
                   {people.map((m) => (
-                    <td key={m.id}>{format(m.values[i] ?? 0)}</td>
+                    <th key={m.id} scope="col">
+                      {m.name ?? m.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {axes.map((axis, i) => (
+                  <tr key={axis}>
+                    <th scope="row">{axis}</th>
+                    <td>{values[i]}</td>
+                    {baseline && <td>{format(baseline.values[i] ?? 0)}</td>}
+                    {people.map((m) => (
+                      <td key={m.id}>{format(m.values[i] ?? 0)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && active !== null
               ? [

@@ -566,33 +566,35 @@ function EvalRaceLoaded({
             </div>
           </div>
 
-          <table className="sr-only">
-            <caption>{`${title}: ${leaderLine}`}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t.table.position}</th>
-                <th scope="col">{t.table.model}</th>
-                <th scope="col">{t.table.scored}</th>
-                <th scope="col">{t.table.lap}</th>
-                <th scope="col">{t.table.gap}</th>
-                <th scope="col">{t.table.last}</th>
-                <th scope="col">{t.table.best}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {standings.map((s) => (
-                <tr key={s.id}>
-                  <td>{s.rank + 1}</td>
-                  <th scope="row">{s.name ?? s.label}</th>
-                  <td>{t.of(s.scored, total)}</td>
-                  <td>{s.done ? t.finished : t.of(s.lap, laps)}</td>
-                  <td>{s.gap}</td>
-                  <td>{s.last === null ? t.none : formatTime(s.last)}</td>
-                  <td>{s.best === null ? t.none : formatTime(s.best)}</td>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{`${title}: ${leaderLine}`}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t.table.position}</th>
+                  <th scope="col">{t.table.model}</th>
+                  <th scope="col">{t.table.scored}</th>
+                  <th scope="col">{t.table.lap}</th>
+                  <th scope="col">{t.table.gap}</th>
+                  <th scope="col">{t.table.last}</th>
+                  <th scope="col">{t.table.best}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {standings.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.rank + 1}</td>
+                    <th scope="row">{s.name ?? s.label}</th>
+                    <td>{t.of(s.scored, total)}</td>
+                    <td>{s.done ? t.finished : t.of(s.lap, laps)}</td>
+                    <td>{s.gap}</td>
+                    <td>{s.last === null ? t.none : formatTime(s.last)}</td>
+                    <td>{s.best === null ? t.none : formatTime(s.best)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && focused
               ? t.focused(

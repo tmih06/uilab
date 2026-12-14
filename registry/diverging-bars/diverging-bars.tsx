@@ -543,33 +543,35 @@ function DivergingBarsLoaded({
             </AnimatePresence>
           </div>
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{text.label}</th>
-                {visible.map((s) => (
-                  <th key={s.id} scope="col">
-                    {s.label}
-                  </th>
-                ))}
-                {belowOn && below && <th scope="col">{below.label}</th>}
-                <th scope="col">{text.total}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {labels.map((label, i) => (
-                <tr key={`${label}-${i}`}>
-                  <th scope="row">{label}</th>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{text.label}</th>
                   {visible.map((s) => (
-                    <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                    <th key={s.id} scope="col">
+                      {s.label}
+                    </th>
                   ))}
-                  {belowOn && below && <td>{format(below.values[i] ?? 0)}</td>}
-                  <td>{format(total(i))}</td>
+                  {belowOn && below && <th scope="col">{below.label}</th>}
+                  <th scope="col">{text.total}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {labels.map((label, i) => (
+                  <tr key={`${label}-${i}`}>
+                    <th scope="row">{label}</th>
+                    {visible.map((s) => (
+                      <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                    ))}
+                    {belowOn && below && <td>{format(below.values[i] ?? 0)}</td>}
+                    <td>{format(total(i))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && activeIndex !== null
               ? `${labels[activeIndex]}: ${text.columnTotal(format(total(activeIndex)))}, ${rows(

@@ -635,8 +635,8 @@ function RowMenu({
             iconWeight="bold"
             label={labels.actionsFor(conversation.title)}
             className={cn(
-              "size-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
-              open && "opacity-100",
+              "pointer-events-none size-7 opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
+              open && "pointer-events-auto opacity-100",
             )}
           />
         }
