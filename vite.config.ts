@@ -4,157 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { redact } from "@tanstack/redact/vite";
 import { configDefaults, defineConfig, lazyPlugins } from "vite-plus";
-import type { Plugin, PluginOption } from "vite-plus";
-import { catalog, getEntry } from "./lib/catalog.ts";
-import type { StaticData } from "@/src/static-data";
-
-/** The one export the dev middleware consumes from src/server-data.ts. */
-type ServerDataModule = {
-  loadStaticData: (path: string) => Promise<StaticData>;
-};
-
-function isServerDataModule(value: unknown): value is ServerDataModule {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "loadStaticData" in value &&
-    typeof value.loadStaticData === "function"
-  );
-}
-
-/** Dev-only JSON endpoint matching the data embedded in prerendered pages. */
-function staticData(): Plugin {
-  return {
-    name: "uilab-static-data",
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const requestUrl = req.url;
-        if (!requestUrl?.startsWith("/__uilab-static-data")) {
-          return next();
-        }
-        void (async () => {
-          try {
-            const url = new URL(requestUrl, "http://localhost");
-            const pathname = url.searchParams.get("path") ?? "/";
-            // ssrLoadModule is untyped because vite serves arbitrary modules;
-            // this one is ours, so its shape is validated before use.
-            const serverData: unknown = await server.ssrLoadModule("/src/server-data.ts");
-            if (!isServerDataModule(serverData)) {
-              throw new Error("src/server-data.ts did not export loadStaticData");
-            }
-            const data = await serverData.loadStaticData(pathname);
-            res.statusCode = 200;
-            res.setHeader("Content-Type", "application/json; charset=utf-8");
-            res.end(JSON.stringify(data));
-          } catch (error) {
-            console.error(error);
-            res.statusCode = 500;
-            res.setHeader("Content-Type", "text/plain; charset=utf-8");
-            res.end("Failed to load static data");
-          }
-        })();
-      });
-    },
-  };
-}
-
-type ThumbnailModule = {
-  renderDemoThumbnail: (slug: string, variant: string) => Promise<string>;
-};
-
-function isThumbnailModule(value: unknown): value is ThumbnailModule {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "renderDemoThumbnail" in value &&
-    typeof value.renderDemoThumbnail === "function"
-  );
-}
-
-function thumbnails(): Plugin {
-  // Dev renders are cached like the baked build output; editing a component
-  // drops its thumbnail, editing shared code drops them all.
-  const cache = new Map<string, Promise<string>>();
-
-  return {
-    name: "uilab-thumbnails",
-    configureServer(server) {
-      const render = async (slug: string): Promise<string> => {
-        const entry = getEntry(slug);
-        if (!entry) {
-          throw new Error(`Unknown thumbnail: ${slug}`);
-        }
-        const serverModule: unknown = await server.ssrLoadModule("/src/entry-server.tsx");
-        if (!isThumbnailModule(serverModule)) {
-          throw new Error("src/entry-server.tsx did not export renderDemoThumbnail");
-        }
-        return serverModule.renderDemoThumbnail(entry.slug, entry.variants[0]);
-      };
-
-      const load = (slug: string) => {
-        let cached = cache.get(slug);
-        if (!cached) {
-          cached = render(slug).catch((error: unknown) => {
-            cache.delete(slug);
-            throw error;
-          });
-          cache.set(slug, cached);
-        }
-        return cached;
-      };
-
-      server.watcher.on("change", (file) => {
-        const own = /\/registry\/([a-z0-9-]+)\//.exec(file);
-        if (own) {
-          cache.delete(own[1]);
-        } else if (/\/(components|lib|src)\//.test(file)) {
-          cache.clear();
-        }
-      });
-
-      // Render everything once in the background so the first home-page scroll
-      // never waits on the dev SSR pipeline.
-      server.httpServer?.once("listening", () => {
-        void (async () => {
-          for (let i = 0; i < catalog.length; i += 4) {
-            await Promise.all(
-              catalog
-                .slice(i, i + 4)
-                .map((entry) => load(entry.slug).catch(() => undefined)),
-            );
-          }
-        })();
-      });
-
-      server.middlewares.use((req, res, next) => {
-        const pathname = req.url?.split("?")[0];
-        const match = /^\/thumbnails\/([a-z0-9-]+)\.html$/.exec(pathname ?? "");
-        if (!match) {
-          return next();
-        }
-        void (async () => {
-          try {
-            if (!getEntry(match[1])) {
-              res.statusCode = 404;
-              res.setHeader("Content-Type", "text/plain; charset=utf-8");
-              res.end("Unknown thumbnail");
-              return;
-            }
-            res.statusCode = 200;
-            res.setHeader("Content-Type", "text/html; charset=utf-8");
-            res.setHeader("Cache-Control", "no-cache");
-            res.end(await load(match[1]));
-          } catch (error) {
-            console.error(error);
-            res.statusCode = 500;
-            res.setHeader("Content-Type", "text/plain; charset=utf-8");
-            res.end("Failed to render thumbnail");
-          }
-        })();
-      });
-    },
-  };
-}
+import type { PluginOption } from "vite-plus";
+import { staticData, thumbnails } from "./scripts/vite-plugins.mts";
 
 export default defineConfig({
   lint: {
@@ -210,6 +61,10 @@ export default defineConfig({
       "jsx-a11y/role-supports-aria-props": "error",
       "typescript/no-namespace": "error",
       "typescript/no-this-alias": "error",
+      // Previews read the clock and number their own rows while rendering on
+      // purpose (relative dates, running word and line counters).
+      "react/immutability": "off",
+      "react/purity": "off",
 
       "no-caller": "error",
       "no-extend-native": "error",
@@ -304,7 +159,8 @@ export default defineConfig({
   ]),
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL(".", import.meta.url)),
+      "@registry": fileURLToPath(new URL("./registry", import.meta.url)),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
 });

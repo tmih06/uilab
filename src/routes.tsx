@@ -134,13 +134,13 @@ export function matchRoute(pathname: string): AppRoute {
 export async function routeElement(route: AppRoute) {
   switch (route.kind) {
     case "home": {
-      const { HomePage } = await import("@/src/pages/home");
+      const { HomePage } = await import("@/pages/home");
       return <HomePage />;
     }
     case "components": {
       const [{ DocsLayout }, { ComponentsIndexPage }] = await Promise.all([
-        import("@/src/pages/docs-layout"),
-        import("@/src/pages/components-index"),
+        import("@/pages/docs-layout"),
+        import("@/pages/components-index"),
       ]);
       return (
         <DocsLayout>
@@ -150,8 +150,8 @@ export async function routeElement(route: AppRoute) {
     }
     case "installation": {
       const [{ DocsLayout }, { InstallationPage }] = await Promise.all([
-        import("@/src/pages/docs-layout"),
-        import("@/src/pages/installation"),
+        import("@/pages/docs-layout"),
+        import("@/pages/installation"),
       ]);
       return (
         <DocsLayout>
@@ -160,13 +160,13 @@ export async function routeElement(route: AppRoute) {
       );
     }
     case "about": {
-      const { AboutPage } = await import("@/src/pages/about");
+      const { AboutPage } = await import("@/pages/about");
       return <AboutPage />;
     }
     case "component": {
       const [{ DocsLayout }, { ComponentDetailPage }] = await Promise.all([
-        import("@/src/pages/docs-layout"),
-        import("@/src/pages/component-detail"),
+        import("@/pages/docs-layout"),
+        import("@/pages/component-detail"),
       ]);
       return (
         <DocsLayout>
@@ -175,7 +175,7 @@ export async function routeElement(route: AppRoute) {
       );
     }
     case "not-found": {
-      const { NotFoundPage } = await import("@/src/pages/not-found");
+      const { NotFoundPage } = await import("@/pages/not-found");
       return <NotFoundPage />;
     }
   }

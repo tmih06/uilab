@@ -7,9 +7,9 @@
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { catalog } from "../lib/catalog.ts";
-import { siteConfig } from "../lib/site.ts";
-import { parseTokens, themeEntries } from "../lib/theme-tokens.ts";
+import { catalog } from "../src/lib/catalog.ts";
+import { siteConfig } from "../src/lib/site.ts";
+import { parseTokens, themeEntries } from "../src/lib/theme-tokens.ts";
 import packageJson from "../package.json" with { type: "json" };
 
 const base = siteConfig.url.replace(/\/$/, "");

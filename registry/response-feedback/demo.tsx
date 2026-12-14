@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { ResponseFeedback, emptyFeedback } from "./response-feedback";
 import type { Feedback } from "./response-feedback";
 

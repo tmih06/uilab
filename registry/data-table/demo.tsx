@@ -4,8 +4,8 @@ import { Envelope, Export } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/action-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { DataTable, DefinitionTable } from "./data-table";
 import type { DataColumn, DataRow, DefinitionColumn } from "./data-table";
 
