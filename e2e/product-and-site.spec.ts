@@ -73,22 +73,19 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expectCleanBrowser(watch);
   });
 
-  test.fixme("toast hover pauses auto-dismissal and leaving resumes it", async ({
-    page,
-  }) => {
+  test("toast hover pauses auto-dismissal and leaving resumes it", async ({ page }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "toast");
 
-    await page.getByRole("button", { name: "With action" }).click();
-    const deleted = page.locator(".tst-title", {
-      hasText: "Message deleted",
-    });
-    await expect(deleted).toBeVisible();
-    await page.getByRole("region", { name: "Notifications" }).hover();
+    await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+    await page.getByRole("button", { name: "Success" }).click();
+    const copied = page.locator(".tst", { hasText: "Link copied" });
+    await expect(copied).toBeVisible();
+    await copied.hover();
     await page.waitForTimeout(4300);
-    await expect(deleted).toBeVisible();
+    await expect(copied).toBeVisible();
     await page.mouse.move(0, 0);
-    await expect(deleted).toBeHidden({ timeout: 6000 });
+    await expect(copied).toBeHidden({ timeout: 6000 });
     expectCleanBrowser(watch);
   });
 
