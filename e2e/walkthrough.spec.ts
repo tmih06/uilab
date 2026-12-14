@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   demoArea,
   expectCleanBrowser,
@@ -10,6 +11,18 @@ import {
 test.beforeEach(async ({ page }) => {
   await mockExternalServices(page);
 });
+
+const statGridCard = (page: Page) =>
+  page
+    .locator("#content ul.grid > li")
+    .filter({ has: page.locator(':scope > a[href="/components/stat-grid"]') })
+    .first();
+
+// The grid is replaced once when the page hydrates, so scroll to the card that stays.
+const settle = (card: Locator) =>
+  expect(async () => {
+    await card.scrollIntoViewIfNeeded({ timeout: 1000 });
+  }).toPass();
 
 test("Play walks through a component and Stop puts it back", async ({ page }) => {
   const watch = watchBrowser(page);
@@ -38,7 +51,11 @@ test("a demo with a sequence of its own plays it from Play", async ({ page }) =>
   await gotoComponent(page, "stat-grid");
   const stage = demoArea(page);
   await expect(stage).toContainText("$47.1k");
-  await page.getByTestId("walkthrough-toggle").click();
+  const toggle = page.getByTestId("walkthrough-toggle");
+  await expect(async () => {
+    await toggle.click();
+    await expect(toggle).toHaveText("Stop", { timeout: 800 });
+  }).toPass();
   await expect(stage).toContainText("$48.3k", { timeout: 15_000 });
   await page.getByRole("button", { name: "Reset" }).click();
   await expect(stage).toContainText("$47.1k");
@@ -47,9 +64,14 @@ test("a demo with a sequence of its own plays it from Play", async ({ page }) =>
 test("taking over ends the walkthrough", async ({ page }) => {
   await gotoComponent(page, "segmented-control");
   const toggle = page.getByTestId("walkthrough-toggle");
-  await toggle.click();
-  await expect(toggle).toHaveText("Stop");
-  await demoArea(page).getByRole("radio", { name: "Ask" }).click();
+  const ask = demoArea(page).getByRole("radio", { name: "Ask" });
+  await expect(ask).toBeVisible();
+  // The page answers a moment after it appears, so a first click can come too early.
+  await expect(async () => {
+    await toggle.click();
+    await expect(toggle).toHaveText("Stop", { timeout: 800 });
+  }).toPass();
+  await ask.click();
   await expect(toggle).toHaveText("Play");
 });
 
@@ -57,11 +79,9 @@ test.describe("on the home page", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("a card plays itself and rests under the pointer", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    const card = page
-      .locator("#content ul.grid > li")
-      .filter({ has: page.locator('a[href="/components/stat-grid"]') });
-    await card.scrollIntoViewIfNeeded();
+    await page.goto("/", { waitUntil: "load" });
+    const card = statGridCard(page);
+    await settle(card);
     await page.mouse.move(2, 2);
     // The run starts at $47.1k and moves on without a click.
     await expect(card).toContainText("$47.9k", { timeout: 20_000 });
@@ -90,11 +110,9 @@ test.describe("on the home page", () => {
 });
 
 test("cards stay still when the device asks for less motion", async ({ page }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const card = page
-    .locator("#content ul.grid > li")
-    .filter({ has: page.locator('a[href="/components/stat-grid"]') });
-  await card.scrollIntoViewIfNeeded();
+  await page.goto("/", { waitUntil: "load" });
+  const card = statGridCard(page);
+  await settle(card);
   await page.waitForTimeout(4000);
   await expect(card).not.toContainText("$47.9k");
   await expect(page.locator("[data-walkthrough-cursor]")).toHaveCount(0);
