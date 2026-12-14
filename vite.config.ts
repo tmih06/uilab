@@ -21,7 +21,7 @@ export default defineConfig({
       "dist-server/**",
       "out/**",
       ".next/**",
-      ".wrangler/**",
+      ".cloudflare/**",
       ".swarm/**",
     ],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],

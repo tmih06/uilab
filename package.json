@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vp test",
     "registry:build": "bun scripts/build-registry.mts",
-    "cf:deploy": "bun run build && bunx wrangler@4.169.0 deploy",
+    "cf:deploy": "bun run build && cf deploy ./dist",
     "test:e2e": "bun run build && playwright test",
     "test:e2e:ui": "playwright test --ui"
   },
@@ -45,6 +45,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "agentation": "3.1.2",
+    "cf": "1.1.0",
     "satori": "0.63.2",
     "shadcn": "4.23.1",
     "tailwindcss": "4.3.5",
