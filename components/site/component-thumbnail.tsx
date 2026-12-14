@@ -141,7 +141,6 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     return () => observer.disconnect();
   }, []);
 
-  // react-doctor-disable-next-line react-doctor/no-fetch-in-effect
   useEffect(() => {
     if ((ahead || near) && snapshot === undefined) {
       void loadSnapshot(slug).then(setSnapshot);

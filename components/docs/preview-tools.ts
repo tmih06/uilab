@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 // The native View Transitions API needs the DOM updated inside its callback; React's
 // <ViewTransition>, which flushSync would skip, is not used here.
-// react-doctor-disable-next-line react-doctor/no-flush-sync
 import { flushSync } from "react-dom";
 import { crossFade } from "@/components/site/theme-toggle";
 import { forceReducedMotion } from "@/lib/forced-motion";

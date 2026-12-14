@@ -115,7 +115,6 @@ const demos: DemoRegistry = {
   "sidebar-nav": lazyNull(() => import("@/registry/sidebar-nav/demo")),
 };
 
-// react-doctor-disable-next-line react-doctor/only-export-components
 export function loadDemo(slug: string) {
   if (!(slug in demos)) {
     return undefined;

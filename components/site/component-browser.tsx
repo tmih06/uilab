@@ -30,6 +30,13 @@ function subscribe(onChange: () => void) {
   };
 }
 
+function setFilter(next: CatalogFilter) {
+  const { pathname, hash } = window.location;
+  const url = pathname + filterSearch(next, window.location.search) + hash;
+  window.history.pushState(null, "", url);
+  window.dispatchEvent(new Event(FILTER_EVENT));
+}
+
 /** The address bar is the filter state, so filtered views can be shared and revisited. */
 function useCatalogFilter() {
   const search = useSyncExternalStore(
@@ -37,12 +44,6 @@ function useCatalogFilter() {
     () => window.location.search,
     () => "",
   );
-  const setFilter = (next: CatalogFilter) => {
-    const { pathname, hash } = window.location;
-    const url = pathname + filterSearch(next, window.location.search) + hash;
-    window.history.pushState(null, "", url);
-    window.dispatchEvent(new Event(FILTER_EVENT));
-  };
   return { filter: parseFilter(search), search, setFilter };
 }
 

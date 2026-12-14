@@ -210,6 +210,10 @@ export default defineConfig({
       "jsx-a11y/role-supports-aria-props": "error",
       "typescript/no-namespace": "error",
       "typescript/no-this-alias": "error",
+      // Previews read the clock and number their own rows while rendering on
+      // purpose (relative dates, running word and line counters).
+      "react/immutability": "off",
+      "react/purity": "off",
 
       "no-caller": "error",
       "no-extend-native": "error",
