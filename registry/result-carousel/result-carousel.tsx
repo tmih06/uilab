@@ -5,14 +5,12 @@
 
 import { useLabels } from "@/components/ui/i18n";
 import { CaretLeft, CaretRight, MagnifyingGlass, Star } from "@phosphor-icons/react";
-import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Shell, ShellHeader } from "@/components/ui/surface";
-import { EASE_OUT } from "@/lib/motion-tokens";
-import { skeleton, scrolling } from "@/lib/recipes";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ResultItem = {
@@ -148,154 +146,143 @@ function ResultCarouselLoaded({
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <Shell
-        className={cn("max-w-2xl", className)}
-        aria-roledescription="carousel"
-        aria-label={title}
-      >
-        <ShellHeader
-          icon={MagnifyingGlass}
-          title={title}
-          subtitle={
-            subtitle ?? (
-              <>
-                <RollingNumber value={data.length} /> {labels.results}
-              </>
-            )
-          }
-          aside={
+    <Shell
+      className={cn("max-w-2xl", className)}
+      aria-roledescription="carousel"
+      aria-label={title}
+    >
+      <ShellHeader
+        icon={MagnifyingGlass}
+        title={title}
+        subtitle={
+          subtitle ?? (
             <>
-              <IconButton
-                icon={CaretLeft}
-                iconWeight="bold"
-                label={labels.previous}
-                size="sm"
-                variant="secondary"
-                disabled={edges.start}
-                className="rtl:[&_svg]:-scale-x-100"
-                onClick={() => page(-1)}
-              />
-              <IconButton
-                icon={CaretRight}
-                iconWeight="bold"
-                label={labels.next}
-                size="sm"
-                variant="secondary"
-                disabled={edges.end}
-                className="rtl:[&_svg]:-scale-x-100"
-                onClick={() => page(1)}
-              />
+              <RollingNumber value={data.length} /> {labels.results}
             </>
-          }
-        />
-        <div
-          ref={track}
-          onScroll={measure}
-          tabIndex={0}
-          role="group"
-          aria-label={labels.track(title)}
-          className={cn(
-            scrolling.hiddenX,
-            "flex snap-x snap-mandatory scroll-px-0 gap-1.5 rounded-2xl outline-offset-2",
-          )}
-        >
-          {data.map((item, i) => (
-            <motion.article
-              key={item.id}
-              data-card
-              aria-roledescription="slide"
-              aria-label={labels.slide(i + 1, data.length, item.title)}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.24,
-                ease: EASE_OUT,
-                delay: Math.min(i, 5) * 0.05,
-              }}
-              className={cn(
-                "flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface-inset",
-                compact ? "w-52" : "w-60",
-              )}
-            >
-              {!compact && (
-                <Pressable
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  onClick={() => onOpen?.(item)}
-                  className="relative m-1.5 mb-0 aspect-[4/3] overflow-hidden rounded-xl"
-                  style={{
-                    background: item.image
-                      ? `center / cover url(${item.image})`
-                      : `radial-gradient(120% 90% at 20% 10%, color-mix(in oklab, ${item.tint ?? "var(--brand)"} 55%, transparent), transparent 70%), linear-gradient(160deg, color-mix(in oklab, ${item.tint ?? "var(--brand)"} 30%, var(--surface)), var(--surface))`,
-                  }}
-                >
-                  {item.badge && (
-                    <span className="absolute start-2 top-2 rounded-full bg-surface-inset/90 px-2 py-0.5 text-[0.6875rem] font-medium">
-                      {item.badge}
-                    </span>
-                  )}
-                </Pressable>
-              )}
-              <div className="flex flex-1 flex-col gap-1 p-3.5">
-                <h4 className="truncate text-[0.875rem] font-medium">
-                  {onOpen ? (
-                    <Pressable
-                      press={false}
-                      onClick={() => onOpen(item)}
-                      className="max-w-full truncate text-start hover:underline"
-                    >
-                      {item.title}
-                    </Pressable>
-                  ) : (
-                    item.title
-                  )}
-                </h4>
-                {item.meta && (
-                  <p className="truncate text-xs text-muted-foreground">{item.meta}</p>
+          )
+        }
+        aside={
+          <>
+            <IconButton
+              icon={CaretLeft}
+              iconWeight="bold"
+              label={labels.previous}
+              size="sm"
+              variant="secondary"
+              disabled={edges.start}
+              className="rtl:[&_svg]:-scale-x-100"
+              onClick={() => page(-1)}
+            />
+            <IconButton
+              icon={CaretRight}
+              iconWeight="bold"
+              label={labels.next}
+              size="sm"
+              variant="secondary"
+              disabled={edges.end}
+              className="rtl:[&_svg]:-scale-x-100"
+              onClick={() => page(1)}
+            />
+          </>
+        }
+      />
+      <div
+        ref={track}
+        onScroll={measure}
+        tabIndex={0}
+        role="group"
+        aria-label={labels.track(title)}
+        className={cn(
+          scrolling.hiddenX,
+          "flex snap-x snap-mandatory scroll-px-0 gap-1.5 rounded-2xl outline-offset-2",
+        )}
+      >
+        {data.map((item, i) => (
+          <article
+            key={item.id}
+            data-card
+            aria-roledescription="slide"
+            aria-label={labels.slide(i + 1, data.length, item.title)}
+            style={{ transitionDelay: `${Math.min(i, 5) * 50}ms` }}
+            className={cn(
+              "flex shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface-inset",
+              "transition-[opacity,translate] duration-200 ease-ui-out motion-reduce:delay-0 starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0",
+              compact ? "w-52" : "w-60",
+            )}
+          >
+            {!compact && (
+              <Pressable
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={() => onOpen?.(item)}
+                className="relative m-1.5 mb-0 aspect-[4/3] overflow-hidden rounded-xl"
+                style={{
+                  background: item.image
+                    ? `center / cover url(${item.image})`
+                    : `radial-gradient(120% 90% at 20% 10%, color-mix(in oklab, ${item.tint ?? "var(--brand)"} 55%, transparent), transparent 70%), linear-gradient(160deg, color-mix(in oklab, ${item.tint ?? "var(--brand)"} 30%, var(--surface)), var(--surface))`,
+                }}
+              >
+                {item.badge && (
+                  <span className="absolute start-2 top-2 rounded-full bg-surface-inset/90 px-2 py-0.5 text-[0.6875rem] font-medium">
+                    {item.badge}
+                  </span>
                 )}
-                <div className="mt-auto flex items-center gap-2 pt-2.5">
-                  {item.rating !== undefined && (
-                    <span className="flex items-center gap-1 text-xs tabular-nums">
-                      <Star
-                        weight="fill"
-                        className="size-3.5 text-[#ff9f0a]"
-                        aria-hidden="true"
-                      />
-                      {item.rating.toFixed(1)}
-                      <span className="sr-only">{labels.outOfFive}</span>
-                    </span>
-                  )}
-                  {item.price && (
-                    <span className="ms-auto text-[0.8125rem] font-medium tabular-nums">
-                      {item.price}
-                    </span>
-                  )}
-                </div>
-                {onAction && (
-                  <Button
-                    size="sm"
-                    variant={i === 0 ? "primary" : "secondary"}
-                    className="mt-2.5 w-full justify-center"
-                    onClick={() => onAction(item)}
+              </Pressable>
+            )}
+            <div className="flex flex-1 flex-col gap-1 p-3.5">
+              <h4 className="truncate text-[0.875rem] font-medium">
+                {onOpen ? (
+                  <Pressable
+                    press={false}
+                    onClick={() => onOpen(item)}
+                    className="max-w-full truncate text-start hover:underline"
                   >
-                    {item.action ?? "Select"}
-                  </Button>
+                    {item.title}
+                  </Pressable>
+                ) : (
+                  item.title
+                )}
+              </h4>
+              {item.meta && (
+                <p className="truncate text-xs text-muted-foreground">{item.meta}</p>
+              )}
+              <div className="mt-auto flex items-center gap-2 pt-2.5">
+                {item.rating !== undefined && (
+                  <span className="flex items-center gap-1 text-xs tabular-nums">
+                    <Star
+                      weight="fill"
+                      className="size-3.5 text-[#ff9f0a]"
+                      aria-hidden="true"
+                    />
+                    {item.rating.toFixed(1)}
+                    <span className="sr-only">{labels.outOfFive}</span>
+                  </span>
+                )}
+                {item.price && (
+                  <span className="ms-auto text-[0.8125rem] font-medium tabular-nums">
+                    {item.price}
+                  </span>
                 )}
               </div>
-            </motion.article>
-          ))}
-        </div>
-      </Shell>
-    </MotionConfig>
+              {onAction && (
+                <Button
+                  size="sm"
+                  variant={i === 0 ? "primary" : "secondary"}
+                  className="mt-2.5 w-full justify-center"
+                  onClick={() => onAction(item)}
+                >
+                  {item.action ?? "Select"}
+                </Button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </Shell>
   );
 }
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
-function TextLine({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn(skeleton, className)} />;
-}
-
 // Deterministic per-card widths — varied enough to read as distinct results,
 // with nothing shaped like a real title, rating, or price.
 const titleWidths = ["w-3/5", "w-1/2", "w-2/3", "w-1/2"];
@@ -325,7 +312,7 @@ function ResultCarouselSkeleton({
       <ShellHeader
         icon={MagnifyingGlass}
         title={title}
-        subtitle={subtitle ?? <TextLine className="h-3 w-32" />}
+        subtitle={subtitle ?? <SkeletonLine className="h-3 w-32" />}
         aside={
           <>
             <Skeleton className="size-8 rounded-full" />

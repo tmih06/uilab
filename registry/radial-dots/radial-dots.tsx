@@ -6,9 +6,10 @@
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ChartPolar } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { circlePath, isKeyOf, round } from "@/lib/component-utils";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -78,17 +79,6 @@ const palette = [
   "var(--foreground)",
   "color-mix(in oklab, var(--foreground) 45%, transparent)",
 ];
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
-const round = (n: number) => Math.round(n * 100) / 100;
-
 const polar = (turn: number, r: number) => {
   const a = turn * 2 * Math.PI - Math.PI / 2;
   // Rounded so server and client trig agree and hydration matches.
@@ -147,17 +137,64 @@ function RadialDotsLoaded({
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
   const n = labels.length;
-  const colored = series.map((s, i) => ({
-    ...s,
-    color: s.color ?? palette[i % palette.length],
-  }));
-  const totals = labels.map((_, i) =>
-    colored.reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
+  const { colored, totals, peak, per } = useMemo(() => {
+    const colored = series.map((s, i) => ({
+      ...s,
+      color: s.color ?? palette[i % palette.length],
+    }));
+    const totals = labels.map((_, i) =>
+      colored.reduce((sum, s) => sum + (s.values[i] ?? 0), 0),
+    );
+    const peak = Math.max(1, ...totals);
+    // The busiest sector fills every ring.
+    return { colored, totals, peak, per: peak / (RINGS * LANES) };
+  }, [series, labels]);
+  const quarters = useMemo(
+    () => axis ?? [0, n / 4, n / 2, (3 * n) / 4].filter(Number.isInteger),
+    [axis, n],
   );
-  const peak = Math.max(1, ...totals);
-  // The busiest sector fills every ring.
-  const per = peak / (RINGS * LANES);
-  const quarters = axis ?? [0, n / 4, n / 2, (3 * n) / 4].filter(Number.isInteger);
+  const geometry = useMemo(() => {
+    const wedge = (i: number) => {
+      const [x1, y1] = polar(i / n, INNER);
+      const [x2, y2] = polar(i / n, C);
+      const [x3, y3] = polar((i + 1) / n, C);
+      const [x4, y4] = polar((i + 1) / n, INNER);
+      return `M${x1} ${y1}L${x2} ${y2}A${C} ${C} 0 0 1 ${x3} ${y3}L${x4} ${y4}A${INNER} ${INNER} 0 0 0 ${x1} ${y1}Z`;
+    };
+    return {
+      spokes: labels.map((_, i) => {
+        const [x1, y1] = polar(i / n, C - 2);
+        const [x2, y2] = polar(i / n, C + 4);
+        const [tx, ty] = polar(i / n, C + 16);
+        return { x1, y1, x2, y2, tx, ty, labeled: quarters.includes(i) };
+      }),
+      hitPaths: labels.map((_, i) => wedge(i)),
+      sectors: labels.map((_, i) => {
+        // Fill lanes ring by ring, inner series first.
+        const slots: Array<string | null> = Array<string | null>(RINGS * LANES).fill(
+          null,
+        );
+        let at = 0;
+        for (const s of colored) {
+          const dots = Math.round((s.values[i] ?? 0) / per);
+          for (let k = 0; k < dots && at < slots.length; k++) {
+            slots[at++] = s.color;
+          }
+        }
+        const paths = new Map<string | null, Array<string>>();
+        slots.forEach((color, k) => {
+          const ring = Math.floor(k / LANES);
+          const lane = k % LANES;
+          const [x, y] = polar((i + (lane + 0.5) / LANES) / n, INNER + 6 + ring * RING);
+          paths.set(color, [
+            ...(paths.get(color) ?? []),
+            circlePath(x, y, color ? 2.6 : 1.1),
+          ]);
+        });
+        return Array.from(paths, ([color, d]) => ({ color, d: d.join(" ") }));
+      }),
+    };
+  }, [labels, n, colored, per, quarters]);
 
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
@@ -189,14 +226,6 @@ function RadialDotsLoaded({
     select((keys[event.key] + n) % n, true);
   };
 
-  const wedge = (i: number) => {
-    const [x1, y1] = polar(i / n, INNER);
-    const [x2, y2] = polar(i / n, C);
-    const [x3, y3] = polar((i + 1) / n, C);
-    const [x4, y4] = polar((i + 1) / n, INNER);
-    return `M${x1} ${y1}L${x2} ${y2}A${C} ${C} 0 0 1 ${x3} ${y3}L${x4} ${y4}A${INNER} ${INNER} 0 0 0 ${x1} ${y1}Z`;
-  };
-
   return (
     <MotionConfig reducedMotion="user">
       <Shell className={cn("max-w-sm", className)}>
@@ -219,11 +248,7 @@ function RadialDotsLoaded({
               className="block w-full overflow-visible [&_text]:[unicode-bidi:plaintext]"
               onPointerLeave={() => select(null, false)}
             >
-              {labels.map((label, i) => {
-                const [x1, y1] = polar(i / n, C - 2);
-                const [x2, y2] = polar(i / n, C + 4);
-                const labeled = quarters.includes(i);
-                const [tx, ty] = polar(i / n, C + 16);
+              {geometry.spokes.map(({ x1, y1, x2, y2, tx, ty, labeled }, i) => {
                 return (
                   <g key={i} className="text-muted-foreground">
                     <line
@@ -245,7 +270,7 @@ function RadialDotsLoaded({
                         fill="currentColor"
                         className="font-mono"
                       >
-                        {label}
+                        {labels[i]}
                       </text>
                     )}
                   </g>
@@ -260,18 +285,7 @@ function RadialDotsLoaded({
                 className="stroke-foreground/10"
               />
 
-              {labels.map((_, i) => {
-                // Fill lanes ring by ring, inner series first.
-                const slots: Array<string | null> = Array<string | null>(
-                  RINGS * LANES,
-                ).fill(null);
-                let at = 0;
-                for (const s of colored) {
-                  const dots = Math.round((s.values[i] ?? 0) / per);
-                  for (let k = 0; k < dots && at < slots.length; k++) {
-                    slots[at++] = s.color;
-                  }
-                }
+              {geometry.sectors.map((dots, i) => {
                 const dim = active !== null && active !== i;
                 return (
                   <motion.g
@@ -291,34 +305,22 @@ function RadialDotsLoaded({
                         fromKeyboard && "duration-0",
                       )}
                     >
-                      {slots.map((color, k) => {
-                        const ring = Math.floor(k / LANES);
-                        const lane = k % LANES;
-                        const [x, y] = polar(
-                          (i + (lane + 0.5) / LANES) / n,
-                          INNER + 6 + ring * RING,
-                        );
-                        return color ? (
-                          <circle key={k} cx={x} cy={y} r={2.6} style={{ fill: color }} />
+                      {dots.map(({ color, d }) =>
+                        color ? (
+                          <path key={color} d={d} style={{ fill: color }} />
                         ) : (
-                          <circle
-                            key={k}
-                            cx={x}
-                            cy={y}
-                            r={1.1}
-                            className="fill-foreground/15"
-                          />
-                        );
-                      })}
+                          <path key="empty" d={d} className="fill-foreground/15" />
+                        ),
+                      )}
                     </g>
                   </motion.g>
                 );
               })}
 
-              {labels.map((_, i) => (
+              {geometry.hitPaths.map((d, i) => (
                 <path
                   key={i}
-                  d={wedge(i)}
+                  d={d}
                   fill="transparent"
                   onPointerEnter={() => select(i, false)}
                 />

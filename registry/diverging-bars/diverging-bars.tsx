@@ -7,10 +7,11 @@ import { ToggleButton } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import { ChartBar } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { sum, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -116,26 +117,6 @@ function niceMax(value: number) {
   return Math.ceil(value / (step / 2)) * (step / 2);
 }
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560, width !== null] as const;
-}
-
-const sum = (values: Array<number>) => values.reduce((n, v) => n + v, 0);
-
 /**
  * Daily stacked columns. Series stack upward as separate rounded segments; one
  * series hangs below the zero line on its own scale, so a small count you care
@@ -179,7 +160,7 @@ function DivergingBarsLoaded({
 }) {
   const text = useLabels("diverging-bars", defaultLabels, strings);
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(560);
   const [hidden, setHidden] = useState<Array<string>>([]);
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);

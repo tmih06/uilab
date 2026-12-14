@@ -7,10 +7,11 @@ import { Pressable } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Robot, TreeStructure } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -124,7 +125,6 @@ const METRICS: Array<ToolCallMetric> = ["calls", "latency", "errors"];
 
 const ROW = 58;
 const GAP = 8;
-const round = (n: number) => Math.round(n * 100) / 100;
 const seconds = (ms: number) =>
   ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 
@@ -133,27 +133,6 @@ const valueOf = (t: ToolCallNode, metric: ToolCallMetric) =>
 
 // Text inside the graph follows the page direction; the graph's layout doesn't.
 const textDir = (rtl: boolean) => (rtl ? "rtl" : undefined);
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured, so the edges draw once at their real size.
-  const [width, setWidth] = useState<number | null>(null);
-  const [rtl, setRtl] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    // The graph itself is forced LTR, so read the direction from outside it.
-    const outer = el.parentElement?.parentElement;
-    setRtl(!!outer && getComputedStyle(outer).direction === "rtl");
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 80, width !== null, rtl] as const;
-}
 
 function ToolCallGraphSkeleton({
   agent,
@@ -329,7 +308,7 @@ function ToolCallGraphLoaded({
   const [inner, setInner] = useState<ToolCallMetric>(defaultMetric);
   const metric = metricProp ?? inner;
   const [active, setActive] = useState<string | null>(null);
-  const [ref, width, measured, rtl] = useWidth();
+  const [ref, width, measured, rtl] = useElementWidth(80, "outer");
 
   const setMetric = (next: ToolCallMetric) => {
     if (metricProp === undefined) {

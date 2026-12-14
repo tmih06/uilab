@@ -10,6 +10,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { round } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -106,8 +107,6 @@ const CENTER_R = 22;
 // Share of a parent's sector its children fan across, so neighbouring fans never touch.
 const SPREAD = 0.72;
 const palette = ["var(--brand)", "#1a9e8c", "#bf5af2", "#b8862b", "#5e5ce6", "#30b0c7"];
-
-const round = (n: number) => Math.round(n * 100) / 100;
 
 const polar = (turn: number, r: number) => {
   const a = turn * 2 * Math.PI - Math.PI / 2;

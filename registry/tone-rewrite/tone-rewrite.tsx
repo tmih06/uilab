@@ -33,6 +33,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Kbd, KeyCombo } from "@/components/ui/key-hint";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell } from "@/components/ui/surface";
+import { clamp, isKeyOf, useControllable } from "@/lib/component-utils";
 import { CSS_EASE_IN_OUT, EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
 import { bareInput, popup, scrolling } from "@/lib/recipes";
@@ -196,22 +197,12 @@ const CENTER: ToneValue = { x: 0, y: 0 };
 const STEP = 0.05;
 const BIG = 0.25;
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const clampTone = (t: ToneValue): ToneValue => ({
   x: +clamp(t.x, -1, 1).toFixed(3),
   y: +clamp(t.y, -1, 1).toFixed(3),
 });
 const isRtl = (el: Element | null) => !!el && getComputedStyle(el).direction === "rtl";
 const countWords = (text: string) => text.match(/\S+/g)?.length ?? 0;
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 /** Pad position from a pointer event: -1..1 on both axes, mirrored in RTL. */
 function padFromPointer(el: HTMLDivElement, e: React.PointerEvent) {
   const r = el.getBoundingClientRect();
@@ -281,21 +272,6 @@ const defaultLabels: ToneRewriteLabels = {
 };
 
 /** Controlled when `value` is passed, otherwise keeps its own state. */
-function useControllable<T>(
-  value: T | undefined,
-  onChange: ((v: T) => void) | undefined,
-  initial: T,
-) {
-  const [inner, setInner] = useState(initial);
-  const set = (next: T) => {
-    if (value === undefined) {
-      setInner(next);
-    }
-    onChange?.(next);
-  };
-  return [value ?? inner, set] as const;
-}
-
 type Mode = "idle" | "press" | "drag" | "key";
 
 export function ToneRewrite({

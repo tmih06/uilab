@@ -40,7 +40,11 @@ function dependenciesOf(path: string) {
     const ui = spec.match(/^@\/components\/ui\/([\w-]+)$/);
     if (ui) {
       registry.add(`${base}/r/${ui[1]}.json`);
-    } else if (spec === "@/lib/motion-tokens" || spec === "@/lib/recipes") {
+    } else if (
+      spec === "@/lib/motion-tokens" ||
+      spec === "@/lib/recipes" ||
+      spec === "@/lib/component-utils"
+    ) {
       registry.add(`${base}/r/${spec.slice("@/lib/".length)}.json`);
     } else if (spec === "@/lib/utils") {
       registry.add("utils");
@@ -95,6 +99,15 @@ const items = [
       "The shared fills, shapes, sizes and transitions components are built from.",
     registryDependencies: [`${base}/r/theme.json`],
     files: [{ path: "registry/recipes/recipes.ts", type: "registry:lib" }],
+  },
+  {
+    name: "component-utils",
+    type: "registry:lib",
+    title: "Component utilities",
+    description: "Shared measurement, geometry and key-narrowing helpers.",
+    files: [
+      { path: "registry/component-utils/component-utils.ts", type: "registry:lib" },
+    ],
   },
   {
     name: "i18n",

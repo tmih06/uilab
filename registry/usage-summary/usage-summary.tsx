@@ -9,13 +9,13 @@ import { ArrowDownRight, ArrowUpRight, ChartBar, Warning } from "@phosphor-icons
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { isKeyOf } from "@/lib/component-utils";
 import { EASE_OUT } from "@/lib/motion-tokens";
-import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type UsageModel = {
@@ -122,15 +122,6 @@ const stripes =
 const palette = ["var(--brand)", "#bf5af2", "#40b4ff", "#f5c000", "#30c05a", "#8e8e93"];
 
 const spring = { type: "spring", duration: 0.5, bounce: 0 } as const;
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const formatTokens = (n: number) =>
   n < 1000
     ? `${Math.round(n)}`
@@ -503,10 +494,6 @@ function UsageSummaryLoaded({
 const barHeights = [55, 80, 45, 70, 60, 90, 50, 65];
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
-function TextLine({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn(skeleton, className)} />;
-}
-
 function UsageSummarySkeleton({
   data,
   title: titleProp,
@@ -527,7 +514,7 @@ function UsageSummarySkeleton({
       <ShellHeader
         icon={ChartBar}
         title={title}
-        subtitle={<TextLine className="h-3.5 w-40" />}
+        subtitle={<SkeletonLine className="h-3.5 w-40" />}
         aside={
           <div className="flex flex-col items-end gap-1.5">
             <Skeleton className="h-7 w-20" />

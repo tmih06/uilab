@@ -5,6 +5,7 @@
 
 import { useLabels } from "@/components/ui/i18n";
 import { useSyncExternalStore } from "react";
+import { isKeyOf } from "@/lib/component-utils";
 import { cn } from "@/lib/utils";
 
 const sizes = {
@@ -37,15 +38,6 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userA
 export function useIsMac() {
   return useSyncExternalStore(subscribe, isMac, () => false);
 }
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const mac = {
   mod: "⌘",
   cmd: "⌘",

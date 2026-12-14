@@ -7,9 +7,10 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Briefcase, Target } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { circlePath, isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -85,15 +86,6 @@ const defaultLabels: MatchFieldLabels = {
     `${title}: ${strong} of ${total} above ${threshold}${best ? `, best ${best.name} at ${best.score}` : ""}`,
   status: (name, sector, score) => `${name}, ${sector}, ${score} match`,
 };
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const W = 440;
 const H = 380;
 const CX = W / 2;
@@ -102,8 +94,6 @@ const R = 150;
 const INNER = 26;
 const DOT_STEP = 7.5;
 const palette = ["var(--brand)", "#1a9e8c", "#bf5af2", "#b8862b", "#0a84ff"];
-
-const round = (n: number) => Math.round(n * 100) / 100;
 
 const polar = (turn: number, r: number) => {
   const a = turn * 2 * Math.PI - Math.PI / 2;
@@ -134,24 +124,6 @@ const initialsOf = (name: string) =>
     .join("")
     .slice(0, 2)
     .toUpperCase();
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 400, width !== null] as const;
-}
 
 /**
  * A polar fit field: sectors are categories, distance from the middle is how
@@ -202,7 +174,7 @@ function MatchFieldLoaded({
       score,
     );
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(400);
   const [active, setActive] = useState<string | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
@@ -234,14 +206,12 @@ function MatchFieldLoaded({
   const field = useMemo(() => {
     const counts = sectors.map((_, s) => items.filter((i) => i.sector === s).length);
     const most = Math.max(1, ...counts);
-    const rows: Array<{
-      r: number;
-      dots: Array<{ x: number; y: number; size: number; on: boolean }>;
-    }> = [];
+    const rows: Array<{ r: number; off: string; on: string }> = [];
     for (let r = INNER + 10, ring = 0; r <= R - 3; r += DOT_STEP, ring++) {
       const count = Math.floor((2 * Math.PI * r) / DOT_STEP);
       const gap = 3 / ((2 * Math.PI * r) / n);
-      const dots = [];
+      const off: Array<string> = [];
+      const onDots: Array<string> = [];
       for (let k = 0; k < count; k++) {
         const turn = (k + (ring % 2) * 0.5) / count;
         const pos = (((turn + 0.5 / n) % 1) + 1) % 1;
@@ -256,24 +226,33 @@ function MatchFieldLoaded({
         const noise = hash(ring, k);
         const on = r <= round(reach) && noise > 0.08;
         const [x, y] = polar(turn, r);
-        dots.push({ x, y, on, size: on ? round(1.6 + noise * 0.8) : 0.8 });
+        (on ? onDots : off).push(circlePath(x, y, on ? round(1.6 + noise * 0.8) : 0.8));
       }
-      rows.push({ r, dots });
+      rows.push({ r, off: off.join(" "), on: onDots.join(" ") });
     }
     return rows;
   }, [sectors, items, n]);
 
-  const current = placed.find((item) => item.id === active) ?? null;
-  const strong = placed.filter((item) => item.score >= threshold);
-  const best = placed.reduce<(typeof placed)[number] | null>(
-    (top, item) => (!top || item.score > top.score ? item : top),
-    null,
+  const placedById = useMemo(
+    () => new Map(placed.map((item) => [item.id, item])),
+    [placed],
+  );
+  const current = (active && placedById.get(active)) || null;
+  const { strong, best } = useMemo(
+    () => ({
+      strong: placed.filter((item) => item.score >= threshold),
+      best: placed.reduce<(typeof placed)[number] | null>(
+        (top, item) => (!top || item.score > top.score ? item : top),
+        null,
+      ),
+    }),
+    [placed, threshold],
   );
 
   const select = (id: string | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
     setActive(id);
-    const item = placed.find((p) => p.id === id);
+    const item = id === null ? undefined : placedById.get(id);
     if (item) {
       onSelect?.(items.find((i) => i.id === item.id) ?? item);
     }
@@ -367,21 +346,13 @@ function MatchFieldLoaded({
                     delay: reduce ? 0 : ring * 0.02,
                   }}
                 >
-                  {row.dots.map((dot, k) => (
-                    <circle
-                      key={k}
-                      cx={dot.x}
-                      cy={dot.y}
-                      r={dot.size}
-                      className={
-                        !dot.on
-                          ? "fill-foreground/15"
-                          : row.r <= thresholdR
-                            ? "fill-brand/75"
-                            : "fill-foreground/30"
-                      }
-                    />
-                  ))}
+                  <path d={row.off} className="fill-foreground/15" />
+                  <path
+                    d={row.on}
+                    className={
+                      row.r <= thresholdR ? "fill-brand/75" : "fill-foreground/30"
+                    }
+                  />
                 </motion.g>
               ))}
 

@@ -12,6 +12,11 @@ export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return <div aria-hidden="true" className={cn(skeleton, className)} {...props} />;
 }
 
+/** Inline placeholder for titles and meta text inside headings and paragraphs. */
+export function SkeletonLine({ className, ...props }: React.ComponentProps<"span">) {
+  return <span aria-hidden="true" className={cn(skeleton, className)} {...props} />;
+}
+
 /** Wraps skeletons so assistive tech hears one "Loading" instead of empty blocks. */
 export function SkeletonGroup({
   label = "Loading",

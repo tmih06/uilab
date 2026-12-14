@@ -39,6 +39,7 @@ import { Button } from "@/components/ui/action-button";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { StatusTone } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { useControllable } from "@/lib/component-utils";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
 import { popup, scrolling } from "@/lib/recipes";
@@ -159,21 +160,6 @@ const COL = 10;
 const DOT = 4;
 const HEIGHT = HALF * 2 * ROW + DOT * 2;
 const CY = HEIGHT / 2;
-
-function useControllable<T>(
-  value: T | undefined,
-  onChange: ((v: T) => void) | undefined,
-  initial: T,
-) {
-  const [inner, setInner] = useState(initial);
-  const set = (next: T) => {
-    if (value === undefined) {
-      setInner(next);
-    }
-    onChange?.(next);
-  };
-  return [value ?? inner, set] as const;
-}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function clock(seconds: number) {

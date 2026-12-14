@@ -9,13 +9,12 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit, spring } from "@/lib/motion-tokens";
-import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type RateLimit = {
@@ -395,10 +394,6 @@ function RateLimitsLoaded({
 }
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
-function TextLine({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn(skeleton, className)} />;
-}
-
 function RateLimitsSkeleton({
   data,
   skeleton,
@@ -422,7 +417,7 @@ function RateLimitsSkeleton({
       <ShellHeader
         icon={Gauge}
         title={labels.title}
-        subtitle={<TextLine className="h-3 w-24" />}
+        subtitle={<SkeletonLine className="h-3 w-24" />}
         aside={<Skeleton className="h-5 w-16 rounded-full" />}
       />
       <SkeletonGroup label={labels.loading}>

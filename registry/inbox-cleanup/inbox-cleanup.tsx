@@ -13,6 +13,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { clamp, isKeyOf, plural } from "@/lib/component-utils";
 import { CSS_EASE_OUT, EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -74,17 +75,6 @@ export type InboxCleanupLabels = {
   unsubscribe: (selected: number, count: React.ReactNode) => React.ReactNode;
   unsubscribeLabel: (selected: number) => string;
 };
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 const defaultLabels: InboxCleanupLabels = {
   loading: "Loading inbox senders",
   senders: (n) => plural(n, "sender"),
@@ -194,7 +184,6 @@ const localPoint = (e: React.PointerEvent) => {
   return [e.clientX - rect.left, e.clientY - rect.top] as const;
 };
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const n2 = (v: number) => Math.round(v * 100) / 100;
 
