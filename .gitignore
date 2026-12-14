@@ -46,7 +46,7 @@ next-env.d.ts
 /public/r
 
 # cloudflare
-/.wrangler/
+/.cloudflare/
 
 # private notes
 /TODO.md
