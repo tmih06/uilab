@@ -500,3 +500,8 @@
     visibility: hidden;
   }
 }
+
+/* A walkthrough pressing a control: the same dip a real press gives. */
+[data-walkthrough-press] {
+  scale: 0.97;
+}

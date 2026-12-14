@@ -28,6 +28,11 @@ export function ComponentCard({
         href={`/components/${entry.slug}`}
         // A plain click opens the preview; modified clicks keep their link behaviour.
         onClick={(e) => {
+          // A walkthrough tapping the demo inside must not open the card.
+          if (!e.nativeEvent.isTrusted) {
+            e.preventDefault();
+            return;
+          }
           const modified = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
           if (e.button !== 0 || modified || entry.status !== "ready") {
             return;

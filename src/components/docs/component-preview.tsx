@@ -2,7 +2,7 @@
 
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { Button } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -13,10 +13,12 @@ import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { containNavigation } from "./contain-navigation";
 import { FpsMeter } from "./fps-meter";
+import { PlayButton } from "./play-button";
 import { PreviewDemo } from "./preview-demo";
 import { languageChoices, usePreviewLanguage } from "./preview-language";
 import { morphPreview } from "./preview-morph";
 import { useForcedMotion, usePreviewTheme } from "./preview-tools";
+import { useWalkthrough } from "./use-walkthrough";
 import { prefetchSource, SourceCode } from "./source-code";
 
 export function ComponentPreview({
@@ -37,15 +39,17 @@ export function ComponentPreview({
   const [reduced, setReduced] = useForcedMotion();
 
   // Remounting puts the demo back as it started, entrance included.
-  const replay = () => {
+  const replay = useCallback(() => {
     setEntrance(true);
     setRun((n) => n + 1);
-  };
+  }, []);
+  const walk = useWalkthrough({ slug, variant, stage, remount: replay });
   // A new variant or language morphs from the old one instead of entering.
   const swap = (change: () => void, keyboard: boolean) =>
     morphPreview(
       stage.current,
       () => {
+        walk.forget();
         change();
         setEntrance(false);
         setRun((n) => n + 1);
@@ -101,11 +105,12 @@ export function ComponentPreview({
             value={reduced ? "Reduced" : "System"}
             onValueChange={(next) => {
               setReduced(next === "Reduced");
-              replay();
+              walk.stop();
             }}
           />
           <ThemeToggle label="Toggle preview theme" onClick={toggle} />
-          <ResetButton run={run} onReset={replay} />
+          <PlayButton playing={walk.playing} onPlay={walk.play} onStop={walk.stop} />
+          <ResetButton run={run} onReset={walk.stop} />
         </div>
       </div>
       <TabPanel value="preview">
@@ -126,6 +131,7 @@ export function ComponentPreview({
               language={language}
               variant={variant}
               entrance={entrance}
+              autoplay={walk.autoplay}
             />
           </div>
           <div dir="ltr" className="absolute bottom-3 left-3">
