@@ -154,7 +154,7 @@ jobs:
     name: Dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -166,6 +166,11 @@ jobs:
         with:
           fail-on-severity: high
           show-patched-versions: true
+          # A fresh push has no dependency-graph snapshot yet, and the
+          # compare API answers 403 Forbidden until GitHub builds one
+          # (usually a few minutes). Retry instead of failing the run.
+          retry-on-snapshot-warnings: true
+          retry-on-snapshot-warnings-timeout: 600
 
   codeql:
     name: CodeQL (${{ matrix.language }})
