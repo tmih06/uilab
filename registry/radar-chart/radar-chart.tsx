@@ -474,8 +474,8 @@ function RadarChartLoaded({
                     x={x}
                     y={round(y + first)}
                     dy={middle && dy < 0 ? 0 : "0.32em"}
-                    textAnchor={anchor}
-                    fontSize="12"
+                    style={{ fontSize: 12, textAnchor: anchor }}
+
                     className={cn(
                       "transition-[fill] duration-150",
                       on ? "fill-foreground" : "fill-muted-foreground",

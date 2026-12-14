@@ -548,10 +548,10 @@ function RenewalRingsLoaded({
                         <text
                           x={n2(x)}
                           y={n2(y)}
-                          textAnchor="middle"
-                          dominantBaseline="central"
+                          style={{ textAnchor: "middle", dominantBaseline: "central" }}
+
                           className={cn(
-                            "font-mono text-[10px] tabular-nums transition-[fill] duration-150",
+                            "font-mono text-[11px] tabular-nums transition-[fill] duration-150",
                             m === activeMonth
                               ? "fill-foreground"
                               : "fill-muted-foreground",
@@ -732,8 +732,6 @@ function RenewalRingsLoaded({
                             <motion.text
                               x={C - 7}
                               y={C}
-                              textAnchor="end"
-                              dominantBaseline="central"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: dim ? 0.5 : 1 }}
                               transition={{
@@ -742,13 +740,15 @@ function RenewalRingsLoaded({
                                 ease: EASE_OUT,
                               }}
                               style={{
+                                textAnchor: "end",
+                                dominantBaseline: "central",
                                 stroke: "var(--surface-inset)",
                                 strokeWidth: 3,
                                 strokeLinejoin: "round",
                                 paintOrder: "stroke",
                               }}
                               className={cn(
-                                "text-[10px] font-medium transition-[fill] duration-150",
+                                "text-[11px] font-medium transition-[fill] duration-150",
                                 on ? "fill-brand" : "fill-muted-foreground",
                               )}
                             >
@@ -792,8 +792,8 @@ function RenewalRingsLoaded({
                       <text
                         x={C + 7}
                         y={C - R_OUTER - 10}
-                        dominantBaseline="central"
-                        className="fill-brand text-[9.5px] font-medium"
+                        style={{ dominantBaseline: "central" }}
+                        className="fill-brand text-[11px] font-medium"
                       >
                         {labels.today}
                       </text>
@@ -1149,7 +1149,7 @@ function Stat({
   return (
     <div className="min-w-0">
       <dt className="truncate text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
+      <dd className="mt-1 flex flex-wrap items-center gap-1.5 whitespace-nowrap">
         {tone && (
           <span
             aria-hidden="true"

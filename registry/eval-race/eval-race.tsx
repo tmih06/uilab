@@ -1114,9 +1114,9 @@ function Marker({
         />
         {!mini && (
           <text
-            textAnchor="middle"
+            style={{ fontSize: r > 9 ? 11 : 10, textAnchor: "middle" }}
             dy="0.35em"
-            fontSize={r > 9 ? 11 : 10}
+
             className={cn(
               "font-mono font-medium",
               dim ? "fill-muted-foreground" : lead ? "fill-white" : "fill-surface-inset",

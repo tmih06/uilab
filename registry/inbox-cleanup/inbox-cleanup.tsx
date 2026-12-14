@@ -857,9 +857,9 @@ function InboxCleanupLoaded({
                       <text
                         x={plotL - 8}
                         y={y}
-                        textAnchor="end"
-                        dominantBaseline="central"
-                        className="fill-muted-foreground font-mono text-[10px] tabular-nums"
+                        style={{ textAnchor: "end", dominantBaseline: "central" }}
+
+                        className="fill-muted-foreground font-mono text-[11px] tabular-nums"
                       >
                         {formatYTick(t)}
                       </text>
@@ -871,10 +871,11 @@ function InboxCleanupLoaded({
                     key={t}
                     x={n2(sx(t))}
                     y={plotB + 15}
-                    textAnchor={
-                      i === 0 ? "start" : i === ticksX.length - 1 ? "end" : "middle"
-                    }
-                    className="fill-muted-foreground font-mono text-[10px] uppercase tabular-nums"
+                    style={{
+                      textAnchor:
+                        i === 0 ? "start" : i === ticksX.length - 1 ? "end" : "middle",
+                    }}
+                    className="fill-muted-foreground font-mono text-[11px] uppercase tabular-nums"
                   >
                     {formatXTick(t, i, ticksX)}
                   </text>
@@ -918,9 +919,9 @@ function InboxCleanupLoaded({
                       <text
                         x={plotR - 8}
                         y={zy + 14}
-                        textAnchor="end"
-                        className="fill-brand font-mono text-[9.5px] font-medium tracking-[0.08em] uppercase rtl:tracking-normal"
+                        className="fill-brand font-mono text-[11px] font-medium tracking-[0.08em] uppercase rtl:tracking-normal"
                         style={{
+                          textAnchor: "end",
                           stroke: "var(--surface-inset)",
                           strokeWidth: 3,
                           strokeLinejoin: "round",
@@ -1183,7 +1184,7 @@ function InboxCleanupLoaded({
                               >
                                 {s.name}
                               </span>
-                              <span className="w-[4.5rem] shrink-0 text-end font-mono text-xs text-muted-foreground tabular-nums">
+                              <span className="w-[4.5rem] shrink-0 text-end font-mono text-xs text-muted-foreground tabular-nums @max-[24rem]:w-14">
                                 {formatPerWeek(s.perWeek)}
                               </span>
                               <span className="w-[4.25rem] shrink-0 text-end font-mono text-xs text-muted-foreground tabular-nums @max-[24rem]:w-9">

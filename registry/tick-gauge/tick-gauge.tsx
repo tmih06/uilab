@@ -190,8 +190,8 @@ function TickGaugeLoaded({
             <text
               x={polar(angle(0), OUTER)[0]}
               y={polar(angle(0), OUTER)[1] + 22}
-              textAnchor="middle"
-              fontSize="11"
+              style={{ fontSize: 11, textAnchor: "middle" }}
+
               className="fill-muted-foreground"
             >
               {format(0).replace(/[.,٫]0+(?=\D*$)/, "")}
@@ -200,8 +200,8 @@ function TickGaugeLoaded({
               <text
                 x={polar(angle(1), OUTER)[0]}
                 y={polar(angle(1), OUTER)[1] + 22}
-                textAnchor="middle"
-                fontSize="11"
+                style={{ fontSize: 11, textAnchor: "middle" }}
+
                 className="fill-muted-foreground"
               >
                 {targetLabel}
@@ -307,8 +307,8 @@ function TickGaugeSkeleton({
               <text
                 x={polar(angle(0), OUTER)[0]}
                 y={polar(angle(0), OUTER)[1] + 22}
-                textAnchor="middle"
-                fontSize="11"
+                style={{ fontSize: 11, textAnchor: "middle" }}
+
                 className="fill-muted-foreground"
               >
                 {format(0).replace(/[.,٫]0+(?=\D*$)/, "")}
@@ -317,8 +317,8 @@ function TickGaugeSkeleton({
                 <text
                   x={polar(angle(1), OUTER)[0]}
                   y={polar(angle(1), OUTER)[1] + 22}
-                  textAnchor="middle"
-                  fontSize="11"
+                  style={{ fontSize: 11, textAnchor: "middle" }}
+
                   className="fill-muted-foreground"
                 >
                   {targetLabel}

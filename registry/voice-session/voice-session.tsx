@@ -651,9 +651,9 @@ function Levels({ mode, getLevel }: { mode: Mode; getLevel?: () => number }) {
               y2={HEIGHT}
               gradientUnits="userSpaceOnUse"
             >
-              <stop offset="0" stopColor="white" stopOpacity="0.35" />
-              <stop offset="0.5" stopColor="white" stopOpacity="1" />
-              <stop offset="1" stopColor="white" stopOpacity="0.35" />
+              <stop offset="0" style={{ stopColor: "white", stopOpacity: 0.35 }} />
+              <stop offset="0.5" style={{ stopColor: "white", stopOpacity: 1 }} />
+              <stop offset="1" style={{ stopColor: "white", stopOpacity: 0.35 }} />
             </linearGradient>
             <mask
               id={maskId}

@@ -240,8 +240,8 @@ function RadialDotsLoaded({
                         x={tx}
                         y={ty}
                         dy="0.32em"
-                        textAnchor="middle"
-                        fontSize="13"
+                        style={{ fontSize: 13, textAnchor: "middle" }}
+
                         fill="currentColor"
                         className="font-mono"
                       >

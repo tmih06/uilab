@@ -159,11 +159,16 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     }
     const fit = () => {
       const { width, height } = contentSize(inner);
-      const scale = Math.min(
-        1,
-        (frame.clientWidth - 32) / width,
-        (frame.clientHeight - 32) / height,
-      );
+      const availW = frame.clientWidth - 32;
+      const availH = frame.clientHeight - 32;
+      const widthScale = availW / width;
+      // Tall demos fit by width and crop top and bottom at a readable size
+      // rather than shrinking their text to a few pixels; small ones (a lone
+      // trigger) scale up so the card still shows what they are.
+      const scale =
+        height * widthScale > availH
+          ? Math.min(widthScale, 1)
+          : Math.min(widthScale, availH / height, 1.5);
       inner.style.transform = `translate(-50%, -50%) scale(${scale})`;
     };
     fit();

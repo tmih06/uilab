@@ -470,7 +470,7 @@ function ToolApprovalQueueLoaded({
                                 />
                                 <IconTile
                                   icon={Kind}
-                                  className="size-8 rounded-lg bg-tint-soft"
+                                  className="size-8 rounded-lg bg-tint-soft @max-[22rem]:hidden"
                                 />
                                 <span className="min-w-0 flex-1">
                                   <span className="block truncate text-sm">
@@ -495,7 +495,9 @@ function ToolApprovalQueueLoaded({
                                       className="size-3.5"
                                       aria-hidden="true"
                                     />
-                                    {labels.riskShort[r.risk]}
+                                    <span className="@max-[22rem]:hidden">
+                                      {labels.riskShort[r.risk]}
+                                    </span>
                                   </span>
                                 )}
                                 <CaretDown

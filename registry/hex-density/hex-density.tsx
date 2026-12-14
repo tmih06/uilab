@@ -511,12 +511,17 @@ function HexDensityLoaded({
               onPointerMove={onPointerMove}
               onPointerLeave={() => !fromKeyboard && select(null, false)}
             >
-              <g fontSize="10" className="fill-muted-foreground">
+              <g style={{ fontSize: 10 }} className="fill-muted-foreground">
                 <text x={0} y={12}>
                   {yAxis.label ? `${yAxis.label} ` : ""}
                   <tspan className="font-mono">↑ {fy(y1)}</tspan>
                 </text>
-                <text x={width} y={12} textAnchor="end" className="font-mono">
+                <text
+                  x={width}
+                  y={12}
+                  style={{ textAnchor: "end" }}
+                  className="font-mono"
+                >
                   {fy(y0)} ↓
                 </text>
               </g>
@@ -580,16 +585,21 @@ function HexDensityLoaded({
                 )}
               </g>
 
-              <g fontSize="10" className="fill-muted-foreground">
+              <g style={{ fontSize: 10 }} className="fill-muted-foreground">
                 <text x={0} y={height - 6} className="font-mono">
                   {fx(x0)}
                 </text>
                 {xAxis.label && (
-                  <text x={width / 2} y={height - 6} textAnchor="middle">
+                  <text x={width / 2} y={height - 6} style={{ textAnchor: "middle" }}>
                     {xAxis.label} →
                   </text>
                 )}
-                <text x={width} y={height - 6} textAnchor="end" className="font-mono">
+                <text
+                  x={width}
+                  y={height - 6}
+                  style={{ textAnchor: "end" }}
+                  className="font-mono"
+                >
                   {fx(x1)}
                 </text>
               </g>

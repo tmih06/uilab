@@ -886,7 +886,7 @@ function MessageLogLoaded({
                         iconWeight="bold"
                         label={t.clearWindow}
                         onClick={() => setWindow(null)}
-                        className="size-5 text-current hover:bg-brand/20 hover:text-current"
+                        className="size-6 text-current hover:bg-brand/20 hover:text-current"
                       />
                     </motion.span>
                   ) : (

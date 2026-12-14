@@ -350,7 +350,7 @@ function DivergingBarsLoaded({
               onPointerLeave={() => select(null, false)}
             >
               {/* Gridlines and the right axis: the upper scale, zero, the lower scale. */}
-              <g fontSize="10" className="text-muted-foreground">
+              <g style={{ fontSize: 10 }} className="text-muted-foreground">
                 {[0.5, 1].map((t) => (
                   <g key={t}>
                     <line
@@ -366,7 +366,7 @@ function DivergingBarsLoaded({
                       x={width - 4}
                       y={zero - up(upMax * t)}
                       dy="0.32em"
-                      textAnchor="end"
+                      style={{ textAnchor: "end" }}
                       fill="currentColor"
                     >
                       {format(upMax * t)}
@@ -385,7 +385,7 @@ function DivergingBarsLoaded({
                   x={width - 4}
                   y={zero}
                   dy="0.32em"
-                  textAnchor="end"
+                  style={{ textAnchor: "end" }}
                   fill="currentColor"
                 >
                   {format(0)}
@@ -395,8 +395,7 @@ function DivergingBarsLoaded({
                     x={width - 4}
                     y={zero + ZERO_GAP + downH}
                     dy="0.32em"
-                    textAnchor="end"
-                    style={{ fill: below.color }}
+                    style={{ textAnchor: "end", fill: below.color }}
                   >
                     {format(downMax)}
                   </text>
@@ -470,9 +469,9 @@ function DivergingBarsLoaded({
                     key={`${label}-${i}`}
                     x={x(i)}
                     y={H - 6}
-                    textAnchor={i === 0 ? "start" : "middle"}
+                    style={{ fontSize: 10, textAnchor: i === 0 ? "start" : "middle" }}
                     dx={i === 0 ? -barW / 2 : 0}
-                    fontSize="10"
+
                     className={cn(
                       activeIndex === i ? "fill-foreground" : "fill-muted-foreground",
                     )}

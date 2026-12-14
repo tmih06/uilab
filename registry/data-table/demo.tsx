@@ -150,13 +150,14 @@ const copy: Record<DemoLocale, Copy> = {
 
 const columnsFor = (text: Copy): Array<DataColumn<Customer>> => [
   { key: "name", label: text.columns.name, sortable: true },
-  { key: "plan", label: text.columns.plan, sortable: true },
+  { key: "plan", label: text.columns.plan, sortable: true, priority: 2 },
   { key: "seats", label: text.columns.seats, align: "right", sortable: true },
   {
     key: "mrr",
     label: text.columns.mrr,
     align: "right",
     sortable: true,
+    priority: 1,
     format: (v) => `$${Number(v).toLocaleString("en-US")}`,
   },
   {

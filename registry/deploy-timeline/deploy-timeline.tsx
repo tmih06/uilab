@@ -766,8 +766,14 @@ function DeployTimelineLoaded({
                   <rect x={0} y={0} height={H} width={round(revealed * width)} />
                 </clipPath>
                 <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.2} />
-                  <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+                  <stop
+                    offset="0%"
+                    style={{ stopColor: "var(--brand)", stopOpacity: 0.2 }}
+                  />
+                  <stop
+                    offset="100%"
+                    style={{ stopColor: "var(--brand)", stopOpacity: 0 }}
+                  />
                 </linearGradient>
               </defs>
 
@@ -813,8 +819,8 @@ function DeployTimelineLoaded({
                     key={a.t}
                     x={a.x}
                     y={plotBottom + 18}
-                    textAnchor="middle"
-                    fontSize={10}
+                    style={{ fontSize: 10, textAnchor: "middle" }}
+
                     className="fill-muted-foreground font-mono"
                   >
                     {a.text}
@@ -946,8 +952,8 @@ function DeployTimelineLoaded({
                   <text
                     x={width}
                     y={y(threshold) - 5}
-                    textAnchor="end"
-                    fontSize={10}
+                    style={{ fontSize: 10, textAnchor: "end" }}
+
                     className="fill-muted-foreground font-mono"
                   >
                     {t.min(formatScore(threshold).replace(/0+$/, "").replace(/\.$/, ""))}

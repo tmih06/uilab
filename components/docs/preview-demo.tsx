@@ -3,6 +3,7 @@
 import { AnimatePresence } from "motion/react";
 import { useEffect, useState } from "react";
 import { I18nProvider } from "@/components/ui/i18n";
+import { Skeleton } from "@/components/ui/loading-skeleton";
 import { languages } from "@/lib/locales";
 import { Demo } from "./demo";
 import type { PreviewLanguage } from "./preview-language";
@@ -30,8 +31,23 @@ export function PreviewDemo({ entrance, language, ...props }: Props) {
   return (
     <I18nProvider locale={languages[code].locale} messages={messages}>
       <AnimatePresence initial={entrance}>
-        {/* A language without demo copy of its own shows the English content. */}
-        <Demo key="demo" {...props} locale={code === "ar" ? "ar" : "en"} />
+        {/* A language without demo copy of its own shows the English content.
+            The fallback stands in while a slow demo chunk loads, so the stage
+            never sits blank. */}
+        <Demo
+          key="demo"
+          {...props}
+          locale={code === "ar" ? "ar" : "en"}
+          fallback={
+            <div aria-hidden="true" className="flex w-full max-w-md flex-col gap-3">
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-9 w-full rounded-full" />
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-9 w-full rounded-full" />
+              <Skeleton className="h-4 w-3/5" />
+            </div>
+          }
+        />
       </AnimatePresence>
     </I18nProvider>
   );

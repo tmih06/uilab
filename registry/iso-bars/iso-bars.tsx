@@ -481,8 +481,8 @@ function IsoBarsLoaded({
                     x={x}
                     y={y}
                     dy="0.9em"
-                    textAnchor="end"
-                    fontSize={fontSize}
+                    style={{ fontSize, textAnchor: "end" }}
+
                     className={cn(
                       "font-mono transition-colors duration-150",
                       on ? "fill-foreground" : "fill-muted-foreground",

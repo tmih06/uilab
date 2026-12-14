@@ -3,6 +3,8 @@
 import { ArrowUp, Image as ImageIcon, Plus } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/action-button";
 import { Panel, Shell } from "@/components/ui/surface";
+import { scrolling } from "@/lib/recipes";
+import { cn } from "@/lib/utils";
 import type { DemoLocale } from "@/components/docs/demo";
 import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
@@ -201,11 +203,11 @@ function ComposerScene({
     <div className="flex w-full max-w-xl flex-col justify-end pt-[19.5rem]">
       <Shell>
         <Panel className="px-3.5 pt-3 pb-2.5">
-          <div className="mb-2.5 flex gap-1.5">
+          <div className={cn(scrolling.x, "mb-2.5 flex gap-1.5")}>
             {["checkout-1.png", "checkout-2.png", "checkout-3.png"].map((name) => (
               <span
                 key={name}
-                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-tint-soft ps-2 pe-2.5 text-xs text-muted-foreground"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-tint-soft ps-2 pe-2.5 text-xs text-muted-foreground"
               >
                 <ImageIcon weight="fill" aria-hidden="true" className="size-3.5" />
                 {name}

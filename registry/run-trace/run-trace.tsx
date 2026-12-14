@@ -256,7 +256,7 @@ function Flame({
               }}
               aria-current={i === trail.length ? "location" : undefined}
               className={cn(
-                "rounded-full px-2 py-0.5 font-mono",
+                "inline-flex min-h-6 items-center rounded-full px-2 py-0.5 font-mono",
                 i === trail.length
                   ? "bg-tint text-foreground"
                   : "text-muted-foreground hover:text-foreground",

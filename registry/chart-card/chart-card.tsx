@@ -335,8 +335,11 @@ function ChartCardLoaded({
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor={s.color} stopOpacity={0.28} />
-                    <stop offset="100%" stopColor={s.color} stopOpacity={0.02} />
+                    <stop offset="0%" style={{ stopColor: s.color, stopOpacity: 0.28 }} />
+                    <stop
+                      offset="100%"
+                      style={{ stopColor: s.color, stopOpacity: 0.02 }}
+                    />
                   </linearGradient>
                 ))}
                 {series.map((s, i) => (
@@ -380,8 +383,8 @@ function ChartCardLoaded({
                         x={PAD.left - 8}
                         y={y(t)}
                         dy="0.32em"
-                        textAnchor="end"
-                        fontSize="10"
+                        style={{ fontSize: 10, textAnchor: "end" }}
+
                         fill="currentColor"
                       >
                         {format(t)}
@@ -394,8 +397,8 @@ function ChartCardLoaded({
                         key={label}
                         x={x(i)}
                         y={H - 6}
-                        textAnchor="middle"
-                        fontSize="10"
+                        style={{ fontSize: 10, textAnchor: "middle" }}
+
                         className="fill-muted-foreground"
                       >
                         {label}
@@ -695,8 +698,8 @@ function Donut({
       <text
         x={width / 2}
         y={104}
-        textAnchor="middle"
-        fontSize="11"
+        style={{ fontSize: 11, textAnchor: "middle" }}
+
         className="fill-muted-foreground"
       >
         {activeIndex === null ? totalLabel : series[activeIndex]?.label}
@@ -704,8 +707,8 @@ function Donut({
       <text
         x={width / 2}
         y={124}
-        textAnchor="middle"
-        fontSize="18"
+        style={{ fontSize: 18, textAnchor: "middle" }}
+
         fontWeight={500}
         className="fill-foreground tabular-nums"
       >

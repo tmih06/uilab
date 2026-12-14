@@ -381,7 +381,7 @@ function EvalResultsLoaded({
                   role="grid"
                   aria-label={labels.grid}
                   onKeyDown={onGridKey}
-                  className="grid grid-cols-12 gap-1"
+                  className="grid grid-cols-12 gap-1 @max-[24rem]:grid-cols-8"
                 >
                   {cases.map((c, i) => {
                     const s = statuses[c.status];

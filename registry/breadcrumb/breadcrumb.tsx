@@ -61,7 +61,7 @@ export function Breadcrumb({
               ) : (
                 <a
                   href={item.href}
-                  className="min-w-0 transition-colors hover:text-foreground"
+                  className="inline-flex min-h-6 min-w-0 items-center transition-colors hover:text-foreground"
                 >
                   {item.label}
                 </a>
