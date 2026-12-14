@@ -418,7 +418,6 @@ export function HtmlCodeBlock({
   labels: labelOverrides,
   className,
 }: HtmlCodeBlockProps) {
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
   const labels = useLabels("code-block.html", defaultHtmlLabels, labelOverrides);
   const scroll = {
     dir: "ltr" as const,

@@ -141,7 +141,6 @@ export function SidebarNav({
   labels: labelOverrides,
   className,
 }: SidebarNavProps) {
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
   const labels = useLabels("sidebar-nav", defaultLabels, labelOverrides);
   const { collapsed, write } = useCollapsedIds(storageKey);
   // The group holding the current page opens on arrival, but can still be

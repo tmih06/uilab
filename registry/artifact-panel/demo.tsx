@@ -1,7 +1,7 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
 import { ArtifactPanel } from "./artifact-panel";
 import type { ArtifactTab, ArtifactVersion } from "./artifact-panel";
 

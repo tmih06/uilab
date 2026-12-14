@@ -2,8 +2,8 @@
 
 import type { DemoLocale } from "@/components/docs/demo";
 import { StatusPill } from "@/components/ui/status-pill";
-import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { TickGauge } from "./tick-gauge";
 
 type State = { ok: number; total: number };

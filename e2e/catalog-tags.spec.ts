@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { catalog } from "../lib/catalog";
-import { matchesFilter } from "../lib/catalog-filter";
+import { catalog } from "../src/lib/catalog";
+import { matchesFilter } from "../src/lib/catalog-filter";
 import {
   expectCleanBrowser,
   mockExternalServices,

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { MessageLog } from "./message-log";
 import type { MessageAttempt, MessageBucket, MessageEvent } from "./message-log";
 

@@ -46,27 +46,30 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
 
 ## Layout
 
-| Path                         | What                                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `registry/<name>/`           | Components: the single source of truth. `demo.tsx` and `docs.ts` hold each component's preview and docs. |
-| `registry/use-mock-run/`     | Scripted runs that drive every preview. No component depends on it.                                      |
-| `lib/catalog.ts`             | Component metadata: names, categories, reuse/type tags, variants.                                        |
-| `lib/site.ts`                | Brand values: name, URL, GitHub.                                                                         |
-| `src/globals.css`            | Theme tokens. The registry `theme` item is generated from this file.                                     |
-| `scripts/build-registry.mts` | Writes `registry.json`, then runs `shadcn build` into `public/r/`.                                       |
-| `scripts/prerender.mts`      | Renders the Vite app to static HTML, source JSON, llms files, sitemap and OG images in `dist/`.          |     |
+| Path                     | What                                                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `registry/<name>/`       | Components: the single source of truth. `demo.tsx` and `docs.ts` hold each component's preview and docs.                                                                                |
+| `registry/use-mock-run/` | Scripted runs that drive every preview. No component depends on it.                                                                                                                     |
+| `src/`                   | The site. `@/` resolves here and `@registry/` to `registry/`.                                                                                                                           |
+| `src/components/ui/`     | Re-exports of each registry component, at the path it installs to in your project.                                                                                                      |
+| `src/components/site/`   | Site chrome and the component grid. `src/components/docs/` holds the preview, code and install blocks.                                                                                  |
+| `src/lib/catalog.ts`     | Component metadata: names, categories, reuse/type tags, variants.                                                                                                                       |
+| `src/lib/site.ts`        | Brand values: name, URL, GitHub.                                                                                                                                                        |
+| `src/globals.css`        | Theme tokens. The registry `theme` item is generated from this file.                                                                                                                    |
+| `scripts/`               | `build-registry.mts` writes `registry.json` and runs `shadcn build` into `public/r/`; `prerender.mts` renders static HTML, source JSON, llms files, sitemap and OG images into `dist/`. |
 
 ## Add a component
 
 1. Create `registry/<slug>/<slug>.tsx`, `demo.tsx` and `docs.ts`. Start the component
    file with the two license lines every component has; the registry build fails
    without them.
-2. Add an entry to `lib/catalog.ts`, including one reuse tag (`reusable`, `ai` or
+2. Add an entry to `src/lib/catalog.ts`, including one reuse tag (`reusable`, `ai` or
    `scenario`) and the type tags that describe it.
-3. Build from the shared bricks, imported as `@/components/ui/<name>`. Take shared
+3. Build from the shared bricks, imported as `@/components/ui/<name>` (add the re-export in
+   `src/components/ui/`). Take shared
    looks from `@/lib/recipes` and motion values from `@/lib/motion-tokens`. The registry build reads each file's imports and fills in npm
    and registry dependencies on its own.
-4. Register the demo in `components/docs/demo.tsx` and the docs in `lib/docs/index.ts`.
+4. Register the demo in `src/components/docs/demo.tsx` and the docs in `src/lib/docs/index.ts`.
 
 ## Translations
 
@@ -83,9 +86,9 @@ components that need it pull it in) to set every component's language once:
 `{ "stat-grid": { loading: "…" } }`. Anything left out stays English, and a `labels`
 prop still wins. Set `dir` and `lang` on your own markup.
 
-To add a language to this site, copy `lib/locales/ar.tsx` to `lib/locales/<code>.tsx`,
-translate it, and add one entry to `lib/locales/index.ts`. `vp check` lists any string
-you missed. [`lib/locales/ar.tsx`](lib/locales/ar.tsx) is also a starting point for your
+To add a language to this site, copy `src/lib/locales/ar.tsx` to `src/lib/locales/<code>.tsx`,
+translate it, and add one entry to `src/lib/locales/index.ts`. `vp check` lists any string
+you missed. [`src/lib/locales/ar.tsx`](src/lib/locales/ar.tsx) is also a starting point for your
 own project.
 
 ## License

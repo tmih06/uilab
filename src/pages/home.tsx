@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site/site-header";
 import { catalog, newestFirst } from "@/lib/catalog";
 import { absoluteUrl, componentListNode, JsonLd, pageSchemaNodes } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
-import { useStaticData } from "@/src/static-data";
+import { useStaticData } from "@/static-data";
 
 const entries = newestFirst();
 const componentListId = `${absoluteUrl("/components")}#component-list`;

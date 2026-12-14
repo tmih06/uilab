@@ -489,7 +489,6 @@ export function DataTable<R extends DataRow>({
   return <DataTableLoaded {...props} data={data} />;
 }
 
-// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function
 function DataTableLoaded<R extends DataRow>({
   data,
   columns,
@@ -701,7 +700,6 @@ function DataTableLoaded<R extends DataRow>({
                 {visible.map((row, i) => {
                   const isSelected = selected.includes(row.id);
                   return (
-                    // react-doctor-disable-next-line react-doctor/click-events-have-key-events
                     <tr
                       key={row.id}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}

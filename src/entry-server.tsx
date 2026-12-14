@@ -1,9 +1,9 @@
 import { prerenderToNodeStream } from "react-dom/static.node";
 import { Demo, loadDemo } from "@/components/docs/demo";
-import { App } from "@/src/app";
-import { getStaticRoutes, matchRoute, routeElement } from "@/src/routes";
-import { loadStaticData } from "@/src/server-data";
-import type { StaticData } from "@/src/static-data";
+import { App } from "@/app";
+import { getStaticRoutes, matchRoute, routeElement } from "@/routes";
+import { loadStaticData } from "@/server-data";
+import type { StaticData } from "@/static-data";
 
 /** Node streams deliver Buffers; ArrayBuffer.isView accepts those and Uint8Array
  * chunks alike without instanceof. */

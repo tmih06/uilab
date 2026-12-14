@@ -5,10 +5,10 @@ import "./globals.css";
 
 import { createRoot, hydrateRoot } from "@tanstack/redact/dom-client";
 import { startSmoothScroll } from "@/lib/smooth-scroll";
-import { App } from "@/src/app";
-import { matchRoute, routeElement } from "@/src/routes";
-import { emptyStaticData } from "@/src/static-data";
-import type { StaticData } from "@/src/static-data";
+import { App } from "@/app";
+import { matchRoute, routeElement } from "@/routes";
+import { emptyStaticData } from "@/static-data";
+import type { StaticData } from "@/static-data";
 
 /**
  * The payload is written by our own prerender or dev middleware from the typed
