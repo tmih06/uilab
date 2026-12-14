@@ -29,6 +29,7 @@ export type Step =
   | ({ wait: number } & Base)
   | ({ hover: Target } & Base)
   | ({ click: Target } & Base)
+  | ({ context: Target } & Base)
   | ({ type: Target; text: string } & Base)
   | ({ key: string; target?: Target } & Base)
   | ({ scroll: Target; by: number } & Base)
@@ -134,7 +135,14 @@ function centre(el: HTMLElement): Point {
   return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 24) };
 }
 
-function fire(el: Element, type: string, at: Point, buttons = 0, bubbles = true) {
+function fire(
+  el: Element,
+  type: string,
+  at: Point,
+  buttons = 0,
+  bubbles = true,
+  button = 0,
+) {
   const init = {
     bubbles,
     cancelable: true,
@@ -142,7 +150,7 @@ function fire(el: Element, type: string, at: Point, buttons = 0, bubbles = true)
     view: window,
     clientX: at.x,
     clientY: at.y,
-    button: 0,
+    button,
     buttons,
     detail: type === "click" ? 1 : 0,
   };
@@ -359,7 +367,13 @@ export function playWalkthrough({
         }
       } else {
         const target =
-          "hover" in step ? step.hover : "click" in step ? step.click : step.type;
+          "hover" in step
+            ? step.hover
+            : "click" in step
+              ? step.click
+              : "context" in step
+                ? step.context
+                : step.type;
         const el = await waitFor(root, target, card, signal);
         if (!el) {
           continue;
@@ -373,6 +387,14 @@ export function playWalkthrough({
           await sleep(320, signal);
         } else if ("click" in step) {
           await press(el);
+        } else if ("context" in step) {
+          const at = centre(el);
+          hover(el, at);
+          fire(el, "pointerdown", at, 2, true, 2);
+          fire(el, "mousedown", at, 2, true, 2);
+          fire(el, "contextmenu", at, 0, true, 2);
+          fire(el, "pointerup", at, 0, true, 2);
+          fire(el, "mouseup", at, 0, true, 2);
         } else {
           await press(el);
           await typeInto(el, step.text);
