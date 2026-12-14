@@ -159,7 +159,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "action-button",
     name: "Action Button",
     description:
-      "Silver primary, secondary, quiet and danger buttons in two sizes, with icons, loading and icon-only buttons.",
+      "Primary, secondary, quiet and danger buttons in two sizes, with icons, loading and icon-only buttons.",
     category: "foundations",
     tags: ["reusable", "input"],
     variants: ["Variants", "States"],

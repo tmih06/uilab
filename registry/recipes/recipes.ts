@@ -95,7 +95,7 @@ export const scrolling = {
 
 /** What lifts anything that floats off the page. */
 export const floating =
-  "bg-surface-inset text-foreground shadow-[0_12px_32px_-12px_rgb(0_0_0/0.28)] dark:bg-surface-raised dark:shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]";
+  "bg-surface-inset text-foreground shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_10px_15px_-3px_rgb(0_0_0/0.1),0_4px_6px_-4px_rgb(0_0_0/0.06)] dark:bg-surface-raised dark:shadow-[0_0_0_0.5px_rgb(255_255_255/0.08),0_16px_40px_-12px_rgb(0_0_0/0.7)]";
 
 /** A ui-sdk popup grows from its trigger and leaves faster than it came. */
 export const popupMotion =

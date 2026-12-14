@@ -29,7 +29,7 @@ export type EmptyStateProps = {
   icon?: Icon;
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** Silver primary action. */
+  /** Primary action. */
   action?: EmptyStateAction;
   secondaryAction?: EmptyStateAction;
   /** `error` tints the icon and, with `onRetry`, adds a Retry action. */

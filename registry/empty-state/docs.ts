@@ -29,7 +29,7 @@ export const docs: ComponentDocs = {
     {
       name: "action / secondaryAction",
       type: "{ label, onClick, icon?, iconWeight? }",
-      description: "Silver primary and a quiet secondary button.",
+      description: "Primary and a quiet secondary button.",
     },
     {
       name: "tone",

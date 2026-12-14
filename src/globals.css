@@ -34,10 +34,12 @@
  * holding `surface-inset` panels, and controls on those panels are
  * `surface-raised`. Layers separate only by background steps.
  *
- * Primary buttons use the silver `button` gradient — the one place a hairline
- * edge and a small drop shadow are allowed.
+ * Palette and corners follow devin.ai: near-neutral greys (no tint), one blue
+ * accent, hairline borders at 8% and a 4/6/8/12px radius scale. Light-mode
+ * accent and status hues are devin's, deepened just enough for AA text.
  *
- * The accent (--brand) is blue; status colors are saturated system hues.
+ * The primary button is a flat neutral pill (`button`): dark in light mode,
+ * light in dark mode. It is the one control that inverts the theme.
  */
 /* Typed as colours so a closing preview can blend its theme back into the page's. */
 @property --background {
@@ -122,30 +124,31 @@
   --font-geist-mono: "Geist Mono Variable";
   --font-orbitron: "Orbitron";
 
-  --radius: 0.75rem;
+  /* devin.ai's scale: sm 4px, md 6px, lg 8px, xl 12px (2xl and 3xl are Tailwind's 16px and 24px). */
+  --radius: 0.5rem;
 
-  --background: oklch(0.975 0.0015 286);
-  --foreground: oklch(0.2 0.004 286);
-  --surface: oklch(0.948 0.002 286);
-  --surface-inset: oklch(1 0 0);
-  --surface-raised: oklch(0.912 0.003 286);
-  --border: oklch(0.2 0.004 286 / 0.07);
-  --muted-foreground: oklch(0.5 0.008 286);
+  --background: #fcfcfc;
+  --foreground: #191919;
+  --surface: #f4f4f4;
+  --surface-inset: #ffffff;
+  --surface-raised: #eeeeee;
+  --border: rgb(0 0 0 / 0.08);
+  --muted-foreground: rgb(25 25 25 / 0.62);
   --ring: color-mix(in oklab, var(--brand) 55%, transparent);
 
-  --brand: #0071e3;
+  --brand: #1f63e6;
   --brand-foreground: #ffffff;
-  --positive: #248a3d;
-  --negative: #d70015;
-  --warning: #c93400;
+  --positive: #00804a;
+  --negative: #d92b2a;
+  --warning: #b4540a;
 
-  --button: linear-gradient(0deg, #fff 0%, #e6e6e6 100%);
-  --button-hover: linear-gradient(0deg, #fff 0%, #eeeeee 100%);
-  --button-foreground: #111111;
-  --button-edge: rgba(0, 0, 0, 0.1);
+  --button: linear-gradient(#363636, #363636);
+  --button-hover: linear-gradient(#4a4a4a, #4a4a4a);
+  --button-foreground: #ffffff;
+  --button-edge: transparent;
   --button-shadow: 0 0 #0000;
-  --button-secondary: linear-gradient(180deg, #e2e2e2 0%, #ececec 100%);
-  --button-secondary-hover: linear-gradient(180deg, #dadada 0%, #e4e4e4 100%);
+  --button-secondary: linear-gradient(#ececec, #ececec);
+  --button-secondary-hover: linear-gradient(#e4e4e4, #e4e4e4);
 
   --tint-faint: color-mix(in oklab, var(--foreground) 3%, transparent);
   --tint-soft: color-mix(in oklab, var(--foreground) 4%, transparent);
@@ -158,28 +161,28 @@
 }
 
 .dark {
-  --background: oklch(0.155 0 0);
-  --foreground: oklch(0.97 0 0);
-  --surface: oklch(0.212 0 0);
-  --surface-inset: oklch(0.172 0 0);
-  --surface-raised: oklch(0.265 0 0);
-  --border: oklch(1 0 0 / 0.06);
-  --muted-foreground: oklch(0.68 0.004 286);
+  --background: #141414;
+  --foreground: rgb(255 255 255 / 0.92);
+  --surface: #1f1f1f;
+  --surface-inset: #191919;
+  --surface-raised: #2c2c2c;
+  --border: rgb(255 255 255 / 0.08);
+  --muted-foreground: rgb(255 255 255 / 0.55);
   --ring: color-mix(in oklab, var(--brand) 60%, transparent);
 
-  --brand: #0a84ff;
+  --brand: #4489ff;
   --brand-foreground: #ffffff;
-  --positive: #30d158;
-  --negative: #ff453a;
-  --warning: #ff9f0a;
+  --positive: #14e085;
+  --negative: #ff5c5a;
+  --warning: #f58e3a;
 
-  --button: linear-gradient(0deg, #fff 0%, #ababab 100%);
-  --button-hover: linear-gradient(0deg, #fff 0%, #c2c2c2 100%);
-  --button-foreground: #111111;
-  --button-edge: rgba(255, 255, 255, 0.5);
-  --button-shadow: 0 2px 2px 0 rgba(0, 0, 0, 0.1);
-  --button-secondary: linear-gradient(180deg, #1d1d1d 0%, #262626 100%);
-  --button-secondary-hover: linear-gradient(180deg, #242424 0%, #2d2d2d 100%);
+  --button: linear-gradient(#f9f9f9, #f9f9f9);
+  --button-hover: linear-gradient(#e4e4e4, #e4e4e4);
+  --button-foreground: #191919;
+  --button-edge: transparent;
+  --button-shadow: 0 0 #0000;
+  --button-secondary: linear-gradient(#2c2c2c, #2c2c2c);
+  --button-secondary-hover: linear-gradient(#353535, #353535);
 
   --tint-faint: color-mix(in oklab, var(--foreground) 3%, transparent);
   --tint-soft: color-mix(in oklab, var(--foreground) 4%, transparent);

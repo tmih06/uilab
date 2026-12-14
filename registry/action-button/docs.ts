@@ -18,7 +18,7 @@ import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
       type: '"primary" | "secondary" | "quiet" | "danger" | "raised"',
       default: '"secondary"',
       description:
-        "Primary is the silver gradient; use one per view. Raised is a flat surface-raised control.",
+        "Primary is a flat neutral pill that inverts the theme; use one per view. Raised is a flat surface-raised control.",
     },
     {
       name: "size",
