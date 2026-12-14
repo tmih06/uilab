@@ -33,9 +33,16 @@ describe("walkthroughs", () => {
     for (const [key, steps] of Object.entries(walkthroughs)) {
       expect(steps.length, key).toBeGreaterThan(0);
       for (const step of steps) {
-        const verbs = ["wait", "hover", "click", "type", "key", "scroll", "run"].filter(
-          (verb) => verb in step,
-        );
+        const verbs = [
+          "wait",
+          "hover",
+          "click",
+          "context",
+          "type",
+          "key",
+          "scroll",
+          "run",
+        ].filter((verb) => verb in step);
         expect(verbs, `${key}: ${JSON.stringify(step)}`).toHaveLength(1);
       }
     }
