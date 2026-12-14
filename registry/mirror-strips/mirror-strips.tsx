@@ -259,8 +259,8 @@ function MirrorStripsLoaded({
                       <text
                         x={cx(column)}
                         y={TOP - 10}
-                        textAnchor="middle"
-                        fontSize="11"
+                        style={{ fontSize: 11, textAnchor: "middle" }}
+
                         className="fill-muted-foreground font-mono"
                       >
                         {pinned.label}
@@ -286,7 +286,7 @@ function MirrorStripsLoaded({
                     <text
                       x={0}
                       y={y - 3}
-                      fontSize="12"
+                      style={{ fontSize: 12 }}
                       className={cn(
                         "font-mono",
                         row.current ? "fill-foreground" : "fill-muted-foreground",
@@ -298,7 +298,7 @@ function MirrorStripsLoaded({
                       <text
                         x={0}
                         y={y + 12}
-                        fontSize="11"
+                        style={{ fontSize: 11 }}
                         className={row.current ? "fill-brand" : "fill-muted-foreground"}
                       >
                         {row.sublabel}
@@ -308,8 +308,8 @@ function MirrorStripsLoaded({
                       x={width}
                       y={y}
                       dy="0.32em"
-                      textAnchor="end"
-                      fontSize="12"
+                      style={{ fontSize: 12, textAnchor: "end" }}
+
                       className={cn(
                         "font-mono tabular-nums",
                         row.current ? "fill-foreground" : "fill-muted-foreground",
@@ -376,8 +376,8 @@ function MirrorStripsLoaded({
                     key={i}
                     x={cx(i)}
                     y={height - 6}
-                    textAnchor="middle"
-                    fontSize="10"
+                    style={{ fontSize: 10, textAnchor: "middle" }}
+
                     className="fill-muted-foreground font-mono"
                   >
                     {label}

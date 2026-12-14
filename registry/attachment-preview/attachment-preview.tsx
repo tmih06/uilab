@@ -158,7 +158,7 @@ export function AttachmentPreview({
                       iconWeight="bold"
                       label={labels.remove(a.name)}
                       onClick={() => onRemove(a)}
-                      className="absolute -end-1.5 -top-1.5 size-6 bg-surface-raised text-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-surface-raised [@media(hover:none)]:opacity-100"
+                      className="pointer-events-none absolute -end-1.5 -top-1.5 size-6 bg-surface-raised text-foreground opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-surface-raised [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100"
                     />
                   )}
                 </motion.li>

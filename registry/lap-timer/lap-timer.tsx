@@ -374,8 +374,8 @@ function LapTimerLoaded({
                     x={x}
                     y={y}
                     dy="0.35em"
-                    textAnchor="middle"
-                    fontSize={size < 220 ? 10 : 11}
+                    style={{ fontSize: size < 220 ? 10 : 11, textAnchor: "middle" }}
+
                     className="fill-muted-foreground font-mono tabular-nums"
                   >
                     {labelOf(v)}
@@ -417,8 +417,8 @@ function LapTimerLoaded({
                 x={sub.x}
                 y={sub.y}
                 dy="0.35em"
-                textAnchor="middle"
-                fontSize={size < 220 ? 9 : 10}
+                style={{ fontSize: size < 220 ? 9 : 10, textAnchor: "middle" }}
+
                 className="fill-foreground font-mono font-medium tracking-wide rtl:tracking-normal"
               >
                 {subLabel}

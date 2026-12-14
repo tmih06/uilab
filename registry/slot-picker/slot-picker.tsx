@@ -269,7 +269,7 @@ function SlotPickerLoaded({
             data.attendeeZone && (
               <Switch
                 label={
-                  <span className="text-[0.8125rem] text-muted-foreground">
+                  <span className="text-[0.8125rem] text-muted-foreground @max-[22rem]:sr-only">
                     {labels.theirTime}
                   </span>
                 }
@@ -299,7 +299,7 @@ function SlotPickerLoaded({
             aria-label={labels.availableTimes}
             onKeyDown={onKeyDown}
             className={cn(
-              "grid gap-2",
+              "grid gap-2 @max-[22rem]:gap-1.5",
               variant === "week" ? "grid-cols-5" : "grid-cols-1",
             )}
           >
@@ -336,7 +336,7 @@ function SlotPickerLoaded({
                       }
                       onClick={() => !slot.busy && select(active ? null : slot)}
                       className={cn(
-                        "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-xs tabular-nums",
+                        "relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 font-mono text-xs tabular-nums @max-[22rem]:px-1",
                         variant === "day" && "justify-between px-3.5",
                         slot.busy
                           ? cn(
@@ -475,7 +475,7 @@ function SlotPickerSkeleton({
           {variant === "day" && <Skeleton className="mb-3 h-8 w-full rounded-full" />}
           <div
             className={cn(
-              "grid gap-2",
+              "grid gap-2 @max-[22rem]:gap-1.5",
               variant === "week" ? "grid-cols-5" : "grid-cols-1",
             )}
           >

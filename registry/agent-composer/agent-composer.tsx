@@ -343,7 +343,7 @@ export function AgentComposer({
                 onClick={() =>
                   setModel(models[(models.indexOf(currentModel) + 1) % models.length].id)
                 }
-                className="ms-auto flex shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+                className="ms-auto flex min-h-6 shrink-0 items-center gap-1 rounded-md px-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
               >
                 {currentModel.id}
                 <Repeat weight="fill" className="size-3" aria-hidden="true" />

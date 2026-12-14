@@ -235,52 +235,56 @@ function Hunk({
       <div
         dir="ltr"
         className={cn(
-          "overflow-hidden pb-1.5 font-mono text-xs leading-5 transition-opacity duration-200 ease-out",
+          scrolling.x,
+          "overflow-y-hidden pb-1.5 font-mono text-xs leading-5 transition-opacity duration-200 ease-out",
           !keep && "opacity-40",
         )}
       >
-        {hunk.lines.map((line, i) => {
-          const o = line.type !== "add" ? oldNo++ : null;
-          const n = line.type !== "remove" ? newNo++ : null;
-          return (
-            <div
-              key={i}
-              className={cn(
-                "grid grid-cols-[2.25rem_2.25rem_1rem_minmax(0,1fr)] pr-4",
-                line.type === "add" && "bg-positive/10",
-                line.type === "remove" && "bg-negative/10",
-              )}
-            >
-              <span className="pr-2 text-right text-muted-foreground/70 select-none">
-                {o}
-              </span>
-              <span className="pr-2 text-right text-muted-foreground/70 select-none">
-                {n}
-              </span>
-              <span
-                aria-hidden="true"
+        <div className="@max-sm:w-max @max-sm:min-w-full">
+          {hunk.lines.map((line, i) => {
+            const o = line.type !== "add" ? oldNo++ : null;
+            const n = line.type !== "remove" ? newNo++ : null;
+            return (
+              <div
+                key={i}
                 className={cn(
-                  "select-none",
-                  line.type === "add" && "text-positive",
-                  line.type === "remove" && "text-negative",
+                  "grid grid-cols-[2.25rem_2.25rem_1rem_minmax(0,1fr)] pr-4 @max-sm:grid-cols-[2.25rem_2.25rem_1rem_auto]",
+                  line.type === "add" && "bg-positive/10",
+                  line.type === "remove" && "bg-negative/10",
                 )}
               >
-                {line.type === "add" ? "+" : line.type === "remove" ? "−" : " "}
-              </span>
-              {/* Long lines wrap under the code column, so the numbers act as a hanging indent. */}
-              <span className="[overflow-wrap:anywhere] whitespace-pre-wrap">
-                <span className="sr-only">
-                  {line.type === "add"
-                    ? labels.added
-                    : line.type === "remove"
-                      ? labels.removed
-                      : ""}
+                <span className="pr-2 text-right text-muted-foreground/70 select-none">
+                  {o}
                 </span>
-                {line.text}
-              </span>
-            </div>
-          );
-        })}
+                <span className="pr-2 text-right text-muted-foreground/70 select-none">
+                  {n}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "select-none",
+                    line.type === "add" && "text-positive",
+                    line.type === "remove" && "text-negative",
+                  )}
+                >
+                  {line.type === "add" ? "+" : line.type === "remove" ? "−" : " "}
+                </span>
+                {/* Long lines wrap under the code column, so the numbers act as a hanging indent.
+                  On narrow containers they scroll instead, so code never breaks mid-token. */}
+                <span className="[overflow-wrap:anywhere] whitespace-pre-wrap @max-sm:[overflow-wrap:normal] @max-sm:whitespace-pre">
+                  <span className="sr-only">
+                    {line.type === "add"
+                      ? labels.added
+                      : line.type === "remove"
+                        ? labels.removed
+                        : ""}
+                  </span>
+                  {line.text}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </Inset>
   );

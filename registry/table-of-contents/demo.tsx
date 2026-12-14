@@ -68,24 +68,29 @@ export default function TableOfContentsDemo({ locale = "en" }: { locale?: DemoLo
   }));
 
   return (
-    <div className="flex h-56 w-full max-w-md items-start gap-4">
-      <ScrollArea className="h-full flex-1">
-        {text.sections.map((section, index) => (
-          <section
-            key={ids[index]}
-            aria-labelledby={ids[index]}
-            className="pb-16 last:pb-24"
-          >
-            <h3 id={ids[index]} className="scroll-mt-20 text-[0.8125rem] font-medium">
-              {section.title}
-            </h3>
-            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
-              {section.body}
-            </p>
-          </section>
-        ))}
-      </ScrollArea>
-      <TableOfContents items={items} className="w-32 shrink-0" />
+    <div className="@container w-full max-w-md">
+      <div className="flex flex-col-reverse gap-4 @min-[24rem]:flex-row @min-[24rem]:items-start">
+        <ScrollArea className="h-44 w-full @min-[24rem]:h-56 @min-[24rem]:flex-1">
+          {text.sections.map((section, index) => (
+            <section
+              key={ids[index]}
+              aria-labelledby={ids[index]}
+              className="pb-16 last:pb-24"
+            >
+              <h3 id={ids[index]} className="scroll-mt-20 text-[0.8125rem] font-medium">
+                {section.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                {section.body}
+              </p>
+            </section>
+          ))}
+        </ScrollArea>
+        <TableOfContents
+          items={items}
+          className="w-full @min-[24rem]:w-32 @min-[24rem]:shrink-0"
+        />
+      </div>
     </div>
   );
 }

@@ -331,7 +331,7 @@ function DivergingBarsLoaded({
               onPointerLeave={() => select(null, false)}
             >
               {/* Gridlines and the right axis: the upper scale, zero, the lower scale. */}
-              <g fontSize="10" className="text-muted-foreground">
+              <g style={{ fontSize: 10 }} className="text-muted-foreground">
                 {[0.5, 1].map((t) => (
                   <g key={t}>
                     <line
@@ -347,7 +347,7 @@ function DivergingBarsLoaded({
                       x={width - 4}
                       y={zero - up(upMax * t)}
                       dy="0.32em"
-                      textAnchor="end"
+                      style={{ textAnchor: "end" }}
                       fill="currentColor"
                     >
                       {format(upMax * t)}
@@ -366,7 +366,7 @@ function DivergingBarsLoaded({
                   x={width - 4}
                   y={zero}
                   dy="0.32em"
-                  textAnchor="end"
+                  style={{ textAnchor: "end" }}
                   fill="currentColor"
                 >
                   {format(0)}
@@ -376,8 +376,7 @@ function DivergingBarsLoaded({
                     x={width - 4}
                     y={zero + ZERO_GAP + downH}
                     dy="0.32em"
-                    textAnchor="end"
-                    style={{ fill: below.color }}
+                    style={{ textAnchor: "end", fill: below.color }}
                   >
                     {format(downMax)}
                   </text>
@@ -451,9 +450,9 @@ function DivergingBarsLoaded({
                     key={`${label}-${i}`}
                     x={x(i)}
                     y={H - 6}
-                    textAnchor={i === 0 ? "start" : "middle"}
+                    style={{ fontSize: 10, textAnchor: i === 0 ? "start" : "middle" }}
                     dx={i === 0 ? -barW / 2 : 0}
-                    fontSize="10"
+
                     className={cn(
                       activeIndex === i ? "fill-foreground" : "fill-muted-foreground",
                     )}
@@ -525,33 +524,35 @@ function DivergingBarsLoaded({
             </AnimatePresence>
           </div>
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{text.label}</th>
-                {visible.map((s) => (
-                  <th key={s.id} scope="col">
-                    {s.label}
-                  </th>
-                ))}
-                {belowOn && below && <th scope="col">{below.label}</th>}
-                <th scope="col">{text.total}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {labels.map((label, i) => (
-                <tr key={`${label}-${i}`}>
-                  <th scope="row">{label}</th>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{text.label}</th>
                   {visible.map((s) => (
-                    <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                    <th key={s.id} scope="col">
+                      {s.label}
+                    </th>
                   ))}
-                  {belowOn && below && <td>{format(below.values[i] ?? 0)}</td>}
-                  <td>{format(total(i))}</td>
+                  {belowOn && below && <th scope="col">{below.label}</th>}
+                  <th scope="col">{text.total}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {labels.map((label, i) => (
+                  <tr key={`${label}-${i}`}>
+                    <th scope="row">{label}</th>
+                    {visible.map((s) => (
+                      <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                    ))}
+                    {belowOn && below && <td>{format(below.values[i] ?? 0)}</td>}
+                    <td>{format(total(i))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && activeIndex !== null
               ? `${labels[activeIndex]}: ${text.columnTotal(format(total(activeIndex)))}, ${rows(

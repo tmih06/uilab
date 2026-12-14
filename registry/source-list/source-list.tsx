@@ -177,7 +177,7 @@ function Footnotes({
                     <Pressable
                       onClick={() => jump(n)}
                       aria-label={labels.source(n + 1, sources[n].title)}
-                      className="h-[1.15rem] min-w-[1.15rem] rounded-md bg-brand/15 px-1 font-mono text-[0.6875rem] leading-[1.15rem] font-medium text-brand hover:bg-brand/25 active:scale-[0.95]"
+                      className="h-6 min-w-6 rounded-md bg-brand/15 px-1 font-mono text-[0.6875rem] leading-6 font-medium text-brand hover:bg-brand/25 active:scale-[0.95]"
                     >
                       {n + 1}
                     </Pressable>

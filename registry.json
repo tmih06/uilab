@@ -370,6 +370,7 @@
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [

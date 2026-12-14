@@ -532,7 +532,7 @@ export function ToneRewrite({
                 )}
               </span>
               {attachment.origin && (
-                <span className="ms-auto shrink-0 text-xs text-muted-foreground">
+                <span className="ms-auto shrink-0 text-xs text-muted-foreground @max-[24rem]:hidden">
                   {labels.from(attachment.origin)}
                 </span>
               )}
@@ -568,7 +568,7 @@ export function ToneRewrite({
             )}
           />
 
-          <div className="mt-2.5 flex items-center gap-1.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {onAttach && (
               <IconButton
                 variant="raised"
@@ -792,7 +792,7 @@ export function ToneRewrite({
                       exit={{ height: 0, opacity: 0, transition: exit }}
                       className="overflow-hidden"
                     >
-                      <div className="flex items-center gap-1.5 pt-4">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-4">
                         {onReplace && (
                           <Pressable
                             onClick={() => onReplace(outputText)}
@@ -804,7 +804,7 @@ export function ToneRewrite({
                             {labels.replace}
                             <Kbd
                               aria-hidden="true"
-                              className="bg-background/15 text-background/80"
+                              className="bg-background/15 text-background/80 @max-[24rem]:hidden"
                             >
                               ↵
                             </Kbd>
@@ -1116,7 +1116,7 @@ function PillSelect({
         data-instant={viaKeyboard || undefined}
         className={cn(
           buttonClasses({ variant: "raised" }),
-          "max-w-[10rem] min-w-0 shrink gap-1.5 pe-2.5 data-open:bg-surface-focus",
+          "max-w-[10rem] min-w-0 shrink gap-1.5 pe-2.5 data-open:bg-surface-focus @max-[24rem]:max-w-[8.5rem]",
           IconComponent ? "ps-2.5" : "ps-3",
         )}
       >

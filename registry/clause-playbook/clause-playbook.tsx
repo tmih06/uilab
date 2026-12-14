@@ -887,7 +887,7 @@ function ClausePlaybookLoaded({
 
           {(onApply || onDiscard) && (
             <div className="flex items-center gap-2 ps-3 pe-1 pt-2 pb-0.5">
-              <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+              <p className="min-w-0 flex-1 text-xs text-muted-foreground @max-[22rem]:leading-4">
                 {edits ? labels.pending : labels.live}
               </p>
               {onDiscard && (

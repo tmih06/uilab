@@ -478,8 +478,8 @@ function IsoBarsLoaded({
                     x={x}
                     y={y}
                     dy="0.9em"
-                    textAnchor="end"
-                    fontSize={fontSize}
+                    style={{ fontSize, textAnchor: "end" }}
+
                     className={cn(
                       "font-mono transition-colors duration-150",
                       on ? "fill-foreground" : "fill-muted-foreground",
@@ -634,29 +634,31 @@ function IsoBarsLoaded({
             ))}
           </div>
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{text.period}</th>
-                {all.map((s) => (
-                  <th key={s.id} scope="col">
-                    {s.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {labels.map((label, i) => (
-                <tr key={i}>
-                  <th scope="row">{label}</th>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{text.period}</th>
                   {all.map((s) => (
-                    <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                    <th key={s.id} scope="col">
+                      {s.label}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {labels.map((label, i) => (
+                  <tr key={i}>
+                    <th scope="row">{label}</th>
+                    {all.map((s) => (
+                      <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && current
               ? text.reading(

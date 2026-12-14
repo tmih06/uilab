@@ -354,8 +354,8 @@ function BlastRadiusLoaded({
                       x={tx}
                       y={ty}
                       dy="0.32em"
-                      textAnchor="middle"
-                      fontSize="11"
+                      style={{ fontSize: 11, textAnchor: "middle" }}
+
                       strokeWidth={5}
                       paintOrder="stroke"
                       className="fill-muted-foreground stroke-surface-inset"
@@ -429,8 +429,8 @@ function BlastRadiusLoaded({
                     x={C}
                     y={C}
                     dy="0.35em"
-                    textAnchor="middle"
-                    fontSize="13"
+                    style={{ fontSize: 13, textAnchor: "middle" }}
+
                     fontWeight={500}
                     className="fill-brand-foreground"
                   >

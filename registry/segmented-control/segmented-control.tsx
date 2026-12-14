@@ -10,6 +10,7 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { useState } from "react";
 import { CSS_EASE_IN_OUT, spring } from "@/lib/motion-tokens";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type SegmentedOption<T extends string = string> = {
@@ -62,7 +63,8 @@ export function Segmented<T extends string = string>({
         }
       }}
       className={cn(
-        "relative isolate inline-flex items-center rounded-full bg-tint-soft p-0.5",
+        scrolling.hiddenX,
+        "relative isolate inline-flex max-w-full items-center rounded-full bg-tint-soft p-0.5",
         size === "sm" ? "h-8" : "h-9",
         className,
       )}
@@ -87,7 +89,7 @@ export function Segmented<T extends string = string>({
           value={option.value}
           disabled={option.disabled}
           className={cn(
-            "relative h-full rounded-full font-medium transition-[color,scale] duration-150 ease-ui-out active:scale-[0.97] disabled:opacity-40",
+            "relative h-full shrink-0 rounded-full font-medium whitespace-nowrap transition-[color,scale] duration-150 ease-ui-out active:scale-[0.97] disabled:opacity-40",
             size === "sm" ? "px-3 text-[0.8125rem]" : "px-4 text-sm",
             "text-muted-foreground hover:text-foreground data-checked:text-foreground",
           )}

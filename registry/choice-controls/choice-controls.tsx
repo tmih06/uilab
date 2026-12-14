@@ -155,7 +155,7 @@ export function Checkbox({
         disabled={disabled}
         onCheckedChange={(next) => onCheckedChange?.(next === true)}
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-[6px] transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
+          "flex size-6 shrink-0 items-center justify-center rounded-[6px] transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
           ease,
           inset,
           "bg-tint-strong hover:bg-foreground/20 data-checked:bg-brand data-checked:text-white data-indeterminate:bg-brand data-indeterminate:text-white",
@@ -229,7 +229,7 @@ export function Radio({
         value={value}
         disabled={disabled}
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-full transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
+          "flex size-6 shrink-0 items-center justify-center rounded-full transition-[background-color,scale] duration-150 active:scale-[0.92] disabled:opacity-40",
           ease,
           inset,
           "bg-tint-strong hover:bg-foreground/20 data-checked:bg-brand",
@@ -241,7 +241,7 @@ export function Radio({
           keepMounted
           aria-hidden="true"
           className={cn(
-            "size-2 scale-50 rounded-full bg-white opacity-0 transition-[scale,opacity] duration-150 data-checked:scale-100 data-checked:opacity-100",
+            "size-2.5 scale-50 rounded-full bg-white opacity-0 transition-[scale,opacity] duration-150 data-checked:scale-100 data-checked:opacity-100",
             ease,
           )}
         />

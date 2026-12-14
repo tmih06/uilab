@@ -418,7 +418,7 @@ function BackgroundAgentsLoaded({
                           className={cn(
                             "transition-opacity duration-150",
                             agent.status !== "waiting" &&
-                              "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+                              "pointer-events-none opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                           )}
                         >
                           {actions(agent)}

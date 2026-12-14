@@ -194,9 +194,11 @@ function ConfirmationCardLoaded({
                       >
                         <div className="flex items-center gap-3 rounded-xl px-2 py-2.5">
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm">{item.label}</p>
+                            <p className="truncate text-sm @max-[22rem]:line-clamp-2 @max-[22rem]:whitespace-normal">
+                              {item.label}
+                            </p>
                             {item.detail && (
-                              <p className="truncate text-xs text-muted-foreground">
+                              <p className="truncate text-xs text-muted-foreground @max-[22rem]:line-clamp-2 @max-[22rem]:whitespace-normal">
                                 {item.detail}
                               </p>
                             )}

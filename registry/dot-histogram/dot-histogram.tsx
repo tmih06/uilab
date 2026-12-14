@@ -317,14 +317,14 @@ function DotHistogramLoaded({
                 />
               )}
 
-              <g fontSize="10" className="fill-muted-foreground">
+              <g style={{ fontSize: 10 }} className="fill-muted-foreground">
                 <text x={0} y={plotH + 16}>
                   {format(0)}
                 </text>
                 <text
                   x={x(median)}
                   y={plotH + 16}
-                  textAnchor="middle"
+                  style={{ textAnchor: "middle" }}
                   className="fill-foreground"
                 >
                   {format(median)}
@@ -333,7 +333,7 @@ function DotHistogramLoaded({
                   <text
                     x={x(threshold)}
                     y={plotH + 16}
-                    textAnchor="end"
+                    style={{ textAnchor: "end" }}
                     className="fill-negative"
                   >
                     {format(threshold)}

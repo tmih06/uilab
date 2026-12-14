@@ -351,8 +351,11 @@ function ChartCardLoaded({
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor={s.color} stopOpacity={0.28} />
-                    <stop offset="100%" stopColor={s.color} stopOpacity={0.02} />
+                    <stop offset="0%" style={{ stopColor: s.color, stopOpacity: 0.28 }} />
+                    <stop
+                      offset="100%"
+                      style={{ stopColor: s.color, stopOpacity: 0.02 }}
+                    />
                   </linearGradient>
                 ))}
                 {series.map((s, i) => (
@@ -396,8 +399,8 @@ function ChartCardLoaded({
                         x={PAD.left - 8}
                         y={y(t)}
                         dy="0.32em"
-                        textAnchor="end"
-                        fontSize="10"
+                        style={{ fontSize: 10, textAnchor: "end" }}
+
                         fill="currentColor"
                       >
                         {format(t)}
@@ -410,8 +413,8 @@ function ChartCardLoaded({
                         key={label}
                         x={x(i)}
                         y={H - 6}
-                        textAnchor="middle"
-                        fontSize="10"
+                        style={{ fontSize: 10, textAnchor: "middle" }}
+
                         className="fill-muted-foreground"
                       >
                         {label}
@@ -565,40 +568,42 @@ function ChartCardLoaded({
             </AnimatePresence>
           </div>
 
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{donut ? labels.series : labels.label}</th>
-                {donut ? (
-                  <th scope="col">{labels.total}</th>
-                ) : (
-                  visible.map((s) => (
-                    <th key={s.id} scope="col">
-                      {s.label}
-                    </th>
-                  ))
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {donut
-                ? visible.map((s) => (
-                    <tr key={s.id}>
-                      <th scope="row">{s.label}</th>
-                      <td>{format(sum(s.values))}</td>
-                    </tr>
-                  ))
-                : data.labels.map((label, i) => (
-                    <tr key={label}>
-                      <th scope="row">{label}</th>
-                      {visible.map((s) => (
-                        <td key={s.id}>{format(s.values[i] ?? 0)}</td>
-                      ))}
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
+          <div className="pointer-events-none sr-only">
+            <table>
+              <caption className="sr-only">{title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{donut ? labels.series : labels.label}</th>
+                  {donut ? (
+                    <th scope="col">{labels.total}</th>
+                  ) : (
+                    visible.map((s) => (
+                      <th key={s.id} scope="col">
+                        {s.label}
+                      </th>
+                    ))
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {donut
+                  ? visible.map((s) => (
+                      <tr key={s.id}>
+                        <th scope="row">{s.label}</th>
+                        <td>{format(sum(s.values))}</td>
+                      </tr>
+                    ))
+                  : data.labels.map((label, i) => (
+                      <tr key={label}>
+                        <th scope="row">{label}</th>
+                        {visible.map((s) => (
+                          <td key={s.id}>{format(s.values[i] ?? 0)}</td>
+                        ))}
+                      </tr>
+                    ))}
+              </tbody>
+            </table>
+          </div>
           <p role="status" aria-live="polite" className="sr-only">
             {fromKeyboard && activeIndex !== null
               ? donut
@@ -710,8 +715,8 @@ function Donut({
       <text
         x={width / 2}
         y={104}
-        textAnchor="middle"
-        fontSize="11"
+        style={{ fontSize: 11, textAnchor: "middle" }}
+
         className="fill-muted-foreground"
       >
         {activeIndex === null ? totalLabel : series[activeIndex]?.label}
@@ -719,8 +724,8 @@ function Donut({
       <text
         x={width / 2}
         y={124}
-        textAnchor="middle"
-        fontSize="18"
+        style={{ fontSize: 18, textAnchor: "middle" }}
+
         fontWeight={500}
         className="fill-foreground tabular-nums"
       >
