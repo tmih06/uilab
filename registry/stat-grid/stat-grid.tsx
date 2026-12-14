@@ -8,7 +8,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "@phosphor-icons/react";
 import { MotionConfig, motion } from "motion/react";
 import { useId } from "react";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -214,7 +214,7 @@ function StatCard({
       <Panel className="flex h-full flex-col gap-2 p-4">
         <p className="text-[0.8125rem] text-muted-foreground">{stat.label}</p>
         <div className="flex items-end justify-between gap-3">
-          <RollingNumber
+          <TextMorph
             value={stat.value}
             className="text-[1.625rem] leading-none font-medium tracking-tight rtl:tracking-normal"
           />
@@ -233,7 +233,7 @@ function StatCard({
               icon={DeltaIcon}
               iconWeight="bold"
             >
-              <RollingNumber value={percent(delta / 100, 1, true)} />
+              <TextMorph value={percent(delta / 100, 1, true)} />
               <span className="sr-only">
                 {flat ? labels.flat : good ? labels.better : labels.worse}
               </span>

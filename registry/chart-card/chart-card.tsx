@@ -9,7 +9,7 @@ import { ChartBar, ChartDonut, ChartLine, ChartLineUp } from "@phosphor-icons/re
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { prefixSums, sum, useElementWidth } from "@/lib/component-utils";
 import { EASE_IN_OUT, EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -260,10 +260,7 @@ function ChartCardLoaded({
           subtitle={subtitle}
           aside={
             total && (
-              <RollingNumber
-                value={total}
-                className="text-xl font-medium tracking-tight"
-              />
+              <TextMorph value={total} className="text-xl font-medium tracking-tight" />
             )
           }
         />

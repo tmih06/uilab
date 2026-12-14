@@ -8,7 +8,7 @@ import { Gauge } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { round } from "@/lib/component-utils";
 import { CSS_EASE_OUT } from "@/lib/motion-tokens";
@@ -213,7 +213,7 @@ function TickGaugeLoaded({
             className="absolute inset-x-0 flex -translate-y-1/2 flex-col items-center text-center"
             style={{ top: `${((CY - 14) / 196) * 100}%` }}
           >
-            <RollingNumber
+            <TextMorph
               value={format(value)}
               className="text-3xl font-medium tracking-tight"
             />

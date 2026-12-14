@@ -7,7 +7,7 @@ import { docs as choiceControls } from "@registry/choice-controls/docs";
 import { docs as statusPill } from "@registry/status-pill/docs";
 import { docs as segmentedControl } from "@registry/segmented-control/docs";
 import { docs as progressBar } from "@registry/progress-bar/docs";
-import { docs as rollingNumber } from "@registry/rolling-number/docs";
+import { docs as rollingNumber } from "@registry/text-morph/docs";
 import { docs as textField } from "@registry/text-field/docs";
 import { docs as tooltipHint } from "@registry/tooltip-hint/docs";
 import { docs as streamingMessage } from "@registry/streaming-message/docs";
@@ -70,7 +70,7 @@ import { docs as artifactPanel } from "@registry/artifact-panel/docs";
 import { docs as actionMenu } from "@registry/action-menu/docs";
 import { docs as popoverPanel } from "@registry/popover-panel/docs";
 import { docs as modalSheet } from "@registry/modal-sheet/docs";
-import { docs as toastStack } from "@registry/toast-stack/docs";
+import { docs as toast } from "@registry/toast/docs";
 import { docs as selectField } from "@registry/select-field/docs";
 import { docs as tabPanels } from "@registry/tab-panels/docs";
 import { docs as disclosure } from "@registry/disclosure/docs";
@@ -106,7 +106,7 @@ export const componentDocs: ComponentDocsRegistry = {
   "status-pill": statusPill,
   "segmented-control": segmentedControl,
   "progress-bar": progressBar,
-  "rolling-number": rollingNumber,
+  "text-morph": rollingNumber,
   "text-field": textField,
   "tooltip-hint": tooltipHint,
   "streaming-message": streamingMessage,
@@ -169,7 +169,7 @@ export const componentDocs: ComponentDocsRegistry = {
   "action-menu": actionMenu,
   "popover-panel": popoverPanel,
   "modal-sheet": modalSheet,
-  "toast-stack": toastStack,
+  toast,
   "select-field": selectField,
   "tab-panels": tabPanels,
   disclosure,

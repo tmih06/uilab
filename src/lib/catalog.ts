@@ -211,14 +211,15 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
-    slug: "rolling-number",
-    name: "Rolling Number",
+    slug: "text-morph",
+    name: "Text Morph",
     description:
-      "Odometer-style number: each digit rolls to its new value, units and separators stay put.",
+      "Text that morphs only the characters that changed; numbers move by place value.",
     category: "foundations",
     tags: ["reusable", "data"],
-    variants: ["Counter", "Currency"],
+    variants: ["Text", "Currency"],
     status: "ready",
+    rtl: true,
   },
   {
     slug: "text-field",
@@ -276,10 +277,10 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
-    slug: "toast-stack",
-    name: "Toast Stack",
+    slug: "toast",
+    name: "Toast",
     description:
-      "Notifications that stack, expand on hover, pause while hovered, swipe or click to dismiss, with actions.",
+      "Spring-physics notifications that morph in place, with actions, progress and promise updates.",
     category: "foundations",
     tags: ["reusable", "feedback", "overlay"],
     variants: ["Default", "Actions"],
@@ -969,7 +970,7 @@ export const catalog: Array<CatalogEntry> = [
     slug: "stat-grid",
     name: "Stat Grid",
     description:
-      "KPI cards with rolling numbers, deltas and sparklines for a quick summary answer.",
+      "KPI cards with morphing numbers, deltas and sparklines for a quick summary answer.",
     category: "generative",
     tags: ["reusable", "data", "chart"],
     variants: ["KPIs", "Sparklines", "Skeleton"],

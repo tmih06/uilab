@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
-import { Toaster, toast } from "@/components/ui/toast-stack";
+import { Toaster, toast } from "@/components/ui/toast";
 
 const wait = (ms: number) =>
   new Promise((resolve) => {
@@ -86,7 +86,7 @@ const copy: Record<
   },
 };
 
-export default function ToastStackDemo({
+export default function ToastDemo({
   variant,
   autoplay = true,
   locale = "en",
@@ -98,7 +98,7 @@ export default function ToastStackDemo({
   const text = copy[locale];
   const actions = variant === "Actions";
 
-  // Play a few toasts so the stack is visible without clicking.
+  // Play a few notifications so the morphing toast is visible without clicking.
   useEffect(() => {
     if (!autoplay) {
       return;
@@ -107,9 +107,18 @@ export default function ToastStackDemo({
       setTimeout(() => toast.success(text.copied), 400),
       setTimeout(() => {
         if (actions) {
-          toast(text.archived, {
+          toast.info(text.archived, {
             description: text.chatName,
-            action: { label: text.undo, onClick: () => toast(text.restored) },
+            action: {
+              label: text.undo,
+              onClick: () => ({
+                type: "success",
+                title: text.restored,
+                description: undefined,
+                action: null,
+                duration: 4000,
+              }),
+            },
           });
         } else {
           // The toast already follows the promise to success or error.
@@ -124,7 +133,7 @@ export default function ToastStackDemo({
         () =>
           actions
             ? toast.error(text.unreachable, { description: text.timedOut })
-            : toast(text.memory, { description: text.memoryHint }),
+            : toast.info(text.memory, { description: text.memoryHint }),
         2200,
       ),
     ];
@@ -132,7 +141,7 @@ export default function ToastStackDemo({
   }, [autoplay, actions, text]);
 
   return (
-    <div className="relative flex min-h-80 w-full max-w-xl items-start justify-center pt-6">
+    <div className="relative flex min-h-80 w-full max-w-xl [transform:translateZ(0)] items-start justify-center pt-6">
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={() => toast.success(text.copied)}>{text.buttons.success}</Button>
         <Button
@@ -158,17 +167,25 @@ export default function ToastStackDemo({
         </Button>
         <Button
           onClick={() =>
-            toast(actions ? text.archived : text.deleted, {
+            toast.info(actions ? text.archived : text.deleted, {
               description: actions ? text.chatName : undefined,
-              action: { label: text.undo, onClick: () => toast(text.restored) },
+              action: {
+                label: text.undo,
+                onClick: () => ({
+                  type: "success",
+                  title: text.restored,
+                  description: undefined,
+                  action: null,
+                  duration: 4000,
+                }),
+              },
             })
           }
         >
           {text.buttons.action}
         </Button>
       </div>
-      {/* Contained to the preview here; in an app it sits fixed to the viewport. */}
-      <Toaster className="absolute end-0 bottom-0 w-[min(22rem,100%)]" />
+      <Toaster />
     </div>
   );
 }

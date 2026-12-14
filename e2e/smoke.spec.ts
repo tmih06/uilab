@@ -18,7 +18,7 @@ const migrated = [
   "modal-sheet",
   "action-menu",
   "select-field",
-  "toast-stack",
+  "toast",
   "clause-playbook",
   "tone-rewrite",
   "voice-session",

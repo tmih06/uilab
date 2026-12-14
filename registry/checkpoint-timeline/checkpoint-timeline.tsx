@@ -15,7 +15,7 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { CSS_EASE_IN_OUT, enter, exit, spring } from "@/lib/motion-tokens";
@@ -310,8 +310,8 @@ function CheckpointTimelineLoaded({
           <p className="min-w-0 flex-1 truncate px-1 text-[0.8125rem]">
             <span className="text-muted-foreground tabular-nums">
               {labels.position(
-                <RollingNumber value={String(selectedIndex + 1)} />,
-                <RollingNumber value={String(data.length)} />,
+                <TextMorph value={String(selectedIndex + 1)} />,
+                <TextMorph value={String(data.length)} />,
               )}
             </span>
             {!confirming && ` · ${selected.label}`}
@@ -413,7 +413,7 @@ function CheckpointTimelineLoaded({
           <div role="tabpanel" aria-label={labels.panel(shownIndex + 1)} className="mt-4">
             <p className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
               <span>
-                {labels.heading(<RollingNumber value={String(shownIndex + 1)} />)}
+                {labels.heading(<TextMorph value={String(shownIndex + 1)} />)}
                 {shownIndex === latest && ` · ${labels.current}`}
               </span>
               <span>{shown.at}</span>

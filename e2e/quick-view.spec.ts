@@ -197,11 +197,11 @@ test.describe("with motion", () => {
 
   test("nothing plays until the demo is used", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await openPreview(page, "toast-stack");
+    await openPreview(page, "toast");
     await expect(demoArea(page).getByRole("button", { name: "Success" })).toBeVisible();
     // The old walkthrough raised its first toast within half a second.
     await page.waitForTimeout(1500);
-    await expect(page.locator('[data-slot="toast"]')).toHaveCount(0);
+    await expect(page.locator(".tst")).toHaveCount(0);
   });
 
   test("every opening of a card leaves its slot empty", async ({ page }) => {

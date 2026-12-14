@@ -16,59 +16,60 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("toast, command palette, site chrome and embedded controls", () => {
-  test("toast variants stack, update promise state, run actions and dismiss accessibly", async ({
+  test("toast variants morph, update promise state, run actions and dismiss accessibly", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
-    await gotoComponent(page, "toast-stack");
+    await gotoComponent(page, "toast");
 
     await page.getByRole("button", { name: "Success" }).click();
     await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Link copied" }).first(),
+      page.locator(".tst-title", { hasText: "Link copied" }).first(),
     ).toBeVisible();
     await page.getByRole("button", { name: "Promise" }).click();
-    await expect(page.getByText("Saving…")).toBeVisible();
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Saved" }),
-    ).toBeVisible({ timeout: 3000 });
+    await expect(page.locator(".tst-title", { hasText: "Saving…" })).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Saved" })).toBeVisible({
+      timeout: 3000,
+    });
 
     await page.getByRole("button", { name: "With action" }).click();
-    await page.getByRole("region", { name: "Notifications" }).hover();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Restored" }),
-    ).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Restored" })).toBeVisible();
 
-    const before = await page.locator('[data-slot="toast"]').count();
+    await page.getByRole("button", { name: "Error" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
+    const before = await page.locator(".tst").count();
     expect(before).toBeGreaterThan(0);
-    await page.getByRole("button", { name: "Dismiss" }).first().click();
-    await expect
-      .poll(() => page.locator('[data-slot="toast"]').count())
-      .toBeLessThan(before);
+    await page.getByRole("button", { name: "Dismiss notification" }).first().click();
+    await expect.poll(() => page.locator(".tst").count()).toBeLessThan(before);
     await expectAriaReferences(page);
     expectCleanBrowser(watch);
   });
 
-  test("toast action variant produces success, error and action toasts without duplication", async ({
+  test("held error and action toasts share ding's list without duplication", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
-    await gotoComponent(page, "toast-stack");
+    await gotoComponent(page, "toast");
     await switchVariant(page, "Actions");
-    // Nothing plays by itself; each toast comes from its button.
-    for (const name of ["Success", "Error", "With action"]) {
+
+    await page.getByRole("button", { name: "Success" }).click();
+    await expect(
+      page.locator(".tst-title", { hasText: "Link copied" }).first(),
+    ).toBeVisible({ timeout: 2000 });
+    for (const name of ["Error", "With action"]) {
       await page.getByRole("button", { name }).click();
     }
+    await expect(page.locator(".tst-title", { hasText: "Chat archived" })).toBeVisible({
+      timeout: 3000,
+    });
     await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Link copied" }).first(),
-    ).toBeVisible({ timeout: 2000 });
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Chat archived" }),
-    ).toBeVisible({ timeout: 3000 });
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Couldn't reach linear" }),
+      page.locator(".tst-title", { hasText: "Couldn't reach linear" }),
     ).toBeVisible({ timeout: 4000 });
-    expect(await page.locator('[data-slot="toast"]').count()).toBeGreaterThanOrEqual(3);
+    // The later held toast takes over the quick success toast; the two held
+    // toasts stay visible in one list.
+    await expect(page.locator(".tst-title", { hasText: "Link copied" })).toHaveCount(0);
+    expect(await page.locator(".tst").count()).toBe(2);
     expectCleanBrowser(watch);
   });
 
@@ -76,10 +77,10 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     page,
   }) => {
     const watch = watchBrowser(page);
-    await gotoComponent(page, "toast-stack");
+    await gotoComponent(page, "toast");
 
     await page.getByRole("button", { name: "With action" }).click();
-    const deleted = page.locator('[data-slot="toast-title"]', {
+    const deleted = page.locator(".tst-title", {
       hasText: "Message deleted",
     });
     await expect(deleted).toBeVisible();
