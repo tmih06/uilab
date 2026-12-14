@@ -75,7 +75,7 @@ export async function renderOgImage({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-        <div style={{ fontSize: 24, color: "#0a84ff" }}>{eyebrow}</div>
+        <div style={{ fontSize: 24, color: "#4489ff" }}>{eyebrow}</div>
         <div
           style={{
             fontSize: 76,
