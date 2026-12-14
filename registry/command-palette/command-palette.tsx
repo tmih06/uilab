@@ -102,7 +102,6 @@ export function CommandPalette({
   labels: labelOverrides,
   className,
 }: CommandPaletteProps) {
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
   const labels = useLabels("command-palette", defaultLabels, labelOverrides);
   return (
     <Command loop={loop} filter={filter} onAction={onAction} className={className}>

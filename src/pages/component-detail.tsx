@@ -10,7 +10,7 @@ import { getCategory, getEntry, getNeighbors, getTag } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import { absoluteUrl, componentSoftwareNode, JsonLd, pageSchemaNodes } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
-import { useStaticData } from "@/src/static-data";
+import { useStaticData } from "@/static-data";
 
 const toLink = (entry?: CatalogEntry) =>
   entry && { href: `/components/${entry.slug}`, name: entry.name };

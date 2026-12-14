@@ -6,8 +6,8 @@ import { Panel, Shell } from "@/components/ui/surface";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { ModelPicker } from "./model-picker";
 import type { PickerModel } from "./model-picker";
 

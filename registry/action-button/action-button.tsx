@@ -24,7 +24,7 @@ export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "rais
 export type ButtonSize = "xs" | "sm" | "md";
 
 const variants: Record<ButtonVariant, string> = {
-  // The silver primary is the one place a hairline edge and a drop shadow are allowed.
+  // The primary is a flat neutral pill that inverts the theme: dark in light mode, light in dark mode.
   primary:
     "border border-(--button-edge) bg-(image:--button) bg-origin-border text-(--button-foreground) shadow-(--button-shadow) hover:bg-(image:--button-hover)",
   secondary:

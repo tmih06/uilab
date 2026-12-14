@@ -2,8 +2,8 @@
 
 import { Paperclip } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { ContextWindowMeter } from "./context-window-meter";
 import type { ContextSegment } from "./context-window-meter";
 

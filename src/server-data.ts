@@ -5,7 +5,7 @@ import { componentDocs } from "@/lib/docs";
 import { highlight } from "@/lib/highlight";
 import { installationCommands } from "@/lib/installation";
 import { tokensCss } from "@/lib/theme-tokens";
-import type { StaticData } from "@/src/static-data";
+import type { StaticData } from "@/static-data";
 
 // Every promise starts before the first await, so highlighting stays parallel
 // while each key is resolved by name — no key ordering or casting involved.

@@ -1,8 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { BackgroundAgents } from "./background-agents";
 import type { BackgroundAgent } from "./background-agents";
 

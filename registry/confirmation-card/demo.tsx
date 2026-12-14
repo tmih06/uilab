@@ -1,7 +1,7 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
 import { ConfirmationCard } from "./confirmation-card";
 import type { ConfirmationItem, ConfirmationStatus } from "./confirmation-card";
 
