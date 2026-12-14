@@ -384,8 +384,18 @@ for (const marker of [headMarker, htmlMarker, dataMarker]) {
   }
 }
 
+const profileArg = process.argv.find((arg) => arg.startsWith("--profile="));
+const artifactProfile = profileArg?.slice("--profile=".length) ?? "full";
+if (artifactProfile !== "full" && artifactProfile !== "e2e") {
+  throw new Error(`Unknown prerender artifact profile: ${artifactProfile}`);
+}
+
 await writeHtml(template);
 await writeThumbnails();
 await writeTextArtifacts();
-await writeSources();
-await writeOgImages();
+// Browser tests exercise pages and card thumbnails, not generated source
+// payloads or social images. Production keeps the default full profile.
+if (artifactProfile === "full") {
+  await writeSources();
+  await writeOgImages();
+}

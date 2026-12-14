@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import {
   demoArea,
   expectCleanBrowser,
+  gotoPage,
   mockExternalServices,
   switchVariant,
   watchBrowser,
@@ -24,7 +25,7 @@ async function openPreview(page: Page, slug: string) {
 
 test("a card opens a preview that can be tweaked and closed", async ({ page }) => {
   const watch = watchBrowser(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
 
   const dialog = await openPreview(page, "action-menu");
   await expect(page).toHaveURL(/\/$/);
@@ -48,7 +49,7 @@ test("a card opens a preview that can be tweaked and closed", async ({ page }) =
 
 test("popups inside a demo open without closing the preview", async ({ page }) => {
   const watch = watchBrowser(page);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "action-menu");
 
   await demoArea(page).getByRole("button").first().click();
@@ -62,7 +63,7 @@ test("popups inside a demo open without closing the preview", async ({ page }) =
 });
 
 test("the preview links to the full page", async ({ page }) => {
-  await page.goto("/components", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/components", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "progress-bar");
   await dialog.getByRole("link", { name: "Open full page" }).click();
   await expect(page).toHaveURL(/\/components\/progress-bar$/);
@@ -72,7 +73,7 @@ const isCut = (locator: Locator) =>
   locator.evaluate((el) => el.scrollHeight > el.clientHeight);
 
 test("the preview shows the whole description", async ({ page }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
   const description = card(page, "progress-bar").locator('[data-flight="description"]');
   expect(await isCut(description)).toBe(true);
   const dialog = await openPreview(page, "progress-bar");
@@ -87,7 +88,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "inbox-cleanup");
     await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
     const fits = () =>
@@ -120,7 +121,7 @@ test("details sit beside the demo on desktop and below it when narrow", async ({
 }) => {
   const places = async (width: number, slug: string) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, slug);
     const stage = await dialog.locator('[data-flight="media"]').boundingBox();
     const info = await dialog.locator('[data-flight="info"]').boundingBox();
@@ -144,7 +145,7 @@ test("a card clicked before its thumbnail is drawn still gets room for its demo"
     });
     await route.continue();
   });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
   const dialog = await openPreview(page, "form-card");
   const stage = await dialog.locator('[data-flight="media"]').boundingBox();
   // Taller than the smallest stage, so the height was measured.
@@ -162,7 +163,7 @@ test("variants that the walkthrough used to reach open in that state", async ({
     ["agent-status", "Steps", "Profiling the image pipeline"],
   ];
   for (const [slug, variant, shown] of cases) {
-    await page.goto(`/components/${slug}`, { waitUntil: "domcontentloaded" });
+    await gotoPage(page, `/components/${slug}`, { waitUntil: "domcontentloaded" });
     // The demo is client-only, so seeing it means the page is interactive.
     await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
     await switchVariant(page, variant, true);
@@ -179,7 +180,7 @@ test.describe("with motion", () => {
 
   test("the live demo mounts once the card has landed", async ({ page }) => {
     const watch = watchBrowser(page);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     // The first card at the top of the page: its demo opens a list as it mounts.
     const first = page.locator("ul.grid > li > a").first();
     await first.click();
@@ -196,7 +197,7 @@ test.describe("with motion", () => {
   });
 
   test("nothing plays until the demo is used", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     await openPreview(page, "toast-stack");
     await expect(demoArea(page).getByRole("button", { name: "Success" })).toBeVisible();
     // The old walkthrough raised its first toast within half a second.
@@ -205,7 +206,7 @@ test.describe("with motion", () => {
   });
 
   test("every opening of a card leaves its slot empty", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const origin = card(page, "progress-bar");
     const slot = page.locator("ul.grid > li[data-placeholder]");
     // The same card twice over, then another and back again.
@@ -223,7 +224,7 @@ test.describe("with motion", () => {
 
   test("the card morphs into the preview and back", async ({ page }) => {
     const watch = watchBrowser(page);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     // Smooth scrolling starts once the page is idle.
     await expect(page.locator("html")).toHaveClass(/lenis/);
     const dialog = await openPreview(page, "progress-bar");

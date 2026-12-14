@@ -3,6 +3,7 @@ import {
   expectAriaReferences,
   openCommandPalette,
   expectCleanBrowser,
+  gotoPage,
   gotoComponent,
   mockExternalServices,
   switchVariant,
@@ -117,7 +118,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     page,
   }) => {
     const watch = watchBrowser(page);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("main")).toBeVisible();
 
     await openCommandPalette(page);
@@ -138,7 +139,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     page,
   }) => {
     const watch = watchBrowser(page);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     await openCommandPalette(page);
     const dialog = page.getByRole("dialog");
     const input = dialog.getByRole("combobox", { name: /search components and docs/i });
@@ -157,7 +158,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
   }) => {
     const watch = watchBrowser(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const trigger = page.getByRole("button", { name: /menu|navigation/i }).first();
     await trigger.click();
     const dialog = page.getByRole("dialog");
@@ -217,7 +218,9 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('aria-checked="true"');
 
-    await page.goto("/components/segmented-control", { waitUntil: "domcontentloaded" });
+    await gotoPage(page, "/components/segmented-control", {
+      waitUntil: "domcontentloaded",
+    });
     const act = page.getByRole("radio", { name: "Act" });
     await act.click();
     await expect(act).toHaveAttribute("aria-checked", "true");
