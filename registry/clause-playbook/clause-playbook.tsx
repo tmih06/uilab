@@ -1128,7 +1128,6 @@ function Menu({
       >
         {options.map((o) => (
           // Shared compact-select markup is intentionally consistent across embedded pickers.
-          // react-doctor-disable-next-line react-doctor/duplicate-jsx-subtree
           <SelectItem
             key={o.value}
             value={o.value}

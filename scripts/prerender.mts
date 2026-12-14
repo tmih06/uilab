@@ -7,13 +7,13 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { catalog, getCategory } from "../lib/catalog.ts";
-import { highlight } from "../lib/highlight.ts";
-import { llmsFull, llmsTxt } from "../lib/llms.ts";
-import { renderOgImage } from "../lib/og/card.tsx";
-import { absoluteUrl } from "../lib/seo.tsx";
-import { siteConfig } from "../lib/site.ts";
-import { readRegistryFile } from "../lib/source.ts";
+import { catalog, getCategory } from "../src/lib/catalog.ts";
+import { highlight } from "../src/lib/highlight.ts";
+import { llmsFull, llmsTxt } from "../src/lib/llms.ts";
+import { renderOgImage } from "../src/lib/og/card.tsx";
+import { absoluteUrl } from "../src/lib/seo.tsx";
+import { siteConfig } from "../src/lib/site.ts";
+import { readRegistryFile } from "../src/lib/source.ts";
 import type { AppRoute } from "../src/routes.tsx";
 import type { StaticData } from "../src/static-data.ts";
 
@@ -244,31 +244,28 @@ function sitemapXml() {
   const urls = [
     {
       path: "/",
-      lastmod: contentLastmod(["src/pages/home.tsx", "lib/catalog.ts"]),
+      lastmod: contentLastmod(["src/pages/home.tsx", "src/lib/catalog.ts"]),
     },
     {
       path: "/components",
-      lastmod: contentLastmod(["src/pages/components-index.tsx", "lib/catalog.ts"]),
+      lastmod: contentLastmod(["src/pages/components-index.tsx", "src/lib/catalog.ts"]),
     },
     {
       path: "/docs/installation",
       lastmod: contentLastmod([
         "src/pages/installation.tsx",
-        "lib/installation.ts",
-        "lib/theme-tokens.ts",
+        "src/lib/installation.ts",
+        "src/lib/theme-tokens.ts",
         "src/globals.css",
       ]),
     },
     {
       path: "/about",
-      lastmod: contentLastmod(["src/pages/about.tsx", "lib/site.ts"]),
+      lastmod: contentLastmod(["src/pages/about.tsx", "src/lib/site.ts"]),
     },
     ...catalog.map((entry) => ({
       path: `/components/${entry.slug}`,
-      lastmod: contentLastmod([
-        `registry/${entry.slug}`,
-        `lib/docs/content/${entry.slug}.ts`,
-      ]),
+      lastmod: contentLastmod([`registry/${entry.slug}`]),
     })),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>

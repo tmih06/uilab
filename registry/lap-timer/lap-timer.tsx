@@ -6,7 +6,7 @@
 import { useLabels } from "@/components/ui/i18n";
 import { Timer } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { prefixSums, round, sum, useElementWidth } from "@/lib/component-utils";
@@ -213,29 +213,26 @@ function LapTimerLoaded({
   };
 
   // One arc per started sector; a small gap keeps neighbours apart.
-  const arcs = useMemo(() => {
-    const degAt = (time: number) => (time / turn) * 360;
-    const arcAt = (a0: number, a1: number, r: number) => {
-      const end = Math.min(a1, a0 + 359.9);
-      const [x0, y0] = polar(a0, r, c, c);
-      const [x1, y1] = polar(end, r, c, c);
-      return `M${x0} ${y0}A${r} ${r} 0 ${end - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
-    };
-    const starts = prefixSums(sectors.map((s) => s.split ?? 0));
-    return sectors.flatMap((s, i) => {
-      const start = starts[i];
-      const length = s.split ?? (i === currentIndex ? inSector : 0);
-      if (length <= 0) {
-        return [];
-      }
-      const a0 = degAt(start);
-      const a1 = degAt(start + length);
-      const gap = s.split !== undefined && a1 - a0 > 4 ? 1.2 : 0;
-      const state =
-        s.split === undefined ? "live" : s.split < s.best ? "faster" : "slower";
-      return [{ id: s.id, d: arcAt(a0 + (i ? gap : 0), a1 - gap, R - ring / 2), state }];
-    });
-  }, [sectors, currentIndex, inSector, turn, R, c]);
+  const degAt = (time: number) => (time / turn) * 360;
+  const arcAt = (a0: number, a1: number, r: number) => {
+    const end = Math.min(a1, a0 + 359.9);
+    const [x0, y0] = polar(a0, r, c, c);
+    const [x1, y1] = polar(end, r, c, c);
+    return `M${x0} ${y0}A${r} ${r} 0 ${end - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+  };
+  const starts = prefixSums(sectors.map((s) => s.split ?? 0));
+  const arcs = sectors.flatMap((s, i) => {
+    const start = starts[i];
+    const length = s.split ?? (i === currentIndex ? inSector : 0);
+    if (length <= 0) {
+      return [];
+    }
+    const a0 = degAt(start);
+    const a1 = degAt(start + length);
+    const gap = s.split !== undefined && a1 - a0 > 4 ? 1.2 : 0;
+    const state = s.split === undefined ? "live" : s.split < s.best ? "faster" : "slower";
+    return [{ id: s.id, d: arcAt(a0 + (i ? gap : 0), a1 - gap, R - ring / 2), state }];
+  });
 
   const hand = deg(now);
   const ticks = TICKS;

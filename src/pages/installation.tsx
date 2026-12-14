@@ -1,7 +1,7 @@
 import { CodeBlock } from "@/components/docs/code-block";
 import { DocsPage, DocsSection } from "@/components/site/docs-page";
 import { installationDescription, JsonLd, pageSchemaNodes } from "@/lib/seo";
-import { useStaticData } from "@/src/static-data";
+import { useStaticData } from "@/static-data";
 
 const toc = [
   { id: "requirements", title: "Requirements" },

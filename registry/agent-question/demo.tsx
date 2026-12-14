@@ -2,8 +2,8 @@
 
 import { ChatsCircle, Megaphone, Newspaper, PaperPlaneTilt } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { AgentQuestion } from "./agent-question";
 import type { AgentQuestionData, QuestionAnswer } from "./agent-question";
 

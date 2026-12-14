@@ -298,7 +298,6 @@ export type PagerProps = {
 
 /** Previous/next navigation as a responsive pair of surface-card links. */
 export function Pager({ prev, next, labels: labelOverrides, className }: PagerProps) {
-  // react-doctor-disable-next-line react-doctor/no-spread-props-over-defaults-clobbers-with-undefined
   const labels = useLabels("link.pager", defaultPagerLabels, labelOverrides);
   if (!prev && !next) {
     return null;

@@ -14,7 +14,8 @@
     "jsx": "react-jsx",
     "incremental": true,
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"],
+      "@registry/*": ["./registry/*"]
     },
     "allowImportingTsExtensions": true,
     "types": ["node", "bun", "vite/client"]
@@ -22,15 +23,10 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "components/**/*.ts",
-    "components/**/*.tsx",
-    "lib/**/*.ts",
-    "lib/**/*.tsx",
     "registry/**/*.ts",
     "registry/**/*.tsx",
     "scripts/**/*.mts",
     "vite.config.ts",
-    "oxlint.config.ts",
     "e2e/**/*.ts",
     "playwright.config.ts"
   ],
