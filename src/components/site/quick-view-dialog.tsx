@@ -10,8 +10,10 @@ import { languageChoices, usePreviewLanguage } from "@/components/docs/preview-l
 import { choices, motions, ResetButton } from "@/components/docs/component-preview";
 import { CopySetup } from "@/components/docs/copy-setup";
 import { FpsMeter } from "@/components/docs/fps-meter";
+import { PlayButton } from "@/components/docs/play-button";
 import { morphPreview } from "@/components/docs/preview-morph";
 import { useForcedMotion, usePreviewTheme } from "@/components/docs/preview-tools";
+import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { IconButton } from "@/components/ui/action-button";
 import { ButtonLink } from "@/components/ui/link";
 import {
@@ -293,15 +295,18 @@ function Playground({
   const [entrance, setEntrance] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   // Remounting puts the demo back as it started, entrance included.
-  const reset = () => {
+  const remount = useCallback(() => {
     setEntrance(true);
     setRun((n) => n + 1);
-  };
+  }, []);
+  const walk = useWalkthrough({ slug, variant, stage, remount });
+  const reset = walk.stop;
   // A new variant morphs from the old one instead of entering.
   const swap = (change: () => void, keyboard: boolean) =>
     morphPreview(
       stage.current,
       () => {
+        walk.forget();
         change();
         setEntrance(false);
         setRun((n) => n + 1);
@@ -320,6 +325,7 @@ function Playground({
         () => {
           setWidth("Full");
           if (replaced) {
+            walk.forget();
             setVariant(variants[0]);
             resetLanguage();
             setEntrance(false);
@@ -334,6 +340,7 @@ function Playground({
   return (
     <>
       <div data-flight="chrome" className="absolute top-3 right-3 z-20 flex gap-1.5">
+        <PlayButton playing={walk.playing} onPlay={walk.play} onStop={walk.stop} />
         <ResetButton run={run} onReset={reset} />
         <ThemeToggle label="Toggle preview theme" onClick={onThemeToggle} />
         {actions}
@@ -380,6 +387,7 @@ function Playground({
                   language={language}
                   variant={variant}
                   entrance={entrance}
+                  autoplay={walk.autoplay}
                 />
               )}
             </div>

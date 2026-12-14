@@ -11,6 +11,8 @@ import type { PreviewLanguage } from "./preview-language";
 type Props = {
   slug: string;
   variant: string;
+  /** Runs the demo's own sequence, where it has one. */
+  autoplay?: boolean;
   /** False when the component arrives by morph, which is its entrance. */
   entrance: boolean;
   language: PreviewLanguage;
@@ -39,7 +41,11 @@ export function PreviewDemo({ entrance, language, ...props }: Props) {
           {...props}
           locale={code === "ar" ? "ar" : "en"}
           fallback={
-            <div aria-hidden="true" className="flex w-full max-w-md flex-col gap-3">
+            <div
+              aria-hidden="true"
+              data-picture=""
+              className="flex w-full max-w-md flex-col gap-3"
+            >
               <Skeleton className="h-4 w-2/5" />
               <Skeleton className="h-9 w-full rounded-full" />
               <Skeleton className="h-4 w-1/3" />

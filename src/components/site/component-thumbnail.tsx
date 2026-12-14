@@ -1,9 +1,10 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
-import { Component, useEffect, useRef, useState } from "react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
+import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
 
@@ -65,6 +66,11 @@ class KeepPicture extends Component<
   }
 }
 
+/** How long the pointer rests on a card before its walkthrough lets go. */
+const HOLD = 300;
+/** How long a finished walkthrough stays on its last frame before it starts over. */
+const REST_BETWEEN = 2800;
+
 /**
  * The preview's own demo, scaled down. It runs while the card rests near the
  * viewport; prerendered markup stands in otherwise, including during a scroll.
@@ -78,6 +84,15 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
   // True while this card's preview is open and has taken its place.
   const [away, setAway] = useState(false);
   const [snapshot, setSnapshot] = useState<string | null>();
+  // The pointer has rested on the card (or focus is in it): the walkthrough
+  // gives way to the still start state a person can look at.
+  const [held, setHeld] = useState(false);
+  const [cycle, setCycle] = useState(0);
+  // Cards stay still until the device is known not to ask for less movement.
+  const reduced = useReducedMotion() !== false;
+  const cursorHost = useRef<HTMLDivElement>(null);
+  const remount = useCallback(() => setCycle((n) => n + 1), []);
+  const walk = useWalkthrough({ slug, variant, stage, remount, cursorHost });
 
   useEffect(() => {
     const frame = ref.current;
@@ -142,6 +157,68 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
   }, []);
 
   useEffect(() => {
+    const card = ref.current?.closest("li");
+    if (!card) {
+      return;
+    }
+    let timer = 0;
+    const rest = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") {
+        return;
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setHeld(true), HOLD);
+    };
+    const leave = () => {
+      clearTimeout(timer);
+      setHeld(false);
+    };
+    // Keyboard focus on the card itself, not the walkthrough moving about in it.
+    const focus = () => {
+      const link = card.querySelector("a");
+      if (link && document.activeElement === link && link.matches(":focus-visible")) {
+        setHeld(true);
+      }
+    };
+    card.addEventListener("pointerenter", rest);
+    card.addEventListener("pointerleave", leave);
+    card.addEventListener("focusin", focus);
+    card.addEventListener("focusout", leave);
+    return () => {
+      clearTimeout(timer);
+      card.removeEventListener("pointerenter", rest);
+      card.removeEventListener("pointerleave", leave);
+      card.removeEventListener("focusin", focus);
+      card.removeEventListener("focusout", leave);
+    };
+  }, []);
+
+  const live = near && !away;
+  const wantPlay = live && !held && !reduced;
+
+  // The demo mounts with `autoplay` on, so the run only has to be started.
+  const { begin, forget, playing } = walk;
+  useEffect(() => {
+    if (wantPlay) {
+      begin();
+    } else {
+      forget();
+    }
+  }, [wantPlay, begin, forget]);
+
+  // Then it rests on its last frame, and goes round again.
+  useEffect(() => {
+    if (!wantPlay || playing) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      remount();
+      begin();
+    }, REST_BETWEEN);
+    return () => clearTimeout(timer);
+  }, [wantPlay, playing, remount, begin]);
+
+  useEffect(() => {
     if ((ahead || near) && snapshot === undefined) {
       void loadSnapshot(slug).then(setSnapshot);
     }
@@ -194,6 +271,7 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
   const picture = snapshot ? (
     // A picture holds still: its spinners and pulses would repaint every frame.
     <div
+      data-picture=""
       className="contents [&_*]:animate-none!"
       dangerouslySetInnerHTML={{ __html: snapshot }}
     />
@@ -217,15 +295,26 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
             transformOrigin: "50% 50%",
           }}
         >
-          {near && !away ? (
+          {live ? (
             <KeepPicture picture={picture}>
               <AnimatePresence initial={false}>
-                <Demo key="demo" slug={slug} variant={variant} fallback={picture} />
+                <Demo
+                  key={`demo-${cycle}-${wantPlay}`}
+                  slug={slug}
+                  variant={variant}
+                  autoplay={wantPlay}
+                  fallback={picture}
+                />
               </AnimatePresence>
             </KeepPicture>
           ) : (
             picture
           )}
+          <div
+            ref={cursorHost}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+          />
         </div>
       )}
     </div>
