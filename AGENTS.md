@@ -149,7 +149,7 @@ Use Conventional Commits for commit messages: `<type>(<scope>): <summary>`. The 
 
 ## Deployment
 
-Cloudflare auto-deploys the site on every commit — each pushed commit goes live to production with no separate release step. The deployment is a Cloudflare Workers static-assets site serving the `dist/` build (`wrangler.jsonc`); `bun run cf:deploy` deploys manually and is normally unnecessary.
+Cloudflare auto-deploys the site on every commit — each pushed commit goes live to production with no separate release step. The deployment is a Cloudflare Workers static-assets site serving the `dist/` build (`cloudflare.config.ts`); `bun run cf:deploy` deploys manually and is normally unnecessary.
 
 ## Tooling
 

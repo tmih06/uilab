@@ -19,7 +19,7 @@ permissions:
 
 env:
   CI: true
-  WRANGLER_SEND_METRICS: "false"
+  CF_SEND_TELEMETRY: "false"
 
 jobs:
   quality:
@@ -93,7 +93,7 @@ jobs:
           fi
 
       - name: Validate Cloudflare deployment
-        run: bunx --ignore-scripts wrangler@4.169.0 deploy --dry-run
+        run: bun run cf deploy ./dist --dry-run
 
   e2e:
     name: E2E browser tests
@@ -108,16 +108,19 @@ jobs:
       - name: Setup project
         uses: ./.github/actions/setup-project
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node --print 'require("./node_modules/@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-playwright-
+          key: ${{ runner.os }}-playwright-chromium-shell-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps --only-shell chromium
 
       - name: Build and run E2E tests
         run: bun run test:e2e
