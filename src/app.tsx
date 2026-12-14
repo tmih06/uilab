@@ -3,8 +3,8 @@ import { Agentation } from "agentation";
 import { ErrorBoundary } from "@/components/site/error-boundary";
 import { PathnameProvider } from "@/lib/navigation";
 import { useOverlayHost } from "@/lib/overlay-host";
-import { StaticDataProvider } from "@/src/static-data";
-import type { StaticData } from "@/src/static-data";
+import { StaticDataProvider } from "@/static-data";
+import type { StaticData } from "@/static-data";
 
 /** The feedback toolbar follows an open preview, so it can annotate it. */
 function DevFeedback() {

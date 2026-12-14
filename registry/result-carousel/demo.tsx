@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { ResultCarousel } from "./result-carousel";
 import type { ResultItem } from "./result-carousel";
 

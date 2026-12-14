@@ -3,8 +3,8 @@
 import { ChartBar, EnvelopeSimple, Globe, MagnifyingGlass } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { PromptSuggestions } from "./prompt-suggestions";
 import type { PromptSuggestion } from "./prompt-suggestions";
 

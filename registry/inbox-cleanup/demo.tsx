@@ -4,8 +4,8 @@ import { animate } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { EASE_IN_OUT } from "@/lib/motion-tokens";
-import { useMockRun, wait } from "@/registry/use-mock-run/use-mock-run";
-import type { MockStep } from "@/registry/use-mock-run/use-mock-run";
+import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
+import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { InboxCleanup, inZone } from "./inbox-cleanup";
 import type { InboxSender, InboxZone } from "./inbox-cleanup";
 

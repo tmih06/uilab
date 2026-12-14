@@ -1,3 +1,18 @@
+## Layout
+
+```
+registry/<slug>/    components: <slug>.tsx, demo.tsx, docs.ts. The only source of truth.
+src/                the site. `@/` means `src/`, `@registry/` means `registry/`.
+  components/ui/    one-line re-exports of registry/<slug>: the path components import and users install to
+  components/site/  site chrome and the card grid     components/docs/  preview, code and install blocks
+  lib/              site code, plus the `@/lib/utils`, `recipes` and `motion-tokens` install paths
+  pages/            routes                             globals.css       theme tokens
+scripts/            registry build, prerender, headers, dev-server plugins
+e2e/                Playwright
+```
+
+A new registry component adds its re-export in `src/components/ui/`. Site-only code never goes in `registry/`.
+
 ## Design
 
 uilab is a personal lab: the components and their controls are the page. The look is calm, dense and Linear-like. Agree on a layout in a few lines before a broad restyle.
@@ -7,18 +22,18 @@ Every component follows these rules. Older ones may drift; bring the lines you t
 ### Bricks and recipes
 
 - `@/lib/recipes` (`registry/recipes`) holds the shared looks: fills, corners, control heights, text sizes, transitions, the entrance, floating popups, loading blocks, scrollbars and chart legends. Change a look there. Do not restate one as a class string in a component.
-- The theme ships short utilities for the rest: `ease-ui-out`, `ease-ui-in-out`, `ease-drawer`, `bg-tint-faint`/`-soft`/`bg-tint`/`-strong`, `bg-surface-hover`/`-focus` and `bg-negative-soft`. Add a token to `src/globals.css` and `lib/theme-tokens.ts` rather than writing an arbitrary value twice.
+- The theme ships short utilities for the rest: `ease-ui-out`, `ease-ui-in-out`, `ease-drawer`, `bg-tint-faint`/`-soft`/`bg-tint`/`-strong`, `bg-surface-hover`/`-focus` and `bg-negative-soft`. Add a token to `src/globals.css` and `src/lib/theme-tokens.ts` rather than writing an arbitrary value twice.
 - Anything that scrolls takes its overflow from `scrolling` (`x`, `y`, `both`, or hidden for strips), so every bar looks like `ScrollArea`'s.
 - The base bricks are `surface` (frames), `action-button` (`Button`, `IconButton`, `ToggleButton`, and `Pressable` for a button you draw yourself), `field` (inputs and field-shaped triggers), `list-row` (menu rows and navigation pills) and `scroll-area` (scrolling regions).
 - Build a component from bricks. Extend one through its `variant`/`size`, `className`, or its class function (`buttonClasses`, `fieldClasses`, `listRowClasses`) on another element. When no brick fits, add one built from the recipes.
-- `lib/recipes.test.ts` enforces this for every component.
+- `src/lib/recipes.test.ts` enforces this for every component.
 
 ### Translations
 
 - Read strings with `useLabels("<slug>", defaultLabels, labels)` and the locale with `useLocale(locale)` from `@/components/ui/i18n`; never merge defaults by hand. A second set of strings in one component is `"<slug>.<part>"`.
-- A new or changed string goes into `lib/locales/messages.ts` and every file beside it; the type check lists what is missing.
+- A new or changed string goes into `src/lib/locales/messages.ts` and every file beside it; the type check lists what is missing.
 - Demos do not pass `labels` or `locale`: the preview's provider does. Their own content is `copy` by `DemoLocale`.
-- A new language is `lib/locales/<code>.tsx` (`satisfies AllMessages`) and one entry in `lib/locales/index.ts`.
+- A new language is `src/lib/locales/<code>.tsx` (`satisfies AllMessages`) and one entry in `src/lib/locales/index.ts`.
 
 ### Compose from primitives
 
@@ -52,7 +67,7 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 - Use the registry primitive that wraps it first. For a behaviour none wraps (listbox, tree, date picker, toggle, toolbar, scroll area, …), read `node_modules/@ui-sdk/react/docs/llms.txt` and the component's page before hand-rolling roles or key handlers.
 - Import per entry (`@ui-sdk/react/dialog`), style through `data-*` state attributes, and animate popups with `data-starting-style`/`data-ending-style`.
 - Popups render in the browser's top layer, so they need no portal. `presentation="auto"` makes them sheets on small touch screens (`docs/popups.md`); check the sheet styling at 360px when using it.
-- Add each newly migrated component to the `migrated` list in `lib/ui-sdk-integration.test.tsx`.
+- Add each newly migrated component to the `migrated` list in `src/lib/ui-sdk-integration.test.tsx`.
 
 ### Performance
 
@@ -67,7 +82,7 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 
 ### Installable
 
-`registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens and easings listed in `lib/theme-tokens.ts`. Other utilities defined in `src/globals.css` (`animate-*`, `label`, `stagger-in`) stay in site code. A new primitive also needs its re-export in `components/ui/`. Other steps: README "Add a component".
+`registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens and easings listed in `src/lib/theme-tokens.ts`. Other utilities defined in `src/globals.css` (`animate-*`, `label`, `stagger-in`) stay in site code. A new primitive also needs its re-export in `src/components/ui/`. Other steps: README "Add a component".
 
 ### Done means
 
@@ -99,7 +114,7 @@ When one thing becomes another (collapsed → expanded, loading → loaded, idle
 - Motion `layout`/`layoutId` with `spring`; `layout="position"` on text so it does not stretch.
 - Cross-fade the contents while the frame changes shape. A skeleton has the footprint of the content that replaces it.
 - A shared highlight slides between tabs, segments and filters.
-- `components/site/quick-view-morph.ts` is the reference for a large surface. A component that arrives by morph does not play its entrance again at hand-over.
+- `src/components/site/quick-view-morph.ts` is the reference for a large surface. A component that arrives by morph does not play its entrance again at hand-over.
 
 ### Smooth
 
