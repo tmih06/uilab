@@ -6,7 +6,6 @@
 import { Pressable } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import { ArrowUpRight, BookOpenText } from "@phosphor-icons/react";
-import { MotionConfig, motion } from "motion/react";
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
@@ -18,7 +17,6 @@ import {
   shellHeader,
 } from "@/components/ui/surface";
 import { Tooltip } from "@/components/ui/tooltip-hint";
-import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 export type Source = {
@@ -230,9 +228,18 @@ function SourcePanel({
   onOpen?: (s: Source) => void;
 }) {
   const { sources, claims = [] } = data;
+  const sourceIndexes = new Map(sources.map((source, index) => [source.id, index]));
+  const citedBySource = new Map<string, Array<(typeof claims)[number]>>();
+  for (const claim of claims) {
+    for (const sourceId of claim.sourceIds) {
+      const cited = citedBySource.get(sourceId) ?? [];
+      cited.push(claim);
+      citedBySource.set(sourceId, cited);
+    }
+  }
   const groups = Object.entries(
-    sources.reduce<Record<string, Array<Source>>>((acc, s) => {
-      (acc[domainOf(s.url)] ??= []).push(s);
+    sources.reduce<Record<string, Array<Source>>>((acc, source) => {
+      (acc[domainOf(source.url)] ??= []).push(source);
       return acc;
     }, {}),
   ).sort((a, b) => b[1].length - a[1].length);
@@ -248,11 +255,11 @@ function SourcePanel({
       />
       <Panel className="flex flex-col gap-3 p-1.5">
         {groups.map(([domain, items], g) => (
-          <motion.section
+          <section
             key={domain}
             aria-label={domain}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0, transition: { ...enter, delay: g * 0.04 } }}
+            style={{ transitionDelay: `${g * 40}ms` }}
+            className="transition-[opacity,translate] duration-200 ease-ui-out motion-reduce:delay-0 starting:translate-y-1.5 starting:opacity-0 motion-reduce:starting:translate-y-0"
           >
             <h4 className="flex items-center gap-2 px-2.5 pt-1.5 pb-1 text-xs text-muted-foreground">
               <Favicon url={items[0].url} className="size-4 text-[0.5625rem]" />
@@ -261,8 +268,8 @@ function SourcePanel({
             </h4>
             <ul className="flex flex-col">
               {items.map((s) => {
-                const n = sources.indexOf(s);
-                const cited = claims.filter((c) => c.sourceIds.includes(s.id));
+                const n = sourceIndexes.get(s.id) ?? 0;
+                const cited = citedBySource.get(s.id) ?? [];
                 return (
                   <li key={s.id}>
                     <a
@@ -312,7 +319,7 @@ function SourcePanel({
                 );
               })}
             </ul>
-          </motion.section>
+          </section>
         ))}
       </Panel>
     </Shell>
@@ -342,15 +349,13 @@ function SourceListLoaded({
 }) {
   return (
     <Labels.Provider value={useLabels("source-list", defaultLabels, labels)}>
-      <MotionConfig reducedMotion="user">
-        <div className={cn("w-full max-w-xl", className)}>
-          {variant === "panel" ? (
-            <SourcePanel data={data} onOpen={onOpen} />
-          ) : (
-            <Footnotes data={data} onOpen={onOpen} />
-          )}
-        </div>
-      </MotionConfig>
+      <div className={cn("w-full max-w-xl", className)}>
+        {variant === "panel" ? (
+          <SourcePanel data={data} onOpen={onOpen} />
+        ) : (
+          <Footnotes data={data} onOpen={onOpen} />
+        )}
+      </div>
     </Labels.Provider>
   );
 }

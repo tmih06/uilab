@@ -11,6 +11,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -163,23 +164,6 @@ const GAP = 6; // px between a cell and its tooltip
 const STEPS = [1, 2, 3, 4, 6, 8, 12, 24, 48];
 const EMPTY: DeliveryBucket = { attempts: 0, failed: 0 };
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured, so ticks and the tooltip use the real size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560] as const;
-}
-
 type Active = {
   r: number;
   c: number;
@@ -247,7 +231,7 @@ function DeliveryHeatmapLoaded({
   const summaryId = useId();
   const [inner, setInner] = useState<DeliveryRange>(defaultRange);
   const range = rangeProp ?? inner;
-  const [wrapRef, width] = useWidth();
+  const [wrapRef, width] = useElementWidth(560);
   const gridRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState({ w: 150, h: 46 });

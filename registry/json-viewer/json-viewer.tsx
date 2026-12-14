@@ -16,10 +16,11 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconButton, Pressable } from "@/components/ui/action-button";
 import { CodeBlock } from "@/components/ui/code-block";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
-import { skeleton, scrolling } from "@/lib/recipes";
+import { isKeyOf } from "@/lib/component-utils";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type JsonValue =
@@ -102,15 +103,6 @@ type Node = {
   depth: number;
   parent: string | null;
 };
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const isBranch = (v: JsonValue): v is Array<JsonValue> | { [k: string]: JsonValue } =>
   v !== null && typeof v === "object";
 
@@ -513,10 +505,6 @@ function JsonViewerLoaded({
 }
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<p>`. */
-function TextLine({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn(skeleton, className)} />;
-}
-
 // Deterministic nesting and widths — branches open and close like real JSON,
 // but every line is blank, so there is nothing to mistake for a copyable value.
 const depths = [0, 1, 2, 2, 1, 2, 3, 1];
@@ -553,7 +541,7 @@ function JsonViewerSkeleton({
       <ShellHeader
         icon={BracketsCurly}
         title={title}
-        subtitle={<TextLine className="h-3 w-32" />}
+        subtitle={<SkeletonLine className="h-3 w-32" />}
         aside={aside}
       />
       {view === "raw" ? (

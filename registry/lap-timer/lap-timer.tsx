@@ -6,9 +6,10 @@
 import { useLabels } from "@/components/ui/i18n";
 import { Timer } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { prefixSums, round, sum, useElementWidth } from "@/lib/component-utils";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -105,9 +106,15 @@ const defaultLabels: LapTimerLabels = {
 
 const MAX_DIAL = 288;
 const DIALS = [10, 15, 20, 30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600];
+const TICKS = Array.from({ length: 60 }, (_, i) => i);
 
-const round = (n: number) => Math.round(n * 100) / 100;
-const sum = (xs: Array<number>) => xs.reduce((a, b) => a + b, 0);
+const polar = (angle: number, radius: number, ox: number, oy: number) => {
+  const rad = ((angle - 90) * Math.PI) / 180;
+  return [
+    round(ox + radius * Math.cos(rad)),
+    round(oy + radius * Math.sin(rad)),
+  ] as const;
+};
 
 /** 41.8 → "00:41.8" */
 function clock(seconds: number) {
@@ -124,23 +131,6 @@ function signed(delta: number) {
     return "±0.0";
   }
   return `${d < 0 ? "−" : "+"}${Math.abs(d).toFixed(1)}`;
-}
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the dial draws once at its real size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? MAX_DIAL, width !== null] as const;
 }
 
 /**
@@ -179,7 +169,7 @@ function LapTimerLoaded({
   elapsed: number;
 }) {
   const labels = useLabels("lap-timer", defaultLabels, labelOverrides);
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(MAX_DIAL);
   const [hover, setHover] = useState<string | null>(null);
 
   const best = bestLap ?? sum(sectors.map((s) => s.best));
@@ -215,10 +205,6 @@ function LapTimerLoaded({
   const sub = { x: c, y: round(c - R * 0.36), r: round(R * 0.2) };
 
   const deg = (t: number) => (t / turn) * 360;
-  const polar = (a: number, r: number, ox = c, oy = c) => {
-    const rad = ((a - 90) * Math.PI) / 180;
-    return [round(ox + r * Math.cos(rad)), round(oy + r * Math.sin(rad))] as const;
-  };
   const arc = (a0: number, a1: number, r: number, ox = c, oy = c) => {
     const end = Math.min(a1, a0 + 359.9);
     const [x0, y0] = polar(a0, r, ox, oy);
@@ -227,21 +213,32 @@ function LapTimerLoaded({
   };
 
   // One arc per started sector; a small gap keeps neighbours apart.
-  const arcs = sectors.flatMap((s, i) => {
-    const start = sum(sectors.slice(0, i).map((x) => x.split ?? 0));
-    const length = s.split ?? (i === currentIndex ? inSector : 0);
-    if (length <= 0) {
-      return [];
-    }
-    const a0 = deg(start);
-    const a1 = deg(start + length);
-    const gap = s.split !== undefined && a1 - a0 > 4 ? 1.2 : 0;
-    const state = s.split === undefined ? "live" : s.split < s.best ? "faster" : "slower";
-    return [{ id: s.id, d: arc(a0 + (i ? gap : 0), a1 - gap, R - ring / 2), state }];
-  });
+  const arcs = useMemo(() => {
+    const degAt = (time: number) => (time / turn) * 360;
+    const arcAt = (a0: number, a1: number, r: number) => {
+      const end = Math.min(a1, a0 + 359.9);
+      const [x0, y0] = polar(a0, r, c, c);
+      const [x1, y1] = polar(end, r, c, c);
+      return `M${x0} ${y0}A${r} ${r} 0 ${end - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+    };
+    const starts = prefixSums(sectors.map((s) => s.split ?? 0));
+    return sectors.flatMap((s, i) => {
+      const start = starts[i];
+      const length = s.split ?? (i === currentIndex ? inSector : 0);
+      if (length <= 0) {
+        return [];
+      }
+      const a0 = degAt(start);
+      const a1 = degAt(start + length);
+      const gap = s.split !== undefined && a1 - a0 > 4 ? 1.2 : 0;
+      const state =
+        s.split === undefined ? "live" : s.split < s.best ? "faster" : "slower";
+      return [{ id: s.id, d: arcAt(a0 + (i ? gap : 0), a1 - gap, R - ring / 2), state }];
+    });
+  }, [sectors, currentIndex, inSector, turn, R, c]);
 
   const hand = deg(now);
-  const ticks = Array.from({ length: 60 }, (_, i) => i);
+  const ticks = TICKS;
   const subFrac = current
     ? inSector / Math.max(current.best, 0.001)
     : started
@@ -332,9 +329,9 @@ function LapTimerLoaded({
                   d={(() => {
                     const a = deg(best);
                     const w = (4 / (R + 8)) * (180 / Math.PI);
-                    const [x0, y0] = polar(a, R + 1);
-                    const [x1, y1] = polar(a - w, R + 8);
-                    const [x2, y2] = polar(a + w, R + 8);
+                    const [x0, y0] = polar(a, R + 1, c, c);
+                    const [x1, y1] = polar(a - w, R + 8, c, c);
+                    const [x2, y2] = polar(a + w, R + 8, c, c);
                     return `M${x0} ${y0}L${x1} ${y1}L${x2} ${y2}Z`;
                   })()}
                   strokeLinejoin="round"
@@ -347,8 +344,8 @@ function LapTimerLoaded({
               {ticks.map((i) => {
                 const major = i % (60 / count) === 0;
                 const a = i * 6;
-                const [x1, y1] = polar(a, tickOut);
-                const [x2, y2] = polar(a, tickOut - (major ? 8 : 4));
+                const [x1, y1] = polar(a, tickOut, c, c);
+                const [x2, y2] = polar(a, tickOut - (major ? 8 : 4), c, c);
                 const lit = started && a <= hand;
                 return (
                   <line
@@ -373,7 +370,7 @@ function LapTimerLoaded({
               })}
               {Array.from({ length: count }, (_, k) => {
                 const v = ((k + 1) * turn) / count;
-                const [x, y] = polar((360 * (k + 1)) / count, numR);
+                const [x, y] = polar((360 * (k + 1)) / count, numR, c, c);
                 return (
                   <text
                     key={k}

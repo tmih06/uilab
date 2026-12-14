@@ -6,9 +6,10 @@
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Hexagon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -114,15 +115,6 @@ export type HexDensityLabels = {
     count: string,
   ) => string;
 };
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const SQRT3 = Math.sqrt(3);
 const COLUMNS = 26;
 const TOP = 20;
@@ -132,26 +124,6 @@ const STEPS = [0.2, 0.36, 0.54, 0.76, 1];
 
 // Trig floats differ between server and client in the last digits; two
 // decimals keep the markup identical.
-const round = (n: number) => Math.round(n * 100) / 100;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560, width !== null] as const;
-}
-
 /** Pointy-top hex grid: pixel position → the cell whose centre is nearest. */
 function locate(px: number, py: number, r: number) {
   const dx = SQRT3 * r;
@@ -261,7 +233,7 @@ function HexDensityLoaded({
   const count = (n: number) => labels.count(n, String(n));
   const countLocal = (n: number) => labels.count(n, n.toLocaleString(locale));
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(560);
   const [active, setActive] = useState<string | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 

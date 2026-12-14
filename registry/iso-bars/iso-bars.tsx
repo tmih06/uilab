@@ -6,9 +6,10 @@
 import { useLabels } from "@/components/ui/i18n";
 import { Cube } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -99,15 +100,7 @@ const backPalette = [
   "#30b0c7",
 ];
 const frontPalette = ["var(--warning)", "var(--negative)", "#b8862b", "#5e5ce6"];
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
+const EMPTY_SERIES: Array<IsoSeries> = [];
 /** Screen units per floor cell. The svg scales to its container. */
 const K = 40;
 /** Gap around a prism inside its cell, as a share of the cell. */
@@ -116,8 +109,6 @@ const INSET = 0.18;
 const ROW_V = { back: 0, front: 1.05 };
 const PLATE = 0.35;
 const THICK = 5;
-
-const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Isometric projection: u runs along periods, v toward the viewer, h up. */
 const iso = (u: number, v: number, h: number) =>
@@ -132,24 +123,6 @@ const compact = (n: number) =>
     : Math.abs(n) >= 1000
       ? `${+(n / 1000).toFixed(1)}k`
       : `${+n.toFixed(1)}`;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560, width !== null] as const;
-}
 
 type Colored = IsoSeries & { color: string };
 
@@ -218,7 +191,7 @@ function totalOf(series: Array<Colored>, i: number) {
 function IsoBarsLoaded({
   labels,
   back,
-  front: inputFront = [],
+  front: inputFront = EMPTY_SERIES,
   title,
   subtitle,
   aside,
@@ -230,95 +203,119 @@ function IsoBarsLoaded({
   labels: Array<string>;
   back: Array<IsoSeries>;
 }) {
-  const front = inputFront ?? [];
+  const front = inputFront ?? EMPTY_SERIES;
   const text = useLabels("iso-bars", defaultLabels, strings);
   const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(560);
   const [active, setActive] = useState<{ row: IsoRow; index: number } | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
   const n = labels.length;
-  const rows: Array<{ row: IsoRow; series: Array<Colored> }> = [
-    {
-      row: "back" as const,
-      series: back.map((s, i) => ({
-        ...s,
-        color: s.color ?? backPalette[i % backPalette.length],
-      })),
-    },
-    {
-      row: "front" as const,
-      series: front.map((s, i) => ({
-        ...s,
-        color: s.color ?? frontPalette[i % frontPalette.length],
-      })),
-    },
-  ].filter((r) => r.series.length);
-  const rowNames = rows.map((r) => r.row);
-  const depth = (rowNames.includes("front") ? ROW_V.front : 0) + 1;
-
-  const peak = Math.max(
-    1,
-    ...rows.flatMap((r) => labels.map((_, i) => totalOf(r.series, i))),
+  const rows = useMemo<Array<{ row: IsoRow; series: Array<Colored> }>>(
+    () =>
+      [
+        {
+          row: "back" as const,
+          series: back.map((s, i) => ({
+            ...s,
+            color: s.color ?? backPalette[i % backPalette.length],
+          })),
+        },
+        {
+          row: "front" as const,
+          series: front.map((s, i) => ({
+            ...s,
+            color: s.color ?? frontPalette[i % frontPalette.length],
+          })),
+        },
+      ].filter((r) => r.series.length),
+    [back, front],
   );
-  // Taller plots for longer floors, so prisms keep their proportions.
-  const maxH = Math.min(Math.max((n + depth) * K * 0.4, 140), 280);
+  const rowNames = useMemo(() => rows.map((r) => r.row), [rows]);
+  const {
+    prismByKey,
+    drawOrder,
+    plate,
+    depth,
+    minX,
+    minY,
+    vbW,
+    vbH,
+    fontSize,
+    labelEvery,
+  } = useMemo(() => {
+    const depth = (rowNames.includes("front") ? ROW_V.front : 0) + 1;
+    const peak = Math.max(
+      1,
+      ...rows.flatMap((r) => labels.map((_, i) => totalOf(r.series, i))),
+    );
+    // Taller plots for longer floors, so prisms keep their proportions.
+    const maxH = Math.min(Math.max((n + depth) * K * 0.4, 140), 280);
 
-  const prisms: Array<Prism> = rows.flatMap(({ row, series }) =>
-    labels.map((_, index) => {
-      let h = 0;
-      const segments = series.map((s) => {
-        const h0 = h;
-        h += (Math.max(0, s.values[index] ?? 0) / peak) * maxH;
-        return { series: s, h0, h1: h };
-      });
-      return {
-        row,
-        index,
-        u0: index + INSET,
-        u1: index + 1 - INSET,
-        v0: ROW_V[row] + INSET,
-        v1: ROW_V[row] + 1 - INSET,
-        segments,
-        total: totalOf(series, index),
-        height: h,
-      };
-    }),
-  );
-  // Painter's order: farther from the viewer first.
-  const drawOrder = [...prisms].sort((a, b) => a.u0 + a.v0 - (b.u0 + b.v0));
+    const prisms: Array<Prism> = rows.flatMap(({ row, series }) =>
+      labels.map((_, index) => {
+        let h = 0;
+        const segments = series.map((s) => {
+          const h0 = h;
+          h += (Math.max(0, s.values[index] ?? 0) / peak) * maxH;
+          return { series: s, h0, h1: h };
+        });
+        return {
+          row,
+          index,
+          u0: index + INSET,
+          u1: index + 1 - INSET,
+          v0: ROW_V[row] + INSET,
+          v1: ROW_V[row] + 1 - INSET,
+          segments,
+          total: totalOf(series, index),
+          height: h,
+        };
+      }),
+    );
+    // Painter's order: farther from the viewer first.
+    const drawOrder = [...prisms].sort((a, b) => a.u0 + a.v0 - (b.u0 + b.v0));
 
-  // Fit the viewBox around the plate, the tallest prism tops and the labels.
-  const plate = [
-    iso(-PLATE, -PLATE, 0),
-    iso(n + PLATE, -PLATE, 0),
-    iso(n + PLATE, depth + PLATE, 0),
-    iso(-PLATE, depth + PLATE, 0),
-  ] as const;
-  const tops = prisms.map((p) => iso(p.u0, p.v0, p.height)[1]);
-  const minY = Math.min(plate[0][1], ...tops) - 8;
-  const maxX = plate[1][0] + 4;
-  // Labels keep their screen size, so the room they need left of the first
-  // one depends on the scale, which depends on that room. Solve for it.
-  const labelX = iso(0.5, depth + PLATE + 0.2, 0)[0];
-  const labelPx = Math.max(0, ...labels.map((l) => l.length)) * 6.2 + 4;
-  const fitW = Math.max(width, labelPx + 120);
-  const minX = Math.min(
-    plate[3][0] - 4,
-    (labelX * fitW - labelPx * maxX) / (fitW - labelPx),
-  );
-  const vbW = round(maxX - minX);
-  const scale = fitW / vbW;
-  // Keep text at 10px on screen and thin labels out when periods get close.
-  const fontSize = round(10 / scale);
-  const maxY = plate[2][1] + THICK + fontSize * 1.6;
-  const vbH = round(maxY - minY);
-  const labelEvery = Math.max(1, Math.ceil(24 / (K * scale)));
+    // Fit the viewBox around the plate, the tallest prism tops and the labels.
+    const plate = [
+      iso(-PLATE, -PLATE, 0),
+      iso(n + PLATE, -PLATE, 0),
+      iso(n + PLATE, depth + PLATE, 0),
+      iso(-PLATE, depth + PLATE, 0),
+    ] as const;
+    const tops = prisms.map((p) => iso(p.u0, p.v0, p.height)[1]);
+    const minY = Math.min(plate[0][1], ...tops) - 8;
+    const maxX = plate[1][0] + 4;
+    // Labels keep their screen size, so the room they need left of the first
+    // one depends on the scale, which depends on that room. Solve for it.
+    const labelX = iso(0.5, depth + PLATE + 0.2, 0)[0];
+    const labelPx = Math.max(0, ...labels.map((l) => l.length)) * 6.2 + 4;
+    const fitW = Math.max(width, labelPx + 120);
+    const minX = Math.min(
+      plate[3][0] - 4,
+      (labelX * fitW - labelPx * maxX) / (fitW - labelPx),
+    );
+    const vbW = round(maxX - minX);
+    const scale = fitW / vbW;
+    // Keep text at 10px on screen and thin labels out when periods get close.
+    const fontSize = round(10 / scale);
+    const maxY = plate[2][1] + THICK + fontSize * 1.6;
+    return {
+      prismByKey: new Map(prisms.map((p) => [`${p.row}:${p.index}`, p])),
+      drawOrder,
+      plate,
+      depth,
+      minX,
+      minY,
+      vbW,
+      vbH: round(maxY - minY),
+      fontSize,
+      labelEvery: Math.max(1, Math.ceil(24 / (K * scale))),
+    };
+  }, [rows, rowNames, labels, n, width]);
 
-  const find = (row: IsoRow, index: number) =>
-    prisms.find((p) => p.row === row && p.index === index);
-  const current = active ? find(active.row, active.index) : undefined;
+  const current = active ? prismByKey.get(`${active.row}:${active.index}`) : undefined;
 
   const select = (next: { row: IsoRow; index: number } | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);

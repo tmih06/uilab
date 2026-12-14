@@ -10,6 +10,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell } from "@/components/ui/surface";
+import { useControllable } from "@/lib/component-utils";
 import { enter, exit as leave, spring as slide } from "@/lib/motion-tokens";
 import { bareInput, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -145,21 +146,6 @@ export const formatTokens = (n: number) =>
   n < 1000 ? `${n}` : `${(n / 1000).toFixed(n < 100_000 ? 1 : 0)}k`;
 
 /** Controlled when `value` is passed, otherwise keeps its own state. */
-function useControllable<T>(
-  value: T | undefined,
-  onChange: ((v: T) => void) | undefined,
-  initial: T,
-) {
-  const [inner, setInner] = useState(initial);
-  const set = (next: T) => {
-    if (value === undefined) {
-      setInner(next);
-    }
-    onChange?.(next);
-  };
-  return [value ?? inner, set] as const;
-}
-
 type MenuItem = { key: string; label: string; detail: string; run: () => void };
 
 export function AgentComposer({

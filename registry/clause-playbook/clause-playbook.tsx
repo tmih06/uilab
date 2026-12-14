@@ -23,6 +23,7 @@ import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { clamp } from "@/lib/component-utils";
 import { CSS_EASE_IN_OUT, enter, exit } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
 import { popup } from "@/lib/recipes";
@@ -188,8 +189,6 @@ const HATCH =
   "repeating-linear-gradient(-45deg, color-mix(in oklab, var(--foreground) 24%, transparent) 0 1.5px, transparent 1.5px 4.5px)";
 const DOTTED =
   "linear-gradient(to bottom, currentColor 0 2px, transparent 2px 4px) 0 0 / 1px 4px repeat-y";
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Percentile of `value` in the market: share of contracts below it, ties counted half. */
 export function marketPercentile(distribution: Array<ClauseBucket>, value: number) {

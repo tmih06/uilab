@@ -24,6 +24,7 @@ import {
   ShellHeader,
   shellHeader,
 } from "@/components/ui/surface";
+import { isKeyOf } from "@/lib/component-utils";
 import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -166,15 +167,6 @@ const LabelsContext = createContext<{ labels: EvalResultsLabels; locale: string 
   labels: defaultLabels,
   locale: "en-US",
 });
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const COLS = 12;
 
 const statuses: Record<

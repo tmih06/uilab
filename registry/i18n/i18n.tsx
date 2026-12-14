@@ -38,7 +38,11 @@ export function useLabels<T extends object>(
   overrides?: Partial<T>,
 ): T {
   const { messages } = useContext(I18nContext);
-  return { ...defaults, ...messages?.[component], ...overrides };
+  const translated = messages?.[component];
+  return useMemo(
+    () => ({ ...defaults, ...translated, ...overrides }),
+    [defaults, translated, overrides],
+  );
 }
 
 /** The nearest provider's language and strings, if there is one. */

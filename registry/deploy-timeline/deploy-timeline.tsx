@@ -24,6 +24,7 @@ import { Button, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { round, useElementWidth } from "@/lib/component-utils";
 import { enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -259,7 +260,6 @@ const MIN_DIP = 12; // a 38-minute rollback on a two-week axis still needs to be
 const REVEAL = 1.5;
 const REVEAL_EASE = [0.3, 0.1, 0.2, 1] as const;
 
-const round = (n: number) => Math.round(n * 100) / 100;
 // String and number are checked first, so the `Date` case needs no runtime
 // test at all: well-typed callers can only pass a Date there.
 const ms = (v: Date | string | number) =>
@@ -277,23 +277,6 @@ function signed(delta: number) {
 }
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560, width !== null] as const;
-}
 
 /** Walks the deploys in order and works out what was live when. */
 function analyze(deploys: Array<Deploy>, threshold: number | undefined, now: number) {
@@ -429,7 +412,7 @@ function DeployTimelineLoaded({
       }).format(date));
   const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(560);
   const [hovered, setHovered] = useState<string | null>(null);
   const [ownSelected, setOwnSelected] = useState<string | null>(null);
   const playIntro = intro && !reduce;

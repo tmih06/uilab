@@ -6,9 +6,10 @@
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ChartScatter } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { circlePath, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -80,24 +81,6 @@ function baseLabels(unit: string): DotHistogramLabels {
   };
 }
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 520, width !== null] as const;
-}
-
 function quantile(sorted: Array<number>, q: number) {
   if (!sorted.length) {
     return 0;
@@ -134,42 +117,68 @@ function DotHistogramLoaded({
   className,
 }: Omit<DotHistogramProps, "values" | "loading"> & { values: Array<number> }) {
   const locale = useLocale(localeProp);
-  const labels = useLabels("dot-histogram", baseLabels(unit), labelOverrides);
+  const defaults = useMemo(() => baseLabels(unit), [unit]);
+  const labels = useLabels("dot-histogram", defaults, labelOverrides);
   const count = (n: number) => labels.count(n, String(n));
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(520);
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
-  const sorted = [...values].sort((a, b) => a - b);
-  const median = quantile(sorted, 0.5);
-  const p95 = quantile(sorted, 0.95);
-  const top = Math.max(sorted.at(-1) ?? 1, threshold ? threshold * 1.04 : 0) || 1;
-  // Put the threshold on a column edge, so no column is half flagged.
-  const size =
-    threshold && threshold < top
-      ? threshold / Math.max(1, Math.round((binCount * threshold) / top))
-      : top / binCount;
+  const { bins, size, median, p95, per, plotH, mid, flagged, filled } = useMemo(() => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const median = quantile(sorted, 0.5);
+    const p95 = quantile(sorted, 0.95);
+    const top = Math.max(sorted.at(-1) ?? 1, threshold ? threshold * 1.04 : 0) || 1;
+    // Put the threshold on a column edge, so no column is half flagged.
+    const size =
+      threshold && threshold < top
+        ? threshold / Math.max(1, Math.round((binCount * threshold) / top))
+        : top / binCount;
 
-  const bins: Array<DotHistogramBin> = Array.from({ length: binCount }, (_, i) => ({
-    from: i * size,
-    to: (i + 1) * size,
-    count: 0,
-    flagged: threshold !== undefined && i * size >= threshold - size / 1000,
-  }));
-  for (const v of values) {
-    bins[Math.min(Math.floor(v / size), binCount - 1)].count++;
-  }
+    const bins: Array<DotHistogramBin> = Array.from({ length: binCount }, (_, i) => ({
+      from: i * size,
+      to: (i + 1) * size,
+      count: 0,
+      flagged: threshold !== undefined && i * size >= threshold - size / 1000,
+    }));
+    for (const v of values) {
+      bins[Math.min(Math.floor(v / size), binCount - 1)].count++;
+    }
 
-  const peak = Math.max(1, ...bins.map((b) => b.count));
-  // Tall columns switch to one dot per group so the chart keeps its height.
-  const per = Math.max(1, Math.ceil(peak / MAX_ROWS));
-  const rows = Math.ceil(peak / per);
-  const plotH = Math.max(rows, 6) * STEP + STEP;
-  const mid = plotH / 2;
+    const peak = Math.max(1, ...bins.map((b) => b.count));
+    // Tall columns switch to one dot per group so the chart keeps its height.
+    const per = Math.max(1, Math.ceil(peak / MAX_ROWS));
+    const rows = Math.ceil(peak / per);
+    const plotH = Math.max(rows, 6) * STEP + STEP;
+    return {
+      bins,
+      size,
+      median,
+      p95,
+      per,
+      plotH,
+      mid: plotH / 2,
+      flagged: values.filter((v) => threshold !== undefined && v >= threshold).length,
+      filled: bins.flatMap((b, i) => (b.count ? [i] : [])),
+    };
+  }, [values, threshold, binCount]);
   const colW = width / binCount;
   const x = (v: number) => (v / (binCount * size)) * width;
-  const flagged = values.filter((v) => threshold !== undefined && v >= threshold).length;
+  const dotPaths = useMemo(
+    () =>
+      bins.map((bin, i) => {
+        const dots = Math.ceil(bin.count / per);
+        const cx = (i + 0.5) * colW;
+        const radius = Math.min(R, colW * 0.38);
+        return Array.from({ length: dots }, (_, k) => {
+          const side = k % 2 ? 1 : -1;
+          const ring = Math.ceil(k / 2);
+          return circlePath(cx, mid + side * ring * STEP, radius);
+        }).join(" ");
+      }),
+    [bins, per, colW, mid],
+  );
 
   const activeBin = active === null ? null : bins[active];
 
@@ -182,7 +191,6 @@ function DotHistogramLoaded({
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    const filled = bins.flatMap((b, i) => (b.count ? [i] : []));
     if (!filled.length) {
       return;
     }
@@ -263,11 +271,9 @@ function DotHistogramLoaded({
               )}
 
               {bins.map((bin, i) => {
-                const dots = Math.ceil(bin.count / per);
-                const cx = (i + 0.5) * colW;
                 return (
                   <motion.g
-                    key={i}
+                    key={`${bin.from}-${bin.to}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{
@@ -284,18 +290,7 @@ function DotHistogramLoaded({
                         fromKeyboard && "duration-0",
                       )}
                     >
-                      {Array.from({ length: dots }, (_, k) => {
-                        const side = k % 2 ? 1 : -1;
-                        const ring = Math.ceil(k / 2);
-                        return (
-                          <circle
-                            key={k}
-                            cx={cx}
-                            cy={mid + side * ring * STEP}
-                            r={Math.min(R, colW * 0.38)}
-                          />
-                        );
-                      })}
+                      <path d={dotPaths[i]} />
                     </g>
                   </motion.g>
                 );
@@ -451,7 +446,8 @@ function DotHistogramSkeleton({
   labels: labelOverrides,
   className,
 }: Omit<DotHistogramProps, "loading">) {
-  const labels = useLabels("dot-histogram", baseLabels(unit), labelOverrides);
+  const defaults = useMemo(() => baseLabels(unit), [unit]);
+  const labels = useLabels("dot-histogram", defaults, labelOverrides);
   const columns = Math.max(binCount, 1);
   // Stale samples decide only how tall the plot reserve is; their distribution
   // is never drawn. First-time loads use the tallest layout the chart can take.

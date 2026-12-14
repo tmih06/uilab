@@ -37,6 +37,7 @@ import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
+import { circlePath, clamp, useElementWidth } from "@/lib/component-utils";
 import { EASE_IN_OUT, enter, exit, instant, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -291,8 +292,6 @@ function isElement(value: EventTarget | null): value is Element {
   return value !== null && "closest" in value;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-
 // Fire-and-forget clipboard write; the copy affordance confirms either way.
 const write = async (text: string) => {
   try {
@@ -342,23 +341,6 @@ const finished = (a: MessageAttempt) => a.status === "delivered" || a.status ===
 
 function latencyOf(e: MessageEvent) {
   return e.latencyMs ?? e.attempts.findLast((a) => finished(a) && a.ms !== undefined)?.ms;
-}
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured, so the dots draw once at their real size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 600, width !== null] as const;
 }
 
 /** Start of the newest run of failing buckets that reaches the live edge. */
@@ -438,7 +420,7 @@ function MessageLogLoaded({
   const t = useLabels("message-log", defaultLabels, labelOverrides);
   const count = (n: number) => n.toLocaleString(locale);
   const uid = useId();
-  const [chart, width, measured] = useWidth();
+  const [chart, width, measured] = useElementWidth(600);
   // Narrow cards keep dots apart by showing fewer buckets, in steps of 15.
   const fit = Math.max(Math.floor(width / 6 / 15) * 15, 15);
   const buckets = useMemo(
@@ -952,22 +934,30 @@ function MessageLogLoaded({
                           exit={{ opacity: 0, x: (i - 1) * colW }}
                           transition={spring}
                         >
-                          {Array.from({ length: dotRows }, (_, k) => {
-                            const tone = k < ok ? "ok" : k < ok + fail ? "fail" : "empty";
+                          <path
+                            d={Array.from(
+                              { length: Math.max(dotRows - ok - fail, 0) },
+                              (_, k) =>
+                                circlePath(
+                                  colW / 2,
+                                  LANE + dotsH - 2 - PITCH / 2 - (ok + fail + k) * PITCH,
+                                  r * 0.55,
+                                ),
+                            ).join(" ")}
+                            className="fill-foreground/15"
+                          />
+                          {Array.from({ length: ok + fail }, (_, k) => {
+                            const tone = k < ok ? "ok" : "fail";
                             return (
                               <circle
                                 key={k}
                                 cx={colW / 2}
                                 cy={LANE + dotsH - 2 - PITCH / 2 - k * PITCH}
-                                r={tone === "empty" ? r * 0.55 : r}
+                                r={r}
                                 className={cn(
                                   "transition-[fill,opacity] duration-200 ease-ui-out",
-                                  tone === "ok"
-                                    ? "fill-brand"
-                                    : tone === "fail"
-                                      ? "fill-negative"
-                                      : "fill-foreground/15",
-                                  tone !== "empty" && !inside && "opacity-45",
+                                  tone === "ok" ? "fill-brand" : "fill-negative",
+                                  !inside && "opacity-45",
                                 )}
                               />
                             );

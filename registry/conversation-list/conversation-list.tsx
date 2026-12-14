@@ -18,14 +18,7 @@ import {
   MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Menu } from "@/components/ui/action-menu";
 import type { MenuGroup, MenuItem } from "@/components/ui/action-menu";
@@ -34,6 +27,7 @@ import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Spinner } from "@/components/ui/loader";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
+import { useHydrated } from "@/lib/component-utils";
 import { enter, exit } from "@/lib/motion-tokens";
 import { fieldClasses } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -187,14 +181,6 @@ const ORDER: Array<ConversationGroup> = [
 // Day groups depend on the viewer's time zone, which prerendered HTML can't know.
 // Until hydration finishes everything unpinned sits under "Recent", so server and
 // first client render match; the real groups appear right after.
-const noop = () => () => {};
-const useHydrated = () =>
-  useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  );
-
 export function ConversationList({
   data,
   loading = false,

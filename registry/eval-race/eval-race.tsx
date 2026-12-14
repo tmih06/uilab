@@ -13,7 +13,7 @@ import {
   useTransform,
   useVelocity,
 } from "motion/react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import {
   IconTile,
@@ -22,6 +22,7 @@ import {
   ShellHeader,
   shellHeader,
 } from "@/components/ui/surface";
+import { isKeyOf, plural, round, sum, useElementWidth } from "@/lib/component-utils";
 import { spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -96,17 +97,6 @@ export type EvalRaceLabels = {
   ) => string;
   status: (name: string, final: boolean) => string;
 };
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 const defaultLabels: EvalRaceLabels = {
   loading: "Loading eval race",
   subtitle: (models, cases) => `${plural(models, "model")} · ${cases} cases`,
@@ -196,25 +186,7 @@ type Standing = EvalRacer & {
 };
 
 const ROW = 40;
-const round = (n: number) => Math.round(n * 100) / 100;
-const sum = (xs: Array<number> = []) => xs.reduce((a, b) => a + b, 0);
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured, so the track draws once at its real size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 400, width !== null] as const;
-}
-
+const defaultTime = (seconds: number) => `${seconds.toFixed(1)}s`;
 /** Stadium-shaped track: two straights and two half circles around (mid, cy). */
 function stadium(width: number, height: number, margin: number) {
   const r = (height - 2 * margin) / 2;
@@ -321,7 +293,7 @@ function EvalRaceLoaded({
   subtitle,
   layout = "race",
   status,
-  formatTime = (s) => `${s.toFixed(1)}s`,
+  formatTime = defaultTime,
   locale: localeProp,
   labels: labelOverrides,
   onSelect,
@@ -335,14 +307,25 @@ function EvalRaceLoaded({
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
   const laps = Math.max(Math.ceil(total / perLap), 1);
-  const standings = rankRacers(racers, total, perLap, formatTime, t);
+  const standings = useMemo(
+    () => rankRacers(racers, total, perLap, formatTime, t),
+    [racers, total, perLap, formatTime, t],
+  );
+  const standingsById = useMemo(
+    () => new Map(standings.map((s) => [s.id, s])),
+    [standings],
+  );
   const leader = standings[0];
   const second = standings[1];
   const final = status ? status === "final" : standings.every((s) => s.done);
 
-  const fastest = standings
-    .filter((s) => s.best !== null)
-    .sort((a, b) => (a.best ?? 0) - (b.best ?? 0))[0];
+  const fastest = useMemo(
+    () =>
+      standings
+        .filter((s) => s.best !== null)
+        .sort((a, b) => (a.best ?? 0) - (b.best ?? 0))[0],
+    [standings],
+  );
 
   const margin = !second
     ? ""
@@ -396,7 +379,7 @@ function EvalRaceLoaded({
     select(standings[(keys[event.key] + n) % n].id, true);
   };
 
-  const focused = standings.find((s) => s.id === active);
+  const focused = active === null ? undefined : standingsById.get(active);
   const compact = layout === "standings";
 
   const headline = (
@@ -532,7 +515,7 @@ function EvalRaceLoaded({
               {racers.map((racer) => {
                 // rankRacers maps every racer into the standings, so this
                 // always finds one for real data.
-                const s = standings.find((x) => x.id === racer.id);
+                const s = standingsById.get(racer.id);
                 if (!s) {
                   return null;
                 }
@@ -886,7 +869,7 @@ function TrackView({
   className?: string;
 }) {
   const id = useId();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(400);
   const marker = mini ? 4.5 : width < 360 ? 9 : 10;
   const lane = mini ? 9 : width < 360 ? 20 : 24;
   const pad = Math.max(marker, lane / 2) + 2;

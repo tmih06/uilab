@@ -6,9 +6,10 @@
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Rows } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { circlePath, isKeyOf, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -77,39 +78,13 @@ const defaultLabels: MirrorStripsLabels = {
   perDot: (count) => `1 dot = ${count}`,
   instructions: (title) => `${title}. Use arrow keys to read columns.`,
 };
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const LEFT = 64;
 const RIGHT = 44;
 const STACK = 5;
 const ROW_GAP = 14;
 const AXIS = 22;
 const TOP = 22;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560, width !== null] as const;
-}
+const EMPTY_MARKS: Array<MirrorMark> = [];
 
 /**
  * Rows of dot strips with two series mirrored around a line, one above and
@@ -146,7 +121,7 @@ function MirrorStripsLoaded({
   series,
   title,
   subtitle,
-  marks: inputMarks = [],
+  marks: inputMarks = EMPTY_MARKS,
   onSelect,
   labels: labelOverrides,
   locale: localeProp,
@@ -156,10 +131,10 @@ function MirrorStripsLoaded({
   rows: Array<MirrorRow>;
 }) {
   const locale = useLocale(localeProp);
-  const marks = inputMarks ?? [];
+  const marks = inputMarks ?? EMPTY_MARKS;
   const labels = useLabels("mirror-strips", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(560);
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
@@ -178,7 +153,8 @@ function MirrorStripsLoaded({
   const cx = (i: number) => LEFT + (i + 0.5) * colW;
   const rowY = (i: number) => TOP + i * (rowH + ROW_GAP) + rowH / 2;
   const labelEvery = Math.max(1, Math.ceil(n / Math.max(Math.floor(plotW / 48), 1)));
-  const mark = active === null ? undefined : marks.find((m) => m.column === active);
+  const markByColumn = useMemo(() => new Map(marks.map((m) => [m.column, m])), [marks]);
+  const mark = active === null ? undefined : markByColumn.get(active);
 
   const select = (index: number | null, keyboard: boolean) => {
     setFromKeyboard(keyboard);
@@ -264,7 +240,7 @@ function MirrorStripsLoaded({
                   ...(active === null ? [] : [active]),
                 ]),
               ].map((column) => {
-                const pinned = marks.find((m) => m.column === column);
+                const pinned = markByColumn.get(column);
                 return (
                   <g key={column}>
                     <rect
@@ -343,29 +319,28 @@ function MirrorStripsLoaded({
                     </text>
 
                     {/* Empty slots, so the scale of each stack stays readable. */}
-                    {columns.map((_, ci) =>
-                      Array.from({ length: STACK * 2 }, (_, k) => {
-                        const ring = (k % STACK) + 1;
-                        const side = k < STACK ? -1 : 1;
-                        return (
-                          <circle
-                            key={`${ci}-${k}`}
-                            cx={cx(ci)}
-                            cy={y + side * (ring - 0.5) * step}
-                            r={r * 0.5}
-                            className="fill-foreground/[0.07]"
-                          />
-                        );
-                      }),
-                    )}
+                    <path
+                      d={columns
+                        .flatMap((_, ci) =>
+                          Array.from({ length: STACK * 2 }, (_, k) => {
+                            const ring = (k % STACK) + 1;
+                            const side = k < STACK ? -1 : 1;
+                            return circlePath(
+                              cx(ci),
+                              y + side * (ring - 0.5) * step,
+                              r * 0.5,
+                            );
+                          }),
+                        )
+                        .join(" ")}
+                      className="fill-foreground/[0.07]"
+                    />
 
                     {columns.map((_, ci) => {
                       const ups = Math.ceil((row.up[ci] ?? 0) / per);
                       const downs = Math.ceil((row.down[ci] ?? 0) / per);
                       const dim =
-                        active !== null &&
-                        active !== ci &&
-                        !marks.some((m) => m.column === ci);
+                        active !== null && active !== ci && !markByColumn.has(ci);
                       return (
                         <g
                           key={ci}
@@ -375,24 +350,18 @@ function MirrorStripsLoaded({
                             fromKeyboard && "duration-0",
                           )}
                         >
-                          {Array.from({ length: ups }, (_, k) => (
-                            <circle
-                              key={`u${k}`}
-                              cx={cx(ci)}
-                              cy={y - (k + 0.5) * step}
-                              r={r}
-                              style={{ fill: upColor }}
-                            />
-                          ))}
-                          {Array.from({ length: downs }, (_, k) => (
-                            <circle
-                              key={`d${k}`}
-                              cx={cx(ci)}
-                              cy={y + (k + 0.5) * step}
-                              r={r}
-                              style={{ fill: downColor }}
-                            />
-                          ))}
+                          <path
+                            d={Array.from({ length: ups }, (_, k) =>
+                              circlePath(cx(ci), y - (k + 0.5) * step, r),
+                            ).join(" ")}
+                            style={{ fill: upColor }}
+                          />
+                          <path
+                            d={Array.from({ length: downs }, (_, k) =>
+                              circlePath(cx(ci), y + (k + 0.5) * step, r),
+                            ).join(" ")}
+                            style={{ fill: downColor }}
+                          />
                         </g>
                       );
                     })}

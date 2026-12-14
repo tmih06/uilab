@@ -7,10 +7,11 @@ import { ToggleButton } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import { ChartBar, ChartDonut, ChartLine, ChartLineUp } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { prefixSums, sum, useElementWidth } from "@/lib/component-utils";
 import { EASE_IN_OUT, EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -103,24 +104,6 @@ function niceScale(value: number) {
   return { max: Math.ceil(value / step - 1e-9) * step, step };
 }
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 560, width !== null] as const;
-}
-
 export function ChartCard({ data, loading = false, skeleton, ...props }: ChartCardProps) {
   if (loading || data === null) {
     return <ChartCardSkeleton {...props} data={data} skeleton={skeleton} />;
@@ -145,16 +128,27 @@ function ChartCardLoaded({
   const labels = useLabels("chart-card", defaultLabels, labelOverrides);
   const uid = useId().replaceAll(":", "");
   const reduce = useReducedMotion();
-  const [ref, width, measured] = useWidth();
+  const [ref, width, measured] = useElementWidth(560);
   const [hidden, setHidden] = useState<Array<string>>([]);
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 
-  const series = data.series.map((s, i) => ({
-    ...s,
-    color: s.color ?? palette[i % palette.length],
-  }));
-  const visible = series.filter((s) => !hidden.includes(s.id));
+  const series = useMemo(
+    () =>
+      data.series.map((s, i) => ({
+        ...s,
+        color: s.color ?? palette[i % palette.length],
+      })),
+    [data.series],
+  );
+  const visible = useMemo(
+    () => series.filter((s) => !hidden.includes(s.id)),
+    [series, hidden],
+  );
+  const seriesIndex = useMemo(
+    () => new Map(series.map((s, index) => [s.id, index])),
+    [series],
+  );
   const donut = type === "donut";
   const count = donut ? visible.length : data.labels.length;
 
@@ -192,7 +186,10 @@ function ChartCardLoaded({
 
   const innerW = Math.max(width - PAD.left - PAD.right, 40);
   const innerH = H - PAD.top - PAD.bottom;
-  const { max, step } = niceScale(Math.max(0, ...visible.flatMap((s) => s.values)));
+  const { max, step } = useMemo(
+    () => niceScale(Math.max(0, ...visible.flatMap((s) => s.values))),
+    [visible],
+  );
   const y = (v: number) => PAD.top + innerH - (v / max) * innerH;
   const band = innerW / Math.max(data.labels.length, 1);
   const x = (i: number) =>
@@ -200,7 +197,26 @@ function ChartCardLoaded({
     (type === "bar"
       ? band * (i + 0.5)
       : (innerW * i) / Math.max(data.labels.length - 1, 1));
-  const ticks = Array.from({ length: Math.round(max / step) + 1 }, (_, i) => i * step);
+  const ticks = useMemo(
+    () => Array.from({ length: Math.round(max / step) + 1 }, (_, i) => i * step),
+    [max, step],
+  );
+  const lineShapes = useMemo(() => {
+    if (type === "bar") {
+      return new Map<string, { line: string; area: string }>();
+    }
+    const xAt = (i: number) =>
+      PAD.left + (innerW * i) / Math.max(data.labels.length - 1, 1);
+    const yAt = (v: number) => PAD.top + innerH - (v / max) * innerH;
+    return new Map(
+      visible.map((s) => {
+        const points = s.values.map((v, i) => [xAt(i), yAt(v)] as const);
+        const line = points.map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`).join("");
+        const area = `${line}L${xAt(points.length - 1)},${yAt(0)}L${xAt(0)},${yAt(0)}Z`;
+        return [s.id, { line, area }];
+      }),
+    );
+  }, [visible, data.labels.length, innerW, innerH, max, type]);
   const labelEvery = Math.ceil(data.labels.length / Math.max(Math.floor(innerW / 56), 1));
 
   const summary = donut
@@ -415,7 +431,7 @@ function ChartCardLoaded({
                           Math.max(visible.length, 1);
                         return visible.map((s, j) => {
                           const v = s.values[i] ?? 0;
-                          const index = series.findIndex((t) => t.id === s.id);
+                          const index = seriesIndex.get(s.id) ?? 0;
                           return (
                             <motion.rect
                               key={`${s.id}-${i}`}
@@ -443,11 +459,8 @@ function ChartCardLoaded({
                         });
                       })
                     : visible.map((s) => {
-                        const points = s.values.map((v, i) => [x(i), y(v)] as const);
-                        const line = points
-                          .map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`)
-                          .join("");
-                        const area = `${line}L${x(points.length - 1)},${y(0)}L${x(0)},${y(0)}Z`;
+                        const shape = lineShapes.get(s.id) ?? { line: "", area: "" };
+                        const { line, area } = shape;
                         return (
                           <g key={s.id}>
                             {type === "area" && (
@@ -458,7 +471,7 @@ function ChartCardLoaded({
                                   initial={{ d: area }}
                                   animate={{ d: area }}
                                   transition={{ duration: 0.4, ease: EASE_IN_OUT }}
-                                  fill={`url(#${uid}-fill-${series.findIndex((t) => t.id === s.id)})`}
+                                  fill={`url(#${uid}-fill-${seriesIndex.get(s.id) ?? 0})`}
                                 />
                               </g>
                             )}
@@ -638,8 +651,6 @@ function ChartCardSkeleton({
   );
 }
 
-const sum = (values: Array<number>) => values.reduce((n, v) => n + v, 0);
-
 function TooltipRows({
   title,
   rows,
@@ -682,13 +693,17 @@ function Donut({
   instant: boolean;
   onHover: (index: number) => void;
 }) {
-  const total = sum(series.map((s) => sum(s.values))) || 1;
+  const { total, starts, totals } = useMemo(() => {
+    const totals = series.map((s) => sum(s.values));
+    const total = sum(totals) || 1;
+    const r = 78;
+    const c = 2 * Math.PI * r;
+    const starts = prefixSums(totals.map((value) => (value / total) * c));
+    return { total, starts, totals };
+  }, [series]);
   const r = 78;
   const c = 2 * Math.PI * r;
   const gap = series.length > 1 ? 2 : 0;
-  const starts = series.map((_, i) =>
-    series.slice(0, i).reduce((n, s) => n + (sum(s.values) / total) * c, 0),
-  );
 
   return (
     <g>
@@ -715,7 +730,7 @@ function Donut({
       </text>
       <g transform={`translate(${width / 2}, 110) rotate(-90)`}>
         {series.map((s, i) => {
-          const share = sum(s.values) / total;
+          const share = totals[i] / total;
           const length = Math.max(share * c - gap, 0);
           const start = starts[i];
           return (

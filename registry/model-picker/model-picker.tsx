@@ -31,6 +31,7 @@ import { tintFor } from "@/components/ui/agent-avatar";
 import { Kbd } from "@/components/ui/key-hint";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
+import { useControllable } from "@/lib/component-utils";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { bareInput, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -189,21 +190,6 @@ function isNode(value: EventTarget | null): value is Node {
 /** Structural check for HTML elements; `instanceof` is realm-dependent and disallowed. */
 function isHTMLElement(value: Element | null): value is HTMLElement {
   return value !== null && "offsetTop" in value;
-}
-
-function useControllable<T>(
-  value: T | undefined,
-  onChange: ((v: T) => void) | undefined,
-  initial: T,
-) {
-  const [inner, setInner] = useState(initial);
-  const set = (next: T) => {
-    if (value === undefined) {
-      setInner(next);
-    }
-    onChange?.(next);
-  };
-  return [value === undefined ? inner : value, set] as const;
 }
 
 const defaultCost = (usd: number) =>

@@ -6,9 +6,10 @@
 import { useLabels } from "@/components/ui/i18n";
 import { Polygon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -91,41 +92,10 @@ const MAX_R = 124;
 const MIN_R = 48;
 const TIP = 196;
 const palette = ["var(--brand)", "#1a9e8c", "#bf5af2", "#b8862b"];
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
-const round = (n: number) => Math.round(n * 100) / 100;
-
 // Rough text widths at 12px, so labels can be fitted before they render.
 const sansW = (s: string) => s.length * 6.3;
 const WRAP = 84;
 const monoW = (s: string) => s.length * 7.3;
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  // null until measured: the chart draws once at its real width, so entrance
-  // animations don't tween from a guessed size.
-  const [width, setWidth] = useState<number | null>(null);
-  const [rtl, setRtl] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) {
-      return;
-    }
-    setRtl(getComputedStyle(el).direction === "rtl");
-    setWidth(el.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width ?? 400, width !== null, rtl] as const;
-}
 
 /**
  * A polygon over a handful of axes on a fixed scale. One filled series, an
@@ -168,7 +138,7 @@ function RadarChartLoaded({
   const labels = useLabels("radar-chart", defaultLabels, labelOverrides);
   const reduce = useReducedMotion();
   const id = useId();
-  const [ref, width, measured, rtl] = useWidth();
+  const [ref, width, measured, rtl] = useElementWidth(400, "self");
   const [active, setActive] = useState<number | null>(null);
   const [fromKeyboard, setFromKeyboard] = useState(false);
 

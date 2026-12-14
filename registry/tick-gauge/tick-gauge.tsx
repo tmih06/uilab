@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { round } from "@/lib/component-utils";
 import { CSS_EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
@@ -60,8 +61,6 @@ const INNER = 78;
 
 /** Angle in degrees for a 0..1 position along the arc. */
 const angle = (t: number) => -SWEEP / 2 + SWEEP * t;
-
-const round = (n: number) => Math.round(n * 100) / 100;
 
 const polar = (deg: number, r: number) => {
   const a = ((deg - 90) * Math.PI) / 180;

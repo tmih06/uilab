@@ -7,16 +7,10 @@ import { Button } from "@/components/ui/action-button";
 import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ArrowDown, Sparkle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import {
-  Fragment,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { Panel, Shell } from "@/components/ui/surface";
+import { useHydrated } from "@/lib/component-utils";
 import { enter, exit } from "@/lib/motion-tokens";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -118,14 +112,6 @@ function dayLabel(iso: string, locale: string, labels: ChatThreadLabels) {
 
 // Day boundaries depend on the viewer's time zone, which prerendered HTML can't
 // know: until hydration they're computed in UTC so both renders agree.
-const noop = () => () => {};
-const useHydrated = () =>
-  useSyncExternalStore(
-    noop,
-    () => true,
-    () => false,
-  );
-
 export function ChatThread({
   data,
   loading = false,

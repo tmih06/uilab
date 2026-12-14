@@ -21,6 +21,7 @@ import {
   instant,
   spring,
 } from "@/lib/motion-tokens";
+import { isKeyOf, plural } from "@/lib/component-utils";
 import { legendRow } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
@@ -220,15 +221,6 @@ function point(r: number, deg: number) {
 
 /** Hebrew or Arabic letters, or a right-to-left mark. */
 const RTL_TEXT = /[\u0590-\u08ff\u200f]/;
-
-/** Narrow an arbitrary string to a key the dictionary actually has. */
-function isKeyOf<T extends object>(
-  key: string,
-  dict: T,
-): key is Extract<keyof T, string> {
-  return Object.hasOwn(dict, key);
-}
-
 const n2 = (v: number) => Math.round(v * 100) / 100;
 
 function arc(r: number, from: number, to: number) {
@@ -254,8 +246,6 @@ function sector(r0: number, r1: number, to: number) {
 }
 
 const short = (name: string) => (name.length > 13 ? `${name.slice(0, 12)}…` : name);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 const defaultLabels: RenewalRingsLabels = {
   loading: "Loading renewals",
   title: "Renewals",

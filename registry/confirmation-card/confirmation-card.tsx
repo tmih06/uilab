@@ -16,13 +16,12 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RollingNumber } from "@/components/ui/rolling-number";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit, spring } from "@/lib/motion-tokens";
-import { skeleton } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type ConfirmationItem = {
@@ -430,10 +429,6 @@ function Done({
 }
 
 /** Skeleton line for spots where a `<div>` would be invalid HTML, like inside the header's `<h3>`. */
-function TextLine({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn(skeleton, className)} />;
-}
-
 // Deterministic variation, so rows don't all end at the same edge.
 const labelWidths = ["w-32", "w-28", "w-36", "w-24"];
 
@@ -454,8 +449,8 @@ function ConfirmationCardSkeleton({
     <Shell className={cn("max-w-md", className)}>
       <ShellHeader
         icon={SealCheck}
-        title={<TextLine className="h-4 w-40" />}
-        subtitle={<TextLine className="h-3 w-28" />}
+        title={<SkeletonLine className="h-4 w-40" />}
+        subtitle={<SkeletonLine className="h-3 w-28" />}
       />
       <SkeletonGroup label={labels.loading}>
         <Panel>
