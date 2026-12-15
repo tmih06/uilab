@@ -106,10 +106,11 @@ const readTabStored = () => {
   }
 };
 
-const codeBlock = cn(
-  scrolling.x,
-  "w-full rounded-xl bg-tint px-3 py-2 font-mono text-[0.6875rem] leading-snug text-muted-foreground",
-);
+// Snippets wrap inside the block instead of scrolling sideways: in the
+// narrow panel a horizontal scrollbar is easy to miss, and a clipped
+// line reads as broken. The copy buttons still hand over the exact text.
+const codeBlock =
+  "w-full rounded-xl bg-tint px-3 py-1.5 font-mono text-[0.6875rem] leading-tight whitespace-pre-wrap [overflow-wrap:anywhere] text-muted-foreground";
 
 /** A tab's glyph; labels shrink to these alone when the panel is narrow. */
 function tabIcon(tab: { id: string; kind: string }) {
@@ -256,7 +257,7 @@ export function PlaygroundPanel({
               className={cn(
                 scrolling.y,
                 "min-h-0 px-4 [grid-area:1/1]",
-                tab.kind === "theme" ? "py-2" : "py-4",
+                tab.kind === "theme" || tab.kind === "usage" ? "py-2" : "py-4",
               )}
             >
               {tab.kind === "controls" && (
@@ -428,7 +429,7 @@ export function PlaygroundPanel({
                 </div>
               )}
               {tab.kind === "usage" && (
-                <div className="flex flex-col items-start gap-2">
+                <div className="flex flex-col items-start gap-1">
                   <CopyButton
                     label="Copy usage"
                     labels={{ copyValue: (label) => label }}

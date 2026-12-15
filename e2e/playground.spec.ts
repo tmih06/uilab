@@ -3,6 +3,9 @@ import type { Page } from "@playwright/test";
 
 /** The usage snippet block; the theme-tokens block follows it in the tab. */
 const usageSnippet = (page: Page) => page.locator("#playground pre").first();
+/** The theme-tokens block in the Usage tab (it carries the `--radius` lines). */
+const themeTokensBlock = (page: Page) =>
+  page.locator("#playground pre", { hasText: "--radius:" });
 import {
   demoArea,
   expectCleanBrowser,
@@ -581,6 +584,50 @@ test("style choices tune the demo stage only, persist, and reset", async ({ page
   await expect(page.locator("#playground pre").last()).toContainText("--radius:");
   await expect(page.locator("#playground pre").last()).toContainText("--brand:");
   await expect(panel.getByRole("button", { name: "Copy theme tokens" })).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
+test("theme tokens are one declaration per line and never clip sideways", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+
+  // Mono carries the longest single declaration (the font stack).
+  await panel.getByRole("tab", { name: "Theme", exact: true }).click();
+  await panel.getByRole("radio", { name: "Mono", exact: true }).click();
+  await panel.getByRole("tab", { name: "Usage", exact: true }).click();
+
+  const tokens = themeTokensBlock(page);
+  await expect(tokens).toBeVisible();
+  const lines = ((await tokens.textContent()) ?? "").split("\n");
+  for (const line of lines) {
+    if (line.includes(";")) {
+      expect(line).toMatch(/^ {2}[^;]+;$/);
+    }
+  }
+  expect(lines).toContain("  --radius: 0.5rem;");
+  expect(lines).toContain("  --radius-2xl: 1rem;");
+
+  // Every snippet block fits its own width: wrapped, never cut off.
+  const fits = () =>
+    page
+      .locator("#playground pre")
+      .evaluateAll((blocks) =>
+        blocks.every((block) => block.scrollWidth <= block.clientWidth + 1),
+      );
+  await expect.poll(fits).toBe(true);
+
+  // Same at phone width, inside the bottom sheet.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await tokens.scrollIntoViewIfNeeded();
+  await expect.poll(fits).toBe(true);
+  const box = await tokens.boundingBox();
+  expect(box?.x ?? 9999).toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 9999)).toBeLessThanOrEqual(360);
   expectCleanBrowser(watch);
 });
 

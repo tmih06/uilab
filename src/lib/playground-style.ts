@@ -225,10 +225,15 @@ export function themeTokensSnippet(style: PlaygroundStyle): string {
   const brand = brandForHue(style.hue);
   const font =
     STYLE_FONTS.find((option) => option.value === style.font) ?? STYLE_FONTS[0];
-  // Radii pair onto two lines so the block stays compact in the Usage tab.
+  // One declaration per line: the block is read and pasted from the
+  // narrow Usage panel, where packed lines clip off the right edge.
   const root = [
-    `--radius: ${rem(radii.base)}; --radius-sm: ${rem(radii.sm)}; --radius-md: ${rem(radii.md)};`,
-    `--radius-lg: ${rem(radii.lg)}; --radius-xl: ${rem(radii.xl)}; --radius-2xl: ${rem(radii.x2l)};`,
+    `--radius: ${rem(radii.base)};`,
+    `--radius-sm: ${rem(radii.sm)};`,
+    `--radius-md: ${rem(radii.md)};`,
+    `--radius-lg: ${rem(radii.lg)};`,
+    `--radius-xl: ${rem(radii.xl)};`,
+    `--radius-2xl: ${rem(radii.x2l)};`,
     `--font-sans: ${font.stack};`,
   ];
   if (style.font === "mono") {
