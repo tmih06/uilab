@@ -1,10 +1,14 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
+  controlApplies,
   fallbackSnippet,
+  jsxAttribute,
+  jsxChild,
   pgBoolean,
   pgNumber,
   pgText,
   playgroundDefaults,
+  visibleControls,
 } from "./playground";
 import type { Control } from "./playground";
 import { getPlayground } from "@/components/docs/playground-registry";
@@ -48,6 +52,47 @@ describe("playground values", () => {
     });
     expect(snippet).toContain('tone: "positive"');
     expect(snippet).not.toContain("striped");
+  });
+
+  test("snippet attributes escape quotes, tags, braces and newlines", () => {
+    expect(jsxAttribute("label", "Agent name")).toBe(' label="Agent name"');
+    expect(jsxAttribute("label", 'Say "hi" <b>x</b>')).toBe(
+      ' label={"Say \\"hi\\" <b>x</b>"}',
+    );
+    expect(jsxAttribute("label", "a {b} & c\nd")).toBe(' label={"a {b} & c\\nd"}');
+    expect(jsxChild("Approve")).toBe("Approve");
+    expect(jsxChild('Say "hi"')).toBe('Say "hi"');
+    expect(jsxChild("<b>x</b>")).toBe('{"<b>x</b>"}');
+    expect(jsxChild("{draft}")).toBe('{"{draft}"}');
+    expect(jsxChild("line one\nline two")).toBe('{"line one\\nline two"}');
+  });
+
+  test("controls can declare the variants they apply to", () => {
+    const scoped: ReadonlyArray<Control> = [
+      ...controls,
+      {
+        key: "size",
+        label: "Size",
+        type: "segmented",
+        options: ["sm", "md"],
+        default: "md",
+        variants: ["Bars"],
+      },
+    ];
+    expect(controlApplies(scoped[3], "Bars")).toBe(true);
+    expect(controlApplies(scoped[3], "Segmented")).toBe(false);
+    expect(controlApplies(scoped[0], "Segmented")).toBe(true);
+    expect(visibleControls(scoped, "Segmented").map((c) => c.key)).toEqual([
+      "tone",
+      "striped",
+      "value",
+    ]);
+    const snippet = fallbackSnippet(
+      scoped,
+      { tone: "brand", striped: false, value: 40, size: "sm" },
+      "Segmented",
+    );
+    expect(snippet).toContain("Playground defaults");
   });
 
   test("wave-one components ship playground modules", () => {

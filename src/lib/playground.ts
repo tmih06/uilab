@@ -15,6 +15,12 @@ export type Control = {
   label: string;
   group?: string;
   description?: string;
+  /**
+   * The preview variants this control applies to. Omitted means every
+   * variant; otherwise the panel hides the control (and snippet builders
+   * leave it out) in the variants it does not apply to.
+   */
+  variants?: readonly string[];
 } & (
   | { type: "select" | "segmented"; options: ReadonlyArray<string>; default: string }
   | { type: "boolean"; default: boolean }
@@ -27,9 +33,27 @@ export type PlaygroundValues = Record<string, string | number | boolean>;
 /** What a `registry/<slug>/playground.ts` exports. */
 export type PlaygroundModule = {
   controls: ReadonlyArray<Control>;
-  /** Builds the copyable usage snippet from the live values. */
-  usage?: (values: PlaygroundValues) => string;
+  /**
+   * Builds the copyable usage snippet from the live values and the current
+   * preview variant (omitted when there is no variant context, in which case
+   * builders fall back to their default variant).
+   */
+  usage?: (values: PlaygroundValues, variant?: string) => string;
 };
+
+/** Whether a control applies to a variant; no variant list means it always does. */
+export function controlApplies(control: Control, variant?: string): boolean {
+  return !control.variants || variant === undefined || control.variants.includes(variant);
+}
+
+/** The controls to show for a variant. */
+export function visibleControls(
+  controls: ReadonlyArray<Control>,
+  variant?: string,
+): ReadonlyArray<Control> {
+  return controls.filter((control) => controlApplies(control, variant));
+}
+
 
 /** The starting values for a set of controls. */
 export function playgroundDefaults(controls: ReadonlyArray<Control>): PlaygroundValues {
@@ -70,6 +94,35 @@ export function pgNumber(
 export const capitalise = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 
+/** Characters that cannot sit raw in a JSX attribute string or child text. */
+const needsJsxExpression = /[<>{}&\n\r]/;
+
+const isPlainAttribute = (value: string) =>
+  !value.includes('"') && !needsJsxExpression.test(value);
+
+const isPlainChild = (value: string) =>
+  !needsJsxExpression.test(value) && value.trim() === value && value !== "";
+
+/**
+ * A JSX attribute for a user-typed value, leading space included: plain
+ * values stay `name="value"`, values with quotes, tags, braces or newlines
+ * become `name={"value"}` (JSON escaping) so the snippet stays valid.
+ */
+export function jsxAttribute(name: string, value: string): string {
+  return isPlainAttribute(value)
+    ? ` ${name}="${value}"`
+    : ` ${name}={${JSON.stringify(value)}}`;
+}
+
+/**
+ * JSX child text for a user-typed value: plain text stays bare, anything
+ * with markup characters, braces, newlines or edge spaces becomes an
+ * expression container so it renders (and copies) exactly as typed.
+ */
+export function jsxChild(value: string): string {
+  return isPlainChild(value) ? value : `{${JSON.stringify(value)}}`;
+}
+
 /**
  * A truthful fallback snippet when a component gives no `usage` builder:
  * the values that differ from their defaults, as an object to spread.
@@ -77,8 +130,12 @@ export const capitalise = (value: string) =>
 export function fallbackSnippet(
   controls: ReadonlyArray<Control>,
   values: PlaygroundValues,
+  variant?: string,
 ): string {
-  const changed = controls.filter((control) => values[control.key] !== control.default);
+  const changed = controls.filter(
+    (control) =>
+      controlApplies(control, variant) && values[control.key] !== control.default,
+  );
   if (changed.length === 0) {
     return "// Playground defaults — change a control to see its value here.";
   }
