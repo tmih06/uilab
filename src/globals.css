@@ -525,6 +525,39 @@
       inset-inline-end: 34px !important;
     }
   }
+  /*
+   * The controls sit directly on the canvas, so the dot board fades out
+   * under their column at lg while the panel is open: fully clear behind
+   * the controls (22.5rem from the end edge, past their 340px column),
+   * fully dotted 30rem from the end, fading across the empty reserve
+   * between the demo and the controls. RTL flips the gradient.
+   */
+  @media (min-width: 1024px) {
+    .pg-dots-fade {
+      -webkit-mask-image: linear-gradient(
+        to right,
+        black calc(100% - 30rem),
+        transparent calc(100% - 22.5rem)
+      );
+      mask-image: linear-gradient(
+        to right,
+        black calc(100% - 30rem),
+        transparent calc(100% - 22.5rem)
+      );
+    }
+    html:dir(rtl) .pg-dots-fade {
+      -webkit-mask-image: linear-gradient(
+        to left,
+        black calc(100% - 30rem),
+        transparent calc(100% - 22.5rem)
+      );
+      mask-image: linear-gradient(
+        to left,
+        black calc(100% - 30rem),
+        transparent calc(100% - 22.5rem)
+      );
+    }
+  }
   html:not([data-uilab-hydrated]) .pg-controls-toggle {
     visibility: hidden;
   }

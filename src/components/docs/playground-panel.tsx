@@ -69,11 +69,12 @@ const readTabStored = () => {
 };
 
 /**
- * The playground's floating panel: the component's prop controls grouped
- * into tabs (one per `group`, "Component" by default) next to the universal
- * Preview and Usage tabs. The panel has a fixed height, so switching tabs
- * never resizes it; a tab that still overflows scrolls internally on the
- * thin themed scrollbar. Reset all stays pinned in the footer.
+ * The playground's controls, sitting directly on the stage canvas with no
+ * card behind them: the component's prop controls grouped into tabs (one
+ * per `group`, "Component" by default) next to the universal Preview and
+ * Usage tabs. The column has a fixed height, so switching tabs never
+ * resizes it; a tab that still overflows scrolls internally on the thin
+ * themed scrollbar. Reset all stays pinned in the footer.
  */
 export function PlaygroundPanel({
   name,
