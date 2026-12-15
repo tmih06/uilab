@@ -68,6 +68,7 @@ export const DEFAULT_GROUP = "Component";
 export const PREVIEW_TAB_ID = "preview";
 export const USAGE_TAB_ID = "usage";
 export const THEME_TAB_ID = "theme";
+export const SIZE_TAB_ID = "size";
 
 /** The group name a control belongs to. */
 export function controlGroupName(control: Control): string {
@@ -100,7 +101,12 @@ export function controlTabs(controls: ReadonlyArray<Control>): ReadonlyArray<Con
   for (const control of controls) {
     let label = controlGroupName(control);
     let id = tabIdForGroup(label);
-    if (id === PREVIEW_TAB_ID || id === USAGE_TAB_ID || id === THEME_TAB_ID) {
+    if (
+      id === PREVIEW_TAB_ID ||
+      id === USAGE_TAB_ID ||
+      id === THEME_TAB_ID ||
+      id === SIZE_TAB_ID
+    ) {
       label = DEFAULT_GROUP;
       id = tabIdForGroup(label);
     }

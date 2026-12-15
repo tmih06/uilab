@@ -4,6 +4,7 @@ import {
   ArrowCounterClockwise,
   CaretLeft,
   CaretRight,
+  Crosshair,
   DotsSixVertical,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
@@ -14,7 +15,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { getEntry } from "@/lib/catalog";
-import { Button } from "@/components/ui/action-button";
+import { Button, IconButton } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
@@ -30,6 +31,7 @@ import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { FpsMeter } from "./fps-meter";
 import { containNavigation } from "./contain-navigation";
+import { useInspectOverlay } from "./inspect-overlay";
 import { PlaygroundPanel } from "./playground-panel";
 import { getPlayground } from "./playground-registry";
 import { PreviewDemo } from "./preview-demo";
@@ -92,6 +94,14 @@ function scanStageResponsiveness(demo: HTMLElement) {
   }
   return { radius, brand };
 }
+
+/** Fine-pointer detection for hover surfaces (inspect overlay). */
+const subscribeFinePointer = (notify: () => void) => {
+  const query = window.matchMedia("(pointer: fine)");
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const readFinePointer = () => window.matchMedia("(pointer: fine)").matches;
 
 /** The stored style, read once after hydration. */
 const readStyleStored = () => {
@@ -320,6 +330,49 @@ export function ComponentPreview({
     };
   }, [slug, variant, language.code, run]);
 
+  // Inspect & resize overlay: on by default for fine pointers at lg+,
+  // toggled beside the FPS readout or with Alt+I.
+  const stagePanel = useRef<HTMLDivElement>(null);
+  const [inspectEnabled, setInspectEnabled] = useState(true);
+  const finePointer = useSyncExternalStore(
+    subscribeFinePointer,
+    readFinePointer,
+    () => false,
+  );
+  const inspect = useInspectOverlay({
+    panelRef: stagePanel,
+    demoRef: stage,
+    enabled: inspectEnabled && finePointer,
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        !event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.key.toLowerCase() !== "i"
+      ) {
+        return;
+      }
+      const active = document.activeElement;
+      if (active?.closest("input, textarea, select, [contenteditable='true']")) {
+        return;
+      }
+      event.preventDefault();
+      setInspectEnabled((value) => !value);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const { clearAll: clearInspect } = inspect;
+  useEffect(() => {
+    const frame = requestAnimationFrame(clearInspect);
+    return () => cancelAnimationFrame(frame);
+  }, [slug, clearInspect]);
+  const layoutTweaks = inspect.tweaks
+    .map((tweak) => `${tweak.path} ${tweak.classes.join(" ")}`)
+    .join("\n");
+
   const playground = getPlayground(slug);
   const controls = playground?.controls ?? [];
   const [values, setValues] = useState(() => playgroundDefaults(controls));
@@ -376,6 +429,7 @@ export function ComponentPreview({
     setReduced(false);
     setStageWidth(100);
     setStyle({ ...DEFAULT_STYLE });
+    inspect.clearAll();
     replay();
   };
 
@@ -435,7 +489,12 @@ export function ComponentPreview({
         className,
       )}
     >
-      <Panel className="relative isolate flex min-h-0 flex-1 overflow-hidden max-lg:rounded-b-none">
+      <Panel
+        ref={stagePanel}
+        className="relative isolate flex min-h-0 flex-1 overflow-hidden max-lg:rounded-b-none"
+        onPointerMove={inspect.onHoverMove}
+        onPointerLeave={inspect.onHoverLeave}
+      >
         {/* The dot board is its own layer so it can fade out under the
             controls column (pg-dots-fade) while the panel fill stays put. */}
         <div
@@ -477,8 +536,19 @@ export function ComponentPreview({
             />
           </div>
         </div>
-        <div dir="ltr" className="absolute start-4 bottom-4 z-20 hidden lg:block">
+        <div
+          dir="ltr"
+          className="absolute start-4 bottom-4 z-20 hidden items-center gap-1.5 lg:flex"
+        >
           <FpsMeter />
+          <IconButton
+            icon={Crosshair}
+            label="Inspect and resize"
+            tooltip="Inspect and resize (Alt+I)"
+            aria-pressed={inspectEnabled}
+            variant={inspectEnabled ? "raised" : "quiet"}
+            onClick={() => setInspectEnabled((value) => !value)}
+          />
         </div>
         <div
           role="separator"
@@ -499,6 +569,7 @@ export function ComponentPreview({
             <DotsSixVertical weight="bold" className="size-3.5" aria-hidden="true" />
           </span>
         </div>
+        {inspect.node}
       </Panel>
       <Button
         variant="raised"
@@ -575,6 +646,10 @@ export function ComponentPreview({
             onResetStyle={() => setStyle({ ...DEFAULT_STYLE })}
             themeSnippet={themeTokensSnippet(style)}
             responsive={responsive}
+            selection={inspect.selection}
+            onSizePatch={inspect.patchSelection}
+            onResetElement={inspect.resetSelection}
+            layoutTweaks={layoutTweaks}
             onResetAll={resetAll}
           />
         </div>
