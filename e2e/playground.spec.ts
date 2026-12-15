@@ -17,19 +17,24 @@ test("prop controls update the demo in place, and Reset all restores it", async 
   const watch = watchBrowser(page);
   await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
   await expect(demoArea(page).getByText("Agent name")).toBeVisible();
+  const panel = page.getByTestId("playground-controls");
 
-  await page.getByRole("textbox", { name: "Label" }).fill("Playground name");
+  // Field groups its controls: text on Content, the switch on State.
+  await panel.getByRole("textbox", { name: "Label" }).fill("Playground name");
   await expect(demoArea(page).getByText("Playground name")).toBeVisible();
+
+  await panel.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(page.locator("#playground pre")).toContainText('label="Playground name"');
 
-  await page.getByRole("switch", { name: "Disabled" }).click();
+  await panel.getByRole("tab", { name: "State", exact: true }).click();
+  await panel.getByRole("switch", { name: "Disabled" }).click();
   await expect(
     demoArea(page).getByRole("textbox", { name: "Playground name" }),
   ).toBeDisabled();
 
-  await page.getByRole("button", { name: "Reset all" }).click();
+  await panel.getByRole("button", { name: "Reset all" }).click();
   await expect(demoArea(page).getByText("Agent name")).toBeVisible();
-  await expect(page.getByRole("switch", { name: "Disabled" })).not.toBeChecked();
+  await expect(panel.getByRole("switch", { name: "Disabled" })).not.toBeChecked();
   expectCleanBrowser(watch);
 });
 
@@ -236,6 +241,183 @@ test("other docs pages keep their normal sidebar layout", async ({ page }) => {
   expectCleanBrowser(watch);
 });
 
+test("tabs group the controls, keep a fixed panel height, and remember the choice", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+
+  await expect(panel.getByText("Action Button")).toBeVisible();
+  for (const name of ["Content", "Style", "State", "Preview", "Usage"]) {
+    await expect(panel.getByRole("tab", { name, exact: true })).toBeVisible();
+  }
+  const contentTab = panel.getByRole("tab", { name: "Content", exact: true });
+  await expect(contentTab).toHaveAttribute("aria-selected", "true");
+  const panelBox = await panel.boundingBox();
+  const openHeight = panelBox?.height ?? 0;
+  expect(openHeight).toBeGreaterThan(0);
+
+  // The Usage tab carries the snippet and its copy button.
+  await panel.getByRole("tab", { name: "Usage", exact: true }).click();
+  await expect(page.locator("#playground pre")).toContainText("<Button");
+  await expect(panel.getByRole("button", { name: "Copy usage" })).toBeVisible();
+  // Reset all stays pinned in the footer on every tab.
+  await expect(panel.getByRole("button", { name: "Reset all" })).toBeVisible();
+  // Controls of other tabs are not reachable while Usage shows.
+  await expect(panel.getByRole("switch", { name: "Loading" })).toBeHidden();
+
+  await panel.getByRole("tab", { name: "Preview", exact: true }).click();
+  await expect(panel.getByRole("radio", { name: "English" })).toBeVisible();
+
+  // The panel does not change size when switching tabs.
+  expect((await panel.boundingBox())?.height).toBe(openHeight);
+
+  // Arrow keys move and select; Home/End jump to the first/last tab.
+  const usageTab = panel.getByRole("tab", { name: "Usage", exact: true });
+  await usageTab.focus();
+  await usageTab.press("ArrowLeft");
+  await expect(panel.getByRole("tab", { name: "Preview", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await panel.getByRole("tab", { name: "Preview", exact: true }).press("End");
+  await expect(usageTab).toHaveAttribute("aria-selected", "true");
+  await usageTab.press("Home");
+  await expect(contentTab).toHaveAttribute("aria-selected", "true");
+
+  // The choice persists across reloads…
+  await panel.getByRole("tab", { name: "State", exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem("uilab:playground-tab"))).toBe(
+    "state",
+  );
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(panel.getByRole("tab", { name: "State", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  // …and across components where the tab exists, else it falls back.
+  await gotoPage(page, "/components/text-morph", { waitUntil: "domcontentloaded" });
+  await expect(
+    panel.getByRole("tab", { name: "Component", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  expectCleanBrowser(watch);
+});
+
+test("no tab scrolls inside the panel at 1270x715, whatever the component", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  const panel = page.getByTestId("playground-controls");
+  for (const slug of ["action-button", "field", "text-field", "surface", "status-pill"]) {
+    await gotoPage(page, `/components/${slug}`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+    const tabs = await panel.getByRole("tab").allTextContents();
+    for (const name of tabs) {
+      await panel.getByRole("tab", { name: name.trim(), exact: true }).click();
+      const overflow = await page.evaluate(() => {
+        const selected = document.querySelector(
+          '[data-testid="playground-controls"] .pg-tabpanels [data-selected]',
+        );
+        return selected ? selected.scrollHeight - selected.clientHeight : 9999;
+      });
+      expect(overflow, `${slug} tab ${name.trim()}`).toBeLessThanOrEqual(1);
+    }
+  }
+  expectCleanBrowser(watch);
+});
+
+test("at 1024px the dock does not slide under the open controls panel", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+  await expect(panel).toBeVisible();
+
+  const rects = await page.evaluate(() => {
+    const panelBox = document
+      .querySelector('[data-testid="playground-controls"]')
+      ?.getBoundingClientRect();
+    const reset = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Reset",
+    );
+    const dockBox = reset?.parentElement?.getBoundingClientRect();
+    return { panel: panelBox, dock: dockBox };
+  });
+  expect(rects.panel).toBeTruthy();
+  expect(rects.dock).toBeTruthy();
+  const overlap =
+    (rects.dock?.right ?? 0) > (rects.panel?.left ?? Infinity) &&
+    (rects.dock?.left ?? Infinity) < (rects.panel?.right ?? 0) &&
+    (rects.dock?.bottom ?? 0) > (rects.panel?.top ?? Infinity) &&
+    (rects.dock?.top ?? Infinity) < (rects.panel?.bottom ?? 0);
+  expect(overlap).toBe(false);
+
+  // A real pointer click on the dock Reset lands (it replayed the demo).
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  expectCleanBrowser(watch);
+});
+
+test("a stored collapsed panel and tab apply before first paint, with no flash", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await page.addInitScript(() => {
+    localStorage.setItem("uilab:playground-controls", "closed");
+    localStorage.setItem("uilab:playground-tab", "usage");
+    const poll = () => {
+      const root = document.documentElement;
+      const panel = document.querySelector('[data-testid="playground-controls"]');
+      if (panel) {
+        const style = getComputedStyle(panel);
+        if (style.visibility !== "hidden" && panel.getBoundingClientRect().width > 0) {
+          root.dataset.pgPanelFlash = "true";
+        }
+      }
+      const panels = document.querySelector(".pg-tabpanels");
+      if (
+        !root.dataset.uilabHydrated &&
+        panels &&
+        getComputedStyle(panels).visibility !== "hidden"
+      ) {
+        root.dataset.pgTabFlash = "true";
+      }
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  await page.waitForTimeout(300);
+
+  const flashes = await page.evaluate(() => ({
+    panel: document.documentElement.dataset.pgPanelFlash,
+    tab: document.documentElement.dataset.pgTabFlash,
+  }));
+  expect(flashes.panel).toBeUndefined();
+  expect(flashes.tab).toBeUndefined();
+
+  const panel = page.getByTestId("playground-controls");
+  await expect(panel).toBeHidden();
+  await page.getByRole("button", { name: "Show controls" }).click();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("tab", { name: "Usage", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.locator("#playground pre")).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
 test("at 360px the stage stacks above the controls with no sideways scroll", async ({
   page,
 }) => {
@@ -258,4 +440,16 @@ test("at 360px the stage stacks above the controls with no sideways scroll", asy
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.innerWidth);
   expect(layout.controlsTop ?? 0).toBeGreaterThanOrEqual((layout.panelBottom ?? 0) - 8);
   expect(layout.controlsWidth ?? 0).toBeLessThanOrEqual(360);
+
+  const panel = page.getByTestId("playground-controls");
+  const tabsFit = await panel.evaluate((root) => {
+    const box = root.getBoundingClientRect();
+    return [...root.querySelectorAll('[role="tab"]')].every((tab) => {
+      const rect = tab.getBoundingClientRect();
+      return rect.right <= box.right + 1 && rect.left >= box.left - 1;
+    });
+  });
+  expect(tabsFit).toBe(true);
+  await panel.getByRole("tab", { name: "Usage", exact: true }).click();
+  await expect(page.locator("#playground pre")).toBeVisible();
 });
