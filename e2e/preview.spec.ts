@@ -143,7 +143,11 @@ test.describe("motion", () => {
 
     await page.getByRole("radio", { name: "Reduced" }).click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
-    await page.getByRole("radio", { name: "System" }).click();
+    // The panel's Theme group also has a "System"; Motion is the grouping that matters here.
+    await page
+      .getByRole("radiogroup", { name: "Motion" })
+      .getByRole("radio", { name: "System" })
+      .click();
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
     expectCleanBrowser(watch);
   });
