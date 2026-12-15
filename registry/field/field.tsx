@@ -100,6 +100,8 @@ export type FieldTriggerProps = React.ComponentProps<"button"> & {
   trailing?: React.ReactNode;
   /** Mutes the text, for a placeholder. */
   empty?: boolean;
+  /** Extra classes for the label span, like hiding it on small screens. */
+  labelClassName?: string;
 };
 
 /** A button shaped like a field, for controls that open something. */
@@ -108,6 +110,7 @@ export function FieldTrigger({
   icon,
   trailing,
   empty = false,
+  labelClassName,
   className,
   children,
   type = "button",
@@ -127,7 +130,7 @@ export function FieldTrigger({
       {...props}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <span className={cn("min-w-0 flex-1 truncate", labelClassName)}>{children}</span>
       {trailing}
     </button>
   );
