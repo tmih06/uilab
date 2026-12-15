@@ -13,21 +13,17 @@ import type {
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import { ThemeToggle } from "@/components/site/theme-toggle";
 import { getEntry } from "@/lib/catalog";
 import { Button } from "@/components/ui/action-button";
-import { Slider } from "@/components/ui/range-slider";
-import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { fallbackSnippet, playgroundDefaults } from "@/lib/playground";
-import { floating, scrolling } from "@/lib/recipes";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { FpsMeter } from "./fps-meter";
 import { containNavigation } from "./contain-navigation";
 import { PlaygroundPanel } from "./playground-panel";
-import type { StageBackground } from "./playground-panel";
 import { getPlayground } from "./playground-registry";
 import { PreviewDemo } from "./preview-demo";
 import { usePreviewLanguage } from "./preview-language";
@@ -59,15 +55,11 @@ const readControlsStored = () => {
   }
 };
 
-const backgroundOptions: Array<{ value: StageBackground; label: string }> = [
-  { value: "dots", label: "Dots" },
-  { value: "plain", label: "Plain" },
-];
-
 /**
  * The component playground: an edge-to-edge dotted stage with the controls
- * sitting directly on the canvas at the right, where they can slide away,
- * and a tool dock over the stage. Below lg the controls become a normal
+ * sitting directly on the canvas at the right, where they can slide away.
+ * The stage width is set only by the drag/keyboard separator; the preview
+ * theme lives in the Preview tab. Below lg the controls become a normal
  * block under the stage. Prop controls update the demo in place; variant
  * and language keep the morph.
  */
@@ -86,9 +78,8 @@ export function ComponentPreview({
   const [entrance, setEntrance] = useState(true);
   const stage = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const { theme, mode, setMode, toggle } = usePreviewTheme();
+  const { theme, mode, setMode } = usePreviewTheme();
   const [reduced, setReduced] = useForcedMotion();
-  const [background, setBackground] = useState<StageBackground>("dots");
   const [stageWidth, setStageWidth] = useState(100);
   // Server and first client render agree on open; a stored closed wins after mount.
   const storedControls = useSyncExternalStore(
@@ -168,7 +159,6 @@ export function ComponentPreview({
     resetLanguage();
     setMode("system");
     setReduced(false);
-    setBackground("dots");
     setStageWidth(100);
     replay();
   };
@@ -229,15 +219,13 @@ export function ComponentPreview({
       <Panel className="relative isolate flex min-h-[420px] flex-1 overflow-hidden lg:min-h-0">
         {/* The dot board is its own layer so it can fade out under the
             controls column (pg-dots-fade) while the panel fill stays put. */}
-        {background === "dots" && (
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute inset-0 dot-board",
-              controlsOpen && "pg-dots-fade",
-            )}
-          />
-        )}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute inset-0 dot-board",
+            controlsOpen && "pg-dots-fade",
+          )}
+        />
         <div
           className={cn(
             scrolling.y,
@@ -268,43 +256,6 @@ export function ComponentPreview({
         </div>
         <div dir="ltr" className="absolute start-4 bottom-4 z-20 hidden lg:block">
           <FpsMeter />
-        </div>
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3",
-            // Center the dock in the stage area left of the floating panel,
-            // so it never slides under it at narrow lg widths.
-            controlsOpen && "lg:pe-[362px]",
-          )}
-        >
-          <div
-            className={cn(
-              floating,
-              "pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full bg-surface-raised px-2 py-1.5",
-            )}
-          >
-            <div className="hidden lg:block">
-              <Slider
-                label="Stage width"
-                value={stageWidth}
-                defaultValue={100}
-                min={MIN_STAGE}
-                max={100}
-                step={5}
-                format={(value) => `${value}%`}
-                onValueChange={setStageWidth}
-                className="w-36"
-              />
-            </div>
-            <Segmented
-              label="Stage background"
-              options={backgroundOptions}
-              value={background}
-              onValueChange={(next) => setBackground(next)}
-            />
-            <ThemeToggle label="Toggle preview theme" onClick={toggle} />
-            <ResetButton run={run} onReset={replay} />
-          </div>
         </div>
         <div
           role="separator"
