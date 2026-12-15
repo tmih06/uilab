@@ -2,24 +2,26 @@
 
 import {
   ArrowCounterClockwise,
+  CaretLeft,
+  CaretRight,
   DotsSixVertical,
-  SidebarSimple,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type {
   CSSProperties,
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button } from "@/components/ui/action-button";
+import { Slider } from "@/components/ui/range-slider";
+import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, shellFrame } from "@/components/ui/surface";
-import { useDocsChrome } from "@/lib/docs-chrome";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { fallbackSnippet, playgroundDefaults } from "@/lib/playground";
-import { scrolling } from "@/lib/recipes";
+import { floating, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { FpsMeter } from "./fps-meter";
 import { containNavigation } from "./contain-navigation";
@@ -37,17 +39,35 @@ const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
   event.currentTarget.setPointerCapture(event.pointerId);
 };
 
-/** The smallest share of the stage column the demo area can shrink to. */
+/** The smallest share of the demo area the stage can shrink to. */
 const MIN_STAGE = 35;
-/** Controls panel width plus the gaps around it, in the basis calculation. */
-const CONTROLS_WIDTH = 346;
+/** Floating panel width plus its end inset and the gap before it. */
+const CONTROLS_RESERVED = 362;
+/** Stage scroll padding on each side at sm and up. */
+const STAGE_PADDING = 40;
+
+const CONTROLS_KEY = "uilab:playground-controls";
+
+/** The stored panel preference, read once after hydration. */
+const neverSubscribe = () => () => {};
+const readControlsStored = () => {
+  try {
+    return window.localStorage.getItem(CONTROLS_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const backgroundOptions: Array<{ value: StageBackground; label: string }> = [
+  { value: "dots", label: "Dots" },
+  { value: "plain", label: "Plain" },
+];
 
 /**
- * The component playground: the live demo on a stage at the left, controls
- * at the right, source and docs below (the detail page owns those). The
- * stage column can be dragged narrower to test container responsiveness;
- * prop controls update the demo in place, while variant and language keep
- * the morph and still remount.
+ * The component playground: an edge-to-edge stage with a floating controls
+ * panel on the right that can slide away, and a tool dock over the stage.
+ * Below lg the panel becomes a normal block under the stage. Prop controls
+ * update the demo in place; variant and language keep the morph.
  */
 export function ComponentPreview({
   slug,
@@ -58,7 +78,6 @@ export function ComponentPreview({
   variants: Array<string>;
   className?: string;
 }) {
-  const { sidebarOpen, toggleSidebar } = useDocsChrome();
   const [variant, setVariant] = useState(variants[0]);
   const { language, load, reset: resetLanguage } = usePreviewLanguage();
   const [run, setRun] = useState(0);
@@ -69,6 +88,22 @@ export function ComponentPreview({
   const [reduced, setReduced] = useForcedMotion();
   const [background, setBackground] = useState<StageBackground>("dots");
   const [stageWidth, setStageWidth] = useState(100);
+  // Server and first client render agree on open; a stored closed wins after mount.
+  const storedControls = useSyncExternalStore(
+    neverSubscribe,
+    readControlsStored,
+    () => null,
+  );
+  const [controlsOverride, setControlsOverride] = useState<boolean | null>(null);
+  const controlsOpen = controlsOverride ?? storedControls !== "closed";
+  const setControlsOpen = (next: boolean) => {
+    try {
+      window.localStorage.setItem(CONTROLS_KEY, next ? "open" : "closed");
+    } catch {
+      // Blocked storage keeps the preference for this session only.
+    }
+    setControlsOverride(next);
+  };
 
   const playground = getPlayground(slug);
   const controls = playground?.controls ?? [];
@@ -137,11 +172,14 @@ export function ComponentPreview({
     if (!box) {
       return;
     }
-    const available = box.width - 12 - CONTROLS_WIDTH;
+    const reserved = controlsOpen ? CONTROLS_RESERVED + STAGE_PADDING : STAGE_PADDING * 2;
+    const available = box.width - 12 - reserved;
     if (available <= 0) {
       return;
     }
-    setStageWidth(clampStage(((clientX - box.left - 6) / available) * 100));
+    setStageWidth(
+      clampStage(((clientX - box.left - 6 - STAGE_PADDING) / available) * 100),
+    );
   };
 
   const dragTo = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -166,25 +204,22 @@ export function ComponentPreview({
     }
   };
 
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a CSS custom property is not in CSSProperties
-  const stageBasis = {
-    "--stage-basis": `calc((100% - ${CONTROLS_WIDTH}px) * ${stageWidth / 100})`,
-  } as CSSProperties;
+  const handleStyle: CSSProperties = { insetInlineEnd: controlsOpen ? 356 : 34 };
+  const pillStyle: CSSProperties = { insetInlineEnd: controlsOpen ? 360 : 16 };
 
   return (
     <div
       ref={container}
       className={cn(
         shellFrame,
-        "flex flex-col gap-1.5 text-foreground lg:h-[calc(100dvh-4.75rem)] lg:min-h-[440px] lg:flex-row",
+        "relative flex flex-col gap-1.5 text-foreground lg:h-[calc(100dvh-4.75rem)] lg:min-h-[440px]",
         theme,
         className,
       )}
     >
       <Panel
-        style={stageBasis}
         className={cn(
-          "relative isolate flex min-h-[420px] overflow-hidden lg:min-h-0 lg:shrink-0 lg:[flex-basis:var(--stage-basis)]",
+          "relative isolate flex min-h-[420px] flex-1 overflow-hidden lg:min-h-0",
           background === "dots" && "dot-board",
         )}
       >
@@ -192,6 +227,7 @@ export function ComponentPreview({
           className={cn(
             scrolling.y,
             "flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
+            controlsOpen && "lg:pe-[362px]",
           )}
         >
           <div
@@ -201,7 +237,8 @@ export function ComponentPreview({
             data-testid="component-demo"
             data-motion={reduced ? "reduced" : undefined}
             data-entrance={entrance ? undefined : "off"}
-            className="m-auto flex w-full min-w-0 justify-center"
+            style={{ width: `${stageWidth}%` }}
+            className="m-auto flex min-w-0 justify-center"
             onClick={containNavigation}
           >
             <PreviewDemo
@@ -214,21 +251,32 @@ export function ComponentPreview({
             />
           </div>
         </div>
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
-          <div dir="ltr" className="pointer-events-auto">
-            <FpsMeter />
-          </div>
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <IconButton
-              icon={SidebarSimple}
-              iconWeight="bold"
-              label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
-              aria-pressed={sidebarOpen}
-              className="hidden lg:inline-flex"
-              onClick={toggleSidebar}
+        <div dir="ltr" className="absolute start-4 bottom-4 z-20 hidden lg:block">
+          <FpsMeter />
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full bg-surface-raised px-2 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+            <div className="hidden lg:block">
+              <Slider
+                label="Stage width"
+                value={stageWidth}
+                defaultValue={100}
+                min={MIN_STAGE}
+                max={100}
+                step={5}
+                format={(value) => `${value}%`}
+                onValueChange={setStageWidth}
+                className="w-36"
+              />
+            </div>
+            <Segmented
+              label="Stage background"
+              options={backgroundOptions}
+              value={background}
+              onValueChange={(next) => setBackground(next)}
             />
-            <ResetButton run={run} onReset={replay} />
             <ThemeToggle label="Toggle preview theme" onClick={toggle} />
+            <ResetButton run={run} onReset={replay} />
           </div>
         </div>
         <div
@@ -240,38 +288,60 @@ export function ComponentPreview({
           aria-valuenow={stageWidth}
           aria-valuetext={`Stage width ${stageWidth}%`}
           tabIndex={0}
+          style={handleStyle}
           onPointerDown={startDrag}
           onPointerMove={dragTo}
           onKeyDown={onHandleKey}
-          className="absolute inset-y-0 end-1.5 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center lg:flex"
+          className="absolute inset-y-0 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center lg:flex"
         >
           <span className="flex size-6 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_2px_3px_rgba(0,0,0,0.18)]">
             <DotsSixVertical weight="bold" className="size-3.5" aria-hidden="true" />
           </span>
         </div>
       </Panel>
-      <Panel className="flex min-h-0 flex-col lg:w-[340px] lg:shrink-0">
-        <PlaygroundPanel
-          controls={controls}
-          values={values}
-          onControlChange={onControlChange}
-          variants={variants}
-          variant={variant}
-          onVariantChange={onVariantChange}
-          languageCode={language.code}
-          onLanguageChange={onLanguageChange}
-          themeMode={mode}
-          onThemeModeChange={setMode}
-          reduced={reduced}
-          onMotionChange={onMotionChange}
-          stageBackground={background}
-          onStageBackgroundChange={setBackground}
-          stageWidth={stageWidth}
-          onStageWidthChange={setStageWidth}
-          snippet={snippet}
-          onResetAll={resetAll}
-        />
-      </Panel>
+      <Button
+        variant="raised"
+        aria-expanded={controlsOpen}
+        aria-label={controlsOpen ? "Hide controls" : "Show controls"}
+        onClick={() => setControlsOpen(!controlsOpen)}
+        style={pillStyle}
+        className="absolute top-5 z-40 hidden lg:inline-flex"
+      >
+        {controlsOpen ? (
+          <CaretRight weight="bold" className="size-3.5" aria-hidden="true" />
+        ) : (
+          <CaretLeft weight="bold" className="size-3.5" aria-hidden="true" />
+        )}
+        {controlsOpen ? "Hide controls" : "Show controls"}
+      </Button>
+      <div
+        data-testid="playground-controls"
+        className={cn(
+          "flex min-h-0 flex-col transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:inset-y-4 lg:end-4 lg:z-30 lg:w-[330px]",
+          controlsOpen
+            ? "lg:visible lg:translate-x-0"
+            : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
+        )}
+      >
+        <Panel className={cn(floating, "rounded-[1.375rem] lg:h-full")}>
+          <PlaygroundPanel
+            controls={controls}
+            values={values}
+            onControlChange={onControlChange}
+            variants={variants}
+            variant={variant}
+            onVariantChange={onVariantChange}
+            languageCode={language.code}
+            onLanguageChange={onLanguageChange}
+            themeMode={mode}
+            onThemeModeChange={setMode}
+            reduced={reduced}
+            onMotionChange={onMotionChange}
+            snippet={snippet}
+            onResetAll={resetAll}
+          />
+        </Panel>
+      </div>
     </div>
   );
 }
