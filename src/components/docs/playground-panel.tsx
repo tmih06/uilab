@@ -43,6 +43,7 @@ import {
   brandPresetId,
 } from "@/lib/playground-style";
 import type { PlaygroundStyle } from "@/lib/playground-style";
+import { MAX_PADDING_PX, MAX_SIZE_PX, clampPx } from "@/lib/inspect-box";
 import type { InspectSelection, SizePatch } from "./inspect-overlay";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -499,7 +500,9 @@ function SizeFields({
     setRaw(value);
     const parsed = Number.parseInt(value, 10);
     if (Number.isFinite(parsed) && parsed >= 0) {
-      onPatch({ [patchKey]: parsed });
+      const max =
+        patchKey === "width" || patchKey === "height" ? MAX_SIZE_PX : MAX_PADDING_PX;
+      onPatch({ [patchKey]: clampPx(parsed, max) });
     }
   };
   const field = (

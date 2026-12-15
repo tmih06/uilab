@@ -1142,6 +1142,20 @@ test("Size tab drafts follow stage drags, except while typing", async ({ page })
     .toBe(90);
   await widthField.blur();
   await expect(widthField).toHaveValue("90");
+
+  // Typed sizes clamp to sane bounds: 4000px for width, 200px padding.
+  await widthField.fill("99999");
+  await expect
+    .poll(async () => approve.evaluate((el) => el.getAttribute("style") ?? ""))
+    .toContain("width: 4000px");
+  await panel.getByLabel("Top", { exact: true }).fill("999");
+  await expect
+    .poll(async () => approve.evaluate((el) => el.getAttribute("style") ?? ""))
+    .toContain("padding-top: 200px");
+  await panel.getByRole("button", { name: "Reset element" }).click();
+  await expect
+    .poll(async () => approve.evaluate((el) => el.getAttribute("style") ?? ""))
+    .not.toContain("width");
   expectCleanBrowser(watch);
 });
 

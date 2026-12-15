@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  MAX_PADDING_PX,
+  MAX_SIZE_PX,
   boxFromRects,
+  clampPx,
   crumbPlacement,
   overrideClasses,
   paddingOverride,
@@ -34,6 +37,18 @@ describe("boxFromRects", () => {
         0,
       ).zoom,
     ).toBe(1);
+  });
+});
+
+describe("clampPx", () => {
+  it("clamps typed sizes into sane ranges", () => {
+    expect(MAX_SIZE_PX).toBe(4000);
+    expect(MAX_PADDING_PX).toBe(200);
+    expect(clampPx(99_999, MAX_SIZE_PX)).toBe(4000);
+    expect(clampPx(999, MAX_PADDING_PX)).toBe(200);
+    expect(clampPx(-5, MAX_SIZE_PX)).toBe(0);
+    expect(clampPx(12.6, MAX_PADDING_PX)).toBe(13);
+    expect(clampPx(200, MAX_SIZE_PX)).toBe(200);
   });
 });
 

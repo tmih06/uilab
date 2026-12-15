@@ -50,6 +50,15 @@ export function boxFromRects(
   };
 }
 
+/** Sane bounds for typed sizes in the Size tab. */
+export const MAX_SIZE_PX = 4000;
+export const MAX_PADDING_PX = 200;
+
+/** Clamp a typed size into [0, max], rounded to whole px. */
+export function clampPx(value: number, max: number): number {
+  return Math.min(max, Math.max(0, Math.round(value)));
+}
+
 /** Default snap is 4px; Shift (fine) is 1px. */
 export function snapPx(value: number, fine: boolean): number {
   return fine ? Math.round(value) : Math.round(value / 4) * 4;
