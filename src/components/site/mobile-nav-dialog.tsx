@@ -1,7 +1,8 @@
 "use client";
 
-import { X } from "@phosphor-icons/react";
+import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { IconButton } from "@/components/ui/action-button";
+import { bareInput, scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import {
   DialogBackdrop,
@@ -11,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/modal-sheet";
 import { Panel, shellFrame } from "@/components/ui/surface";
+import { useState } from "react";
 import { Logo } from "./logo";
 import { SidebarNav } from "./sidebar-nav";
 
@@ -21,8 +23,16 @@ export function MobileNavDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setQuery("");
+    }
+    onOpenChange(next);
+  };
+
   return (
-    <DialogRoot open={open} onOpenChange={onOpenChange}>
+    <DialogRoot open={open} onOpenChange={handleOpenChange}>
       <DialogBackdrop className="bg-background/70 backdrop-blur-[2px] dark:bg-background/70" />
       <DialogPopup
         className={cn(
@@ -43,8 +53,35 @@ export function MobileNavDialog({
             />
           </DialogClose>
         </div>
-        <Panel className="flex-1 overflow-y-auto px-2 py-4">
-          <SidebarNav onNavigate={() => onOpenChange(false)} />
+        <div className="px-3 pb-2">
+          <div className="flex h-9 items-center gap-2 rounded-full bg-tint px-3">
+            <MagnifyingGlass
+              weight="fill"
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              inputMode="search"
+              aria-label="Filter navigation"
+              placeholder="Filter components…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className={cn(bareInput, "h-full min-w-0 flex-1 text-sm")}
+            />
+            {query && (
+              <IconButton
+                icon={X}
+                iconWeight="bold"
+                label="Clear filter"
+                onClick={() => setQuery("")}
+                className="size-6 shrink-0"
+              />
+            )}
+          </div>
+        </div>
+        <Panel className={cn(scrolling.y, "min-h-0 flex-1 px-2 py-4")}>
+          <SidebarNav query={query} onNavigate={() => handleOpenChange(false)} />
         </Panel>
       </DialogPopup>
     </DialogRoot>
