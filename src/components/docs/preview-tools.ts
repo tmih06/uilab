@@ -6,6 +6,9 @@ import { flushSync } from "react-dom";
 import { crossFade } from "@/components/site/theme-toggle";
 import { forceReducedMotion } from "@/lib/forced-motion";
 
+/** A preview theme choice: follow the page, or pin one side. */
+export type PreviewThemeMode = "system" | "light" | "dark";
+
 /** A theme for one preview; `undefined` follows the page. */
 export function usePreviewTheme() {
   const [theme, setTheme] = useState<"light" | "dark">();
@@ -15,7 +18,17 @@ export function usePreviewTheme() {
     crossFade(() => flushSync(() => setTheme(dark ? "light" : "dark")));
   };
 
-  return { theme, toggle, follow: () => setTheme(undefined) };
+  const setMode = (mode: PreviewThemeMode) =>
+    crossFade(() => flushSync(() => setTheme(mode === "system" ? undefined : mode)));
+
+  const mode: PreviewThemeMode = theme ?? "system";
+  return {
+    theme,
+    toggle,
+    setMode,
+    mode,
+    follow: () => setTheme(undefined),
+  };
 }
 
 /** Tries a preview in reduced motion, whatever the device asks for. */

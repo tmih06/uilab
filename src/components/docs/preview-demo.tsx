@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { I18nProvider } from "@/components/ui/i18n";
 import { Skeleton } from "@/components/ui/loading-skeleton";
 import { languages } from "@/lib/locales";
+import type { PlaygroundValues } from "@/lib/playground";
 import { Demo } from "./demo";
 import type { PreviewLanguage } from "./preview-language";
 
@@ -14,6 +15,8 @@ type Props = {
   /** False when the component arrives by morph, which is its entrance. */
   entrance: boolean;
   language: PreviewLanguage;
+  /** Live playground values, threaded to the demo. */
+  playground?: PlaygroundValues;
 };
 
 /** A live demo that can start at rest. Key it to remount the component. */

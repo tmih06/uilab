@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { lazyNull } from "@/lib/lazy";
 import type { PreloadableComponent } from "@/lib/lazy";
+import type { PlaygroundValues } from "@/lib/playground";
 
 /** Languages the demo content is written in; others fall back to English. */
 export type DemoLocale = "en" | "ar";
@@ -13,6 +14,12 @@ export type DemoProps = {
   /** Picks the demo's own content; component strings come from the provider. */
   locale?: DemoLocale;
   autoplay?: boolean;
+  /**
+   * Live control values from the detail page's playground. Demos that map
+   * them read the ones they know; the rest ignore the prop. Absent on card
+   * thumbnails and in the quick view, where demos render as before.
+   */
+  playground?: PlaygroundValues;
 };
 
 /** Catalog-slug lookup for the demos below: keys are runtime strings, so the
