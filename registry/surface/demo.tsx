@@ -3,7 +3,10 @@
 import { Brain, Gauge, ShieldCheck } from "@phosphor-icons/react";
 import { Panel, Inset, Shell, ShellHeader } from "@/components/ui/surface";
 import { StatusPill } from "@/components/ui/status-pill";
+import type { Icon } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
+import type { PlaygroundValues } from "@/lib/playground";
+import { pgBoolean, pgText } from "@/lib/playground";
 
 /** Keeps a Latin name in reading order inside RTL text. */
 const ltr = (text: string) => `⁦${text}⁩`;
@@ -58,21 +61,35 @@ const copy: Record<
   },
 };
 
+const headerIconOf = (key: string): Icon | undefined =>
+  key === "brain"
+    ? Brain
+    : key === "shield"
+      ? ShieldCheck
+      : key === "gauge"
+        ? Gauge
+        : undefined;
+
 export default function SurfaceDemo({
   variant,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
+  const headerIcon = headerIconOf(
+    pgText(playground, "icon", variant === "Headers" ? "shield" : "brain"),
+  );
   if (variant === "Headers") {
     return (
       <div className="flex w-full max-w-md flex-col gap-3">
         <Shell>
           <ShellHeader
-            icon={ShieldCheck}
-            title={text.permissions}
+            icon={headerIcon}
+            title={pgText(playground, "title", "") || text.permissions}
             aside={
               <span className="text-[0.8125rem] text-muted-foreground">
                 {text.waiting}
@@ -85,7 +102,7 @@ export default function SurfaceDemo({
           <ShellHeader
             icon={Gauge}
             title={text.rateLimits}
-            subtitle={text.tier}
+            subtitle={pgText(playground, "subtitle", "") || text.tier}
             aside={
               <StatusPill tone="positive" size="sm">
                 {text.healthy}
@@ -104,15 +121,25 @@ export default function SurfaceDemo({
 
   return (
     <Shell className="max-w-md">
-      <ShellHeader icon={Brain} title={text.shell} subtitle={text.shellSubtitle} />
+      <ShellHeader
+        icon={headerIcon}
+        title={pgText(playground, "title", "") || text.shell}
+        subtitle={pgText(playground, "subtitle", "") || text.shellSubtitle}
+      />
       <Panel className="p-4">
         <p className="text-sm">{text.panel}</p>
         <p className="mb-3 text-[0.8125rem] text-muted-foreground">{text.panelText}</p>
-        <Inset className="px-3.5 py-3 font-mono text-xs text-muted-foreground">
-          {text.inset}
-        </Inset>
+        {pgBoolean(playground, "showInset", true) && (
+          <Inset className="px-3.5 py-3 font-mono text-xs text-muted-foreground">
+            {text.inset}
+          </Inset>
+        )}
       </Panel>
-      <p className="px-3.5 py-3 text-[0.8125rem] text-muted-foreground">{text.footer}</p>
+      {pgBoolean(playground, "showFooter", true) && (
+        <p className="px-3.5 py-3 text-[0.8125rem] text-muted-foreground">
+          {text.footer}
+        </p>
+      )}
     </Shell>
   );
 }

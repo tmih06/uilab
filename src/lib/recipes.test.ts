@@ -49,7 +49,9 @@ const slugs = readdirSync("registry", { withFileTypes: true })
 
 function broken(slug: string) {
   const source = readdirSync(`registry/${slug}`)
-    .filter((file) => /\.tsx?$/.test(file) && !/^(demo|docs)\.|\.test\./.test(file))
+    .filter(
+      (file) => /\.tsx?$/.test(file) && !/^(demo|docs|playground)\.|\.test\./.test(file),
+    )
     .map((file) => readFileSync(`registry/${slug}/${file}`, "utf8"))
     .join("\n");
   return rules.flatMap((rule) => {

@@ -1,0 +1,61 @@
+import type { Control, PlaygroundValues } from "@/lib/playground";
+
+const text = (values: PlaygroundValues, key: string) => {
+  const value = values[key];
+  return typeof value === "string" ? value : "";
+};
+
+export const controls: ReadonlyArray<Control> = [
+  {
+    key: "tone",
+    label: "Tone",
+    type: "select",
+    options: ["neutral", "brand", "positive", "negative", "warning"],
+    default: "positive",
+  },
+  {
+    key: "size",
+    label: "Size",
+    type: "segmented",
+    options: ["sm", "md"],
+    default: "md",
+  },
+  {
+    key: "text",
+    label: "Text",
+    type: "text",
+    default: "",
+    description: "Empty keeps the demo text.",
+  },
+  {
+    key: "icon",
+    label: "Icon",
+    type: "select",
+    options: ["none", "check", "clock", "warning", "x"],
+    default: "check",
+  },
+  { key: "mono", label: "Mono", type: "boolean", default: false },
+];
+
+const iconName = (key: string) =>
+  key === "check"
+    ? "CheckCircle"
+    : key === "clock"
+      ? "Clock"
+      : key === "warning"
+        ? "Warning"
+        : key === "x"
+          ? "XCircle"
+          : "";
+
+export const usage = (values: PlaygroundValues) => {
+  const tone = text(values, "tone") || "positive";
+  const size = text(values, "size") || "md";
+  const label = text(values, "text") || "Done";
+  const icon = iconName(text(values, "icon"));
+  const iconProp = icon ? ` icon={${icon}}` : "";
+  const mono = values.mono === true ? " mono" : "";
+  return `<StatusPill tone="${tone}" size="${size}"${iconProp}${mono}>
+  ${label}
+</StatusPill>`;
+};
