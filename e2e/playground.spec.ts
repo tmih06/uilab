@@ -495,3 +495,73 @@ test("at 360px the stage stacks above the controls with no sideways scroll", asy
   await panel.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(page.locator("#playground pre")).toBeVisible();
 });
+
+test("at 360px the controls sit on the inset step and fields read against it in both themes", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+
+  const fills = () =>
+    panel.evaluate((root) => {
+      const input = root.querySelector('input[type="text"], input:not([type])');
+      const select = root.querySelector('[data-slot="select-trigger"]');
+      const reset = [...root.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes("Reset all"),
+      );
+      return {
+        behind: getComputedStyle(root).backgroundColor,
+        input: input ? getComputedStyle(input).backgroundColor : null,
+        select: select ? getComputedStyle(select).backgroundColor : null,
+        reset: reset ? getComputedStyle(reset).backgroundColor : null,
+      };
+    });
+
+  // Dark is the prerendered default: behind the controls is the inset
+  // step, not the shell surface the raised fills nearly matched.
+  const dark = await fills();
+  expect(dark.behind).toBe("rgb(25, 25, 25)");
+  expect(dark.input).toBeTruthy();
+  expect(dark.input).not.toBe(dark.behind);
+  expect(dark.select).toBeTruthy();
+  expect(dark.select).not.toBe(dark.behind);
+  expect(dark.reset).toBeTruthy();
+  expect(dark.reset).not.toBe(dark.behind);
+
+  await page.getByRole("button", { name: "Toggle color theme" }).first().click();
+  await expect.poll(async () => (await fills()).behind).toBe("rgb(255, 255, 255)");
+  const light = await fills();
+  expect(light.input).not.toBe(light.behind);
+  expect(light.select).not.toBe(light.behind);
+  expect(light.reset).not.toBe(light.behind);
+  expectCleanBrowser(watch);
+});
+
+test("the dot fade lifts only after the controls finish sliding away", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+
+  const faded = () =>
+    page.evaluate(() =>
+      document.querySelector(".dot-board")?.classList.contains("pg-dots-fade"),
+    );
+  await expect.poll(async () => faded()).toBe(true);
+
+  await page.getByRole("button", { name: "Hide controls" }).click();
+  // Mid-slide (~150ms) the column is still faded; dots must not pop back
+  // under the trailing sliver.
+  await page.waitForTimeout(150);
+  expect(await faded()).toBe(true);
+  // Once the 300ms slide ends, the fade lifts.
+  await page.waitForTimeout(500);
+  expect(await faded()).toBe(false);
+  expectCleanBrowser(watch);
+});
