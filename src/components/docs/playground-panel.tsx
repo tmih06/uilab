@@ -30,10 +30,6 @@ type PanelProps = {
   onThemeModeChange: (mode: PreviewThemeMode) => void;
   reduced: boolean;
   onMotionChange: (reduced: boolean) => void;
-  stageBackground: StageBackground;
-  onStageBackgroundChange: (background: StageBackground) => void;
-  stageWidth: number;
-  onStageWidthChange: (width: number) => void;
   /** The live usage snippet for the current values. */
   snippet: string;
   onResetAll: () => void;
@@ -48,11 +44,6 @@ const themeChoices: Array<{ value: PreviewThemeMode; label: string }> = [
 /** Plain strings as segmented options. */
 const choices = <T extends string>(values: ReadonlyArray<T>) =>
   values.map((value) => ({ value, label: value }));
-
-const backgroundChoices = choices(["dots", "plain"] as const).map((choice) => ({
-  ...choice,
-  label: capitalise(choice.label),
-}));
 
 /**
  * The playground's right-hand panel: the component's own prop controls, the
@@ -72,10 +63,6 @@ export function PlaygroundPanel({
   onThemeModeChange,
   reduced,
   onMotionChange,
-  stageBackground,
-  onStageBackgroundChange,
-  stageWidth,
-  onStageWidthChange,
   snippet,
   onResetAll,
 }: PanelProps) {
@@ -153,29 +140,6 @@ export function PlaygroundPanel({
               onValueChange={(next) => onMotionChange(next === "Reduced")}
             />
           </Setting>
-          <Setting label="Stage background">
-            <Segmented
-              label="Stage background"
-              options={backgroundChoices}
-              value={stageBackground}
-              onValueChange={(next) => onStageBackgroundChange(next)}
-            />
-          </Setting>
-          <div className="hidden flex-col gap-1 lg:flex">
-            <Slider
-              label="Stage width"
-              value={stageWidth}
-              defaultValue={100}
-              min={35}
-              max={100}
-              step={5}
-              format={(value) => `${value}%`}
-              onValueChange={onStageWidthChange}
-            />
-            <p className="px-1 text-xs text-muted-foreground">
-              Drag the stage edge, or slide, to test container responsiveness.
-            </p>
-          </div>
         </ControlSection>
 
         <ControlSection title="Usage">
