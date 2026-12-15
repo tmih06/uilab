@@ -663,6 +663,7 @@ export function ComponentPreview({
             onSizePatch={inspect.patchSelection}
             onResetElement={inspect.resetSelection}
             layoutTweaks={layoutTweaks}
+            onResetOverrides={clearInspect}
             onResetAll={resetAll}
           />
         </div>
