@@ -115,6 +115,56 @@ export function paddingOverride(
   }
 }
 
+export type CrumbPlacement = { crumbTop: number; pillTop: number; fixedTop: boolean };
+
+/**
+ * Where the breadcrumb chips and the size pill go around the margin box.
+ * Chips prefer the free side (above, else below with the pill stacked
+ * under them); when both sides are covered by neighbouring content the
+ * chips park under the ruler instead of covering a label or helper text.
+ * The pill stacks on the opposite free spot so the two never overlap.
+ */
+export function crumbPlacement({
+  boxY,
+  boxH,
+  panelHeight,
+  aboveFree,
+  belowFree,
+}: {
+  boxY: number;
+  boxH: number;
+  panelHeight: number;
+  aboveFree: boolean;
+  belowFree: boolean;
+}): CrumbPlacement {
+  const aboveTop = Math.max(24, boxY - 26);
+  const belowTop = boxY + boxH + 6;
+  const fits = (top: number) => top + 20 <= panelHeight;
+  if (aboveFree) {
+    return {
+      crumbTop: aboveTop,
+      // Below only when free and fits; otherwise stack above the chips.
+      pillTop: belowFree && fits(belowTop) ? belowTop : Math.max(24, aboveTop - 26),
+      fixedTop: false,
+    };
+  }
+  if (belowFree && fits(belowTop)) {
+    const stacked = belowTop + 26;
+    return {
+      crumbTop: belowTop,
+      pillTop: fits(stacked) ? stacked : aboveTop,
+      fixedTop: false,
+    };
+  }
+  // Both sides covered: chips park under the ruler (top-left), and the
+  // pill takes the row above the box unless that would hit the chips.
+  return {
+    crumbTop: 24,
+    pillTop: aboveTop >= 50 ? aboveTop : fits(belowTop) ? belowTop : aboveTop,
+    fixedTop: true,
+  };
+}
+
 /** Tailwind arbitrary classes reproducing an override, for the Usage tab. */
 export function overrideClasses(override: BoxOverride): Array<string> {
   const classes: Array<string> = [];

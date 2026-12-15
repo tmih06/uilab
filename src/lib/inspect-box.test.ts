@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   boxFromRects,
+  crumbPlacement,
   overrideClasses,
   paddingOverride,
   resizeOverride,
@@ -84,6 +85,62 @@ describe("resizeOverride", () => {
     expect(resizeOverride(start, "e", -9999, 0, { fine: false, center: false })).toEqual({
       width: 0,
     });
+  });
+});
+
+describe("crumbPlacement", () => {
+  const base = { boxY: 200, boxH: 40, panelHeight: 400 };
+
+  it("keeps chips above and the pill below when both sides are free", () => {
+    expect(crumbPlacement({ ...base, aboveFree: true, belowFree: true })).toEqual({
+      crumbTop: 174,
+      pillTop: 246,
+      fixedTop: false,
+    });
+  });
+
+  it("stacks the pill above the chips when below would clip the stage", () => {
+    expect(
+      crumbPlacement({ ...base, panelHeight: 260, aboveFree: true, belowFree: true }),
+    ).toEqual({
+      crumbTop: 174,
+      pillTop: 148,
+      fixedTop: false,
+    });
+  });
+
+  it("flips chips below a covered top side, pill stacked under them", () => {
+    expect(crumbPlacement({ ...base, aboveFree: false, belowFree: true })).toEqual({
+      crumbTop: 246,
+      pillTop: 272,
+      fixedTop: false,
+    });
+  });
+
+  it("puts the pill above when chips below leave it no room", () => {
+    expect(
+      crumbPlacement({ ...base, panelHeight: 280, aboveFree: false, belowFree: true }),
+    ).toEqual({ crumbTop: 246, pillTop: 174, fixedTop: false });
+  });
+
+  it("stacks the pill above the chips when below is covered", () => {
+    expect(crumbPlacement({ ...base, aboveFree: true, belowFree: false })).toEqual({
+      crumbTop: 174,
+      pillTop: 148,
+      fixedTop: false,
+    });
+  });
+
+  it("parks chips under the ruler when both sides are covered", () => {
+    expect(crumbPlacement({ ...base, aboveFree: false, belowFree: false })).toEqual({
+      crumbTop: 24,
+      pillTop: 174,
+      fixedTop: true,
+    });
+    // Near the top the pill would hit the parked chips, so it stays below.
+    expect(
+      crumbPlacement({ ...base, boxY: 60, aboveFree: false, belowFree: false }),
+    ).toEqual({ crumbTop: 24, pillTop: 106, fixedTop: true });
   });
 });
 

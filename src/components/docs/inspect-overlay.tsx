@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import {
   boxFromRects,
+  crumbPlacement,
   overrideClasses,
   paddingOverride,
   resizeOverride,
@@ -41,6 +42,9 @@ type OverlayBox = {
   cssHeight: number;
   zoom: number;
   panelHeight: number;
+  /** Whether the chip row's band above/below the box is free of other content. */
+  chipsAboveFree: boolean;
+  chipsBelowFree: boolean;
   padding: Sides;
   margin: Sides;
   border: Sides;
@@ -312,16 +316,40 @@ export function useInspectOverlay({
       }
       const zoom =
         Number.parseFloat(getComputedStyle(demo).getPropertyValue("zoom")) || 1;
-      const core = boxFromRects(rect, panel.getBoundingClientRect(), zoom);
+      const panelRect = panel.getBoundingClientRect();
+      const core = boxFromRects(rect, panelRect, zoom);
       const cs = getComputedStyle(el);
       const rowGap = px(cs.rowGap);
       const colGap = px(cs.columnGap);
       const display = cs.display;
+      const margin = sides(cs, "margin");
+      // A chip band is blocked when sampled points hit demo content that
+      // is not the target, inside it, or an ancestor background (those
+      // fill the space around every element without painting over it).
+      const marginX = core.x - margin.left * zoom;
+      const marginY = core.y - margin.top * zoom;
+      const marginH = core.h + (margin.top + margin.bottom) * zoom;
+      const bandBlocked = (top: number) => {
+        const left = Math.max(24, marginX);
+        const right = Math.min(panelRect.width - 8, left + 280);
+        const midY = panelRect.top + top + 10;
+        for (let x = left + 4; x <= right; x += 16) {
+          const hit = document
+            .elementsFromPoint(panelRect.left + x, midY)
+            .find((candidate) => !candidate.closest("[data-inspect]"));
+          if (hit && demo.contains(hit) && !el.contains(hit) && !hit.contains(el)) {
+            return true;
+          }
+        }
+        return false;
+      };
       return {
         ...core,
-        panelHeight: panel.getBoundingClientRect().height,
+        panelHeight: panelRect.height,
+        chipsAboveFree: !bandBlocked(Math.max(24, marginY - 26)),
+        chipsBelowFree: !bandBlocked(marginY + marginH + 6),
         padding: sides(cs, "padding"),
-        margin: sides(cs, "margin"),
+        margin,
         border: sides(cs, "border"),
         gap:
           (display === "flex" || display === "grid") && (rowGap > 0 || colGap > 0)
@@ -358,7 +386,9 @@ export function useInspectOverlay({
           prev.y === next.y &&
           prev.w === next.w &&
           prev.h === next.h &&
-          prev.zoom === next.zoom
+          prev.zoom === next.zoom &&
+          prev.chipsAboveFree === next.chipsAboveFree &&
+          prev.chipsBelowFree === next.chipsBelowFree
         ) {
           return prev;
         }
@@ -625,12 +655,17 @@ function InspectBoxView({
         (box.border.top + box.border.bottom + box.padding.top + box.padding.bottom) * z,
     ),
   };
-  // The size pill sits below the box by default (the breadcrumb owns the
-  // row above); it only moves up when the stage bottom would clip it.
-  const belowTop = marginBox.y + marginBox.h + 6;
-  const pillBelow = belowTop + 20 <= box.panelHeight;
-  const pillTop = pillBelow ? belowTop : Math.max(24, marginBox.y - 26);
-  const crumbTop = Math.max(24, marginBox.y - 26);
+  // Chips and the size pill share the rows around the box without ever
+  // overlapping each other or neighbouring content (see crumbPlacement):
+  // covered sides flip, and fully covered boxes park chips under the ruler.
+  const placement = crumbPlacement({
+    boxY: marginBox.y,
+    boxH: marginBox.h,
+    panelHeight: box.panelHeight,
+    aboveFree: box.chipsAboveFree,
+    belowFree: box.chipsBelowFree,
+  });
+  const { crumbTop, pillTop } = placement;
   const ancestors = selection?.ancestors ?? [];
   const crumbs =
     ancestors.length > 4
@@ -880,8 +915,8 @@ function InspectBoxView({
           data-inspect="crumbs"
           className="pointer-events-auto absolute flex max-w-[70%] flex-wrap items-center gap-1"
           style={{
-            left: Math.max(24, marginBox.x),
-            top: pillBelow ? crumbTop : crumbTop,
+            left: placement.fixedTop ? 24 : Math.max(24, marginBox.x),
+            top: crumbTop,
           }}
         >
           {crumbs.map((crumb, i) => (
