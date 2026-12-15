@@ -8,25 +8,12 @@ const text = (values: PlaygroundValues, key: string) => {
 
 export const controls: ReadonlyArray<Control> = [
   {
-    key: "tone",
-    label: "Tone",
-    type: "select",
-    options: ["neutral", "brand", "positive", "negative", "warning"],
-    default: "positive",
-  },
-  {
-    key: "size",
-    label: "Size",
-    type: "segmented",
-    options: ["sm", "md"],
-    default: "md",
-  },
-  {
     key: "text",
     label: "Text",
     type: "text",
     default: "",
     description: "Empty keeps the demo text.",
+    group: "Content",
   },
   {
     key: "icon",
@@ -34,8 +21,25 @@ export const controls: ReadonlyArray<Control> = [
     type: "select",
     options: ["none", "check", "clock", "warning", "x"],
     default: "check",
+    group: "Content",
   },
-  { key: "mono", label: "Mono", type: "boolean", default: false },
+  {
+    key: "tone",
+    label: "Tone",
+    type: "select",
+    options: ["neutral", "brand", "positive", "negative", "warning"],
+    default: "positive",
+    group: "Style",
+  },
+  {
+    key: "size",
+    label: "Size",
+    type: "segmented",
+    options: ["sm", "md"],
+    default: "md",
+    group: "Style",
+  },
+  { key: "mono", label: "Mono", type: "boolean", default: false, group: "Style" },
 ];
 
 const iconName = (key: string) =>

@@ -13,6 +13,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "text",
     default: "",
     description: "Empty keeps the demo label.",
+    group: "Content",
   },
   {
     key: "placeholder",
@@ -20,10 +21,23 @@ export const controls: ReadonlyArray<Control> = [
     type: "text",
     default: "",
     description: "Empty keeps the demo placeholder.",
+    group: "Content",
   },
-  { key: "description", label: "Description", type: "text", default: "" },
-  { key: "error", label: "Error", type: "text", default: "" },
-  { key: "disabled", label: "Disabled", type: "boolean", default: false },
+  {
+    key: "description",
+    label: "Description",
+    type: "text",
+    default: "",
+    group: "Content",
+  },
+  { key: "error", label: "Error", type: "text", default: "", group: "Content" },
+  {
+    key: "disabled",
+    label: "Disabled",
+    type: "boolean",
+    default: false,
+    group: "State",
+  },
 ];
 
 export const usage = (values: PlaygroundValues, variant?: string) => {
