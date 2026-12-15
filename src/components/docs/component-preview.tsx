@@ -584,7 +584,7 @@ export function ComponentPreview({
                 ? { width: `${stageWidth}%`, ...styleVars(style) }
                 : { width: `${stageWidth}%` }
             }
-            className="pg-style-scope m-auto flex min-w-0 justify-center select-auto"
+            className="pg-style-scope m-auto flex min-w-0 justify-center select-text"
             onClick={containNavigation}
           >
             <PreviewDemo
