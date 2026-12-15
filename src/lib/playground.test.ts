@@ -114,4 +114,43 @@ describe("playground values", () => {
       expect(module?.usage?.(values), slug).toContain("<");
     }
   });
+
+  test("usage builders stay truthful to the variant they describe", () => {
+    const field = getPlayground("field");
+    const fieldValues = playgroundDefaults(field?.controls ?? []);
+    expect(field?.usage?.(fieldValues, "Bricks")).not.toContain("<Field");
+    expect(field?.usage?.({ ...fieldValues, label: 'Say "hi" <b>x</b>' })).toContain(
+      'label={"Say \\"hi\\" <b>x</b>"}',
+    );
+
+    const progress = getPlayground("progress-bar");
+    const progressValues = playgroundDefaults(progress?.controls ?? []);
+    const segmented = progress?.usage?.(progressValues, "Segmented") ?? "";
+    expect(segmented).toContain("SegmentedBar");
+    expect(segmented).not.toContain("tone=");
+    expect(segmented).not.toContain("kind=");
+
+    const segmentedControl = getPlayground("segmented-control");
+    const segmentedValues = playgroundDefaults(segmentedControl?.controls ?? []);
+    expect(segmentedControl?.usage?.(segmentedValues, "Sizes")).not.toContain(
+      'value="plan"',
+    );
+
+    const surface = getPlayground("surface");
+    const surfaceValues = playgroundDefaults(surface?.controls ?? []);
+    expect(surface?.usage?.(surfaceValues, "Headers")).not.toContain("<Inset");
+    expect(surface?.usage?.({ ...surfaceValues, title: 'A "quoted" title' })).toContain(
+      'title={"A \\"quoted\\" title"}',
+    );
+
+    const textField = getPlayground("text-field");
+    const textFieldValues = playgroundDefaults(textField?.controls ?? []);
+    expect(textField?.usage?.(textFieldValues)).toContain('label="Agent name"');
+    expect(textField?.usage?.(textFieldValues, "States")).toContain('label="API key"');
+
+    const morph = getPlayground("text-morph");
+    const morphValues = playgroundDefaults(morph?.controls ?? []);
+    expect(morph?.usage?.(morphValues, "Text")).not.toContain("format=");
+    expect(morph?.usage?.(morphValues, "Currency")).toContain("format=");
+  });
 });

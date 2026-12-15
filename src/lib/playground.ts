@@ -54,7 +54,6 @@ export function visibleControls(
   return controls.filter((control) => controlApplies(control, variant));
 }
 
-
 /** The starting values for a set of controls. */
 export function playgroundDefaults(controls: ReadonlyArray<Control>): PlaygroundValues {
   return Object.fromEntries(controls.map((control) => [control.key, control.default]));
