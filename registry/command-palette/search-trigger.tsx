@@ -50,6 +50,8 @@ export type SearchTriggerProps = React.ComponentProps<"button"> & {
    * trigger through `CommandDialog`, which wires it for you.
    */
   shortcut?: string;
+  /** Hide the "Search…" text below the small breakpoint, leaving an icon-only trigger. */
+  collapseLabelOnSmall?: boolean;
   /** UI strings, for translating. */
   labels?: Partial<SearchTriggerLabels>;
 };
@@ -60,6 +62,7 @@ export type SearchTriggerProps = React.ComponentProps<"button"> & {
  */
 export function SearchTrigger({
   shortcut = "mod+k",
+  collapseLabelOnSmall = false,
   labels: labelOverrides,
   className,
   type = "button",
@@ -76,6 +79,7 @@ export function SearchTrigger({
       type={type}
       size="sm"
       empty
+      labelClassName={collapseLabelOnSmall ? "@max-sm:hidden" : undefined}
       aria-keyshortcuts={shortcut ? ariaKeys(shortcut, onMac) : undefined}
       className={cn("w-auto ps-3 hover:text-foreground", className)}
       icon={

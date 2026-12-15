@@ -41,7 +41,7 @@ export const docs: ComponentDocs = {
     },
     {
       name: "FieldTrigger",
-      type: "<button> & { size, icon, trailing, empty }",
+      type: "<button> & { size, icon, trailing, empty, labelClassName }",
       description: "Field-shaped button with a leading glyph and an end slot.",
     },
   ],
