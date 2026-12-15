@@ -22,7 +22,7 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { round, useElementWidth } from "@/lib/component-utils";
 import { enter, exit } from "@/lib/motion-tokens";
@@ -172,22 +172,6 @@ const defaultLabels: DeployTimelineLabels = {
   },
   selected: (version) => `Selected ${version}`,
 };
-
-/** Hebrew or Arabic text: RollingNumber reads left to right, so only its digits may roll. */
-const RTL_SCRIPT = /[\u0590-\u08ff]/;
-
-function RollingText({ value, className }: { value: string; className?: string }) {
-  if (!RTL_SCRIPT.test(value)) {
-    return <RollingNumber value={value} className={className} />;
-  }
-  return (
-    <span className={className}>
-      {value
-        .split(/(\d[\d.,%]*)/)
-        .map((part, i) => (i % 2 ? <RollingNumber key={i} value={part} /> : part))}
-    </span>
-  );
-}
 
 export type DeployTimelineSkeletonOptions = {
   /** Deploy-marker placeholders before the real cardinality is known. */
@@ -1111,13 +1095,13 @@ function DeployTimelineLoaded({
                         : "bg-tint-soft text-foreground",
                   )}
                 >
-                  <RollingText
+                  <TextMorph
                     value={s.label}
                     className={
                       s.tone === "brand" ? "opacity-70" : "text-muted-foreground"
                     }
                   />
-                  <RollingText value={s.value} />
+                  <TextMorph value={s.value} />
                 </span>
               ))}
             </div>

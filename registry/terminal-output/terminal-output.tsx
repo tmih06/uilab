@@ -18,7 +18,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
@@ -275,7 +275,7 @@ export function TerminalOutput({
         </Panel>
         <footer className="flex min-h-11 items-center justify-between gap-3 py-1.5 ps-3.5 pe-1.5">
           <p className="font-mono text-xs text-muted-foreground tabular-nums">
-            {labels.lines(<RollingNumber value={String(lines.length)} />, lines.length)}
+            {labels.lines(<TextMorph value={String(lines.length)} />, lines.length)}
           </p>
           <div className="flex gap-1.5">
             <Button

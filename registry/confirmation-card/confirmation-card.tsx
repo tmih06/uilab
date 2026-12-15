@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit, spring } from "@/lib/motion-tokens";
@@ -224,7 +224,7 @@ function ConfirmationCardLoaded({
                                 }
                               />
                               <span className="w-5 text-center font-mono text-xs tabular-nums">
-                                <RollingNumber value={String(item.quantity ?? 1)} />
+                                <TextMorph value={String(item.quantity ?? 1)} />
                               </span>
                               <IconButton
                                 icon={Plus}
@@ -241,7 +241,7 @@ function ConfirmationCardLoaded({
                             </div>
                           )}
                           <span className="min-w-20 text-end font-mono text-[0.8125rem] tabular-nums">
-                            <RollingNumber
+                            <TextMorph
                               value={money(item.amount * (item.quantity ?? 1))}
                             />
                           </span>
@@ -271,14 +271,14 @@ function ConfirmationCardLoaded({
                     >
                       <dt>{row.label}</dt>
                       <dd className="font-mono tabular-nums">
-                        <RollingNumber value={money(row.amount)} />
+                        <TextMorph value={money(row.amount)} />
                       </dd>
                     </div>
                   ))}
                   <div className="flex items-baseline justify-between pt-1.5">
                     <dt className="font-medium">{labels.total}</dt>
                     <dd className="font-mono text-lg font-medium tabular-nums">
-                      <RollingNumber value={money(total)} />
+                      <TextMorph value={money(total)} />
                     </dd>
                   </div>
                 </dl>
@@ -421,7 +421,7 @@ function Done({
               iconWeight="bold"
               onClick={onUndo}
             >
-              {labels.undo} · <RollingNumber value={labels.secondsShort(left)} />
+              {labels.undo} · <TextMorph value={labels.secondsShort(left)} />
             </Button>
           </motion.div>
         )}

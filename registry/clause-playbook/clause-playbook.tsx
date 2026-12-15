@@ -19,7 +19,7 @@ import {
 import { createContext, useContext, useId, useRef, useState } from "react";
 import { Switch } from "@/components/ui/choice-controls";
 import { Button, IconButton } from "@/components/ui/action-button";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -627,7 +627,7 @@ function ClausePlaybookLoaded({
               <StatusPill tone={edits ? "brand" : "neutral"} className="font-mono">
                 {edits ? (
                   <>
-                    <RollingNumber value={edits} />
+                    <TextMorph value={edits} />
                     {labels.edits(edits)}
                   </>
                 ) : (
@@ -684,7 +684,7 @@ function ClausePlaybookLoaded({
                   }}
                 >
                   <span dir="ltr">
-                    p<RollingNumber value={percentile} />
+                    p<TextMorph value={percentile} />
                   </span>
                   <span className="text-muted-foreground"> {labels.ofMarket}</span>
                 </span>
@@ -1056,7 +1056,7 @@ function Stepper({
         className="size-7"
       />
       <span className="min-w-9 text-center font-mono text-[0.8125rem] tabular-nums">
-        <RollingNumber value={format(value)} />
+        <TextMorph value={format(value)} />
       </span>
       <IconButton
         size="xs"

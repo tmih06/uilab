@@ -6,6 +6,7 @@ export default defineConfig({
     name: "uilab",
     compatibilityDate: "2026-10-01",
     workersDev: false,
+    previewUrls: true,
     assets: {
       notFoundHandling: "404-page",
     },

@@ -9,7 +9,7 @@ import { ChartBar } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { sum, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -262,7 +262,7 @@ function DivergingBarsLoaded({
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               {headline && (
                 <p className="flex flex-wrap items-baseline gap-x-2">
-                  <RollingNumber
+                  <TextMorph
                     value={headline.value}
                     className="text-2xl font-medium tracking-tight tabular-nums"
                   />

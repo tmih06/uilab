@@ -20,7 +20,7 @@ import { createContext, useContext, useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { StatusTone } from "@/components/ui/status-pill";
 import { Shell } from "@/components/ui/surface";
@@ -411,8 +411,8 @@ function BackgroundAgentsLoaded({
                       <Ticker text={agent.action} />
                       <div className="mt-2 flex h-7 items-center justify-between gap-2">
                         <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                          <RollingNumber value={formatElapsed(agent.elapsedMs)} /> ·{" "}
-                          <RollingNumber value={`${Math.round(agent.progress * 100)}%`} />
+                          <TextMorph value={formatElapsed(agent.elapsedMs)} /> ·{" "}
+                          <TextMorph value={`${Math.round(agent.progress * 100)}%`} />
                         </span>
                         <span
                           className={cn(
@@ -531,8 +531,8 @@ function BackgroundAgentsLoaded({
                               <Ticker text={current.action} />
                             </span>
                             <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                              <RollingNumber value={formatElapsed(current.elapsedMs)} /> ·{" "}
-                              <RollingNumber
+                              <TextMorph value={formatElapsed(current.elapsedMs)} /> ·{" "}
+                              <TextMorph
                                 value={`${Math.round(current.progress * 100)}%`}
                               />
                             </span>

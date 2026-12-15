@@ -64,7 +64,7 @@ export function Segmented<T extends string = string>({
       }}
       className={cn(
         scrolling.hiddenX,
-        "relative isolate inline-flex max-w-full items-center rounded-full bg-tint-soft p-0.5",
+        "relative isolate inline-flex max-w-full min-w-0 items-center rounded-full bg-tint-soft p-0.5",
         size === "sm" ? "h-8" : "h-9",
         className,
       )}

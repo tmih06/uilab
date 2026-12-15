@@ -31,7 +31,7 @@ import {
 } from "@ui-sdk/react/select";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Kbd, KeyCombo } from "@/components/ui/key-hint";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell } from "@/components/ui/surface";
 import { clamp, isKeyOf, useControllable } from "@/lib/component-utils";
 import { CSS_EASE_IN_OUT, EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
@@ -91,7 +91,7 @@ export type ToneRewriteLabels = {
   tone: string;
   /** Default estimate as text, e.g. "about 45 words" for screen readers. */
   aboutWords: (words: number) => string;
-  /** Visible estimate around the rolling number: "≈ {n} words". */
+  /** Visible estimate around the morphing number: "≈ {n} words". */
   estimate: (count: React.ReactNode, words: number) => React.ReactNode;
   /** Word count in the attachment chip. */
   words: (words: string) => string;
@@ -109,7 +109,7 @@ export type ToneRewriteLabels = {
   writing: string;
   done: string;
   ready: string;
-  /** "2 of 3" while writing, around the rolling number. */
+  /** "2 of 3" while writing, around the morphing number. */
   progress: (current: React.ReactNode, total: number) => React.ReactNode;
   replace: string;
   insert: string;
@@ -646,7 +646,7 @@ export function ToneRewrite({
             <span className="ms-auto shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
               {estimateText ??
                 labels.estimate(
-                  <RollingNumber value={estimate} className="text-foreground" />,
+                  <TextMorph value={estimate} className="text-foreground" />,
                   estimate,
                 )}
             </span>
@@ -965,7 +965,7 @@ function StatusRow({
       {progress && (
         <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
           {labels.progress(
-            <RollingNumber value={progress.current} className="text-foreground" />,
+            <TextMorph value={progress.current} className="text-foreground" />,
             progress.total,
           )}
         </span>
@@ -985,7 +985,7 @@ function StatusRow({
         className="min-w-0 truncate font-mono text-muted-foreground tabular-nums"
       >
         {from.toLocaleString(locale)} →{" "}
-        <RollingNumber value={to} className="text-foreground" />
+        <TextMorph value={to} className="text-foreground" />
       </span>
       <span className="flex-1" />
       <AnimatePresence initial={false}>

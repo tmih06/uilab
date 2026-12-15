@@ -9,7 +9,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
@@ -741,7 +741,7 @@ function InboxCleanupLoaded({
                 size="sm"
                 className="font-mono tabular-nums"
               >
-                <RollingNumber value={zoneSenders.length} />
+                <TextMorph value={zoneSenders.length} />
                 {labels.inZone}
               </StatusPill>
             ) : null
@@ -1218,10 +1218,7 @@ function InboxCleanupLoaded({
                     >
                       {labels.unsubscribe(
                         selected.length,
-                        <RollingNumber
-                          value={selected.length}
-                          className="tabular-nums"
-                        />,
+                        <TextMorph value={selected.length} className="tabular-nums" />,
                       )}
                     </Button>
                   )}

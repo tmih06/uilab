@@ -30,7 +30,7 @@ import {
 import { tintFor } from "@/components/ui/agent-avatar";
 import { Kbd } from "@/components/ui/key-hint";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { useControllable } from "@/lib/component-utils";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
 import { bareInput, scrolling } from "@/lib/recipes";
@@ -708,7 +708,7 @@ function ModelPickerLoaded({
                             weight="bold"
                             className="size-3 text-muted-foreground rtl:-scale-x-100"
                           />
-                          <RollingNumber
+                          <TextMorph
                             value={next}
                             format={formatCost}
                             className={cn(

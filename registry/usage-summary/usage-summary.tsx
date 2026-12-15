@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { isKeyOf } from "@/lib/component-utils";
@@ -229,12 +229,12 @@ function UsageSummaryLoaded({
           title={title}
           subtitle={labels.subtitle(
             days.length,
-            <RollingNumber value={formatTokens(totalTokens)} />,
+            <TextMorph value={formatTokens(totalTokens)} />,
           )}
           aside={
             <div className="text-end">
               <p className="text-2xl font-medium tracking-tight tabular-nums">
-                <RollingNumber value={money(totalCost)} />
+                <TextMorph value={money(totalCost)} />
               </p>
               {delta !== null && (
                 <StatusPill
@@ -246,7 +246,7 @@ function UsageSummaryLoaded({
                 >
                   <span className="sr-only">{delta > 0 ? labels.up : labels.down}</span>
                   {labels.vsPrevious(
-                    <RollingNumber value={percent(Math.abs(Math.round(delta * 100)))} />,
+                    <TextMorph value={percent(Math.abs(Math.round(delta * 100)))} />,
                   )}
                 </StatusPill>
               )}
@@ -457,7 +457,7 @@ function UsageSummaryLoaded({
                     : (budget.label ?? labels.budget)}
               </p>
               <p dir="ltr" className="font-mono text-muted-foreground tabular-nums">
-                <RollingNumber className="text-foreground" value={money(totalCost)} /> /{" "}
+                <TextMorph className="text-foreground" value={money(totalCost)} /> /{" "}
                 {money(budget.limit)}
               </p>
             </div>

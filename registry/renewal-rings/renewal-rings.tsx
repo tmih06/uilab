@@ -10,7 +10,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/
 import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import {
@@ -797,7 +797,7 @@ function RenewalRingsLoaded({
                   className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
                 >
                   <span className="text-[1.375rem] leading-none font-medium tracking-tight tabular-nums @sm:text-2xl">
-                    <RollingNumber value={active ? active.days : inWindow.length} />
+                    <TextMorph value={active ? active.days : inWindow.length} />
                   </span>
                   <span className="mt-1 text-[0.6875rem] leading-tight text-muted-foreground">
                     {active ? labels.daysLeft(active.days) : labels.inDays(windowDays)}
@@ -1154,7 +1154,7 @@ function Stat({
           {format && RTL_TEXT.test(format(value)) ? (
             format(value)
           ) : (
-            <RollingNumber value={value} format={format} />
+            <TextMorph value={value} format={format} />
           )}
         </span>
         <span className="truncate text-xs text-muted-foreground">{unit}</span>

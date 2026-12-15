@@ -8,7 +8,7 @@ import { Check, Stop, StopCircle, Warning } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -250,7 +250,7 @@ export function AgentStatus({
             dateTime={`PT${Math.floor(elapsed / 1000)}S`}
             className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums"
           >
-            <RollingNumber value={formatElapsed(elapsed)} />
+            <TextMorph value={formatElapsed(elapsed)} />
           </time>
           {working && onStop && (
             <Button

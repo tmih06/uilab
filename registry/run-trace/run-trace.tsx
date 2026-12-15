@@ -10,7 +10,7 @@ import { MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
@@ -542,12 +542,12 @@ function RunTraceLoaded({
               <Spinner size="sm" label={labels.recording} className="text-brand" />
             )}
             {running ? labels.recording : labels.finishedIn}{" "}
-            <RollingNumber
+            <TextMorph
               className="font-mono text-foreground"
               value={formatMs(elapsedMs)}
             />
             <span className="ms-auto">
-              {labels.spans(<RollingNumber value={String(spans.length)} />)}
+              {labels.spans(<TextMorph value={String(spans.length)} />)}
             </span>
           </p>
           <p role="status" aria-live="polite" className="sr-only">
