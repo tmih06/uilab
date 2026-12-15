@@ -126,6 +126,127 @@ function ancestorChain(
   return chain;
 }
 
+/** SVG shapes paint as one glyph; hovering a path should select its icon. */
+const SVG_GRAPHIC_TAGS = new Set([
+  "path",
+  "circle",
+  "rect",
+  "line",
+  "polyline",
+  "polygon",
+  "ellipse",
+  "g",
+  "use",
+]);
+
+/** Tags that always count as a hoverable surface of their own. */
+const SURFACE_TAGS = new Set([
+  "button",
+  "a",
+  "input",
+  "textarea",
+  "select",
+  "option",
+  "label",
+  "p",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "li",
+  "td",
+  "th",
+  "code",
+  "pre",
+  "svg",
+  "img",
+  "canvas",
+  "video",
+  "hr",
+]);
+
+function hasDirectText(el: Element): boolean {
+  for (const node of el.childNodes) {
+    if (node.nodeType === 3 && node.textContent?.trim()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Layout-only wrappers (the demos' flex columns, empty stage space) paint
+ * nothing of their own. Hovering them, or the gaps inside them, must not
+ * select them; a wrapper only counts when it carries a visual surface or
+ * direct text, or sits inside an interactive ancestor.
+ */
+function isInvisibleLayoutWrapper(el: Element): boolean {
+  if (SURFACE_TAGS.has(el.tagName.toLowerCase())) {
+    return false;
+  }
+  if (el.closest("button, a") || hasDirectText(el)) {
+    return false;
+  }
+  const cs = getComputedStyle(el);
+  if (cs.backgroundColor !== "transparent" && cs.backgroundColor !== "rgba(0, 0, 0, 0)") {
+    return false;
+  }
+  if (cs.backgroundImage !== "none") {
+    return false;
+  }
+  if (
+    px(cs.borderTopWidth) ||
+    px(cs.borderRightWidth) ||
+    px(cs.borderBottomWidth) ||
+    px(cs.borderLeftWidth)
+  ) {
+    return false;
+  }
+  if (cs.boxShadow !== "none") {
+    return false;
+  }
+  if (cs.outlineStyle !== "none" && px(cs.outlineWidth) > 0) {
+    return false;
+  }
+  if (cs.backdropFilter !== "none") {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * The element a hover point should select, or null for no selection: SVG
+ * shape children resolve to their icon (or the button around it), the
+ * stage wrapper itself never selects, and invisible layout wrappers walk
+ * up to the first ancestor with a visual surface (never past the stage).
+ */
+function hoverTargetFrom(el: Element, demo: Element): Element | null {
+  let target: Element = el;
+  if (SVG_GRAPHIC_TAGS.has(target.tagName.toLowerCase())) {
+    const svg = target.closest("svg");
+    if (svg) {
+      const interactive = svg.closest("button, a");
+      target = interactive && demo.contains(interactive) ? interactive : svg;
+    }
+  }
+  if (target === demo || !demo.contains(target)) {
+    return null;
+  }
+  if (isInvisibleLayoutWrapper(target)) {
+    let cur: Element | null = target.parentElement;
+    while (cur && cur !== demo) {
+      if (!isInvisibleLayoutWrapper(cur)) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+  return target;
+}
+
 type DragState = {
   kind: "resize" | "padding";
   edge: Edge | null;
@@ -465,7 +586,8 @@ export function useInspectOverlay({
         setHoverEl((prev) => (prev ? null : prev));
         return;
       }
-      setHoverEl((prev) => (prev === el ? prev : el));
+      const target = hoverTargetFrom(el, demo);
+      setHoverEl((prev) => (prev === target ? prev : target));
     },
     [enabled, demoRef],
   );
@@ -882,7 +1004,10 @@ function InspectBoxView({
   };
 
   return (
-    <div data-inspect="root" className="pointer-events-none absolute inset-0 z-30">
+    <div
+      data-inspect="root"
+      className="pointer-events-none absolute inset-0 z-30 select-none"
+    >
       {/* Rulers: 24px thick, numbers clear of the ticks at the edge. */}
       <div className="pg-ruler-x pointer-events-none absolute top-0 right-0 left-6 h-6 overflow-hidden border-b border-border bg-surface/90">
         {rulerLabels.map((v) => (
