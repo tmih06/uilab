@@ -5,6 +5,7 @@ import {
   Code,
   Eye,
   PaintBrush,
+  Ruler,
   Shapes,
   SlidersHorizontal,
   Swatches,
@@ -22,6 +23,7 @@ import { Tooltip } from "@/components/ui/tooltip-hint";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import {
   PREVIEW_TAB_ID,
+  SIZE_TAB_ID,
   THEME_TAB_ID,
   USAGE_TAB_ID,
   capitalise,
@@ -41,6 +43,7 @@ import {
   brandPresetId,
 } from "@/lib/playground-style";
 import type { PlaygroundStyle } from "@/lib/playground-style";
+import type { InspectSelection, SizePatch } from "./inspect-overlay";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { languageChoices } from "./preview-language";
@@ -72,6 +75,12 @@ type PanelProps = {
   themeSnippet: string;
   /** Whether the demo visibly responds to the radius and brand tokens. */
   responsive: { radius: boolean; brand: boolean };
+  /** The inspect overlay's current element, for the Size tab. */
+  selection: InspectSelection | null;
+  onSizePatch: (patch: SizePatch) => void;
+  onResetElement: () => void;
+  /** Layout-tweak classes for the Usage tab, empty when there are none. */
+  layoutTweaks: string;
   onResetAll: () => void;
 };
 
@@ -111,6 +120,9 @@ function tabIcon(tab: { id: string; kind: string }) {
   }
   if (tab.kind === "preview") {
     return <Eye {...props} />;
+  }
+  if (tab.kind === "size") {
+    return <Ruler {...props} />;
   }
   if (tab.kind === "usage") {
     return <Code {...props} />;
@@ -159,6 +171,10 @@ export function PlaygroundPanel({
   onResetStyle,
   themeSnippet,
   responsive,
+  selection,
+  onSizePatch,
+  onResetElement,
+  layoutTweaks,
   onResetAll,
 }: PanelProps) {
   const visible = visibleControls(controls, variant);
@@ -172,6 +188,7 @@ export function PlaygroundPanel({
     })),
     { id: PREVIEW_TAB_ID, label: "Preview", kind: "preview" as const },
     { id: THEME_TAB_ID, label: "Theme", kind: "theme" as const },
+    { id: SIZE_TAB_ID, label: "Size", kind: "size" as const },
     { id: USAGE_TAB_ID, label: "Usage", kind: "usage" as const },
   ];
 
@@ -207,7 +224,7 @@ export function PlaygroundPanel({
         <TabList label="Playground controls" className="mx-4 shrink-0">
           {tabs.map((tab) => {
             const tabButton = (
-              <Tab value={tab.id} className="h-7 px-2 text-xs">
+              <Tab value={tab.id} className="h-7 px-1.5 text-xs">
                 {tabIcon(tab)}
                 <span className="pg-tab-labelwrap">
                   <span className="pg-tab-label">{tab.label}</span>
@@ -352,6 +369,20 @@ export function PlaygroundPanel({
                   </Button>
                 </div>
               )}
+              {tab.kind === "size" &&
+                (selection ? (
+                  <SizeFields
+                    key={selection.pathKey}
+                    selection={selection}
+                    onPatch={onSizePatch}
+                    onReset={onResetElement}
+                  />
+                ) : (
+                  <p className="px-1 text-xs text-muted-foreground">
+                    Hover an element in the stage to select it — then drag its edges, or
+                    type exact sizes here.
+                  </p>
+                ))}
               {tab.kind === "preview" && (
                 <div className="flex flex-col gap-3">
                   {groups.length === 0 && (
@@ -417,6 +448,14 @@ export function PlaygroundPanel({
                   <pre dir="ltr" className={codeBlock}>
                     {themeSnippet}
                   </pre>
+                  {layoutTweaks && (
+                    <>
+                      <p className="text-xs font-medium">Layout tweaks</p>
+                      <pre dir="ltr" className={codeBlock}>
+                        {layoutTweaks}
+                      </pre>
+                    </>
+                  )}
                 </div>
               )}
             </TabPanel>
@@ -430,6 +469,64 @@ export function PlaygroundPanel({
         </Button>
       </div>
     </>
+  );
+}
+
+/**
+ * Numeric twin of the stage drag handles: exact width/height/padding for
+ * the inspected element. Drafts stay local while typing; valid numbers
+ * patch the override live. Remounted per element via key.
+ */
+function SizeFields({
+  selection,
+  onPatch,
+  onReset,
+}: {
+  selection: InspectSelection;
+  onPatch: (patch: SizePatch) => void;
+  onReset: () => void;
+}) {
+  const [drafts, setDrafts] = useState(() => ({
+    width: String(selection.width),
+    height: String(selection.height),
+    top: String(selection.padding.top),
+    right: String(selection.padding.right),
+    bottom: String(selection.padding.bottom),
+    left: String(selection.padding.left),
+  }));
+  const commit = (key: keyof typeof drafts, raw: string, patchKey: keyof SizePatch) => {
+    setDrafts((current) => ({ ...current, [key]: raw }));
+    const value = Number.parseInt(raw, 10);
+    if (Number.isFinite(value) && value >= 0) {
+      onPatch({ [patchKey]: value });
+    }
+  };
+  const field = (label: string, key: keyof typeof drafts, patchKey: keyof SizePatch) => (
+    <TextField
+      label={label}
+      inputMode="numeric"
+      value={drafts[key]}
+      onChange={(event) => commit(key, event.target.value, patchKey)}
+    />
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="truncate px-1 font-mono text-xs text-muted-foreground">
+        {selection.label}
+      </p>
+      {field("Width", "width", "width")}
+      {field("Height", "height", "height")}
+      <p className="px-1 text-xs font-medium">Padding</p>
+      <div className="grid grid-cols-2 gap-2">
+        {field("Top", "top", "paddingTop")}
+        {field("Right", "right", "paddingRight")}
+        {field("Bottom", "bottom", "paddingBottom")}
+        {field("Left", "left", "paddingLeft")}
+      </div>
+      <Button variant="raised" onClick={onReset} className="self-start">
+        Reset element
+      </Button>
+    </div>
   );
 }
 
