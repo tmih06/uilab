@@ -1241,6 +1241,60 @@ test("hovering empty stage space or the gap between fields selects nothing", asy
   expectCleanBrowser(watch);
 });
 
+test("demo body text stays selectable while empty stage background does not", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+
+  const dragSelect = async (x1: number, y1: number, x2: number, y2: number) => {
+    await page.mouse.move(x1, y1);
+    await page.mouse.down();
+    await page.mouse.move(x2, y2, { steps: 8 });
+    await page.mouse.up();
+    return page.evaluate(() => window.getSelection()?.toString() ?? "");
+  };
+
+  // Dragging across demo body text selects it. Start/end a little inside
+  // the text so the overlay's resize handles on the edges cannot swallow
+  // the mousedown.
+  const hint = demoArea(page).getByText("Shown in traces and approvals.");
+  const hintBox = await hint.boundingBox();
+  expect(hintBox).toBeTruthy();
+  const hintY = hintBox!.y + hintBox!.height / 2;
+  const selected = await dragSelect(
+    hintBox!.x + 24,
+    hintY,
+    hintBox!.x + hintBox!.width - 24,
+    hintY,
+  );
+  expect(selected).toContain("in traces and approvals");
+  await expect
+    .poll(() => hint.evaluate((el) => getComputedStyle(el).userSelect))
+    .toBe("text");
+
+  // Dragging across empty stage-scroll background selects nothing.
+  const scroll = page.locator(".pg-stage-scroll");
+  const scrollBox = await scroll.boundingBox();
+  expect(scrollBox).toBeTruthy();
+  // A drag that starts on user-select:none does not clear the old
+  // selection, so clear it explicitly before measuring the empty drag.
+  await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  const empty = await dragSelect(
+    scrollBox!.x + 60,
+    scrollBox!.y + 24,
+    scrollBox!.x + 220,
+    scrollBox!.y + 24,
+  );
+  expect(empty).toBe("");
+  await expect
+    .poll(() => scroll.evaluate((el) => getComputedStyle(el).userSelect))
+    .toBe("none");
+  expectCleanBrowser(watch);
+});
+
 test("Size tab drafts follow stage drags, except while typing", async ({ page }) => {
   const watch = watchBrowser(page);
   await page.setViewportSize({ width: 1270, height: 715 });
