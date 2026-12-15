@@ -2,6 +2,9 @@
 
 import {
   ArrowCounterClockwise,
+  CaretLeft,
+  CaretRight,
+  CaretUpDown,
   Code,
   Eye,
   PaintBrush,
@@ -13,7 +16,7 @@ import {
   ToggleLeft,
 } from "@phosphor-icons/react";
 import { useState, useSyncExternalStore } from "react";
-import { Button, CopyButton } from "@/components/ui/action-button";
+import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Slider } from "@/components/ui/range-slider";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -43,6 +46,7 @@ import {
   brandPresetId,
 } from "@/lib/playground-style";
 import type { PlaygroundStyle } from "@/lib/playground-style";
+import { openCommandMenu } from "@/lib/command-menu-event";
 import { MAX_PADDING_PX, MAX_SIZE_PX, clampPx } from "@/lib/inspect-box";
 import type { InspectSelection, SizePatch } from "./inspect-overlay";
 import { scrolling } from "@/lib/recipes";
@@ -85,6 +89,11 @@ type PanelProps = {
   /** Clears every inspect override (used when inspect is off but tweaks live). */
   onResetOverrides: () => void;
   onResetAll: () => void;
+  /** Opens the component picker from the header title; defaults to the shared open event. */
+  onSwitchComponent?: () => void;
+  /** Neighbouring catalog entries for the header prev/next buttons (sm and up). */
+  previousComponent?: { name: string; onSelect: () => void };
+  nextComponent?: { name: string; onSelect: () => void };
 };
 
 const themeChoices: Array<{ value: PreviewThemeMode; label: string }> = [
@@ -185,6 +194,9 @@ export function PlaygroundPanel({
   layoutTweaks,
   onResetOverrides,
   onResetAll,
+  onSwitchComponent,
+  previousComponent,
+  nextComponent,
 }: PanelProps) {
   const overrideCount = layoutTweaks
     ? layoutTweaks.split("\n").filter((line) => line.trim()).length
@@ -223,8 +235,43 @@ export function PlaygroundPanel({
 
   return (
     <>
-      <div className="pg-sheet-body pg-sheet-name flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1.5">
-        <p className="min-w-0 truncate text-[0.9375rem] font-medium">{name}</p>
+      <div className="pg-sheet-body pg-sheet-name flex shrink-0 items-center gap-1 px-4 pt-3 pb-1.5">
+        <Tooltip content="Switch component">
+          <Button
+            variant="quiet"
+            onClick={onSwitchComponent ?? openCommandMenu}
+            aria-haspopup="dialog"
+            aria-label="Switch component"
+            className="h-7 min-w-0 flex-1 justify-start gap-1.5 px-1.5 text-[0.9375rem] font-medium"
+          >
+            <span className="min-w-0 flex-1 truncate text-start">{name}</span>
+            <CaretUpDown
+              weight="bold"
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </Button>
+        </Tooltip>
+        {previousComponent && (
+          <IconButton
+            icon={CaretLeft}
+            iconWeight="bold"
+            label={`Previous component: ${previousComponent.name}`}
+            tooltip={`Previous: ${previousComponent.name}`}
+            onClick={previousComponent.onSelect}
+            className="hidden h-7 w-7 shrink-0 sm:inline-flex"
+          />
+        )}
+        {nextComponent && (
+          <IconButton
+            icon={CaretRight}
+            iconWeight="bold"
+            label={`Next component: ${nextComponent.name}`}
+            tooltip={`Next: ${nextComponent.name}`}
+            onClick={nextComponent.onSelect}
+            className="hidden h-7 w-7 shrink-0 sm:inline-flex"
+          />
+        )}
         <Button
           variant="raised"
           onClick={onResetAll}
