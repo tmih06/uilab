@@ -65,10 +65,11 @@ const backgroundOptions: Array<{ value: StageBackground; label: string }> = [
 ];
 
 /**
- * The component playground: an edge-to-edge stage with a floating controls
- * panel on the right that can slide away, and a tool dock over the stage.
- * Below lg the panel becomes a normal block under the stage. Prop controls
- * update the demo in place; variant and language keep the morph.
+ * The component playground: an edge-to-edge dotted stage with the controls
+ * sitting directly on the canvas at the right, where they can slide away,
+ * and a tool dock over the stage. Below lg the controls become a normal
+ * block under the stage. Prop controls update the demo in place; variant
+ * and language keep the morph.
  */
 export function ComponentPreview({
   slug,
@@ -225,16 +226,22 @@ export function ComponentPreview({
         className,
       )}
     >
-      <Panel
-        className={cn(
-          "relative isolate flex min-h-[420px] flex-1 overflow-hidden lg:min-h-0",
-          background === "dots" && "dot-board",
+      <Panel className="relative isolate flex min-h-[420px] flex-1 overflow-hidden lg:min-h-0">
+        {/* The dot board is its own layer so it can fade out under the
+            controls column (pg-dots-fade) while the panel fill stays put. */}
+        {background === "dots" && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 dot-board",
+              controlsOpen && "pg-dots-fade",
+            )}
+          />
         )}
-      >
         <div
           className={cn(
             scrolling.y,
-            "pg-stage-scroll flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
+            "pg-stage-scroll relative flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
             controlsOpen && "lg:pe-[362px]",
           )}
         >
@@ -347,17 +354,10 @@ export function ComponentPreview({
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
         )}
       >
-        <Panel
-          className={cn(
-            floating,
-            // The floating fill steps up to surface-raised in dark, which is
-            // the same fill the fields and raised buttons carry (solid.rest):
-            // on this panel they would vanish. Hold the panel at the inset
-            // step in dark, like every other panel, so raised controls sit
-            // visibly on it in both themes.
-            "flex min-h-0 flex-col overflow-hidden rounded-[1.375rem] dark:bg-surface-inset",
-          )}
-        >
+        {/* No card behind the controls: they sit on the stage canvas itself.
+            Each control keeps its own raised fill, which reads against the
+            inset canvas in both themes (see the canvas-fill e2e). */}
+        <div className="flex min-h-0 min-w-0 flex-col">
           <PlaygroundPanel
             name={getEntry(slug)?.name ?? slug}
             controls={controls}
@@ -375,7 +375,7 @@ export function ComponentPreview({
             snippet={snippet}
             onResetAll={resetAll}
           />
-        </Panel>
+        </div>
       </div>
     </div>
   );
