@@ -595,12 +595,20 @@ test("the tab bar stays on one row at desktop, narrow lg and 360px", async ({ pa
       const tops = tabs.map((tab) => Math.round(tab.getBoundingClientRect().top));
       const widths = tabs.map((tab) => tab.getBoundingClientRect().width);
       const list = root.querySelector('[role="tablist"]');
+      const active = tabs.find((tab) => tab.hasAttribute("data-selected"));
+      const icon = active?.querySelector("svg")?.getBoundingClientRect();
+      const label = active?.querySelector(".pg-tab-label")?.getBoundingClientRect();
       return {
         oneRow: tops.every((top) => top === tops[0]),
         listOverflow: list ? list.scrollWidth - list.clientWidth : 9999,
         // The active tab shows its label, so it is wider than the rest.
         widest: Math.max(...widths),
         narrowest: Math.min(...widths),
+        // Icon and label share one row inside the fixed-height tab.
+        centerDelta:
+          icon && label
+            ? Math.abs(icon.top + icon.height / 2 - (label.top + label.height / 2))
+            : 9999,
       };
     });
     expect(layout.oneRow, `${viewport.width}px tabs on one row`).toBe(true);
@@ -610,6 +618,10 @@ test("the tab bar stays on one row at desktop, narrow lg and 360px", async ({ pa
     expect(layout.widest, `${viewport.width}px active tab labelled`).toBeGreaterThan(
       layout.narrowest + 10,
     );
+    expect(
+      layout.centerDelta,
+      `${viewport.width}px icon/label one row`,
+    ).toBeLessThanOrEqual(2.5);
   }
   expectCleanBrowser(watch);
 });
