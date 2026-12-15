@@ -124,14 +124,34 @@ export function paddingOverride(
   }
 }
 
-export type CrumbPlacement = { crumbTop: number; pillTop: number; fixedTop: boolean };
+/** Ruler thickness on both stage edges (visual px). */
+export const RULER_PX = 24;
+/** Clearance kept between the rulers and anything parked near them. */
+export const RULER_CLEARANCE = 8;
+/** Gap between the box and a chip row placed next to it. */
+export const CHIP_GAP = 10;
+/** Height of one chip/pill row, so stacked rows never crowd each other. */
+export const CHIP_ROW_PX = 24;
+/** Distance between two stacked rows (row height + gap). */
+export const CHIP_STACK = CHIP_ROW_PX + CHIP_GAP;
+
+export type CrumbPlacement = {
+  mode: "above" | "below" | "hud";
+  crumbTop: number;
+  pillTop: number;
+  /** Top of the unified HUD bar; only set in hud mode. */
+  hudTop: number | null;
+  /** True when the unified HUD bar is parked clear of the box entirely. */
+  fixedTop: boolean;
+};
 
 /**
- * Where the breadcrumb chips and the size pill go around the margin box.
- * Chips prefer the free side (above, else below with the pill stacked
- * under them); when both sides are covered by neighbouring content the
- * chips park under the ruler instead of covering a label or helper text.
- * The pill stacks on the opposite free spot so the two never overlap.
+ * Where the breadcrumb bar and the size pill go around the margin box.
+ * Inline placements keep 10px clear of the box and never sit on a side
+ * covered by neighbouring content: the pill only ever uses a free side,
+ * stacked clear of the chips. When neither side gives the pill a clean
+ * home (or the box hugs the ruler), both readouts park in one unified
+ * HUD bar, clear of the rulers, instead of straddling a nearby label.
  */
 export function crumbPlacement({
   boxY,
@@ -146,32 +166,76 @@ export function crumbPlacement({
   aboveFree: boolean;
   belowFree: boolean;
 }): CrumbPlacement {
-  const aboveTop = Math.max(24, boxY - 26);
-  const belowTop = boxY + boxH + 6;
-  const fits = (top: number) => top + 20 <= panelHeight;
-  if (aboveFree) {
-    return {
-      crumbTop: aboveTop,
-      // Below only when free and fits; otherwise stack above the chips.
-      pillTop: belowFree && fits(belowTop) ? belowTop : Math.max(24, aboveTop - 26),
-      fixedTop: false,
-    };
+  const minTop = RULER_PX + RULER_CLEARANCE;
+  const aboveTop = boxY - CHIP_GAP - CHIP_ROW_PX;
+  const belowTop = boxY + boxH + CHIP_GAP;
+  const fits = (top: number) => top + CHIP_ROW_PX <= panelHeight - RULER_CLEARANCE;
+  const hud = (): CrumbPlacement => {
+    // A box right under the ruler would collide with a top-parked HUD;
+    // park at the foot of the stage instead when there is room below it.
+    const preferLow = boxY < 96 && panelHeight - (boxY + boxH) > 80;
+    const hudTop = Math.min(
+      Math.max(minTop, panelHeight - RULER_CLEARANCE - CHIP_ROW_PX),
+      preferLow ? panelHeight - RULER_CLEARANCE - CHIP_ROW_PX : minTop,
+    );
+    return { mode: "hud", crumbTop: hudTop, pillTop: hudTop, hudTop, fixedTop: true };
+  };
+  if (aboveFree && aboveTop >= minTop) {
+    if (belowFree && fits(belowTop)) {
+      return {
+        mode: "above",
+        crumbTop: aboveTop,
+        pillTop: belowTop,
+        hudTop: null,
+        fixedTop: false,
+      };
+    }
+    const stacked = aboveTop - CHIP_STACK;
+    if (stacked >= minTop) {
+      return {
+        mode: "above",
+        crumbTop: aboveTop,
+        pillTop: stacked,
+        hudTop: null,
+        fixedTop: false,
+      };
+    }
+    return hud();
   }
   if (belowFree && fits(belowTop)) {
-    const stacked = belowTop + 26;
-    return {
-      crumbTop: belowTop,
-      pillTop: fits(stacked) ? stacked : aboveTop,
-      fixedTop: false,
-    };
+    const stacked = belowTop + CHIP_STACK;
+    if (fits(stacked)) {
+      return {
+        mode: "below",
+        crumbTop: belowTop,
+        pillTop: stacked,
+        hudTop: null,
+        fixedTop: false,
+      };
+    }
+    return hud();
   }
-  // Both sides covered: chips park under the ruler (top-left), and the
-  // pill takes the row above the box unless that would hit the chips.
-  return {
-    crumbTop: 24,
-    pillTop: aboveTop >= 50 ? aboveTop : fits(belowTop) ? belowTop : aboveTop,
-    fixedTop: true,
-  };
+  return hud();
+}
+
+/**
+ * Whether a padding/margin band label may be drawn inside its band.
+ * Compact elements (a 81x32 button, a 36px-tall input) have no content
+ * box to spare: the label would sit on the element's own text. Bands
+ * also need real thickness on screen, or the chip spills onto content.
+ * The band shading and the drag zones stay either way; only the text
+ * chip is suppressed, and the Size tab always shows the numbers.
+ */
+export function bandLabelVisible({
+  thicknessVisual,
+  contentW,
+  contentH,
+}: {
+  thicknessVisual: number;
+  contentW: number;
+  contentH: number;
+}): boolean {
+  return thicknessVisual >= 12 && contentW >= 144 && contentH >= 48;
 }
 
 /**
