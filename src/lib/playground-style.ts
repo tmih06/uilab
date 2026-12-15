@@ -72,7 +72,7 @@ export function brandPresetId(style: PlaygroundStyle): string | null {
   return BRAND_PRESETS.find((preset) => preset.hue === style.hue)?.id ?? null;
 }
 
-function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+export function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = l - c / 2;
@@ -114,34 +114,70 @@ function srgbChannel(v: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-function luminance([r, g, b]: [number, number, number]): number {
+export function relativeLuminance([r, g, b]: [number, number, number]): number {
   return 0.2126 * srgbChannel(r) + 0.7152 * srgbChannel(g) + 0.0722 * srgbChannel(b);
 }
 
-/**
- * White, unless white would contrast poorly (the site's own dark brand
- * pairs white at roughly 3:1, so that bar is the baseline); then ink.
- * This keeps the default hue paired exactly like the site tokens.
- */
-function readableForeground(rgb: [number, number, number]): string {
-  const onWhite = 1.05 / (luminance(rgb) + 0.05);
-  return onWhite >= 3 ? "#ffffff" : "#191919";
+const INK_LUMINANCE = relativeLuminance([25, 25, 25]);
+const AA_CONTRAST = 4.5;
+
+function contrastOnWhite(rgb: [number, number, number]): number {
+  return 1.05 / (relativeLuminance(rgb) + 0.05);
+}
+
+function contrastOnInk(rgb: [number, number, number]): number {
+  return (relativeLuminance(rgb) + 0.05) / (INK_LUMINANCE + 0.05);
 }
 
 export type BrandPair = { brand: string; foreground: string };
 
 /**
+ * A brand/foreground pair at AA contrast (>= 4.5) for small text. Starts
+ * at the base lightness with whichever of white/ink contrasts more; if
+ * neither reaches 4.5 there, steps lightness down (white text) and up
+ * (ink text) alternately until one does — every hue qualifies well
+ * inside the search range.
+ */
+function brandPair(h: number, saturation: number, baseLightness: number): BrandPair {
+  const at = (lightness: number, foreground: string): BrandPair => ({
+    brand: `hsl(${h} ${Math.round(saturation * 100)}% ${lightness}%)`,
+    foreground,
+  });
+  for (let step = 0; step <= 40; step += 2) {
+    const down = Math.max(0, baseLightness - step);
+    const downRgb = hslToRgb(h, saturation, down / 100);
+    const downWhite = contrastOnWhite(downRgb);
+    const downInk = contrastOnInk(downRgb);
+    if (step === 0 && downInk > downWhite && downInk >= AA_CONTRAST) {
+      return at(down, "#191919");
+    }
+    if (downWhite >= AA_CONTRAST) {
+      return at(down, "#ffffff");
+    }
+    if (step > 0) {
+      const up = Math.min(100, baseLightness + step);
+      if (contrastOnInk(hslToRgb(h, saturation, up / 100)) >= AA_CONTRAST) {
+        return at(up, "#191919");
+      }
+    }
+  }
+  // Unreachable in practice (mid-lightness always clears with ink or
+  // white); keep the base pair with its better foreground as a floor.
+  const baseRgb = hslToRgb(h, saturation, baseLightness / 100);
+  return at(baseLightness, contrastOnInk(baseRgb) > contrastOnWhite(baseRgb) ? "#191919" : "#ffffff");
+}
+
+/**
  * Brand colours for a hue in both themes. The site defaults sit near
  * hsl(217 80% 51%) in light and hsl(217 100% 63%) in dark; the formulas
- * below keep that relationship for every hue.
+ * below keep that relationship for every hue, adjusting lightness only
+ * where needed to hold AA contrast for the foreground text.
  */
 export function brandForHue(hue: number) {
   const h = ((Math.round(hue) % 360) + 360) % 360;
-  const lightRgb = hslToRgb(h, 0.84, 0.52);
-  const darkRgb = hslToRgb(h, 0.92, 0.64);
   return {
-    light: { brand: `hsl(${h} 84% 52%)`, foreground: readableForeground(lightRgb) },
-    dark: { brand: `hsl(${h} 92% 64%)`, foreground: readableForeground(darkRgb) },
+    light: brandPair(h, 0.84, 52),
+    dark: brandPair(h, 0.92, 64),
   };
 }
 
