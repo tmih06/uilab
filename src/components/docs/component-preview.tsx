@@ -14,6 +14,7 @@ import { Panel, shellFrame } from "@/components/ui/surface";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { fallbackSnippet, playgroundDefaults } from "@/lib/playground";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { FpsMeter } from "./fps-meter";
 import { containNavigation } from "./contain-navigation";
@@ -169,7 +170,7 @@ export function ComponentPreview({
       ref={container}
       className={cn(
         shellFrame,
-        "flex flex-col gap-1.5 text-foreground lg:min-h-[max(540px,calc(100dvh-10.75rem))] lg:flex-row",
+        "flex flex-col gap-1.5 text-foreground lg:h-[calc(100dvh-15rem)] lg:min-h-[440px] lg:flex-row",
         theme,
         className,
       )}
@@ -177,28 +178,35 @@ export function ComponentPreview({
       <Panel
         style={stageBasis}
         className={cn(
-          "relative isolate flex min-h-[420px] items-center justify-center overflow-hidden px-4 py-12 sm:px-10 sm:py-16 lg:min-h-0 lg:shrink-0 lg:[flex-basis:var(--stage-basis)]",
+          "relative isolate flex min-h-[420px] overflow-hidden lg:min-h-0 lg:shrink-0 lg:[flex-basis:var(--stage-basis)]",
           background === "dots" && "dot-board",
         )}
       >
         <div
-          ref={stage}
-          dir={languages[language.code].dir}
-          lang={language.code}
-          data-testid="component-demo"
-          data-motion={reduced ? "reduced" : undefined}
-          data-entrance={entrance ? undefined : "off"}
-          className="flex w-full min-w-0 justify-center"
-          onClick={containNavigation}
+          className={cn(
+            scrolling.y,
+            "flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
+          )}
         >
-          <PreviewDemo
-            key={`${variant}-${language.code}-${run}`}
-            slug={slug}
-            language={language}
-            variant={variant}
-            entrance={entrance}
-            playground={values}
-          />
+          <div
+            ref={stage}
+            dir={languages[language.code].dir}
+            lang={language.code}
+            data-testid="component-demo"
+            data-motion={reduced ? "reduced" : undefined}
+            data-entrance={entrance ? undefined : "off"}
+            className="m-auto flex w-full min-w-0 justify-center"
+            onClick={containNavigation}
+          >
+            <PreviewDemo
+              key={`${variant}-${language.code}-${run}`}
+              slug={slug}
+              language={language}
+              variant={variant}
+              entrance={entrance}
+              playground={values}
+            />
+          </div>
         </div>
         <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
           <div dir="ltr" className="pointer-events-auto">
