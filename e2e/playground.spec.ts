@@ -579,6 +579,60 @@ test("style choices tune the demo stage only, persist, and reset", async ({ page
   expectCleanBrowser(watch);
 });
 
+test("a stored theme paints from the first frame on the built preview", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  // Stored non-default theme, including hue 0 (red), extreme radius and
+  // zoom: no painted frame may show the site defaults instead.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "uilab:playground-style",
+      JSON.stringify({ radius: 24, font: "serif", textScale: 125, hue: 0 }),
+    );
+    const check = () => {
+      const demo = document.querySelector('[data-testid="component-demo"]');
+      if (demo) {
+        const root = document.documentElement;
+        const cs = getComputedStyle(demo);
+        const brand = cs.getPropertyValue("--brand");
+        const radius = cs.getPropertyValue("--radius").trim();
+        const zoom = cs.getPropertyValue("zoom").trim();
+        const font = demo.firstElementChild
+          ? getComputedStyle(demo.firstElementChild).fontFamily
+          : "";
+        root.dataset.pgSawDemo = "1";
+        root.dataset.pgFrames = String(Number(root.dataset.pgFrames ?? 0) + 1);
+        const bad =
+          brand.includes("79, 143, 248") ||
+          brand.includes("79,143,248") ||
+          radius === "0.5rem" ||
+          zoom === "1" ||
+          zoom === "" ||
+          !font.includes("Georgia");
+        if (bad) {
+          root.dataset.pgBad = String(Number(root.dataset.pgBad ?? 0) + 1);
+        }
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  await page.waitForTimeout(1500);
+  const data = await page.evaluate(() => ({
+    saw: document.documentElement.dataset.pgSawDemo,
+    frames: document.documentElement.dataset.pgFrames,
+    bad: document.documentElement.dataset.pgBad,
+  }));
+  expect(data.saw).toBe("1");
+  expect(Number(data.frames)).toBeGreaterThan(3);
+  expect(Number(data.bad ?? 0)).toBe(0);
+  expectCleanBrowser(watch);
+});
+
 test("the tab bar stays on one row at desktop, narrow lg and 360px", async ({ page }) => {
   const watch = watchBrowser(page);
   for (const viewport of [
