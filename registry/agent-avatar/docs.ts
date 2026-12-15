@@ -105,7 +105,7 @@ export const docs: ComponentDocs = {
       type: "boolean | string",
       default: "true",
       description:
-        "Accessible title. True uses name; false hides decorative non-interactive SVGs.",
+        "Accessible title. True uses name; false hides decorative non-interactive SVGs; status is appended.",
     },
     {
       name: "status",

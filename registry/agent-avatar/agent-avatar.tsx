@@ -131,6 +131,12 @@ function frameShape(
   return "rounded-full";
 }
 
+function pressGroupAvatar(frame: HTMLSpanElement) {
+  frame
+    .querySelector("svg[data-wf-id],img[data-wf-image]")
+    ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+}
+
 export function initials(name: string) {
   const words = name
     .trim()
@@ -170,7 +176,10 @@ export function Avatar({
   const resolvedSize = resolveSize(size);
   const pixels = sizeInPixels(size);
   const badge = Math.max(8, Math.round(pixels * 0.28));
-  const accessibleName = status ? labels.withStatus(name, labels.status[status]) : name;
+  const titleName = typeof title === "string" && title.trim() ? title.trim() : name;
+  const accessibleName = status
+    ? labels.withStatus(titleName, labels.status[status])
+    : titleName;
 
   return (
     <span className={cn("relative inline-flex shrink-0 leading-none", className)}>
@@ -299,29 +308,80 @@ export function AvatarGroup({
         aria-label={labels.participants(people.length)}
         className={cn("flex", className)}
       >
-        {shown.map((person, i) => (
-          <Tooltip
-            key={`${person.name}-${person.avatar ?? "auto"}-${i}`}
-            content={person.name}
-            side="bottom"
-          >
-            <span
-              tabIndex={0}
-              aria-label={person.name}
-              className={cn(
-                "relative outline-offset-0",
-                frameShape(person.shape ?? shape, person.kind, person.square ?? square),
-              )}
-              style={{
-                background: ringColor,
-                padding: ringWidth,
-                marginInlineStart: i > 0 ? -overlapPx : 0,
-              }}
+        {shown.map((person, i) => {
+          const memberInteractive = person.interactive ?? interactive ?? false;
+          const memberLabel =
+            typeof person["aria-label"] === "string"
+              ? person["aria-label"]
+              : person.status
+                ? labels.withStatus(person.name, labels.status[person.status])
+                : person.name;
+          return (
+            <Tooltip
+              key={`${person.name}-${person.avatar ?? "auto"}-${i}`}
+              content={person.name}
+              side="bottom"
             >
-              <Avatar {...shared} {...person} size={resolvedSize} />
-            </span>
-          </Tooltip>
-        ))}
+              <span
+                tabIndex={0}
+                role={memberInteractive ? "button" : undefined}
+                aria-label={memberLabel}
+                className={cn(
+                  "relative outline-offset-0",
+                  frameShape(person.shape ?? shape, person.kind, person.square ?? square),
+                )}
+                style={{
+                  background: ringColor,
+                  padding: ringWidth,
+                  marginInlineStart: i > 0 ? -overlapPx : 0,
+                }}
+                onClick={(event) => {
+                  if (memberInteractive && event.target === event.currentTarget) {
+                    pressGroupAvatar(event.currentTarget);
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (!memberInteractive || event.target !== event.currentTarget) {
+                    return;
+                  }
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    pressGroupAvatar(event.currentTarget);
+                  }
+                  if (event.key === " ") {
+                    event.preventDefault();
+                  }
+                }}
+                onKeyUp={(event) => {
+                  if (
+                    memberInteractive &&
+                    event.target === event.currentTarget &&
+                    event.key === " "
+                  ) {
+                    event.preventDefault();
+                    pressGroupAvatar(event.currentTarget);
+                  }
+                }}
+              >
+                <Avatar
+                  {...shared}
+                  {...person}
+                  title={false}
+                  role={memberInteractive ? "presentation" : undefined}
+                  aria-hidden="true"
+                  tabIndex={memberInteractive ? -1 : undefined}
+                  imgProps={{
+                    ...person.imgProps,
+                    role: memberInteractive ? "presentation" : undefined,
+                    "aria-hidden": true,
+                    tabIndex: memberInteractive ? -1 : undefined,
+                  }}
+                  size={resolvedSize}
+                />
+              </span>
+            </Tooltip>
+          );
+        })}
         {rest.length > 0 && (
           <Tooltip content={labels.list(rest.map((p) => p.name))} side="bottom">
             <span
