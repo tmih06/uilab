@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowCounterClockwise, DotsSixVertical } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  DotsSixVertical,
+  SidebarSimple,
+} from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useRef, useState } from "react";
 import type {
@@ -9,8 +13,9 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { Button } from "@/components/ui/action-button";
+import { Button, IconButton } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
+import { useDocsChrome } from "@/lib/docs-chrome";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { fallbackSnippet, playgroundDefaults } from "@/lib/playground";
@@ -53,6 +58,7 @@ export function ComponentPreview({
   variants: Array<string>;
   className?: string;
 }) {
+  const { sidebarOpen, toggleSidebar } = useDocsChrome();
   const [variant, setVariant] = useState(variants[0]);
   const { language, load, reset: resetLanguage } = usePreviewLanguage();
   const [run, setRun] = useState(0);
@@ -170,7 +176,7 @@ export function ComponentPreview({
       ref={container}
       className={cn(
         shellFrame,
-        "flex flex-col gap-1.5 text-foreground lg:h-[calc(100dvh-15rem)] lg:min-h-[440px] lg:flex-row",
+        "flex flex-col gap-1.5 text-foreground lg:h-[calc(100dvh-4.75rem)] lg:min-h-[440px] lg:flex-row",
         theme,
         className,
       )}
@@ -213,6 +219,14 @@ export function ComponentPreview({
             <FpsMeter />
           </div>
           <div className="pointer-events-auto flex items-center gap-1.5">
+            <IconButton
+              icon={SidebarSimple}
+              iconWeight="bold"
+              label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
+              aria-pressed={sidebarOpen}
+              className="hidden lg:inline-flex"
+              onClick={toggleSidebar}
+            />
             <ResetButton run={run} onReset={replay} />
             <ThemeToggle label="Toggle preview theme" onClick={toggle} />
           </div>
