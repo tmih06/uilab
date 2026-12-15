@@ -280,10 +280,10 @@ export const catalog: Array<CatalogEntry> = [
     slug: "toast",
     name: "Toast",
     description:
-      "Spring-physics notifications that morph in place, with actions, progress and promise updates.",
+      "Spring-physics notifications that morph in place, with actions, progress, sounds and a styling playground.",
     category: "foundations",
     tags: ["reusable", "feedback", "overlay"],
-    variants: ["Default", "Actions"],
+    variants: ["Default", "Playground", "Actions", "Progress", "Behavior"],
     status: "ready",
     rtl: true,
   },

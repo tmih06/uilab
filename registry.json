@@ -605,7 +605,7 @@
       "name": "toast",
       "type": "registry:ui",
       "title": "Toast",
-      "description": "Spring-physics notifications that morph in place, with actions, progress and promise updates.",
+      "description": "Spring-physics notifications that morph in place, with actions, progress, sounds and a styling playground.",
       "categories": [
         "foundations"
       ],
@@ -617,6 +617,7 @@
         ]
       },
       "dependencies": [
+        "@yusufceng1z/ding",
         "@yusufceng1z/ding-react"
       ],
       "registryDependencies": [
