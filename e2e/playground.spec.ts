@@ -1282,3 +1282,24 @@ test("the inspect toggle is absent for coarse pointers at lg", async ({ browser 
   expectCleanBrowser(watch);
   await ctx.close();
 });
+
+test("layout tweak classes win over w-full in the built CSS", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  // The form the Usage tab emits (important modifier) must beat the
+  // w-full already on field-like elements in the cascade.
+  const width = await page.evaluate(() => {
+    const host = document.createElement("div");
+    host.style.width = "400px";
+    const el = document.createElement("div");
+    el.className = "w-full w-[200px]!";
+    host.append(el);
+    document.body.append(host);
+    const measured = el.getBoundingClientRect().width;
+    host.remove();
+    return measured;
+  });
+  expect(Math.round(width)).toBe(200);
+  expectCleanBrowser(watch);
+});
