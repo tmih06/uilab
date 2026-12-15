@@ -1,6 +1,16 @@
 "use client";
 
-import { ArrowCounterClockwise } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  Code,
+  Eye,
+  PaintBrush,
+  Shapes,
+  SlidersHorizontal,
+  Swatches,
+  TextT,
+  ToggleLeft,
+} from "@phosphor-icons/react";
 import { useState, useSyncExternalStore } from "react";
 import { Button, CopyButton } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
@@ -11,6 +21,7 @@ import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import {
   PREVIEW_TAB_ID,
+  THEME_TAB_ID,
   USAGE_TAB_ID,
   capitalise,
   controlTabs,
@@ -18,6 +29,17 @@ import {
   visibleControls,
 } from "@/lib/playground";
 import type { Control, PlaygroundValues } from "@/lib/playground";
+import {
+  BRAND_PRESETS,
+  DEFAULT_STYLE,
+  RADIUS_MAX,
+  RADIUS_MIN,
+  STYLE_FONTS,
+  TEXT_SCALE_MAX,
+  TEXT_SCALE_MIN,
+  brandPresetId,
+} from "@/lib/playground-style";
+import type { PlaygroundStyle } from "@/lib/playground-style";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { languageChoices } from "./preview-language";
@@ -41,6 +63,12 @@ type PanelProps = {
   onMotionChange: (reduced: boolean) => void;
   /** The live usage snippet for the current values. */
   snippet: string;
+  /** The universal token style applied to the demo stage. */
+  style: PlaygroundStyle;
+  onStylePatch: (patch: Partial<PlaygroundStyle>) => void;
+  onResetStyle: () => void;
+  /** The paste-ready token block for the current style. */
+  themeSnippet: string;
   onResetAll: () => void;
 };
 
@@ -66,11 +94,45 @@ const readTabStored = () => {
   }
 };
 
+const codeBlock = cn(
+  scrolling.x,
+  "w-full rounded-xl bg-tint px-3 py-2 font-mono text-[0.6875rem] leading-snug text-muted-foreground",
+);
+
+/** A tab's glyph; labels shrink to these alone when the panel is narrow. */
+function tabIcon(tab: { id: string; kind: string }) {
+  const className = "size-3.5 shrink-0";
+  const props = { weight: "bold" as const, className, "aria-hidden": true };
+  if (tab.kind === "theme") {
+    return <Swatches {...props} />;
+  }
+  if (tab.kind === "preview") {
+    return <Eye {...props} />;
+  }
+  if (tab.kind === "usage") {
+    return <Code {...props} />;
+  }
+  switch (tab.id) {
+    case "content":
+      return <TextT {...props} />;
+    case "style":
+      return <PaintBrush {...props} />;
+    case "state":
+      return <ToggleLeft {...props} />;
+    case "component":
+      return <SlidersHorizontal {...props} />;
+    default:
+      return <Shapes {...props} />;
+  }
+}
+
 /**
  * The playground's controls, sitting directly on the stage canvas with no
  * card behind them: the component's prop controls grouped into tabs (one
- * per `group`, "Component" by default) next to the universal Preview and
- * Usage tabs. The column has a fixed height, so switching tabs never
+ * per `group`, "Component" by default) next to the universal Preview, Theme
+ * and Usage tabs (Preview first, so it stays the default tab for components
+ * without prop groups, where the variant switch lives). The column has a
+ * fixed height, so switching tabs never
  * resizes it; a tab that still overflows scrolls internally on the thin
  * themed scrollbar. Reset all stays pinned in the footer.
  */
@@ -89,6 +151,10 @@ export function PlaygroundPanel({
   reduced,
   onMotionChange,
   snippet,
+  style,
+  onStylePatch,
+  onResetStyle,
+  themeSnippet,
   onResetAll,
 }: PanelProps) {
   const visible = visibleControls(controls, variant);
@@ -101,6 +167,7 @@ export function PlaygroundPanel({
       controls: group.controls,
     })),
     { id: PREVIEW_TAB_ID, label: "Preview", kind: "preview" as const },
+    { id: THEME_TAB_ID, label: "Theme", kind: "theme" as const },
     { id: USAGE_TAB_ID, label: "Usage", kind: "usage" as const },
   ];
 
@@ -136,7 +203,8 @@ export function PlaygroundPanel({
         <TabList label="Playground controls" className="mx-4 shrink-0">
           {tabs.map((tab) => (
             <Tab key={tab.id} value={tab.id} className="h-7 px-2 text-xs">
-              {tab.label}
+              {tabIcon(tab)}
+              <span className="pg-tab-label">{tab.label}</span>
             </Tab>
           ))}
         </TabList>
@@ -151,7 +219,11 @@ export function PlaygroundPanel({
             <TabPanel
               key={tab.id}
               value={tab.id}
-              className={cn(scrolling.y, "min-h-0 px-4 py-4 [grid-area:1/1]")}
+              className={cn(
+                scrolling.y,
+                "min-h-0 px-4 [grid-area:1/1]",
+                tab.kind === "theme" ? "py-3" : "py-4",
+              )}
             >
               {tab.kind === "controls" && (
                 <div className="flex flex-col gap-3">
@@ -170,6 +242,81 @@ export function PlaygroundPanel({
                       onChange={(value) => onControlChange(control.key, value)}
                     />
                   ))}
+                </div>
+              )}
+              {tab.kind === "theme" && (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs font-medium">Shape</p>
+                    <Slider
+                      label="Corner radius"
+                      value={style.radius}
+                      defaultValue={DEFAULT_STYLE.radius}
+                      min={RADIUS_MIN}
+                      max={RADIUS_MAX}
+                      step={2}
+                      format={(value) => `${value}px`}
+                      onValueChange={(value) => onStylePatch({ radius: value })}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs font-medium">Type</p>
+                    <Setting label="Font">
+                      <Segmented
+                        label="Font"
+                        options={STYLE_FONTS.map((font) => ({
+                          value: font.value,
+                          label: font.label,
+                        }))}
+                        value={style.font}
+                        onValueChange={(next) => onStylePatch({ font: next })}
+                        className="h-auto max-w-full flex-wrap rounded-[1.125rem] [&>button]:h-7"
+                      />
+                    </Setting>
+                    <Slider
+                      label="Text size"
+                      value={style.textScale}
+                      defaultValue={DEFAULT_STYLE.textScale}
+                      min={TEXT_SCALE_MIN}
+                      max={TEXT_SCALE_MAX}
+                      step={5}
+                      format={(value) => `${value}%`}
+                      onValueChange={(value) => onStylePatch({ textScale: value })}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs font-medium">Color</p>
+                    <Setting label="Brand">
+                      <Segmented
+                        label="Brand"
+                        options={BRAND_PRESETS.map((preset) => ({
+                          value: preset.id,
+                          label: preset.label,
+                        }))}
+                        value={brandPresetId(style) ?? ""}
+                        onValueChange={(id) => {
+                          const preset = BRAND_PRESETS.find((option) => option.id === id);
+                          if (preset) {
+                            onStylePatch({ hue: preset.hue });
+                          }
+                        }}
+                        className="h-auto max-w-full flex-wrap rounded-[1.125rem] [&>button]:h-7"
+                      />
+                    </Setting>
+                    <Slider
+                      label="Hue"
+                      value={style.hue}
+                      defaultValue={DEFAULT_STYLE.hue}
+                      min={0}
+                      max={359}
+                      step={1}
+                      format={(value) => `${value}°`}
+                      onValueChange={(value) => onStylePatch({ hue: value })}
+                    />
+                  </div>
+                  <Button variant="raised" onClick={onResetStyle} className="self-start">
+                    Reset style
+                  </Button>
                 </div>
               )}
               {tab.kind === "preview" && (
@@ -217,21 +364,26 @@ export function PlaygroundPanel({
                 </div>
               )}
               {tab.kind === "usage" && (
-                <div className="flex flex-col items-start gap-3">
-                  <pre
-                    dir="ltr"
-                    className={cn(
-                      scrolling.x,
-                      "w-full rounded-xl bg-tint px-3 py-2.5 font-mono text-[0.6875rem] leading-relaxed text-muted-foreground",
-                    )}
-                  >
-                    {snippet}
-                  </pre>
+                <div className="flex flex-col items-start gap-2">
                   <CopyButton
                     label="Copy usage"
                     labels={{ copyValue: (label) => label }}
                     value={snippet}
                   />
+                  <pre dir="ltr" className={codeBlock}>
+                    {snippet}
+                  </pre>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <p className="text-xs font-medium">Theme tokens</p>
+                    <CopyButton
+                      label="Copy theme tokens"
+                      labels={{ copyValue: (label) => label }}
+                      value={themeSnippet}
+                    />
+                  </div>
+                  <pre dir="ltr" className={codeBlock}>
+                    {themeSnippet}
+                  </pre>
                 </div>
               )}
             </TabPanel>

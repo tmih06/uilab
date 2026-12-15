@@ -31,6 +31,49 @@
           if (tab) {
             root.dataset.uilabTab = tab;
           }
+          var rawStyle = localStorage.getItem("uilab:playground-style");
+          if (rawStyle) {
+            var s = JSON.parse(rawStyle);
+            var fonts = {
+              sans: '"Geist Variable", ui-sans-serif, system-ui, sans-serif',
+              serif: 'Georgia, "Times New Roman", Times, serif',
+              mono: '"Geist Mono Variable", ui-monospace, SFMono-Regular, monospace',
+              display: 'Orbitron, "Geist Variable", ui-sans-serif, sans-serif',
+            };
+            var hue = ((Math.round(+s.hue || 217) % 360) + 360) % 360;
+            function fg(h, sat, li) {
+              var c = (1 - Math.abs(2 * li - 1)) * sat;
+              var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+              var m = li - c / 2;
+              var sec = [
+                [c, x, 0],
+                [x, c, 0],
+                [0, c, x],
+                [0, x, c],
+                [x, 0, c],
+                [c, 0, x],
+              ][Math.floor(h / 60) % 6];
+              function lum(v, i) {
+                var ch = sec[i] + m;
+                return (
+                  v * (ch <= 0.03928 ? ch / 12.92 : Math.pow((ch + 0.055) / 1.055, 2.4))
+                );
+              }
+              var l = lum(0.2126, 0) + lum(0.7152, 1) + lum(0.0722, 2);
+              return 1.05 / (l + 0.05) >= 3 ? "#ffffff" : "#191919";
+            }
+            var st = root.style;
+            var radius = typeof s.radius === "number" ? s.radius : 8;
+            st.setProperty("--pg-radius", radius / 16 + "rem");
+            st.setProperty("--pg-font", fonts[s.font] || fonts.sans);
+            st.setProperty("--pg-font-mono", fonts.mono);
+            st.setProperty("--pg-brand-light", "hsl(" + hue + " 84% 52%)");
+            st.setProperty("--pg-brand-dark", "hsl(" + hue + " 92% 64%)");
+            st.setProperty("--pg-brand-fg-light", fg(hue, 0.84, 0.52));
+            st.setProperty("--pg-brand-fg-dark", fg(hue, 0.92, 0.64));
+            var scale = typeof s.textScale === "number" ? s.textScale : 100;
+            st.setProperty("--pg-zoom", String(scale / 100));
+          }
         } catch (e) {}
       })();
     </script>

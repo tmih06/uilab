@@ -17,8 +17,8 @@ export type Control = {
    * The panel tab this control lives on. Omitted means the shared
    * "Component" tab. Give a component with many controls several groups
    * (such as "Content", "Style" and "State") so each tab fits without
-   * scrolling. "Preview" and "Usage" are reserved for the panel's own
-   * environment tabs; a control grouped there falls back to "Component".
+   * scrolling. "Theme", "Preview" and "Usage" are reserved for the panel's
+   * own environment tabs; a control grouped there falls back to "Component".
    */
   group?: string;
   description?: string;
@@ -67,6 +67,7 @@ export const DEFAULT_GROUP = "Component";
 /** Tab ids reserved for the panel's environment tabs. */
 export const PREVIEW_TAB_ID = "preview";
 export const USAGE_TAB_ID = "usage";
+export const THEME_TAB_ID = "theme";
 
 /** The group name a control belongs to. */
 export function controlGroupName(control: Control): string {
@@ -99,7 +100,7 @@ export function controlTabs(controls: ReadonlyArray<Control>): ReadonlyArray<Con
   for (const control of controls) {
     let label = controlGroupName(control);
     let id = tabIdForGroup(label);
-    if (id === PREVIEW_TAB_ID || id === USAGE_TAB_ID) {
+    if (id === PREVIEW_TAB_ID || id === USAGE_TAB_ID || id === THEME_TAB_ID) {
       label = DEFAULT_GROUP;
       id = tabIdForGroup(label);
     }
