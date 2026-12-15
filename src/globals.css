@@ -649,8 +649,8 @@
         transparent 1px 10px
       );
     background-size:
-      100% 9px,
-      100% 5px;
+      100% 7px,
+      100% 4px;
     background-position: bottom left;
     background-repeat: no-repeat;
   }
@@ -667,8 +667,8 @@
         transparent 1px 10px
       );
     background-size:
-      9px 100%,
-      5px 100%;
+      7px 100%,
+      4px 100%;
     background-position: top right;
     background-repeat: no-repeat;
   }

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import {
+  RULER_CLEARANCE,
+  RULER_PX,
+  bandLabelVisible,
   boxFromRects,
   crumbPlacement,
   overrideClasses,
@@ -330,9 +333,9 @@ export function useInspectOverlay({
       const marginY = core.y - margin.top * zoom;
       const marginH = core.h + (margin.top + margin.bottom) * zoom;
       const bandBlocked = (top: number) => {
-        const left = Math.max(24, marginX);
+        const left = Math.max(RULER_PX + 6, marginX);
         const right = Math.min(panelRect.width - 8, left + 280);
-        const midY = panelRect.top + top + 10;
+        const midY = panelRect.top + top + 12;
         for (let x = left + 4; x <= right; x += 16) {
           const hit = document
             .elementsFromPoint(panelRect.left + x, midY)
@@ -346,8 +349,8 @@ export function useInspectOverlay({
       return {
         ...core,
         panelHeight: panelRect.height,
-        chipsAboveFree: !bandBlocked(Math.max(24, marginY - 26)),
-        chipsBelowFree: !bandBlocked(marginY + marginH + 6),
+        chipsAboveFree: !bandBlocked(Math.max(RULER_PX + 8, marginY - 34)),
+        chipsBelowFree: !bandBlocked(marginY + marginH + 10),
         padding: sides(cs, "padding"),
         margin,
         border: sides(cs, "border"),
@@ -655,9 +658,9 @@ function InspectBoxView({
         (box.border.top + box.border.bottom + box.padding.top + box.padding.bottom) * z,
     ),
   };
-  // Chips and the size pill share the rows around the box without ever
-  // overlapping each other or neighbouring content (see crumbPlacement):
-  // covered sides flip, and fully covered boxes park chips under the ruler.
+  // The breadcrumb bar and the size pill sit 10px clear of the box and
+  // only on free sides (see crumbPlacement); when no side is clean they
+  // park together in one HUD bar clear of the rulers.
   const placement = crumbPlacement({
     boxY: marginBox.y,
     boxH: marginBox.h,
@@ -675,12 +678,50 @@ function InspectBoxView({
           ...ancestors.slice(-2),
         ]
       : ancestors;
+  // One calm row of walk-up buttons with quiet separators: the current
+  // element reads strongest, ancestors sit back. Used inline and in the HUD.
+  const renderCrumbs = () =>
+    crumbs.map((crumb, i) => (
+      <span key={`${crumb.label}-${i}`} className="flex items-center gap-0.5">
+        {i > 0 && (
+          <span
+            aria-hidden="true"
+            className="text-[10px] leading-none text-muted-foreground/50"
+          >
+            /
+          </span>
+        )}
+        <button
+          type="button"
+          tabIndex={-1}
+          className={cn(
+            "max-w-36 truncate rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-tight transition-colors hover:bg-tint hover:text-foreground",
+            i === crumbs.length - 1 ? "text-foreground" : "text-muted-foreground",
+          )}
+          onClick={() => onPin(crumb.element)}
+        >
+          {crumb.label}
+        </button>
+      </span>
+    ));
+  const sizeText = `${Math.round(box.cssWidth)} × ${Math.round(box.cssHeight)}`;
 
   const rulerLabels = Array.from({ length: 17 }, (_, i) => i * 100);
 
   const padLabel = (side: PaddingSide) => {
     const value = box.padding[side];
     if (value <= 0) {
+      return null;
+    }
+    // No text chip inside cramped bands: it would cover the element's
+    // own content (see bandLabelVisible). The band stays shaded.
+    if (
+      !bandLabelVisible({
+        thicknessVisual: value * z,
+        contentW: content.w,
+        contentH: content.h,
+      })
+    ) {
       return null;
     }
     const label = `${Math.round(value)}px`;
@@ -731,6 +772,15 @@ function InspectBoxView({
   const marginLabel = (side: PaddingSide) => {
     const value = box.margin[side];
     if (value <= 0) {
+      return null;
+    }
+    if (
+      !bandLabelVisible({
+        thicknessVisual: value * z,
+        contentW: content.w,
+        contentH: content.h,
+      })
+    ) {
       return null;
     }
     const label = `${Math.round(value)}px`;
@@ -829,38 +879,38 @@ function InspectBoxView({
 
   return (
     <div data-inspect="root" className="pointer-events-none absolute inset-0 z-30">
-      {/* Rulers */}
-      <div className="pg-ruler-x pointer-events-none absolute top-0 right-0 left-5 h-5 overflow-hidden border-b border-border bg-surface/90">
+      {/* Rulers: 24px thick, numbers clear of the ticks at the edge. */}
+      <div className="pg-ruler-x pointer-events-none absolute top-0 right-0 left-6 h-6 overflow-hidden border-b border-border bg-surface/90">
         {rulerLabels.map((v) => (
           <span
             key={v}
-            className="absolute bottom-px font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
-            style={{ left: v * z + 3 }}
+            className="absolute bottom-2.5 font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
+            style={{ left: v * z + 4 }}
           >
             {v}
           </span>
         ))}
         <div
           className="absolute bottom-0 h-[3px] bg-brand"
-          style={{ left: Math.max(0, box.x - 20), width: box.w }}
+          style={{ left: Math.max(0, box.x - RULER_PX), width: box.w }}
         />
       </div>
-      <div className="pg-ruler-y pointer-events-none absolute top-5 bottom-0 left-0 w-5 overflow-hidden border-r border-border bg-surface/90">
+      <div className="pg-ruler-y pointer-events-none absolute top-6 bottom-0 left-0 w-6 overflow-hidden border-r border-border bg-surface/90">
         {rulerLabels.map((v) => (
           <span
             key={v}
-            className="absolute left-px font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
-            style={{ top: v * z + 3, writingMode: "vertical-rl" }}
+            className="absolute left-2 font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
+            style={{ top: v * z + 4, writingMode: "vertical-rl" }}
           >
             {v}
           </span>
         ))}
         <div
           className="absolute left-0 w-[3px] bg-brand"
-          style={{ top: Math.max(0, box.y - 20), height: box.h }}
+          style={{ top: Math.max(0, box.y - RULER_PX), height: box.h }}
         />
       </div>
-      <div className="pointer-events-none absolute top-0 left-0 size-5 border-r border-b border-border bg-surface" />
+      <div className="pointer-events-none absolute top-0 left-0 size-6 border-r border-b border-border bg-surface" />
 
       {/* Box model bands */}
       <div
@@ -888,7 +938,7 @@ function InspectBoxView({
       {marginLabel("right")}
       {marginLabel("bottom")}
       {marginLabel("left")}
-      {box.gap && content.w >= 120 && content.h >= 40 && (
+      {box.gap && content.w >= 160 && content.h >= 56 && (
         <span
           className="pointer-events-none absolute rounded-md bg-foreground px-1 py-px font-mono text-[9px] leading-tight text-background tabular-nums"
           style={{ left: content.x + 3, top: content.y + 3 }}
@@ -897,40 +947,53 @@ function InspectBoxView({
         </span>
       )}
 
-      {/* Size pill */}
-      <span
-        className="pointer-events-none absolute rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight text-background tabular-nums"
-        style={{
-          left: box.x + box.w / 2,
-          top: pillTop,
-          transform: "translateX(-50%)",
-        }}
-      >
-        {Math.round(box.cssWidth)} × {Math.round(box.cssHeight)}
-      </span>
-
-      {/* Breadcrumb walk-up */}
-      {ancestors.length > 1 && (
+      {/* Size readout + breadcrumb walk-up. Inline they keep clear rows
+          around the box on free sides only; when no side is clean both
+          park together in one calm HUD bar clear of the rulers, instead
+          of the pill straddling a neighbouring label. */}
+      {placement.mode === "hud" && placement.hudTop !== null ? (
         <div
-          data-inspect="crumbs"
-          className="pointer-events-auto absolute flex max-w-[70%] flex-wrap items-center gap-1"
-          style={{
-            left: placement.fixedTop ? 24 : Math.max(24, marginBox.x),
-            top: crumbTop,
-          }}
+          data-inspect="hud"
+          className="pointer-events-auto absolute flex max-w-[calc(100%-4rem)] items-center gap-1 overflow-hidden rounded-full border border-border bg-surface-raised/95 py-1 pr-2.5 pl-2 shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
+          style={{ left: RULER_PX + RULER_CLEARANCE, top: placement.hudTop }}
         >
-          {crumbs.map((crumb, i) => (
-            <button
-              key={`${crumb.label}-${i}`}
-              type="button"
-              tabIndex={-1}
-              className="max-w-36 truncate rounded-full bg-foreground px-1.5 py-0.5 font-mono text-[10px] leading-tight text-background"
-              onClick={() => onPin(crumb.element)}
-            >
-              {crumb.label}
-            </button>
-          ))}
+          {ancestors.length > 1 && renderCrumbs()}
+          {ancestors.length > 1 && (
+            <span aria-hidden="true" className="mx-1 h-3 w-px shrink-0 bg-border" />
+          )}
+          <span
+            data-inspect="size-pill"
+            className="shrink-0 rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight text-background tabular-nums"
+          >
+            {sizeText}
+          </span>
         </div>
+      ) : (
+        <>
+          <span
+            data-inspect="size-pill"
+            className="pointer-events-none absolute rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight text-background tabular-nums"
+            style={{
+              left: box.x + box.w / 2,
+              top: pillTop,
+              transform: "translateX(-50%)",
+            }}
+          >
+            {sizeText}
+          </span>
+          {ancestors.length > 1 && (
+            <div
+              data-inspect="crumbs"
+              className="pointer-events-auto absolute flex max-w-[70%] items-center gap-0.5 overflow-hidden rounded-full border border-border bg-surface-raised/95 px-1.5 py-0.5 shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
+              style={{
+                left: Math.max(RULER_PX + RULER_CLEARANCE, marginBox.x),
+                top: crumbTop,
+              }}
+            >
+              {renderCrumbs()}
+            </div>
+          )}
+        </>
       )}
 
       {/* Padding grab zones */}

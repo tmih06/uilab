@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_PADDING_PX,
   MAX_SIZE_PX,
+  bandLabelVisible,
   boxFromRects,
   clampPx,
   crumbPlacement,
@@ -105,11 +106,16 @@ describe("resizeOverride", () => {
 
 describe("crumbPlacement", () => {
   const base = { boxY: 200, boxH: 40, panelHeight: 400 };
+  // Rows are 24px tall with a 10px gap: above a box at y=200 sits at
+  // 200 - 10 - 24 = 166, below sits at 200 + 40 + 10 = 250, stacked
+  // rows are 34px apart, and nothing parks above y=32 (ruler + clear).
 
   it("keeps chips above and the pill below when both sides are free", () => {
     expect(crumbPlacement({ ...base, aboveFree: true, belowFree: true })).toEqual({
-      crumbTop: 174,
-      pillTop: 246,
+      mode: "above",
+      crumbTop: 166,
+      pillTop: 250,
+      hudTop: null,
       fixedTop: false,
     });
   });
@@ -118,44 +124,85 @@ describe("crumbPlacement", () => {
     expect(
       crumbPlacement({ ...base, panelHeight: 260, aboveFree: true, belowFree: true }),
     ).toEqual({
-      crumbTop: 174,
-      pillTop: 148,
+      mode: "above",
+      crumbTop: 166,
+      pillTop: 132,
+      hudTop: null,
       fixedTop: false,
     });
   });
 
   it("flips chips below a covered top side, pill stacked under them", () => {
     expect(crumbPlacement({ ...base, aboveFree: false, belowFree: true })).toEqual({
-      crumbTop: 246,
-      pillTop: 272,
+      mode: "below",
+      crumbTop: 250,
+      pillTop: 284,
+      hudTop: null,
       fixedTop: false,
     });
   });
 
-  it("puts the pill above when chips below leave it no room", () => {
+  it("parks a unified HUD instead of putting the pill on a covered side", () => {
+    // Chips below leave the pill no room: the old placement put the pill
+    // on the covered top row, right on the neighbouring label.
     expect(
       crumbPlacement({ ...base, panelHeight: 280, aboveFree: false, belowFree: true }),
-    ).toEqual({ crumbTop: 246, pillTop: 174, fixedTop: false });
+    ).toEqual({ mode: "hud", crumbTop: 32, pillTop: 32, hudTop: 32, fixedTop: true });
   });
 
   it("stacks the pill above the chips when below is covered", () => {
     expect(crumbPlacement({ ...base, aboveFree: true, belowFree: false })).toEqual({
-      crumbTop: 174,
-      pillTop: 148,
+      mode: "above",
+      crumbTop: 166,
+      pillTop: 132,
+      hudTop: null,
       fixedTop: false,
     });
   });
 
-  it("parks chips under the ruler when both sides are covered", () => {
+  it("parks one HUD bar clear of the rulers when both sides are covered", () => {
     expect(crumbPlacement({ ...base, aboveFree: false, belowFree: false })).toEqual({
-      crumbTop: 24,
-      pillTop: 174,
+      mode: "hud",
+      crumbTop: 32,
+      pillTop: 32,
+      hudTop: 32,
       fixedTop: true,
     });
-    // Near the top the pill would hit the parked chips, so it stays below.
+    // A box hugging the top parks the HUD at the foot of the stage,
+    // where it cannot collide with the box itself.
     expect(
       crumbPlacement({ ...base, boxY: 60, aboveFree: false, belowFree: false }),
-    ).toEqual({ crumbTop: 24, pillTop: 106, fixedTop: true });
+    ).toEqual({ mode: "hud", crumbTop: 368, pillTop: 368, hudTop: 368, fixedTop: true });
+  });
+
+  it("never places inline rows over the ruler band", () => {
+    const placement = crumbPlacement({
+      boxY: 48,
+      boxH: 36,
+      panelHeight: 400,
+      aboveFree: true,
+      belowFree: true,
+    });
+    expect(placement.mode).toBe("below");
+    expect(placement.crumbTop).toBe(94);
+  });
+});
+
+describe("bandLabelVisible", () => {
+  it("shows labels only with a generous content box and a real band", () => {
+    const roomy = { thicknessVisual: 14, contentW: 320, contentH: 120 };
+    expect(bandLabelVisible(roomy)).toBe(true);
+    // A compact button (81x32, 53x32 content): the chip would cover text.
+    expect(bandLabelVisible({ thicknessVisual: 14, contentW: 53, contentH: 32 })).toBe(
+      false,
+    );
+    // A short input keeps its side padding, but the chip would cover it.
+    expect(bandLabelVisible({ thicknessVisual: 14, contentW: 356, contentH: 36 })).toBe(
+      false,
+    );
+    // Thin bands spill the chip onto neighbouring content.
+    expect(bandLabelVisible({ ...roomy, thicknessVisual: 6 })).toBe(false);
+    expect(bandLabelVisible({ ...roomy, contentW: 120 })).toBe(false);
   });
 });
 
