@@ -731,3 +731,106 @@ test("the dot fade lifts only after the controls finish sliding away", async ({
   expect(await faded()).toBe(false);
   expectCleanBrowser(watch);
 });
+
+test("phone sheet keeps stage and controls on screen together, edits live", async ({
+  browser,
+}) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  const watch = watchBrowser(page);
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const demo = page.getByTestId("component-demo");
+  const sheet = page.getByTestId("playground-controls");
+  const handle = page.getByRole("button", { name: "Controls panel size" });
+
+  // The sheet docks at half height; stage and sheet share the viewport.
+  await expect(sheet).toHaveAttribute("data-snap", "half");
+  const sheetBox = await sheet.boundingBox();
+  const demoBox = await demo.boundingBox();
+  expect(sheetBox).toBeTruthy();
+  expect(demoBox).toBeTruthy();
+  expect((sheetBox?.height ?? 0) / 844).toBeGreaterThan(0.4);
+  expect(demoBox!.y + demoBox!.height / 2 < (sheetBox?.y ?? 9999)).toBe(true);
+  // The dev feedback toolbar never overlaps the sheet on phones (hidden
+  // by the playground route class, or absent in the built preview).
+  const barDisplay = await page.evaluate(() => {
+    const bar = document.querySelector("agentation-toolbar");
+    return bar ? getComputedStyle(bar).display : "absent";
+  });
+  expect(["none", "absent"]).toContain(barDisplay);
+
+  // Editing a control with the sheet open changes the visible demo.
+  await sheet.getByRole("textbox", { name: "Label" }).fill("Changed live");
+  await expect(demo.getByText("Changed live").first()).toBeVisible();
+
+  // Reset all stays reachable at the sheet's foot.
+  await expect(sheet.getByRole("button", { name: "Reset all" })).toBeVisible();
+
+  // Tap the handle: half -> tall -> peek.
+  await handle.tap();
+  await expect(sheet).toHaveAttribute("data-snap", "tall");
+  await page.waitForTimeout(400);
+  expect(((await sheet.boundingBox())?.height ?? 0) / 844).toBeGreaterThan(0.65);
+  await handle.tap();
+  await expect(sheet).toHaveAttribute("data-snap", "peek");
+  await expect
+    .poll(async () => Math.round((await sheet.boundingBox())?.height ?? 0))
+    .toBeLessThanOrEqual(60);
+
+  // Dragging the handle up from peek snaps out to half.
+  const hb = await handle.boundingBox();
+  await page.mouse.move(hb!.x + hb!.width / 2, hb!.y + hb!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hb!.x + hb!.width / 2, hb!.y - 180, { steps: 10 });
+  await page.mouse.up();
+  await expect(sheet).toHaveAttribute("data-snap", "half");
+
+  // Keyboard arrows on the handle change snap too.
+  await handle.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(sheet).toHaveAttribute("data-snap", "peek");
+  await page.keyboard.press("ArrowUp");
+  await expect(sheet).toHaveAttribute("data-snap", "half");
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+  expectCleanBrowser(watch);
+  await ctx.close();
+});
+
+test("landscape phones dock the sheet as a right side panel", async ({ browser }) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  const watch = watchBrowser(page);
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const sheet = page.getByTestId("playground-controls");
+  const sheetBox = await sheet.boundingBox();
+  const demoBox = await page.getByTestId("component-demo").boundingBox();
+  expect(sheetBox).toBeTruthy();
+  expect(Math.abs((sheetBox?.width ?? 0) - 312)).toBeLessThanOrEqual(2);
+  expect((sheetBox!.x + sheetBox!.width) / 844).toBeGreaterThan(0.95);
+  // The demo ends where the side panel begins (flush, never under it).
+  expect(demoBox!.x + demoBox!.width).toBeLessThanOrEqual((sheetBox?.x ?? 9999) + 1);
+  // Tab bar stays on one row inside the side panel.
+  const tops = await sheet.evaluate((root) =>
+    [...root.querySelectorAll('[role="tab"]')].map((tab) =>
+      Math.round(tab.getBoundingClientRect().top),
+    ),
+  );
+  expect(tops.every((top) => top === tops[0])).toBe(true);
+  expectCleanBrowser(watch);
+  await ctx.close();
+});

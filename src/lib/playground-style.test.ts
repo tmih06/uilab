@@ -59,7 +59,10 @@ describe("brandForHue", () => {
         const fgLum = relativeLuminance(fgRgb(side.foreground));
         const ratio =
           (Math.max(brandLum, fgLum) + 0.05) / (Math.min(brandLum, fgLum) + 0.05);
-        expect(ratio, `hue ${hue} ${side.brand} on ${side.foreground}`).toBeGreaterThanOrEqual(4.5);
+        expect(
+          ratio,
+          `hue ${hue} ${side.brand} on ${side.foreground}`,
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
