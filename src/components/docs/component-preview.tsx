@@ -14,7 +14,8 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import { getEntry } from "@/lib/catalog";
+import { getEntry, getNeighbors } from "@/lib/catalog";
+import { useRouter } from "@/lib/navigation";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { languages } from "@/lib/locales";
@@ -384,6 +385,8 @@ export function ComponentPreview({
 
   const playground = getPlayground(slug);
   const controls = playground?.controls ?? [];
+  const router = useRouter();
+  const { prev: prevEntry, next: nextEntry } = getNeighbors(slug);
   const [values, setValues] = useState(() => playgroundDefaults(controls));
 
   let snippet = fallbackSnippet(controls, values, variant);
@@ -665,6 +668,22 @@ export function ComponentPreview({
             layoutTweaks={layoutTweaks}
             onResetOverrides={clearInspect}
             onResetAll={resetAll}
+            previousComponent={
+              prevEntry
+                ? {
+                    name: prevEntry.name,
+                    onSelect: () => router.push(`/components/${prevEntry.slug}`),
+                  }
+                : undefined
+            }
+            nextComponent={
+              nextEntry
+                ? {
+                    name: nextEntry.name,
+                    onSelect: () => router.push(`/components/${nextEntry.slug}`),
+                  }
+                : undefined
+            }
           />
         </div>
       </div>
