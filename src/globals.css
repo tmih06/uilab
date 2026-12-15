@@ -558,6 +558,55 @@
       );
     }
   }
+  /*
+   * Playground style scope: the demo subtree's tokens come from --pg-*
+   * (inline vars set by the preview, or the pre-paint bootstrap on <html>).
+   * The light brand rule follows the dark one, so a preview pinned light
+   * inside a dark page still gets the light brand. Nothing outside the
+   * demo (chrome, controls, dock, details) is scoped.
+   */
+  .pg-style-scope {
+    --radius: var(--pg-radius, 0.5rem);
+    --radius-sm: max(0px, calc(var(--pg-radius, 0.5rem) - 4px));
+    --radius-md: max(0px, calc(var(--pg-radius, 0.5rem) - 2px));
+    --radius-lg: var(--pg-radius, 0.5rem);
+    --radius-xl: calc(var(--pg-radius, 0.5rem) + 4px);
+    --radius-2xl: calc(var(--pg-radius, 0.5rem) + 8px);
+    --font-sans: var(--pg-font, var(--font-sans));
+    --font-mono: var(--pg-font-mono, var(--font-mono));
+    font-family: var(--pg-font, var(--font-sans));
+    zoom: var(--pg-zoom, 1);
+    --brand: var(--pg-brand-light, var(--brand));
+    --brand-foreground: var(--pg-brand-fg-light, var(--brand-foreground));
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+  }
+  .dark .pg-style-scope {
+    --brand: var(--pg-brand-dark, var(--pg-brand-light, var(--brand)));
+    --brand-foreground: var(
+      --pg-brand-fg-dark,
+      var(--pg-brand-fg-light, var(--brand-foreground))
+    );
+  }
+  .light .pg-style-scope {
+    --brand: var(--pg-brand-light, var(--brand));
+    --brand-foreground: var(--pg-brand-fg-light, var(--brand-foreground));
+  }
+  /*
+   * Tab labels shrink to icons when the panel is the fixed 330px column
+   * (lg) or nearly full-bleed narrow (<=420px), so six tabs stay on one
+   * row; the label text stays available to assistive technology.
+   */
+  @media (min-width: 1024px), (max-width: 420px) {
+    .pg-tab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
   html:not([data-uilab-hydrated]) .pg-controls-toggle {
     visibility: hidden;
   }

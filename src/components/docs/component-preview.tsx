@@ -19,6 +19,13 @@ import { Panel, shellFrame } from "@/components/ui/surface";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { fallbackSnippet, playgroundDefaults } from "@/lib/playground";
+import {
+  DEFAULT_STYLE,
+  parseStoredStyle,
+  styleVars,
+  themeTokensSnippet,
+} from "@/lib/playground-style";
+import type { PlaygroundStyle } from "@/lib/playground-style";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { FpsMeter } from "./fps-meter";
@@ -46,6 +53,16 @@ const STAGE_PADDING = 40;
 const SLIDE_MS = 300;
 
 const CONTROLS_KEY = "uilab:playground-controls";
+const STYLE_KEY = "uilab:playground-style";
+
+/** The stored style, read once after hydration. */
+const readStyleStored = () => {
+  try {
+    return window.localStorage.getItem(STYLE_KEY);
+  } catch {
+    return null;
+  }
+};
 
 /** The stored panel preference, read once after hydration. */
 const neverSubscribe = () => () => {};
@@ -120,6 +137,27 @@ export function ComponentPreview({
     setControlsOverride(next);
   };
 
+  // Universal token style for the demo stage; defaults match the site
+  // tokens, so a stored choice only ever tunes the demo, never the chrome.
+  const storedStyle = useSyncExternalStore(neverSubscribe, readStyleStored, () => null);
+  const [styleOverride, setStyleOverride] = useState<PlaygroundStyle | null>(null);
+  const style = styleOverride ?? parseStoredStyle(storedStyle);
+  const setStyle = (next: PlaygroundStyle) => {
+    try {
+      window.localStorage.setItem(STYLE_KEY, JSON.stringify(next));
+    } catch {
+      // Blocked storage keeps the preference for this session only.
+    }
+    // Keep the pre-paint <html> vars (bootstrap in index.html) in step.
+    const rootStyle = document.documentElement.style;
+    for (const [name, value] of Object.entries(styleVars(next))) {
+      rootStyle.setProperty(name, value);
+    }
+    setStyleOverride(next);
+  };
+  const patchStyle = (patch: Partial<PlaygroundStyle>) =>
+    setStyle({ ...style, ...patch });
+
   const playground = getPlayground(slug);
   const controls = playground?.controls ?? [];
   const [values, setValues] = useState(() => playgroundDefaults(controls));
@@ -175,6 +213,7 @@ export function ComponentPreview({
     setMode("system");
     setReduced(false);
     setStageWidth(100);
+    setStyle({ ...DEFAULT_STYLE });
     replay();
   };
 
@@ -255,8 +294,8 @@ export function ComponentPreview({
             data-testid="component-demo"
             data-motion={reduced ? "reduced" : undefined}
             data-entrance={entrance ? undefined : "off"}
-            style={{ width: `${stageWidth}%` }}
-            className="m-auto flex min-w-0 justify-center"
+            style={{ width: `${stageWidth}%`, ...styleVars(style) }}
+            className="pg-style-scope m-auto flex min-w-0 justify-center"
             onClick={containNavigation}
           >
             <PreviewDemo
@@ -341,6 +380,10 @@ export function ComponentPreview({
             reduced={reduced}
             onMotionChange={onMotionChange}
             snippet={snippet}
+            style={style}
+            onStylePatch={patchStyle}
+            onResetStyle={() => setStyle({ ...DEFAULT_STYLE })}
+            themeSnippet={themeTokensSnippet(style)}
             onResetAll={resetAll}
           />
         </div>

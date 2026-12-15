@@ -1,0 +1,263 @@
+/**
+ * The playground's universal style (theme) choices. These map onto the
+ * site's real design tokens (`--radius` family, `--font-sans`, `--brand`)
+ * scoped to the demo stage, so the demo shows what an installed component
+ * would look like after editing those tokens. Only token-driven knobs are
+ * offered: density, border width and shadows have no tokens (spacing and
+ * radii are hardcoded per component, frames are borderless by design), so
+ * controls for them would do nothing.
+ */
+
+export type StyleFont = "sans" | "serif" | "mono" | "display";
+
+export type PlaygroundStyle = {
+  /** Corner radius base in px; derived radii follow the site formulas. */
+  radius: number;
+  /** Which bundled font stack the demo text inherits. */
+  font: StyleFont;
+  /** Text (and demo) scale in percent, applied as zoom on the stage. */
+  textScale: number;
+  /** Brand hue, 0-359. Saturation and lightness follow the site defaults. */
+  hue: number;
+};
+
+export const DEFAULT_STYLE: PlaygroundStyle = {
+  radius: 8,
+  font: "sans",
+  textScale: 100,
+  hue: 217,
+};
+
+export const RADIUS_MIN = 0;
+export const RADIUS_MAX = 24;
+export const TEXT_SCALE_MIN = 90;
+export const TEXT_SCALE_MAX = 125;
+
+/** The bundled stacks only (Geist Sans/Mono, Orbitron); serif is a system stack. */
+export const STYLE_FONTS: Array<{ value: StyleFont; label: string; stack: string }> = [
+  {
+    value: "sans",
+    label: "Sans",
+    stack: '"Geist Variable", ui-sans-serif, system-ui, sans-serif',
+  },
+  {
+    value: "serif",
+    label: "Serif",
+    stack: 'Georgia, "Times New Roman", Times, serif',
+  },
+  {
+    value: "mono",
+    label: "Mono",
+    stack: '"Geist Mono Variable", ui-monospace, SFMono-Regular, monospace',
+  },
+  {
+    value: "display",
+    label: "Display",
+    stack: 'Orbitron, "Geist Variable", ui-sans-serif, sans-serif',
+  },
+];
+
+const MONO_STACK = '"Geist Mono Variable", ui-monospace, SFMono-Regular, monospace';
+
+export const BRAND_PRESETS: Array<{ id: string; label: string; hue: number }> = [
+  { id: "blue", label: "Blue", hue: 217 },
+  { id: "violet", label: "Violet", hue: 262 },
+  { id: "green", label: "Green", hue: 152 },
+  { id: "amber", label: "Amber", hue: 36 },
+  { id: "rose", label: "Rose", hue: 340 },
+];
+
+/** The preset matching the current hue, or null for a custom hue. */
+export function brandPresetId(style: PlaygroundStyle): string | null {
+  return BRAND_PRESETS.find((preset) => preset.hue === style.hue)?.id ?? null;
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  switch (Math.floor(h / 60) % 6) {
+    case 0:
+      r = c;
+      g = x;
+      break;
+    case 1:
+      r = x;
+      g = c;
+      break;
+    case 2:
+      g = c;
+      b = x;
+      break;
+    case 3:
+      g = x;
+      b = c;
+      break;
+    case 4:
+      r = x;
+      b = c;
+      break;
+    default:
+      r = c;
+      b = x;
+      break;
+  }
+  const channel = (v: number) => Math.round((v + m) * 255);
+  return [channel(r), channel(g), channel(b)];
+}
+
+function srgbChannel(v: number): number {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function luminance([r, g, b]: [number, number, number]): number {
+  return 0.2126 * srgbChannel(r) + 0.7152 * srgbChannel(g) + 0.0722 * srgbChannel(b);
+}
+
+/**
+ * White, unless white would contrast poorly (the site's own dark brand
+ * pairs white at roughly 3:1, so that bar is the baseline); then ink.
+ * This keeps the default hue paired exactly like the site tokens.
+ */
+function readableForeground(rgb: [number, number, number]): string {
+  const onWhite = 1.05 / (luminance(rgb) + 0.05);
+  return onWhite >= 3 ? "#ffffff" : "#191919";
+}
+
+export type BrandPair = { brand: string; foreground: string };
+
+/**
+ * Brand colours for a hue in both themes. The site defaults sit near
+ * hsl(217 80% 51%) in light and hsl(217 100% 63%) in dark; the formulas
+ * below keep that relationship for every hue.
+ */
+export function brandForHue(hue: number) {
+  const h = ((Math.round(hue) % 360) + 360) % 360;
+  const lightRgb = hslToRgb(h, 0.84, 0.52);
+  const darkRgb = hslToRgb(h, 0.92, 0.64);
+  return {
+    light: { brand: `hsl(${h} 84% 52%)`, foreground: readableForeground(lightRgb) },
+    dark: { brand: `hsl(${h} 92% 64%)`, foreground: readableForeground(darkRgb) },
+  };
+}
+
+const rem = (px: number) => `${Number((px / 16).toFixed(4))}rem`;
+
+/** Derived radii in px, following the site formulas plus 2xl (R + 8px). */
+export function radiusScale(radius: number) {
+  return {
+    base: radius,
+    sm: Math.max(0, radius - 4),
+    md: Math.max(0, radius - 2),
+    lg: radius,
+    xl: radius + 4,
+    x2l: radius + 8,
+  };
+}
+
+/**
+ * The `--pg-*` custom properties the stage scope consumes (see
+ * `.pg-style-scope` in globals.css). Set inline on the demo wrapper;
+ * the pre-paint bootstrap sets the same properties on <html>.
+ */
+export function styleVars(style: PlaygroundStyle) {
+  const brand = brandForHue(style.hue);
+  const font =
+    STYLE_FONTS.find((option) => option.value === style.font) ?? STYLE_FONTS[0];
+  return {
+    "--pg-radius": rem(style.radius),
+    "--pg-font": font.stack,
+    "--pg-font-mono": MONO_STACK,
+    "--pg-brand-light": brand.light.brand,
+    "--pg-brand-dark": brand.dark.brand,
+    "--pg-brand-fg-light": brand.light.foreground,
+    "--pg-brand-fg-dark": brand.dark.foreground,
+    "--pg-zoom": String(style.textScale / 100),
+  };
+}
+
+/** The paste-into-globals.css token block reflecting the current style. */
+export function themeTokensSnippet(style: PlaygroundStyle): string {
+  const radii = radiusScale(style.radius);
+  const brand = brandForHue(style.hue);
+  const font =
+    STYLE_FONTS.find((option) => option.value === style.font) ?? STYLE_FONTS[0];
+  // Radii pair onto two lines so the block stays compact in the Usage tab.
+  const root = [
+    `--radius: ${rem(radii.base)}; --radius-sm: ${rem(radii.sm)}; --radius-md: ${rem(radii.md)};`,
+    `--radius-lg: ${rem(radii.lg)}; --radius-xl: ${rem(radii.xl)}; --radius-2xl: ${rem(radii.x2l)};`,
+    `--font-sans: ${font.stack};`,
+  ];
+  if (style.font === "mono") {
+    root.push(`--font-mono: ${MONO_STACK};`);
+  }
+  if (style.textScale !== 100) {
+    root.push(`font-size: ${style.textScale}%;`);
+  }
+  root.push(
+    `--brand: ${brand.light.brand};`,
+    `--brand-foreground: ${brand.light.foreground};`,
+  );
+  return [
+    ":root {",
+    ...root.map((line) => `  ${line}`),
+    "}",
+    "",
+    ".dark {",
+    `  --brand: ${brand.dark.brand};`,
+    `  --brand-foreground: ${brand.dark.foreground};`,
+    "}",
+  ].join("\n");
+}
+
+export function isDefaultStyle(style: PlaygroundStyle): boolean {
+  return (
+    style.radius === DEFAULT_STYLE.radius &&
+    style.font === DEFAULT_STYLE.font &&
+    style.textScale === DEFAULT_STYLE.textScale &&
+    style.hue === DEFAULT_STYLE.hue
+  );
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, Math.round(value)));
+
+function finiteNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/** Stored style from localStorage JSON, validated field by field. */
+export function parseStoredStyle(raw: string | null): PlaygroundStyle {
+  if (!raw) {
+    return { ...DEFAULT_STYLE };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const entries = new Map(
+      typeof parsed === "object" && parsed !== null ? Object.entries(parsed) : [],
+    );
+    const font = STYLE_FONTS.find((option) => option.value === entries.get("font"));
+    return {
+      radius: clamp(
+        finiteNumber(entries.get("radius"), DEFAULT_STYLE.radius),
+        RADIUS_MIN,
+        RADIUS_MAX,
+      ),
+      font: font?.value ?? DEFAULT_STYLE.font,
+      textScale: clamp(
+        finiteNumber(entries.get("textScale"), DEFAULT_STYLE.textScale),
+        TEXT_SCALE_MIN,
+        TEXT_SCALE_MAX,
+      ),
+      hue:
+        ((Math.round(finiteNumber(entries.get("hue"), DEFAULT_STYLE.hue)) % 360) + 360) %
+        360,
+    };
+  } catch {
+    return { ...DEFAULT_STYLE };
+  }
+}
