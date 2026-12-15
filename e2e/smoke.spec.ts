@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("narrow screens", () => {
-  for (const path of ["/", "/components"]) {
+  for (const path of ["/", "/components", "/components/agent-avatar"]) {
     test(`${path} does not scroll sideways at 360px`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await gotoPage(page, path);

@@ -324,10 +324,10 @@ export const catalog: Array<CatalogEntry> = [
     slug: "agent-avatar",
     name: "Agent Avatar",
     description:
-      "Avatars for agents and people — initials or image, presence and activity state, stacked groups.",
+      "Winkfold avatars for agents and people — 118 deterministic SVG characters, photo fallback, presence and stacked groups.",
     category: "foundations",
     tags: ["reusable", "data"],
-    variants: ["Single", "Group"],
+    variants: ["Playground", "Group"],
     status: "ready",
     rtl: true,
   },
