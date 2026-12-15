@@ -911,6 +911,49 @@ test("phone sheet keeps stage and controls on screen together, edits live", asyn
   await ctx.close();
 });
 
+test("the tall sheet snap persists across reloads, legacy values map back", async ({
+  browser,
+}) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  const watch = watchBrowser(page);
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const sheet = page.getByTestId("playground-controls");
+  await expect(sheet).toHaveAttribute("data-snap", "half");
+
+  // Tap to tall: the snap itself is stored and survives a reload.
+  await page.getByRole("button", { name: "Controls panel size" }).tap();
+  await expect(sheet).toHaveAttribute("data-snap", "tall");
+  await expect
+    .poll(async () =>
+      page.evaluate(() => localStorage.getItem("uilab:playground-controls")),
+    )
+    .toBe("tall");
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(sheet).toHaveAttribute("data-snap", "tall");
+
+  // Legacy open/closed values still map onto snaps (closed = peek).
+  for (const [stored, expected] of [
+    ["closed", "peek"],
+    ["open", "half"],
+    ["peek", "peek"],
+  ] as const) {
+    await page.evaluate((value) => {
+      localStorage.setItem("uilab:playground-controls", value);
+    }, stored);
+    await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+    await expect(sheet).toHaveAttribute("data-snap", expected);
+  }
+  expectCleanBrowser(watch);
+  await ctx.close();
+});
+
 test("landscape phones dock the sheet as a right side panel", async ({ browser }) => {
   const ctx = await browser.newContext({
     viewport: { width: 844, height: 390 },

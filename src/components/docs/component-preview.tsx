@@ -19,7 +19,8 @@ import { Button, IconButton } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
-import { fallbackSnippet, playgroundDefaults } from "@/lib/playground";
+import { fallbackSnippet, parseStoredSnap, playgroundDefaults } from "@/lib/playground";
+import type { SheetSnap } from "@/lib/playground";
 import {
   DEFAULT_STYLE,
   parseStoredStyle,
@@ -171,13 +172,19 @@ export function ComponentPreview({
     () => false,
   );
   const [controlsOverride, setControlsOverride] = useState<boolean | null>(null);
-  const controlsOpen = controlsOverride ?? storedControls !== "closed";
+  const controlsOpen =
+    controlsOverride ?? (storedControls !== "closed" && storedControls !== "peek");
   // The dot fade lifts only once the slide finishes, so dots never pop
   // back under the panel's trailing sliver mid-animation. Reduced motion
   // has no slide, so the fade lifts at once there.
   const [maskHeld, setMaskHeld] = useState(false);
   const maskTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const setControlsOpen = (next: boolean) => {
+  // Phone snaps persist under their own name; the desktop toggle still
+  // writes the legacy open/closed values (both parse back the same way).
+  const setControlsOpen = (
+    next: boolean,
+    storedValue: string = next ? "open" : "closed",
+  ) => {
     if (maskTimer.current) {
       clearTimeout(maskTimer.current);
     }
@@ -187,7 +194,7 @@ export function ComponentPreview({
       maskTimer.current = setTimeout(() => setMaskHeld(false), reduced ? 0 : SLIDE_MS);
     }
     try {
-      window.localStorage.setItem(CONTROLS_KEY, next ? "open" : "closed");
+      window.localStorage.setItem(CONTROLS_KEY, storedValue);
     } catch {
       // Blocked storage keeps the preference for this session only.
     }
@@ -202,12 +209,11 @@ export function ComponentPreview({
   };
 
   // Phone bottom sheet: below lg the controls dock as a sheet with three
-  // snaps (peek = tab row only). The stored open/closed preference maps
-  // onto it (closed = peek), so one key serves both layouts. Landscape
-  // phones dock it as a right side panel instead (see globals.css).
-  type SheetSnap = "peek" | "half" | "tall";
+  // snaps (peek = tab row only), persisted directly under the same key as
+  // the desktop open/closed preference (legacy values parse back too).
+  // Landscape phones dock it as a right side panel instead (see globals.css).
   const [snapOverride, setSnapOverride] = useState<SheetSnap | null>(null);
-  const snap: SheetSnap = snapOverride ?? (storedControls === "closed" ? "peek" : "half");
+  const snap: SheetSnap = snapOverride ?? parseStoredSnap(storedControls);
   const landscapePhone = useSyncExternalStore(
     subscribeStageLandscape,
     readStageLandscape,
@@ -216,7 +222,7 @@ export function ComponentPreview({
   const effectiveSnap: SheetSnap = landscapePhone ? "half" : snap;
   const applySnap = (next: SheetSnap) => {
     setSnapOverride(next);
-    setControlsOpen(next !== "peek");
+    setControlsOpen(next !== "peek", next);
   };
   const cycleSnap = () =>
     applySnap(
