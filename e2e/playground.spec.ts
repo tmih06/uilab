@@ -1344,3 +1344,89 @@ test("layout tweak classes win over w-full in the built CSS", async ({ page }) =
   expect(Math.round(width)).toBe(200);
   expectCleanBrowser(watch);
 });
+
+test("playground header switches components via the picker and steps sideways", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+
+  const switcher = panel.getByRole("button", { name: "Switch component", exact: true });
+  await expect(switcher).toBeVisible();
+  await expect(switcher).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(switcher).toContainText("Field");
+  // Reset all keeps its exact name next to the switcher.
+  await expect(panel.getByRole("button", { name: "Reset all" })).toBeVisible();
+
+  // Prev/next neighbours (catalog order): Field -> List Row.
+  await panel.getByRole("button", { name: "Next component: List Row" }).click();
+  await expect(page).toHaveURL(/\/components\/list-row/);
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+
+  // The switcher opens the site picker, pre-focused for typing.
+  const panelAfter = page.getByTestId("playground-controls");
+  await panelAfter.getByRole("button", { name: "Switch component", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const input = dialog.getByRole("combobox", { name: /search components and docs/i });
+  await expect(input).toBeFocused();
+  await input.fill("tool queue");
+  await page.getByRole("option", { name: /Tool Approval Queue/ }).click();
+  await expect(page).toHaveURL(/\/components\/tool-approval-queue/);
+  expectCleanBrowser(watch);
+});
+
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+]) {
+  test(`playground phone header has no clipping or overlap at ${viewport.width}px`, async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({
+      viewport,
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const watch = watchBrowser(page);
+    await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+    const panel = page.getByTestId("playground-controls");
+    const switcher = panel.getByRole("button", { name: "Switch component", exact: true });
+    const reset = panel.getByRole("button", { name: "Reset all" });
+    await expect(switcher).toBeVisible();
+    await expect(reset).toBeVisible();
+    // Prev/next stay desktop-only, so phones keep a clean two-control row.
+    await expect(panel.getByRole("button", { name: /Previous component/ })).toBeHidden();
+    await expect(panel.getByRole("button", { name: /Next component/ })).toBeHidden();
+
+    const boxes = await page.evaluate(() => {
+      const panelBox = document
+        .querySelector('[data-testid="playground-controls"]')
+        ?.getBoundingClientRect();
+      const switcherBox = [...document.querySelectorAll("button")]
+        .find((button) => button.getAttribute("aria-label") === "Switch component")
+        ?.getBoundingClientRect();
+      const resetBox = [...document.querySelectorAll("button")]
+        .find((button) => button.textContent?.includes("Reset all"))
+        ?.getBoundingClientRect();
+      return { panelBox, switcherBox, resetBox };
+    });
+    expect(boxes.panelBox).toBeTruthy();
+    expect(boxes.switcherBox).toBeTruthy();
+    expect(boxes.resetBox).toBeTruthy();
+    // No overlap between switcher and Reset, both inside the panel.
+    expect(boxes.switcherBox!.right).toBeLessThanOrEqual(boxes.resetBox!.left - 2);
+    expect(boxes.resetBox!.right).toBeLessThanOrEqual(boxes.panelBox!.right + 1);
+    expect(boxes.switcherBox!.left).toBeGreaterThanOrEqual(boxes.panelBox!.left - 1);
+    // The truncated name still shows on one row (same vertical centre).
+    expect(Math.abs(boxes.switcherBox!.top - boxes.resetBox!.top)).toBeLessThanOrEqual(6);
+    expectCleanBrowser(watch);
+    await ctx.close();
+  });
+}

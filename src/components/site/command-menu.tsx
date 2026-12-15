@@ -30,9 +30,11 @@ const componentGroups: Array<CommandPaletteGroup> = entriesByCategory().map((gro
     description: entry.description,
     badge: entry.status === "planned" ? "Soon" : undefined,
     icon: Cube,
+    // No group name here: "Tools & Approvals" would make every item in
+    // the category match a search for "approval". The pills cover
+    // category browsing; keywords stay item-specific.
     keywords: [
       entry.description,
-      group.name,
       entry.slug,
       ...entry.tags.map((id) => getTag(id).name),
     ],
