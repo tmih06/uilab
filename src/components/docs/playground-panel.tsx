@@ -226,7 +226,7 @@ export function PlaygroundPanel({
         <TabList label="Playground controls" className="mx-4 shrink-0">
           {tabs.map((tab) => {
             const tabButton = (
-              <Tab value={tab.id} className="h-7 px-1.5 text-xs">
+              <Tab key={tab.id} value={tab.id} className="h-7 px-1.5 text-xs">
                 {tabIcon(tab)}
                 <span className="pg-tab-labelwrap">
                   <span className="pg-tab-label">{tab.label}</span>
