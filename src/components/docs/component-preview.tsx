@@ -42,6 +42,8 @@ const MIN_STAGE = 35;
 const CONTROLS_RESERVED = 362;
 /** Stage scroll padding on each side at sm and up. */
 const STAGE_PADDING = 40;
+/** Collapse slide duration; matches duration-300 on the controls panel. */
+const SLIDE_MS = 300;
 
 const CONTROLS_KEY = "uilab:playground-controls";
 
@@ -89,7 +91,20 @@ export function ComponentPreview({
   );
   const [controlsOverride, setControlsOverride] = useState<boolean | null>(null);
   const controlsOpen = controlsOverride ?? storedControls !== "closed";
+  // The dot fade lifts only once the slide finishes, so dots never pop
+  // back under the panel's trailing sliver mid-animation. Reduced motion
+  // has no slide, so the fade lifts at once there.
+  const [maskHeld, setMaskHeld] = useState(false);
+  const maskTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const setControlsOpen = (next: boolean) => {
+    if (maskTimer.current) {
+      clearTimeout(maskTimer.current);
+    }
+    if (!next) {
+      setMaskHeld(true);
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      maskTimer.current = setTimeout(() => setMaskHeld(false), reduced ? 0 : SLIDE_MS);
+    }
     try {
       window.localStorage.setItem(CONTROLS_KEY, next ? "open" : "closed");
     } catch {
@@ -223,7 +238,7 @@ export function ComponentPreview({
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute inset-0 dot-board",
-            controlsOpen && "pg-dots-fade",
+            (controlsOpen || maskHeld) && "pg-dots-fade",
           )}
         />
         <div
@@ -298,8 +313,10 @@ export function ComponentPreview({
           // Anchored top with a max height: the panel hugs the tallest tab
           // (the tab panels stack in one grid cell) instead of stretching
           // the full section height, and only scrolls inside a tab when the
-          // viewport is too short for even the tallest tab.
-          "pg-controls-panel flex min-h-0 flex-col transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[330px]",
+          // viewport is too short for even the tallest tab. Below lg the
+          // block sits on the inset step (like the stage panel) so raised
+          // fields read against it; at lg it is transparent on the canvas.
+          "pg-controls-panel flex min-h-0 flex-col rounded-2xl bg-surface-inset transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[330px] lg:rounded-none lg:bg-transparent",
           controlsOpen
             ? "lg:visible lg:translate-x-0"
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
