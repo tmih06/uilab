@@ -3,9 +3,11 @@ import { CodeBlock } from "@/components/docs/code-block";
 import { ComponentPreview } from "@/components/docs/component-preview";
 import { InstallBlock } from "@/components/docs/install-block";
 import { SourceCode } from "@/components/docs/source-code";
+import { SidebarNav } from "@/components/site/sidebar-nav";
 import { CopyButton } from "@/components/ui/action-button";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { DefinitionTable } from "@/components/ui/data-table";
+import { Collapsible } from "@/components/ui/disclosure";
 import { ButtonLink, Pager } from "@/components/ui/link";
 import { Badge, DocsSection, Placeholder } from "@/components/site/docs-page";
 import { HueTag } from "@/components/ui/status-pill";
@@ -90,8 +92,11 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
         </a>
       </div>
 
-      <div className="mx-auto mt-6 flex w-full max-w-6xl gap-10 xl:gap-14">
-        <article className="flex max-w-3xl min-w-0 flex-1 flex-col gap-14 pb-24">
+      <div className="mx-auto mt-6 flex w-full max-w-[90rem] items-start gap-10 xl:gap-14">
+        <aside className="sticky top-24 hidden w-60 shrink-0 lg:block">
+          <SidebarNav />
+        </aside>
+        <article className="mx-auto flex max-w-3xl min-w-0 flex-1 flex-col gap-14 pb-24">
           <header>
             <Breadcrumb
               className="mb-3"
@@ -143,6 +148,11 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
               {description}
             </p>
           </header>
+          <div className="lg:hidden">
+            <Collapsible title="Components">
+              <SidebarNav />
+            </Collapsible>
+          </div>
           {docs ? (
             <>
               <DocsSection id="source" title="Source">
