@@ -346,7 +346,12 @@ export function ComponentPreview({
         <Panel
           className={cn(
             floating,
-            "flex h-full flex-col overflow-hidden rounded-[1.375rem]",
+            // The floating fill steps up to surface-raised in dark, which is
+            // the same fill the fields and raised buttons carry (solid.rest):
+            // on this panel they would vanish. Hold the panel at the inset
+            // step in dark, like every other panel, so raised controls sit
+            // visibly on it in both themes.
+            "flex h-full flex-col overflow-hidden rounded-[1.375rem] dark:bg-surface-inset",
           )}
         >
           <PlaygroundPanel
