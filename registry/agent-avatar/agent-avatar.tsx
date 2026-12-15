@@ -3,20 +3,44 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { useLabels } from "@/components/ui/i18n";
+import WinkfoldAvatar from "@winkfold/avatars";
+import type { AvatarProps as WinkfoldAvatarProps } from "@winkfold/avatars";
 import { createContext, useContext } from "react";
+import { useLabels } from "@/components/ui/i18n";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { cn } from "@/lib/utils";
+
+export {
+  ALL_AVATARS,
+  PALETTES,
+  buildAvatarStylesheet,
+  hashSeed,
+  renderAvatarDataUri,
+  renderAvatarSvg,
+  resolveAvatar,
+} from "@winkfold/avatars";
+export type {
+  AvatarId,
+  AvatarMotion,
+  AvatarPack,
+  AvatarSeason,
+  AvatarShape,
+  AvatarVariant,
+  PaletteName,
+  ProfileReaction,
+} from "@winkfold/avatars";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg";
 export type AvatarStatus = "online" | "away" | "busy" | "working";
 
-export type AvatarProps = {
+type WinkfoldPassthrough = Omit<WinkfoldAvatarProps, "name" | "size" | "shape">;
+
+export type AvatarProps = WinkfoldPassthrough & {
   name: string;
-  /** Image URL; falls back to initials on a tint derived from the name. */
-  src?: string;
-  size?: AvatarSize;
-  /** `agent` is a rounded square, `person` a circle. */
+  /** uilab sizes (`xs`–`lg`) or any Winkfold pixel/CSS size. */
+  size?: AvatarSize | (string & {}) | number;
+  shape?: WinkfoldAvatarProps["shape"];
+  /** `agent` is a squircle, `person` a circle; an explicit `shape` wins. */
   kind?: "agent" | "person";
   status?: AvatarStatus;
   /** Your own UI strings, for translating. */
@@ -47,7 +71,7 @@ const defaultLabels: AvatarLabels = {
 // AvatarGroup hands its labels to the avatars inside it.
 const LabelsContext = createContext<Partial<AvatarLabels> | undefined>(undefined);
 
-// Tints picked deterministically from the name.
+// Kept for callers that use the same deterministic identity colour elsewhere.
 const tints = [
   "#0a84ff",
   "#5e5ce6",
@@ -58,11 +82,12 @@ const tints = [
   "#ff375f",
 ];
 
-const sizes: Record<AvatarSize, { box: string; text: string; badge: string }> = {
-  xs: { box: "size-5", text: "text-[0.5625rem]", badge: "size-2" },
-  sm: { box: "size-7", text: "text-[0.6875rem]", badge: "size-2.5" },
-  md: { box: "size-9", text: "text-[0.8125rem]", badge: "size-3" },
-  lg: { box: "size-12", text: "text-base", badge: "size-3.5" },
+const sizePixels: Record<AvatarSize, number> = { xs: 20, sm: 28, md: 36, lg: 48 };
+const textSizes: Record<AvatarSize, string> = {
+  xs: "text-[0.5625rem]",
+  sm: "text-[0.6875rem]",
+  md: "text-[0.8125rem]",
+  lg: "text-base",
 };
 
 const statusColors: Record<Exclude<AvatarStatus, "working">, string> = {
@@ -70,6 +95,41 @@ const statusColors: Record<Exclude<AvatarStatus, "working">, string> = {
   away: "bg-warning",
   busy: "bg-negative",
 };
+
+function isAvatarSize(size: string): size is AvatarSize {
+  return size in sizePixels;
+}
+
+function resolveSize(size: AvatarProps["size"] = "md") {
+  return typeof size === "string" && isAvatarSize(size) ? sizePixels[size] : size;
+}
+
+function sizeInPixels(size: AvatarProps["size"] = "md") {
+  const resolved = resolveSize(size);
+  if (typeof resolved === "number") {
+    return resolved;
+  }
+  const parsed = Number.parseFloat(resolved);
+  return Number.isFinite(parsed) ? parsed : sizePixels.md;
+}
+
+function frameShape(
+  shape: AvatarProps["shape"],
+  kind: AvatarProps["kind"],
+  square: AvatarProps["square"],
+) {
+  const resolved =
+    shape ??
+    (square === true ? "square" : square === false ? "circle" : undefined) ??
+    (kind === "agent" ? "squircle" : "circle");
+  if (resolved === "square") {
+    return "rounded-none";
+  }
+  if (resolved === "squircle") {
+    return "rounded-[30%]";
+  }
+  return "rounded-full";
+}
 
 export function initials(name: string) {
   const words = name
@@ -87,69 +147,67 @@ export function tintFor(name: string) {
   return tints[Math.abs(hash) % tints.length];
 }
 
+/** Winkfold's deterministic SVG avatar, with uilab presence and sizing conveniences. */
 export function Avatar({
   name,
-  src,
   size = "md",
   kind = "person",
+  shape,
+  square,
   status,
   labels: labelOverrides,
   className,
+  title = true,
+  alt,
+  "aria-label": ariaLabel,
+  ...props
 }: AvatarProps) {
   const group = useContext(LabelsContext);
   const labels = useLabels("agent-avatar", defaultLabels, {
     ...group,
     ...labelOverrides,
   });
-  const s = sizes[size];
-  const shape = kind === "agent" ? "rounded-[30%]" : "rounded-full";
-  const tint = tintFor(name);
+  const resolvedSize = resolveSize(size);
+  const pixels = sizeInPixels(size);
+  const badge = Math.max(8, Math.round(pixels * 0.28));
+  const accessibleName = status ? labels.withStatus(name, labels.status[status]) : name;
 
   return (
-    <span
-      role="img"
-      aria-label={status ? labels.withStatus(name, labels.status[status]) : name}
-      className={cn("relative inline-flex shrink-0", s.box, className)}
-    >
-      {src ? (
-        <img src={src} alt="" className={cn("size-full object-cover", shape)} />
-      ) : (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-full items-center justify-center font-medium",
-            shape,
-            s.text,
-          )}
-          style={{
-            background: `color-mix(in oklab, ${tint} 22%, transparent)`,
-            color: tint,
-          }}
-        >
-          {initials(name)}
-        </span>
-      )}
+    <span className={cn("relative inline-flex shrink-0 leading-none", className)}>
+      <WinkfoldAvatar
+        name={name}
+        size={resolvedSize}
+        shape={
+          shape ??
+          (square === undefined ? (kind === "agent" ? "squircle" : "circle") : undefined)
+        }
+        square={square}
+        title={title}
+        alt={alt ?? (status ? accessibleName : undefined)}
+        aria-label={ariaLabel ?? (status ? accessibleName : undefined)}
+        {...props}
+      />
       {status && (
         // The badge sits in a ring of the page background, so it reads on any surface.
         <span
           aria-hidden="true"
-          className={cn(
-            "absolute -end-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-[var(--avatar-gap,var(--background))] p-[2px]",
-          )}
+          className="absolute -end-0.5 -bottom-0.5 flex items-center justify-center rounded-full bg-[var(--avatar-gap,var(--background))] p-[2px]"
         >
           {status === "working" ? (
             <span
-              className={cn(
-                "block animate-spin rounded-full bg-[conic-gradient(var(--brand)_0_70%,transparent_70%)] motion-reduce:animate-none",
-                s.badge,
-              )}
+              className="block animate-spin rounded-full bg-[conic-gradient(var(--brand)_0_70%,transparent_70%)] motion-reduce:animate-none"
               style={{
+                width: badge,
+                height: badge,
                 mask: "radial-gradient(circle, transparent 38%, #000 40%)",
                 WebkitMask: "radial-gradient(circle, transparent 38%, #000 40%)",
               }}
             />
           ) : (
-            <span className={cn("block rounded-full", s.badge, statusColors[status])} />
+            <span
+              className={cn("block rounded-full", statusColors[status])}
+              style={{ width: badge, height: badge }}
+            />
           )}
         </span>
       )}
@@ -157,38 +215,82 @@ export function Avatar({
   );
 }
 
-export type AvatarGroupProps = {
+type SharedGroupSettings = Pick<
+  AvatarProps,
+  | "variant"
+  | "colors"
+  | "shape"
+  | "square"
+  | "season"
+  | "motion"
+  | "interactive"
+  | "reaction"
+  | "background"
+  | "embedStyles"
+  | "nonce"
+>;
+
+export type AvatarGroupProps = SharedGroupSettings & {
   people: Array<Omit<AvatarProps, "size" | "className">>;
-  size?: AvatarSize;
+  size?: AvatarProps["size"];
   /** Avatars shown before collapsing the rest into "+N". */
   max?: number;
+  /** Pixel overlap between neighbouring avatars. Defaults to about a fifth of size. */
+  overlap?: number;
+  /** Ring separating overlapping avatars. Defaults to --avatar-gap or the page background. */
+  ringColor?: string;
+  ringWidth?: number;
   /** Your own UI strings, for translating; passed on to each avatar. */
   labels?: Partial<AvatarLabels>;
   className?: string;
 };
 
-const overlap: Record<AvatarSize, string> = {
-  xs: "-ms-1",
-  sm: "-ms-1.5",
-  md: "-ms-2",
-  lg: "-ms-3",
-};
-
 /**
- * Overlapping avatars. Each one sits in a gap of the surrounding background
- * (set `--avatar-gap` to match a surface), so no outline is needed.
+ * Overlapping Winkfold avatars. Each one sits in a ring of the surrounding
+ * background (set `--avatar-gap` to match a surface), so no outline is needed.
  */
 export function AvatarGroup({
   people,
   size = "sm",
   max = 4,
+  overlap,
+  ringColor = "var(--avatar-gap,var(--background))",
+  ringWidth = 2,
   labels: labelOverrides,
   className,
+  variant,
+  colors,
+  shape,
+  square,
+  season,
+  motion,
+  interactive,
+  reaction,
+  background,
+  embedStyles,
+  nonce,
 }: AvatarGroupProps) {
   const labels = useLabels("agent-avatar", defaultLabels, labelOverrides);
   const shown = people.slice(0, max);
   const rest = people.slice(max);
-  const s = sizes[size];
+  const resolvedSize = resolveSize(size);
+  const pixels = sizeInPixels(size);
+  const overlapPx = overlap ?? Math.max(4, Math.round(pixels * 0.22));
+  const shared = {
+    variant,
+    colors,
+    shape,
+    square,
+    season,
+    motion,
+    interactive,
+    reaction,
+    background,
+    embedStyles,
+    nonce,
+  };
+  const tokenText =
+    typeof size === "string" && isAvatarSize(size) ? textSizes[size] : "text-xs";
 
   return (
     <LabelsContext.Provider value={labelOverrides}>
@@ -198,16 +300,25 @@ export function AvatarGroup({
         className={cn("flex", className)}
       >
         {shown.map((person, i) => (
-          <Tooltip key={person.name} content={person.name} side="bottom">
+          <Tooltip
+            key={`${person.name}-${person.avatar ?? "auto"}-${i}`}
+            content={person.name}
+            side="bottom"
+          >
             <span
               tabIndex={0}
+              aria-label={person.name}
               className={cn(
-                "relative rounded-full bg-[var(--avatar-gap,var(--background))] p-[2px] outline-offset-0",
-                person.kind === "agent" && "rounded-[30%]",
-                i > 0 && overlap[size],
+                "relative outline-offset-0",
+                frameShape(person.shape ?? shape, person.kind, person.square ?? square),
               )}
+              style={{
+                background: ringColor,
+                padding: ringWidth,
+                marginInlineStart: i > 0 ? -overlapPx : 0,
+              }}
             >
-              <Avatar {...person} size={size} />
+              <Avatar {...shared} {...person} size={resolvedSize} />
             </span>
           </Tooltip>
         ))}
@@ -216,18 +327,20 @@ export function AvatarGroup({
             <span
               tabIndex={0}
               aria-label={labels.more(rest.length, labels.list(rest.map((p) => p.name)))}
-              className={cn(
-                "relative rounded-full bg-[var(--avatar-gap,var(--background))] p-[2px]",
-                overlap[size],
-              )}
+              className="relative rounded-full"
+              style={{
+                background: ringColor,
+                padding: ringWidth,
+                marginInlineStart: -overlapPx,
+              }}
             >
               <span
                 dir="ltr"
                 className={cn(
                   "flex items-center justify-center rounded-full bg-tint font-medium text-muted-foreground tabular-nums",
-                  s.box,
-                  s.text,
+                  tokenText,
                 )}
+                style={{ width: resolvedSize, height: resolvedSize }}
               >
                 +{rest.length}
               </span>
