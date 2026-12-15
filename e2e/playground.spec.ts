@@ -58,9 +58,7 @@ test("the stage width handle resizes the stage by keyboard", async ({ page }) =>
   expectCleanBrowser(watch);
 });
 
-test("theme, language and background come from the Preview controls", async ({
-  page,
-}) => {
+test("theme and language come from the Preview controls", async ({ page }) => {
   const watch = watchBrowser(page);
   await gotoPage(page, "/components/stat-grid", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
@@ -70,16 +68,6 @@ test("theme, language and background come from the Preview controls", async ({
   await expect(shell).toHaveClass(/dark/);
   await page.getByRole("radio", { name: "System", exact: true }).first().click();
   await expect(shell).not.toHaveClass(/dark|light/);
-
-  // The dot board is a layer inside the stage panel, next to the demo.
-  const hasDotBoard = () =>
-    demoArea(page).evaluate(
-      (stage) => stage.parentElement?.parentElement?.querySelector(".dot-board") !== null,
-    );
-  await page.getByRole("radio", { name: "Plain", exact: true }).click();
-  await expect(hasDotBoard()).resolves.toBe(false);
-  await page.getByRole("radio", { name: "Dots", exact: true }).click();
-  await expect(hasDotBoard()).resolves.toBe(true);
 
   await page.getByRole("radio", { name: "العربية" }).click();
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
@@ -332,7 +320,7 @@ test("no tab scrolls inside the panel at 1270x715, whatever the component", asyn
   expectCleanBrowser(watch);
 });
 
-test("at 1024px the dock does not slide under the open controls panel", async ({
+test("there is no stage dock, and Reset all restores the stage width", async ({
   page,
 }) => {
   const watch = watchBrowser(page);
@@ -342,28 +330,26 @@ test("at 1024px the dock does not slide under the open controls panel", async ({
   const panel = page.getByTestId("playground-controls");
   await expect(panel).toBeVisible();
 
-  const rects = await page.evaluate(() => {
-    const panelBox = document
-      .querySelector('[data-testid="playground-controls"]')
-      ?.getBoundingClientRect();
-    const reset = [...document.querySelectorAll("button")].find(
-      (b) => b.textContent?.trim() === "Reset",
-    );
-    const dockBox = reset?.parentElement?.getBoundingClientRect();
-    return { panel: panelBox, dock: dockBox };
-  });
-  expect(rects.panel).toBeTruthy();
-  expect(rects.dock).toBeTruthy();
-  const overlap =
-    (rects.dock?.right ?? 0) > (rects.panel?.left ?? Infinity) &&
-    (rects.dock?.left ?? Infinity) < (rects.panel?.right ?? 0) &&
-    (rects.dock?.bottom ?? 0) > (rects.panel?.top ?? Infinity) &&
-    (rects.dock?.top ?? Infinity) < (rects.panel?.bottom ?? 0);
-  expect(overlap).toBe(false);
+  // The bottom dock pill is gone: no Dots/Plain radios, stage-width slider,
+  // preview-theme toggle or dock Reset. The dot board is always on.
+  await expect(page.getByRole("radio", { name: "Plain", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Dots", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("slider", { name: "Stage width" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Toggle preview theme" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reset", exact: true })).toHaveCount(0);
+  await expect(
+    demoArea(page).evaluate(
+      (stage) => stage.parentElement?.parentElement?.querySelector(".dot-board") !== null,
+    ),
+  ).resolves.toBe(true);
 
-  // A real pointer click on the dock Reset lands (it replayed the demo).
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  // The separator is the only stage-width control; Reset all restores 100.
+  const handle = page.getByRole("separator", { name: "Resize stage" });
+  await handle.focus();
+  await handle.press("Home");
+  await expect(handle).toHaveAttribute("aria-valuenow", "35");
+  await panel.getByRole("button", { name: "Reset all" }).click();
+  await expect(handle).toHaveAttribute("aria-valuenow", "100");
   expectCleanBrowser(watch);
 });
 
