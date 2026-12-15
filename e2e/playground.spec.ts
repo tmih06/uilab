@@ -143,15 +143,15 @@ test("the controls panel collapses, the demo area grows, and the choice is remem
   const demoWidth = () =>
     demoArea(page).evaluate((stage) => stage.getBoundingClientRect().width);
   await expect(panel).toBeVisible();
-  // The panel footer stays inside the floating panel instead of spilling out.
+  // Reset all sits in the panel header row, inside the floating panel.
   const contained = await page.evaluate(() => {
     const box = document
       .querySelector('[data-testid="playground-controls"]')
       ?.getBoundingClientRect();
-    const footer = [...document.querySelectorAll("button")]
+    const reset = [...document.querySelectorAll("button")]
       .find((b) => b.textContent?.trim() === "Reset all")
       ?.getBoundingClientRect();
-    return !!box && !!footer && footer.bottom <= box.bottom && footer.top >= box.top;
+    return !!box && !!reset && reset.bottom <= box.bottom && reset.top >= box.top;
   });
   expect(contained).toBe(true);
   const openWidth = await demoWidth();
@@ -265,7 +265,7 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
   await panel.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(usageSnippet(page)).toContainText("<Button");
   await expect(panel.getByRole("button", { name: "Copy usage" })).toBeVisible();
-  // Reset all stays pinned in the footer on every tab.
+  // Reset all stays in the header row on every tab.
   await expect(panel.getByRole("button", { name: "Reset all" })).toBeVisible();
   // Controls of other tabs are not reachable while Usage shows.
   await expect(panel.getByRole("switch", { name: "Loading" })).toBeHidden();
@@ -875,7 +875,7 @@ test("phone sheet keeps stage and controls on screen together, edits live", asyn
   await sheet.getByRole("textbox", { name: "Label" }).fill("Changed live");
   await expect(demo.getByText("Changed live").first()).toBeVisible();
 
-  // Reset all stays reachable at the sheet's foot.
+  // Reset all stays reachable in the sheet's header row.
   await expect(sheet.getByRole("button", { name: "Reset all" })).toBeVisible();
 
   // Tap the handle: half -> tall -> peek.
@@ -969,7 +969,7 @@ test("landscape phones dock the sheet as a right side panel", async ({ browser }
   const sheetBox = await sheet.boundingBox();
   const demoBox = await page.getByTestId("component-demo").boundingBox();
   expect(sheetBox).toBeTruthy();
-  expect(Math.abs((sheetBox?.width ?? 0) - 324)).toBeLessThanOrEqual(2);
+  expect(Math.abs((sheetBox?.width ?? 0) - 344)).toBeLessThanOrEqual(2);
   expect((sheetBox!.x + sheetBox!.width) / 844).toBeGreaterThan(0.95);
   // The demo ends where the side panel begins (flush, never under it).
   expect(demoBox!.x + demoBox!.width).toBeLessThanOrEqual((sheetBox?.x ?? 9999) + 1);
@@ -988,7 +988,7 @@ for (const viewport of [
   { width: 375, height: 667 },
   { width: 360, height: 640 },
 ]) {
-  test(`phone sheet footer never covers fields at ${viewport.width}x${viewport.height}`, async ({
+  test(`phone sheet header reset never covers fields at ${viewport.width}x${viewport.height}`, async ({
     browser,
   }) => {
     const ctx = await browser.newContext({
@@ -1008,8 +1008,10 @@ for (const viewport of [
     const stageBox = await page.locator(".pg-stage-scroll").boundingBox();
     expect(stageBox?.height ?? 0).toBeGreaterThanOrEqual(200);
 
-    // Scroll the sheet content to the very end: the last field must end
-    // above the Reset all footer, never underneath it.
+    // Reset all lives in the header row now (no footer strip): scroll
+    // the sheet content to the very end and the last field must never
+    // intersect the reset button, which stays pinned above the tabs.
+    await expect(sheet.getByRole("button", { name: "Reset all" })).toBeVisible();
     await sheet.evaluate((root) => {
       const panel = root.querySelector(".pg-tabpanels [data-selected]");
       if (panel) {
@@ -1028,9 +1030,11 @@ for (const viewport of [
       }
       const resetBox = reset.getBoundingClientRect();
       const fieldBox = last.getBoundingClientRect();
-      return fieldBox.bottom - resetBox.top;
+      const shared =
+        Math.min(resetBox.bottom, fieldBox.bottom) - Math.max(resetBox.top, fieldBox.top);
+      return Math.max(0, shared);
     });
-    expect(overlap).toBeLessThanOrEqual(1);
+    expect(overlap).toBe(0);
     expectCleanBrowser(watch);
     await ctx.close();
   });
@@ -1213,7 +1217,7 @@ test("Size tab drafts follow stage drags, except while typing", async ({ page })
   expectCleanBrowser(watch);
 });
 
-test("breadcrumb chips avoid neighbouring content and the size pill", async ({
+test("breadcrumb HUD avoids neighbouring content and keeps clear of the rulers", async ({
   page,
 }) => {
   const watch = watchBrowser(page);
@@ -1224,10 +1228,14 @@ test("breadcrumb chips avoid neighbouring content and the size pill", async ({
   await input.hover();
   const overlay = page.locator('[data-inspect="root"]');
   await expect(overlay).toBeVisible();
-  await expect(overlay.locator('[data-inspect="crumbs"]')).toBeVisible();
+  // Both sides of the input are covered (label above, helper below), so
+  // crumbs and the size pill park together in the unified HUD bar.
+  const hud = overlay.locator('[data-inspect="hud"]');
+  await expect(hud).toBeVisible();
+  await expect(overlay.locator('[data-inspect="size-pill"]')).toHaveText("384 × 36");
 
-  // Chips clear the field's own label above and helper text below, and
-  // never sit on the size pill.
+  // The HUD clears the field's own label above and helper text below,
+  // and stays at least 30px clear of the stage edges (24px ruler + gap).
   const overlaps = await page.evaluate(() => {
     type Box = { top: number; bottom: number; left: number; right: number };
     const spans = (a: Box | null, b: Box | null) =>
@@ -1240,14 +1248,12 @@ test("breadcrumb chips avoid neighbouring content and the size pill", async ({
     const demo = document.querySelector('[data-testid="component-demo"]');
     const textbox = demo?.querySelector("input");
     const helperId = textbox?.getAttribute("aria-describedby")?.split(" ")[0];
-    const pill = [...document.querySelectorAll('[data-inspect="root"] span')].find((el) =>
-      /^\d+ × \d+$/.test(el.textContent ?? ""),
-    );
-    const [crumbBox, labelBox, helperBox, pillBox] = [
-      document.querySelector('[data-inspect="crumbs"]'),
+    const root = document.querySelector('[data-inspect="root"]');
+    const [hudBox, labelBox, helperBox, pillBox] = [
+      document.querySelector('[data-inspect="hud"]'),
       demo?.querySelector("label"),
       helperId ? demo?.querySelector(`#${CSS.escape(helperId)}`) : null,
-      pill ?? null,
+      document.querySelector('[data-inspect="size-pill"]'),
     ].map((el) => {
       if (!el) {
         return null;
@@ -1255,19 +1261,43 @@ test("breadcrumb chips avoid neighbouring content and the size pill", async ({
       const box = el.getBoundingClientRect();
       return { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
     });
+    const rootBox = root?.getBoundingClientRect();
     return {
-      label: spans(crumbBox, labelBox),
-      helper: spans(crumbBox, helperBox),
-      pill: spans(crumbBox, pillBox),
+      label: spans(hudBox, labelBox),
+      helper: spans(hudBox, helperBox),
+      pillLabel: spans(pillBox, labelBox),
       pillHelper: spans(pillBox, helperBox),
+      hudTopClearance: hudBox && rootBox ? hudBox.top - rootBox.top : 0,
+      hudLeftClearance: hudBox && rootBox ? hudBox.left - rootBox.left : 0,
     };
   });
-  expect(overlaps).toEqual({
-    label: false,
-    helper: false,
-    pill: false,
-    pillHelper: false,
-  });
+  expect(overlaps.label).toBe(false);
+  expect(overlaps.helper).toBe(false);
+  expect(overlaps.pillLabel).toBe(false);
+  expect(overlaps.pillHelper).toBe(false);
+  expect(overlaps.hudTopClearance).toBeGreaterThanOrEqual(30);
+  expect(overlaps.hudLeftClearance).toBeGreaterThanOrEqual(30);
+  expectCleanBrowser(watch);
+});
+
+test("compact elements show no padding labels over their own text", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const approve = page
+    .getByTestId("component-demo")
+    .getByRole("button", { name: "Approve" })
+    .first();
+  await approve.hover();
+  const overlay = page.locator('[data-inspect="root"]');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator('[data-inspect="size-pill"]')).toBeVisible();
+  // The button's 14px side padding is still shaded and draggable, but
+  // its text chip is suppressed: on an 81x32 button it covered "Approve".
+  await expect(overlay.getByText("14px", { exact: true })).toHaveCount(0);
+  // ...and the demo button itself stays clickable under the overlay.
+  await approve.click();
   expectCleanBrowser(watch);
 });
 
