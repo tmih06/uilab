@@ -834,3 +834,55 @@ test("landscape phones dock the sheet as a right side panel", async ({ browser }
   expectCleanBrowser(watch);
   await ctx.close();
 });
+
+for (const viewport of [
+  { width: 375, height: 667 },
+  { width: 360, height: 640 },
+]) {
+  test(`phone sheet footer never covers fields at ${viewport.width}x${viewport.height}`, async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({
+      viewport,
+      hasTouch: true,
+      isMobile: true,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    const watch = watchBrowser(page);
+    await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+    const sheet = page.getByTestId("playground-controls");
+    await expect(sheet).toHaveAttribute("data-snap", "half");
+
+    // The stage keeps at least ~200px at the half snap on short phones.
+    const stageBox = await page.locator(".pg-stage-scroll").boundingBox();
+    expect(stageBox?.height ?? 0).toBeGreaterThanOrEqual(200);
+
+    // Scroll the sheet content to the very end: the last field must end
+    // above the Reset all footer, never underneath it.
+    await sheet.evaluate((root) => {
+      const panel = root.querySelector(".pg-tabpanels [data-selected]");
+      if (panel) {
+        panel.scrollTop = panel.scrollHeight;
+      }
+    });
+    await page.waitForTimeout(300);
+    const overlap = await sheet.evaluate((root) => {
+      const reset = [...root.querySelectorAll("button")].find((button) =>
+        button.textContent?.includes("Reset all"),
+      );
+      const fields = [...root.querySelectorAll("input")];
+      const last = fields.at(-1);
+      if (!reset || !last) {
+        return 9999;
+      }
+      const resetBox = reset.getBoundingClientRect();
+      const fieldBox = last.getBoundingClientRect();
+      return fieldBox.bottom - resetBox.top;
+    });
+    expect(overlap).toBeLessThanOrEqual(1);
+    expectCleanBrowser(watch);
+    await ctx.close();
+  });
+}
