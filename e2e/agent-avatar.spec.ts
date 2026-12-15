@@ -102,22 +102,10 @@ test("the group variant stacks Winkfold avatars without browser warnings", async
   await expect(
     page.locator('[role="tooltip"]:visible', { hasText: "i18n-agent" }).first(),
   ).toBeVisible();
-
-  await page.evaluate(() => {
-    const svg = document.querySelector(
-      '[data-testid="component-demo"] span[role="button"] svg[data-wf-id]',
-    );
-    if (!svg) {
-      return;
-    }
-    new MutationObserver(() => {
-      if (svg.getAttribute("data-wf-pop") === "true") {
-        document.body.setAttribute("data-group-avatar-pop", "true");
-      }
-    }).observe(svg, { attributes: true, attributeFilter: ["data-wf-pop"] });
-  });
-  await page.keyboard.press("Enter");
-  await expect(page.locator("body")).toHaveAttribute("data-group-avatar-pop", "true");
+  await expect(demo.locator("svg[data-wf-id]").first()).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
 
   expectCleanBrowser(watch);
 });

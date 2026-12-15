@@ -10,7 +10,7 @@
 
 ## How to get to it (user POV)
 
-Open `/components/agent-avatar`. In the `Playground` variant, a user edits the seed or chooses a pack/avatar, changes visual controls, watches the large avatar and grouped examples update, switches to `Group`, and inspects the stacked people.
+Open `/components/agent-avatar`. In the `Playground` variant, a user edits the seed or chooses a pack/avatar, changes visual controls and watches the large avatar update. They can switch to `Group` to inspect the stacked people.
 
 ## Driving it with Playwright
 

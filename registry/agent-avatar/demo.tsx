@@ -49,6 +49,8 @@ const paletteNames = [
   "boring",
   "custom",
 ] as const;
+const backgroundModes = ["default", "transparent", "custom"] as const;
+const titleModes = ["name", "custom", "off"] as const;
 
 type PlaygroundCopy = {
   title: string;
@@ -154,6 +156,31 @@ function colorList(value: string) {
   return colors.length ? colors : undefined;
 }
 
+function Choice<T extends string>({
+  label,
+  values,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  values: ReadonlyArray<T>;
+  value: T;
+  onValueChange: (value: T) => void;
+}) {
+  return (
+    <Select
+      label={label}
+      options={options(values)}
+      value={value}
+      onValueChange={(next) => {
+        if (isOneOf(values, next)) {
+          onValueChange(next);
+        }
+      }}
+    />
+  );
+}
+
 function Playground({ locale }: { locale: DemoLocale }) {
   const text = copy[locale];
   const [seed, setSeed] = useState("Maria Mitchell");
@@ -165,7 +192,8 @@ function Playground({ locale }: { locale: DemoLocale }) {
   const [palette, setPalette] = useState<(typeof paletteNames)[number]>("default");
   const [customColors, setCustomColors] = useState("#108DFB, #743FE5, #00D85A");
   const [size, setSize] = useState(96);
-  const [backgroundMode, setBackgroundMode] = useState("default");
+  const [backgroundMode, setBackgroundMode] =
+    useState<(typeof backgroundModes)[number]>("default");
   const [backgroundColor, setBackgroundColor] = useState("#F4EFE6");
   const [interactive, setInteractive] = useState(true);
   const [reactionChoice, setReactionChoice] =
@@ -173,7 +201,7 @@ function Playground({ locale }: { locale: DemoLocale }) {
   const [statusChoice, setStatusChoice] = useState<(typeof statuses)[number]>("none");
   const [src, setSrc] = useState("");
   const [alt, setAlt] = useState("");
-  const [titleMode, setTitleMode] = useState("name");
+  const [titleMode, setTitleMode] = useState<(typeof titleModes)[number]>("name");
   const [customTitle, setCustomTitle] = useState("");
 
   const avatarOptions = useMemo(
@@ -255,28 +283,6 @@ function Playground({ locale }: { locale: DemoLocale }) {
       <div className="grid gap-1.5">
         <Panel className="flex min-h-72 flex-col items-center justify-center gap-5 overflow-hidden p-6">
           <Avatar {...avatarProps} size={size} status={status} />
-          <div className="[--avatar-gap:var(--surface-inset)]">
-            <AvatarGroup
-              size="md"
-              max={5}
-              variant={variant}
-              colors={colors}
-              season={season}
-              shape={shape}
-              motion={motion}
-              interactive={interactive}
-              background={background}
-              people={[
-                { name: seed, avatar },
-                { name: "Ada Lovelace" },
-                { name: "Grace Hopper" },
-                { name: "Alan Turing" },
-                { name: "Margaret Hamilton" },
-                { name: "Katherine Johnson" },
-                { name: "Radia Perlman" },
-              ]}
-            />
-          </div>
         </Panel>
         <Panel className="min-w-0 p-3">
           <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @xl:grid-cols-3">
@@ -285,14 +291,11 @@ function Playground({ locale }: { locale: DemoLocale }) {
               value={seed}
               onChange={(e) => setSeed(e.target.value)}
             />
-            <Select
+            <Choice
               label={text.pack}
-              options={options(variants)}
+              values={variants}
               value={variant}
               onValueChange={(next) => {
-                if (!isOneOf(variants, next)) {
-                  return;
-                }
                 setVariant(next);
                 if (
                   avatarId !== "auto" &&
@@ -310,45 +313,29 @@ function Playground({ locale }: { locale: DemoLocale }) {
               onValueChange={(next) => setAvatarId(next ?? "auto")}
               placeholder={text.searchAvatars}
             />
-            <Select
+            <Choice
               label={text.shape}
-              options={options(shapes)}
+              values={shapes}
               value={shape}
-              onValueChange={(next) => {
-                if (isOneOf(shapes, next)) {
-                  setShape(next);
-                }
-              }}
+              onValueChange={setShape}
             />
-            <Select
+            <Choice
               label={text.season}
-              options={options(seasons)}
+              values={seasons}
               value={seasonChoice}
-              onValueChange={(next) => {
-                if (isOneOf(seasons, next)) {
-                  setSeasonChoice(next);
-                }
-              }}
+              onValueChange={setSeasonChoice}
             />
-            <Select
+            <Choice
               label={text.motion}
-              options={options(motions)}
+              values={motions}
               value={motion}
-              onValueChange={(next) => {
-                if (isOneOf(motions, next)) {
-                  setMotion(next);
-                }
-              }}
+              onValueChange={setMotion}
             />
-            <Select
+            <Choice
               label={text.palette}
-              options={options(paletteNames)}
+              values={paletteNames}
               value={palette}
-              onValueChange={(next) => {
-                if (isOneOf(paletteNames, next)) {
-                  setPalette(next);
-                }
-              }}
+              onValueChange={setPalette}
             />
             {palette === "custom" && (
               <TextField
@@ -369,9 +356,9 @@ function Playground({ locale }: { locale: DemoLocale }) {
                 format={(value) => `${value}px`}
               />
             </div>
-            <Select
+            <Choice
               label={text.background}
-              options={options(["default", "transparent", "custom"])}
+              values={backgroundModes}
               value={backgroundMode}
               onValueChange={setBackgroundMode}
             />
@@ -383,29 +370,21 @@ function Playground({ locale }: { locale: DemoLocale }) {
                 onChange={(e) => setBackgroundColor(e.target.value)}
               />
             )}
-            <Select
+            <Choice
               label={text.reaction}
-              options={options(reactions)}
+              values={reactions}
               value={reactionChoice}
-              onValueChange={(next) => {
-                if (isOneOf(reactions, next)) {
-                  setReactionChoice(next);
-                }
-              }}
+              onValueChange={setReactionChoice}
             />
-            <Select
+            <Choice
               label={text.status}
-              options={options(statuses)}
+              values={statuses}
               value={statusChoice}
-              onValueChange={(next) => {
-                if (isOneOf(statuses, next)) {
-                  setStatusChoice(next);
-                }
-              }}
+              onValueChange={setStatusChoice}
             />
-            <Select
+            <Choice
               label={text.avatarTitle}
-              options={options(["name", "custom", "off"])}
+              values={titleModes}
               value={titleMode}
               onValueChange={setTitleMode}
             />
@@ -458,7 +437,6 @@ export default function AgentAvatarDemo({
           size="md"
           max={4}
           variant="all"
-          interactive
           people={[
             { name: "i18n-agent", kind: "agent", status: "working" },
             { name: "Ana Ribeiro", status: "online" },

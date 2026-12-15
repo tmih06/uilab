@@ -27,7 +27,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { tintFor } from "@/components/ui/agent-avatar";
 import { Kbd } from "@/components/ui/key-hint";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -974,8 +973,26 @@ function PickerRowSkeleton({
   );
 }
 
+const providerTints = [
+  "#0a84ff",
+  "#5e5ce6",
+  "#bf5af2",
+  "#1a9e8c",
+  "#30c05a",
+  "#ff9f0a",
+  "#ff375f",
+];
+
+function providerTint(provider: string) {
+  let hash = 0;
+  for (const char of provider) {
+    hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  }
+  return providerTints[Math.abs(hash) % providerTints.length];
+}
+
 function Monogram({ provider, small = false }: { provider: string; small?: boolean }) {
-  const tint = tintFor(provider);
+  const tint = providerTint(provider);
   return (
     <span
       aria-hidden="true"

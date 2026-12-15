@@ -5,7 +5,6 @@
 
 import WinkfoldAvatar from "@winkfold/avatars";
 import type { AvatarProps as WinkfoldAvatarProps } from "@winkfold/avatars";
-import { createContext, useContext } from "react";
 import { useLabels } from "@/components/ui/i18n";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { cn } from "@/lib/utils";
@@ -68,20 +67,6 @@ const defaultLabels: AvatarLabels = {
   list: (names) => names.join(", "),
 };
 
-// AvatarGroup hands its labels to the avatars inside it.
-const LabelsContext = createContext<Partial<AvatarLabels> | undefined>(undefined);
-
-// Kept for callers that use the same deterministic identity colour elsewhere.
-const tints = [
-  "#0a84ff",
-  "#5e5ce6",
-  "#bf5af2",
-  "#1a9e8c",
-  "#30c05a",
-  "#ff9f0a",
-  "#ff375f",
-];
-
 const sizePixels: Record<AvatarSize, number> = { xs: 20, sm: 28, md: 36, lg: 48 };
 const textSizes: Record<AvatarSize, string> = {
   xs: "text-[0.5625rem]",
@@ -131,28 +116,6 @@ function frameShape(
   return "rounded-full";
 }
 
-function pressGroupAvatar(frame: HTMLSpanElement) {
-  frame
-    .querySelector("svg[data-wf-id],img[data-wf-image]")
-    ?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-}
-
-export function initials(name: string) {
-  const words = name
-    .trim()
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-}
-
-export function tintFor(name: string) {
-  let hash = 0;
-  for (const char of name) {
-    hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  }
-  return tints[Math.abs(hash) % tints.length];
-}
-
 /** Winkfold's deterministic SVG avatar, with uilab presence and sizing conveniences. */
 export function Avatar({
   name,
@@ -168,11 +131,7 @@ export function Avatar({
   "aria-label": ariaLabel,
   ...props
 }: AvatarProps) {
-  const group = useContext(LabelsContext);
-  const labels = useLabels("agent-avatar", defaultLabels, {
-    ...group,
-    ...labelOverrides,
-  });
+  const labels = useLabels("agent-avatar", defaultLabels, labelOverrides);
   const resolvedSize = resolveSize(size);
   const pixels = sizeInPixels(size);
   const badge = Math.max(8, Math.round(pixels * 0.28));
@@ -232,15 +191,16 @@ type SharedGroupSettings = Pick<
   | "square"
   | "season"
   | "motion"
-  | "interactive"
   | "reaction"
   | "background"
   | "embedStyles"
   | "nonce"
 >;
 
+export type AvatarGroupPerson = Omit<AvatarProps, "size" | "className" | "interactive">;
+
 export type AvatarGroupProps = SharedGroupSettings & {
-  people: Array<Omit<AvatarProps, "size" | "className">>;
+  people: Array<AvatarGroupPerson>;
   size?: AvatarProps["size"];
   /** Avatars shown before collapsing the rest into "+N". */
   max?: number;
@@ -267,17 +227,7 @@ export function AvatarGroup({
   ringWidth = 2,
   labels: labelOverrides,
   className,
-  variant,
-  colors,
-  shape,
-  square,
-  season,
-  motion,
-  interactive,
-  reaction,
-  background,
-  embedStyles,
-  nonce,
+  ...shared
 }: AvatarGroupProps) {
   const labels = useLabels("agent-avatar", defaultLabels, labelOverrides);
   const shown = people.slice(0, max);
@@ -285,129 +235,83 @@ export function AvatarGroup({
   const resolvedSize = resolveSize(size);
   const pixels = sizeInPixels(size);
   const overlapPx = overlap ?? Math.max(4, Math.round(pixels * 0.22));
-  const shared = {
-    variant,
-    colors,
-    shape,
-    square,
-    season,
-    motion,
-    interactive,
-    reaction,
-    background,
-    embedStyles,
-    nonce,
-  };
   const tokenText =
     typeof size === "string" && isAvatarSize(size) ? textSizes[size] : "text-xs";
 
   return (
-    <LabelsContext.Provider value={labelOverrides}>
-      <div
-        role="group"
-        aria-label={labels.participants(people.length)}
-        className={cn("flex", className)}
-      >
-        {shown.map((person, i) => {
-          const memberInteractive = person.interactive ?? interactive ?? false;
-          const memberLabel =
-            typeof person["aria-label"] === "string"
-              ? person["aria-label"]
-              : person.status
-                ? labels.withStatus(person.name, labels.status[person.status])
-                : person.name;
-          return (
-            <Tooltip
-              key={`${person.name}-${person.avatar ?? "auto"}-${i}`}
-              content={person.name}
-              side="bottom"
-            >
-              <span
-                tabIndex={0}
-                role={memberInteractive ? "button" : undefined}
-                aria-label={memberLabel}
-                className={cn(
-                  "relative outline-offset-0",
-                  frameShape(person.shape ?? shape, person.kind, person.square ?? square),
-                )}
-                style={{
-                  background: ringColor,
-                  padding: ringWidth,
-                  marginInlineStart: i > 0 ? -overlapPx : 0,
-                }}
-                onClick={(event) => {
-                  if (memberInteractive && event.target === event.currentTarget) {
-                    pressGroupAvatar(event.currentTarget);
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (!memberInteractive || event.target !== event.currentTarget) {
-                    return;
-                  }
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    pressGroupAvatar(event.currentTarget);
-                  }
-                  if (event.key === " ") {
-                    event.preventDefault();
-                  }
-                }}
-                onKeyUp={(event) => {
-                  if (
-                    memberInteractive &&
-                    event.target === event.currentTarget &&
-                    event.key === " "
-                  ) {
-                    event.preventDefault();
-                    pressGroupAvatar(event.currentTarget);
-                  }
-                }}
-              >
-                <Avatar
-                  {...shared}
-                  {...person}
-                  title={false}
-                  role={memberInteractive ? "presentation" : undefined}
-                  aria-hidden="true"
-                  tabIndex={memberInteractive ? -1 : undefined}
-                  imgProps={{
-                    ...person.imgProps,
-                    role: memberInteractive ? "presentation" : undefined,
-                    "aria-hidden": true,
-                    tabIndex: memberInteractive ? -1 : undefined,
-                  }}
-                  size={resolvedSize}
-                />
-              </span>
-            </Tooltip>
-          );
-        })}
-        {rest.length > 0 && (
-          <Tooltip content={labels.list(rest.map((p) => p.name))} side="bottom">
+    <div
+      role="group"
+      aria-label={labels.participants(people.length)}
+      className={cn("flex", className)}
+    >
+      {shown.map((person, i) => {
+        const memberLabel =
+          typeof person["aria-label"] === "string"
+            ? person["aria-label"]
+            : person.status
+              ? labels.withStatus(person.name, labels.status[person.status])
+              : person.name;
+        return (
+          <Tooltip
+            key={`${person.name}-${person.avatar ?? "auto"}-${i}`}
+            content={person.name}
+            side="bottom"
+          >
             <span
               tabIndex={0}
-              aria-label={labels.more(rest.length, labels.list(rest.map((p) => p.name)))}
-              className="relative rounded-full"
+              aria-label={memberLabel}
+              className={cn(
+                "relative outline-offset-0",
+                frameShape(
+                  person.shape ?? shared.shape,
+                  person.kind,
+                  person.square ?? shared.square,
+                ),
+              )}
               style={{
                 background: ringColor,
                 padding: ringWidth,
-                marginInlineStart: -overlapPx,
+                marginInlineStart: i > 0 ? -overlapPx : 0,
               }}
             >
-              <span
-                dir="ltr"
-                className={cn(
-                  "flex items-center justify-center rounded-full bg-tint font-medium text-muted-foreground tabular-nums",
-                  tokenText,
-                )}
-                style={{ width: resolvedSize, height: resolvedSize }}
-              >
-                +{rest.length}
-              </span>
+              <Avatar
+                {...shared}
+                {...person}
+                interactive={false}
+                title={false}
+                alt=""
+                aria-hidden="true"
+                size={resolvedSize}
+              />
             </span>
           </Tooltip>
-        )}
-      </div>
-    </LabelsContext.Provider>
+        );
+      })}
+      {rest.length > 0 && (
+        <Tooltip content={labels.list(rest.map((p) => p.name))} side="bottom">
+          <span
+            tabIndex={0}
+            aria-label={labels.more(rest.length, labels.list(rest.map((p) => p.name)))}
+            className="relative rounded-full"
+            style={{
+              background: ringColor,
+              padding: ringWidth,
+              marginInlineStart: -overlapPx,
+            }}
+          >
+            <span
+              dir="ltr"
+              className={cn(
+                "flex items-center justify-center rounded-full bg-tint font-medium text-muted-foreground tabular-nums",
+                tokenText,
+              )}
+              style={{ width: resolvedSize, height: resolvedSize }}
+            >
+              +{rest.length}
+            </span>
+          </span>
+        </Tooltip>
+      )}
+    </div>
   );
 }

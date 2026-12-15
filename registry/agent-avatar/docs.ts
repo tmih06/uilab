@@ -17,7 +17,7 @@ export const docs: ComponentDocs = {
 
 {/* Match --avatar-gap to the surface the group sits on. */}
 <div className="[--avatar-gap:var(--surface-inset)]">
-  <AvatarGroup people={participants} max={4} variant="pixels" interactive />
+  <AvatarGroup people={participants} max={4} variant="pixels" />
 </div>`,
   props: [
     {
@@ -121,9 +121,9 @@ export const docs: ComponentDocs = {
     },
     {
       name: "AvatarGroup.people / max",
-      type: "AvatarProps[] / number",
+      type: "AvatarGroupPerson[] / number",
       description:
-        "Overlapping avatars with names in tooltips; the rest collapse into +N.",
+        "Overlapping decorative avatars with names in tooltips; the rest collapse into +N.",
     },
     {
       name: "AvatarGroup overlapping",
