@@ -137,6 +137,17 @@ test("the controls panel collapses, the demo area grows, and the choice is remem
   const demoWidth = () =>
     demoArea(page).evaluate((stage) => stage.getBoundingClientRect().width);
   await expect(panel).toBeVisible();
+  // The panel footer stays inside the floating panel instead of spilling out.
+  const contained = await page.evaluate(() => {
+    const box = document
+      .querySelector('[data-testid="playground-controls"]')
+      ?.getBoundingClientRect();
+    const footer = [...document.querySelectorAll("button")]
+      .find((b) => b.textContent?.trim() === "Reset all")
+      ?.getBoundingClientRect();
+    return !!box && !!footer && footer.bottom <= box.bottom && footer.top >= box.top;
+  });
+  expect(contained).toBe(true);
   const openWidth = await demoWidth();
 
   await page.getByRole("button", { name: "Hide controls" }).click();
