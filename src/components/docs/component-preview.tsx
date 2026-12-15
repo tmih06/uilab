@@ -7,7 +7,7 @@ import {
   DotsSixVertical,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -54,6 +54,44 @@ const SLIDE_MS = 300;
 
 const CONTROLS_KEY = "uilab:playground-controls";
 const STYLE_KEY = "uilab:playground-style";
+
+/**
+ * Whether the demo visibly responds to the radius and brand tokens:
+ * a token-driven radius class somewhere in the subtree, or any brand
+ * class / computed brand colour. Drives the Theme tab's honesty hints.
+ */
+const normColor = (value: string) => value.replaceAll(/\s+/g, "");
+
+function scanStageResponsiveness(demo: HTMLElement) {
+  const radiusClass = /(?:^|\s)rounded-(?:sm|md|lg|xl|2xl)(?:\s|$)/;
+  const brandValue = normColor(getComputedStyle(demo).getPropertyValue("--brand"));
+  let radius = false;
+  let brand = false;
+  for (const el of demo.querySelectorAll("*")) {
+    const cls = typeof el.className === "string" ? el.className : "";
+    if (!radius && radiusClass.test(cls)) {
+      radius = true;
+    }
+    if (!brand) {
+      if (cls.includes("brand")) {
+        brand = true;
+      } else if (brandValue) {
+        const cs = getComputedStyle(el);
+        if (
+          normColor(cs.color) === brandValue ||
+          normColor(cs.backgroundColor) === brandValue ||
+          normColor(cs.fill) === brandValue
+        ) {
+          brand = true;
+        }
+      }
+    }
+    if (radius && brand) {
+      break;
+    }
+  }
+  return { radius, brand };
+}
 
 /** The stored style, read once after hydration. */
 const readStyleStored = () => {
@@ -157,6 +195,22 @@ export function ComponentPreview({
   };
   const patchStyle = (patch: Partial<PlaygroundStyle>) =>
     setStyle({ ...style, ...patch });
+  const [responsive, setResponsive] = useState({ radius: true, brand: true });
+  useEffect(() => {
+    const demo = stage.current;
+    if (!demo) {
+      return;
+    }
+    // Scan once on mount and again after the demo settles (a loading
+    // skeleton can be in the subtree for the first frames).
+    const measure = () => setResponsive(scanStageResponsiveness(demo));
+    const frame = requestAnimationFrame(measure);
+    const timer = setTimeout(measure, 700);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [slug, variant, language.code, run]);
 
   const playground = getPlayground(slug);
   const controls = playground?.controls ?? [];
@@ -384,6 +438,7 @@ export function ComponentPreview({
             onStylePatch={patchStyle}
             onResetStyle={() => setStyle({ ...DEFAULT_STYLE })}
             themeSnippet={themeTokensSnippet(style)}
+            responsive={responsive}
             onResetAll={resetAll}
           />
         </div>

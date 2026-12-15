@@ -39,7 +39,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "segmented",
     options: ["sm", "md"],
     default: "md",
-    group: "Style",
+    group: "Look",
     variants: ["Controls"],
   },
   {

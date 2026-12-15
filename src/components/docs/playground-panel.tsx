@@ -18,6 +18,7 @@ import { Slider } from "@/components/ui/range-slider";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select-field";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
+import { Tooltip } from "@/components/ui/tooltip-hint";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import {
   PREVIEW_TAB_ID,
@@ -69,6 +70,8 @@ type PanelProps = {
   onResetStyle: () => void;
   /** The paste-ready token block for the current style. */
   themeSnippet: string;
+  /** Whether the demo visibly responds to the radius and brand tokens. */
+  responsive: { radius: boolean; brand: boolean };
   onResetAll: () => void;
 };
 
@@ -115,7 +118,7 @@ function tabIcon(tab: { id: string; kind: string }) {
   switch (tab.id) {
     case "content":
       return <TextT {...props} />;
-    case "style":
+    case "look":
       return <PaintBrush {...props} />;
     case "state":
       return <ToggleLeft {...props} />;
@@ -155,6 +158,7 @@ export function PlaygroundPanel({
   onStylePatch,
   onResetStyle,
   themeSnippet,
+  responsive,
   onResetAll,
 }: PanelProps) {
   const visible = visibleControls(controls, variant);
@@ -202,10 +206,14 @@ export function PlaygroundPanel({
       >
         <TabList label="Playground controls" className="mx-4 shrink-0">
           {tabs.map((tab) => (
-            <Tab key={tab.id} value={tab.id} className="h-7 px-2 text-xs">
-              {tabIcon(tab)}
-              <span className="pg-tab-label">{tab.label}</span>
-            </Tab>
+            <Tooltip key={tab.id} content={tab.label}>
+              <Tab value={tab.id} className="h-7 px-2 text-xs">
+                {tabIcon(tab)}
+                <span className="pg-tab-labelwrap">
+                  <span className="pg-tab-label">{tab.label}</span>
+                </span>
+              </Tab>
+            </Tooltip>
           ))}
         </TabList>
         {/* All panels share one grid cell: inactive ones stay laid out but
@@ -222,7 +230,7 @@ export function PlaygroundPanel({
               className={cn(
                 scrolling.y,
                 "min-h-0 px-4 [grid-area:1/1]",
-                tab.kind === "theme" ? "py-3" : "py-4",
+                tab.kind === "theme" ? "py-2" : "py-4",
               )}
             >
               {tab.kind === "controls" && (
@@ -245,8 +253,14 @@ export function PlaygroundPanel({
                 </div>
               )}
               {tab.kind === "theme" && (
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
+                  {!responsive.radius && !responsive.brand && (
+                    <p className="px-1 text-xs text-muted-foreground">
+                      Radius and brand don&rsquo;t change anything here — all pills,
+                      neutral palette.
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-1.5">
                     <p className="text-xs font-medium">Shape</p>
                     <Slider
                       label="Corner radius"
@@ -258,8 +272,13 @@ export function PlaygroundPanel({
                       format={(value) => `${value}px`}
                       onValueChange={(value) => onStylePatch({ radius: value })}
                     />
+                    {!responsive.radius && responsive.brand && (
+                      <p className="px-1 text-xs text-muted-foreground">
+                        Buttons here are fully round — radius affects cards and panels.
+                      </p>
+                    )}
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     <p className="text-xs font-medium">Type</p>
                     <Setting label="Font">
                       <Segmented
@@ -284,7 +303,7 @@ export function PlaygroundPanel({
                       onValueChange={(value) => onStylePatch({ textScale: value })}
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     <p className="text-xs font-medium">Color</p>
                     <Setting label="Brand">
                       <Segmented
@@ -313,6 +332,11 @@ export function PlaygroundPanel({
                       format={(value) => `${value}°`}
                       onValueChange={(value) => onStylePatch({ hue: value })}
                     />
+                    {!responsive.brand && responsive.radius && (
+                      <p className="px-1 text-xs text-muted-foreground">
+                        Nothing here uses the brand color.
+                      </p>
+                    )}
                   </div>
                   <Button variant="raised" onClick={onResetStyle} className="self-start">
                     Reset style

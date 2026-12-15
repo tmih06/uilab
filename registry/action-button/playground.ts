@@ -29,7 +29,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "select",
     options: ["primary", "secondary", "quiet", "danger", "raised"],
     default: "primary",
-    group: "Style",
+    group: "Look",
   },
   {
     key: "size",
@@ -37,7 +37,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "segmented",
     options: ["xs", "sm", "md"],
     default: "sm",
-    group: "Style",
+    group: "Look",
   },
   {
     key: "loading",
