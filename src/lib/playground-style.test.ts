@@ -119,6 +119,24 @@ describe("themeTokensSnippet", () => {
     expect(themeTokensSnippet(style({ textScale: 112 }))).toContain("font-size: 112%;");
     expect(themeTokensSnippet(DEFAULT_STYLE)).not.toContain("font-size");
   });
+
+  it("puts exactly one declaration on each line", () => {
+    // Packed lines clipped off the Usage panel's right edge; the block
+    // is pasted from here, so every declaration gets its own line.
+    for (const font of ["sans", "serif", "mono", "display"] as const) {
+      const lines = themeTokensSnippet(
+        style({ radius: 24, font, textScale: 125, hue: 0 }),
+      ).split("\n");
+      for (const line of lines) {
+        if (line.includes(";")) {
+          expect(line, line).toMatch(/^ {2}[^;]+;$/);
+        }
+      }
+      expect(lines).toContain("  --radius: 1.5rem;");
+      expect(lines).toContain("  --radius-sm: 1.25rem;");
+      expect(lines).toContain("  --radius-2xl: 2rem;");
+    }
+  });
 });
 
 describe("parseStoredStyle", () => {
