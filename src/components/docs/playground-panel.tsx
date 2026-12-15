@@ -153,7 +153,8 @@ function tabIcon(tab: { id: string; kind: string }) {
  * without prop groups, where the variant switch lives). The column has a
  * fixed height, so switching tabs never
  * resizes it; a tab that still overflows scrolls internally on the thin
- * themed scrollbar. Reset all stays pinned in the footer.
+ * themed scrollbar. Reset all lives in the header row opposite the
+ * component name, so no footer strip steals height from the sheet body.
  */
 export function PlaygroundPanel({
   name,
@@ -219,8 +220,16 @@ export function PlaygroundPanel({
 
   return (
     <>
-      <div className="pg-sheet-body pg-sheet-name shrink-0 px-4 pt-4 pb-2">
-        <p className="text-[0.9375rem] font-medium">{name}</p>
+      <div className="pg-sheet-body pg-sheet-name flex shrink-0 items-center justify-between gap-3 px-4 pt-4 pb-2">
+        <p className="min-w-0 truncate text-[0.9375rem] font-medium">{name}</p>
+        <Button
+          variant="raised"
+          onClick={onResetAll}
+          className="h-8 shrink-0 px-3 text-xs"
+        >
+          <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
+          Reset all
+        </Button>
       </div>
       <Tabs
         value={activeTab}
@@ -494,12 +503,6 @@ export function PlaygroundPanel({
           ))}
         </div>
       </Tabs>
-      <div className="pg-sheet-body flex shrink-0 items-center gap-2 px-4 pt-2 pb-4 max-lg:border-t max-lg:border-border max-lg:bg-surface-inset">
-        <Button variant="raised" onClick={onResetAll}>
-          <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
-          Reset all
-        </Button>
-      </div>
     </>
   );
 }

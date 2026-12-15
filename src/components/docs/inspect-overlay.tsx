@@ -335,13 +335,17 @@ export function useInspectOverlay({
       const bandBlocked = (top: number) => {
         const left = Math.max(RULER_PX + 6, marginX);
         const right = Math.min(panelRect.width - 8, left + 280);
-        const midY = panelRect.top + top + 12;
-        for (let x = left + 4; x <= right; x += 16) {
-          const hit = document
-            .elementsFromPoint(panelRect.left + x, midY)
-            .find((candidate) => !candidate.closest("[data-inspect]"));
-          if (hit && demo.contains(hit) && !el.contains(hit) && !hit.contains(el)) {
-            return true;
+        // Probe two lines through the 24px row: neighbour text (a field
+        // label above, helper text below) rarely covers the row centre.
+        for (const dy of [6, 18]) {
+          const midY = panelRect.top + top + dy;
+          for (let x = left + 4; x <= right; x += 16) {
+            const hit = document
+              .elementsFromPoint(panelRect.left + x, midY)
+              .find((candidate) => !candidate.closest("[data-inspect]"));
+            if (hit && demo.contains(hit) && !el.contains(hit) && !hit.contains(el)) {
+              return true;
+            }
           }
         }
         return false;
