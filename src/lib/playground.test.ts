@@ -128,13 +128,14 @@ describe("playground values", () => {
     expect(tabIdForGroup("  ")).toBe("component");
   });
 
-  test("the reserved Preview and Usage groups fall back to Component", () => {
+  test("the reserved Theme, Preview and Usage groups fall back to Component", () => {
     const tabs = controlTabs([
       { key: "a", label: "A", type: "boolean", default: false, group: "Preview" },
       { key: "b", label: "B", type: "boolean", default: false, group: "usage" },
+      { key: "c", label: "C", type: "boolean", default: false, group: "Theme" },
     ]);
     expect(tabs.map((tab) => tab.id)).toEqual(["component"]);
-    expect(tabs[0].controls.map((control) => control.key)).toEqual(["a", "b"]);
+    expect(tabs[0].controls.map((control) => control.key)).toEqual(["a", "b", "c"]);
   });
 
   test("a stored tab resolves only when it exists on this component", () => {
