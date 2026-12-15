@@ -26,8 +26,14 @@ test.describe("popup and overlay primitives", () => {
     await expect(page.getByRole("tooltip")).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toBeHidden();
-    // Keyboard focus opens the tooltip too.
-    await trigger.focus();
+    // Keyboard focus opens the tooltip too: tab forward until the trigger
+    // holds focus (programmatic focus is not focus-visible).
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (await trigger.evaluate((el) => el === document.activeElement)) {
+        break;
+      }
+      await page.keyboard.press("Tab");
+    }
     await expect(trigger).toBeFocused();
     await expect(page.getByRole("tooltip").filter({ hasText: "Copy" })).toBeVisible();
     await expectAriaReferences(page);
