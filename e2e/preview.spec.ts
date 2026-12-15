@@ -141,10 +141,13 @@ test.describe("motion", () => {
     await expect(shell(page)).toBeVisible();
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
 
-    await page.getByRole("radio", { name: "Reduced" }).click();
+    // Motion lives on the panel's Preview tab now.
+    const panel = page.getByTestId("playground-controls");
+    await panel.getByRole("tab", { name: "Preview", exact: true }).click();
+    await panel.getByRole("radio", { name: "Reduced" }).click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
     // The panel's Theme group also has a "System"; Motion is the grouping that matters here.
-    await page
+    await panel
       .getByRole("radiogroup", { name: "Motion" })
       .getByRole("radio", { name: "System" })
       .click();
