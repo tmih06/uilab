@@ -165,7 +165,7 @@ describe("playground values", () => {
       expect(ids, slug).not.toContain(PREVIEW_TAB_ID);
       expect(ids, slug).not.toContain(USAGE_TAB_ID);
     }
-    expect(labels("action-button")).toEqual(["Content", "Style", "State"]);
+    expect(labels("action-button")).toEqual(["Content", "Look", "State"]);
     expect(labels("text-field")).toEqual(["Content", "State"]);
     expect(labels("text-morph")).toEqual(["Component"]);
   });

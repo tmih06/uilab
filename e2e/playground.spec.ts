@@ -249,7 +249,7 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
   const panel = page.getByTestId("playground-controls");
 
   await expect(panel.getByText("Action Button")).toBeVisible();
-  for (const name of ["Content", "Style", "State", "Preview", "Theme", "Usage"]) {
+  for (const name of ["Content", "Look", "State", "Preview", "Theme", "Usage"]) {
     await expect(panel.getByRole("tab", { name, exact: true })).toBeVisible();
   }
   const contentTab = panel.getByRole("tab", { name: "Content", exact: true });
@@ -476,6 +476,19 @@ test("panel fields sit on a different fill than the canvas in both themes, with 
   expectCleanBrowser(watch);
 });
 
+test("theme tab says when radius and brand change nothing on this demo", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+  await panel.getByRole("tab", { name: "Theme", exact: true }).click();
+  await expect(panel.getByText(/change anything here/)).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
 test("style choices tune the demo stage only, persist, and reset", async ({ page }) => {
   const watch = watchBrowser(page);
   await page.setViewportSize({ width: 1270, height: 715 });
@@ -527,6 +540,8 @@ test("style choices tune the demo stage only, persist, and reset", async ({ page
   await panel.getByRole("radio", { name: "Green", exact: true }).click();
   await expect.poll(async () => (await stage()).brand).not.toBe(initial.brand);
   expect((await stage()).panelBrand).toBe(initial.panelBrand);
+  // Surface is neutral: the tab says so instead of letting Hue look broken.
+  await expect(panel.getByText("Nothing here uses the brand color.")).toBeVisible();
 
   // Text size scales the demo (zoom), not the panel.
   const textSlider = panel.getByRole("slider", { name: "Text size" });
@@ -578,15 +593,22 @@ test("the tab bar stays on one row at desktop, narrow lg and 360px", async ({ pa
     const layout = await panel.evaluate((root) => {
       const tabs = [...root.querySelectorAll('[role="tab"]')];
       const tops = tabs.map((tab) => Math.round(tab.getBoundingClientRect().top));
+      const widths = tabs.map((tab) => tab.getBoundingClientRect().width);
       const list = root.querySelector('[role="tablist"]');
       return {
         oneRow: tops.every((top) => top === tops[0]),
         listOverflow: list ? list.scrollWidth - list.clientWidth : 9999,
+        // The active tab shows its label, so it is wider than the rest.
+        widest: Math.max(...widths),
+        narrowest: Math.min(...widths),
       };
     });
     expect(layout.oneRow, `${viewport.width}px tabs on one row`).toBe(true);
     expect(layout.listOverflow, `${viewport.width}px tab list fits`).toBeLessThanOrEqual(
       1,
+    );
+    expect(layout.widest, `${viewport.width}px active tab labelled`).toBeGreaterThan(
+      layout.narrowest + 10,
     );
   }
   expectCleanBrowser(watch);
