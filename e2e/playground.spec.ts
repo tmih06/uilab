@@ -40,9 +40,7 @@ test("the stage width handle resizes the stage by keyboard", async ({ page }) =>
 
   const handle = page.getByRole("separator", { name: "Resize stage" });
   const panelWidth = () =>
-    demoArea(page).evaluate(
-      (stage) => stage.parentElement?.getBoundingClientRect().width,
-    );
+    demoArea(page).evaluate((stage) => stage.getBoundingClientRect().width);
   const full = await panelWidth();
 
   await handle.focus();
@@ -127,7 +125,7 @@ test("Home and End take the stage handle to its narrowest and widest", async ({
   expectCleanBrowser(watch);
 });
 
-test("the docs sidebar starts collapsed and the stage toolbar toggle opens it as an overlay", async ({
+test("the controls panel collapses, the demo area grows, and the choice is remembered", async ({
   page,
 }) => {
   const watch = watchBrowser(page);
@@ -135,50 +133,39 @@ test("the docs sidebar starts collapsed and the stage toolbar toggle opens it as
   await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
 
-  const toggle = page
-    .locator("#playground")
-    .getByRole("button", { name: "Open sidebar" });
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeHidden();
+  const panel = page.getByTestId("playground-controls");
+  const demoWidth = () =>
+    demoArea(page).evaluate((stage) => stage.getBoundingClientRect().width);
+  await expect(panel).toBeVisible();
+  const openWidth = await demoWidth();
 
-  await toggle.click();
-  await expect(
-    page.locator("#playground").getByRole("button", { name: "Close sidebar" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("uilab:component-sidebar"))).toBe(
-    "open",
-  );
+  await page.getByRole("button", { name: "Hide controls" }).click();
+  await expect(panel).toBeHidden();
+  expect(await demoWidth()).toBeGreaterThan(openWidth);
+  expect(
+    await page.evaluate(() => localStorage.getItem("uilab:playground-controls")),
+  ).toBe("closed");
 
-  // The overlay must not shrink the stage.
-  const stageWidth = await demoArea(page).evaluate(
-    (stage) => stage.parentElement?.parentElement?.getBoundingClientRect().width,
-  );
-  expect(stageWidth ?? 0).toBeGreaterThan(800);
+  await page.getByRole("button", { name: "Show controls" }).click();
+  await expect(panel).toBeVisible();
 
-  await page
-    .locator("#playground")
-    .getByRole("button", { name: "Close sidebar" })
-    .click();
-  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem("uilab:component-sidebar"))).toBe(
-    "closed",
-  );
+  await page.getByRole("button", { name: "Hide controls" }).click();
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(panel).toBeHidden();
   expectCleanBrowser(watch);
 });
 
-test("at 1270px the stage takes the remaining width beside the controls", async ({
+test("at 1270px the stage card spans over 1000px with the panel open", async ({
   page,
 }) => {
   const watch = watchBrowser(page);
   await page.setViewportSize({ width: 1270, height: 715 });
   await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
-  const stageWidth = await demoArea(page).evaluate(
+  const cardWidth = await demoArea(page).evaluate(
     (stage) => stage.parentElement?.parentElement?.getBoundingClientRect().width,
   );
-  expect(stageWidth ?? 0).toBeGreaterThan(800);
+  expect(cardWidth ?? 0).toBeGreaterThan(1000);
   expectCleanBrowser(watch);
 });
 
@@ -203,6 +190,41 @@ test("the component heading sits below the first section, not inside it", async 
   expectCleanBrowser(watch);
 });
 
+test("the components list lives in the second section, not the first", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  await expect(
+    page.locator("#playground").getByRole("link", { name: "Field", exact: true }),
+  ).toHaveCount(0);
+
+  const link = page.getByRole("link", { name: "Field", exact: true });
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeVisible();
+  const box = await page.evaluate(() => {
+    const playground = document
+      .querySelector("#playground > div")
+      ?.getBoundingClientRect();
+    const field = [...document.querySelectorAll("a")]
+      .find((a) => a.textContent?.trim() === "Field")
+      ?.getBoundingClientRect();
+    return { playgroundBottom: playground?.bottom, linkTop: field?.top };
+  });
+  expect(box.linkTop ?? 0).toBeGreaterThanOrEqual((box.playgroundBottom ?? 0) - 8);
+  expectCleanBrowser(watch);
+});
+
+test("other docs pages keep their normal sidebar layout", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/docs/installation", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
 test("at 360px the stage stacks above the controls with no sideways scroll", async ({
   page,
 }) => {
@@ -213,7 +235,7 @@ test("at 360px the stage stacks above the controls with no sideways scroll", asy
   const layout = await page.evaluate(() => {
     const stage = document.querySelector('[data-testid="component-demo"]');
     const panel = stage?.parentElement?.parentElement;
-    const controls = panel?.nextElementSibling;
+    const controls = document.querySelector('[data-testid="playground-controls"]');
     return {
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,

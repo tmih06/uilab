@@ -26,15 +26,8 @@ test.describe("popup and overlay primitives", () => {
     await expect(page.getByRole("tooltip")).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toBeHidden();
-    // Keyboard focus opens the tooltip too. The stage toolbar sits after
-    // the demo in the new layout, so tab backwards from Reset: its
-    // neighbours behind are the refresh button, then this trigger.
-    await page
-      .getByRole("button", { name: "Reset" })
-      .first()
-      .evaluate((el) => el.focus());
-    await page.keyboard.press("Shift+Tab");
-    await page.keyboard.press("Shift+Tab");
+    // Keyboard focus opens the tooltip too.
+    await trigger.focus();
     await expect(trigger).toBeFocused();
     await expect(page.getByRole("tooltip").filter({ hasText: "Copy" })).toBeVisible();
     await expectAriaReferences(page);
