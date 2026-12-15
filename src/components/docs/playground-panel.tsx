@@ -113,7 +113,7 @@ const readTabStored = () => {
 // narrow panel a horizontal scrollbar is easy to miss, and a clipped
 // line reads as broken. The copy buttons still hand over the exact text.
 const codeBlock =
-  "w-full rounded-xl bg-tint px-3 py-1.5 font-mono text-[0.6875rem] leading-tight whitespace-pre-wrap [overflow-wrap:anywhere] text-muted-foreground";
+  "w-full rounded-xl bg-tint p-3 font-mono text-[0.6875rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] text-muted-foreground";
 
 /** A tab's glyph; labels shrink to these alone when the panel is narrow. */
 function tabIcon(tab: { id: string; kind: string }) {
@@ -232,7 +232,7 @@ export function PlaygroundPanel({
         <TabList label="Playground controls" className="mx-4 shrink-0">
           {tabs.map((tab) => {
             const tabButton = (
-              <Tab key={tab.id} value={tab.id} className="h-7 px-1.5 text-xs">
+              <Tab key={tab.id} value={tab.id} className="h-8 px-2 text-xs">
                 {tabIcon(tab)}
                 <span className="pg-tab-labelwrap">
                   <span className="pg-tab-label">{tab.label}</span>
@@ -261,14 +261,10 @@ export function PlaygroundPanel({
             <TabPanel
               key={tab.id}
               value={tab.id}
-              className={cn(
-                scrolling.y,
-                "min-h-0 px-4 [grid-area:1/1]",
-                tab.kind === "theme" || tab.kind === "usage" ? "py-2" : "py-4",
-              )}
+              className={cn(scrolling.y, "min-h-0 px-4 py-4 [grid-area:1/1]")}
             >
               {tab.kind === "controls" && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   {index === 0 && (
                     <VariantSetting
                       variants={variants}
@@ -287,14 +283,14 @@ export function PlaygroundPanel({
                 </div>
               )}
               {tab.kind === "theme" && (
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-4">
                   {!responsive.radius && !responsive.brand && (
                     <p className="px-1 text-xs text-muted-foreground">
                       Radius and brand don&rsquo;t change anything here — all pills,
                       neutral palette.
                     </p>
                   )}
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <p className="text-xs font-medium">Shape</p>
                     <Slider
                       label="Corner radius"
@@ -312,7 +308,7 @@ export function PlaygroundPanel({
                       </p>
                     )}
                   </div>
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <p className="text-xs font-medium">Type</p>
                     <Setting label="Font">
                       <Segmented
@@ -337,7 +333,7 @@ export function PlaygroundPanel({
                       onValueChange={(value) => onStylePatch({ textScale: value })}
                     />
                   </div>
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <p className="text-xs font-medium">Color</p>
                     <Setting label="Brand">
                       <Segmented
@@ -413,7 +409,7 @@ export function PlaygroundPanel({
                   </p>
                 ))}
               {tab.kind === "preview" && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-4">
                   {groups.length === 0 && (
                     <>
                       <VariantSetting
@@ -457,33 +453,40 @@ export function PlaygroundPanel({
                 </div>
               )}
               {tab.kind === "usage" && (
-                <div className="flex flex-col items-start gap-1">
-                  <CopyButton
-                    label="Copy usage"
-                    labels={{ copyValue: (label) => label }}
-                    value={snippet}
-                  />
-                  <pre dir="ltr" className={codeBlock}>
-                    {snippet}
-                  </pre>
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <p className="text-xs font-medium">Theme tokens</p>
-                    <CopyButton
-                      label="Copy theme tokens"
-                      labels={{ copyValue: (label) => label }}
-                      value={themeSnippet}
-                    />
-                  </div>
-                  <pre dir="ltr" className={codeBlock}>
-                    {themeSnippet}
-                  </pre>
+                <div className="flex flex-col gap-4">
+                  <section className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium">Usage</p>
+                      <CopyButton
+                        label="Copy"
+                        labels={{ copyValue: () => "Copy usage" }}
+                        value={snippet}
+                      />
+                    </div>
+                    <pre dir="ltr" className={codeBlock}>
+                      {snippet}
+                    </pre>
+                  </section>
+                  <section className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium">Theme tokens</p>
+                      <CopyButton
+                        label="Copy"
+                        labels={{ copyValue: () => "Copy theme tokens" }}
+                        value={themeSnippet}
+                      />
+                    </div>
+                    <pre dir="ltr" className={codeBlock}>
+                      {themeSnippet}
+                    </pre>
+                  </section>
                   {layoutTweaks && (
-                    <>
+                    <section className="flex flex-col gap-2">
                       <p className="text-xs font-medium">Layout tweaks</p>
                       <pre dir="ltr" className={codeBlock}>
                         {layoutTweaks}
                       </pre>
-                    </>
+                    </section>
                   )}
                 </div>
               )}
@@ -551,7 +554,7 @@ function SizeFields({
     />
   );
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <p className="truncate px-1 font-mono text-xs text-muted-foreground">
         {selection.label}
       </p>
