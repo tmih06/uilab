@@ -22,6 +22,20 @@
     </script>
     <script>
       (function () {
+        try {
+          var root = document.documentElement;
+          if (localStorage.getItem("uilab:playground-controls") === "closed") {
+            root.dataset.uilabControls = "closed";
+          }
+          var tab = localStorage.getItem("uilab:playground-tab");
+          if (tab) {
+            root.dataset.uilabTab = tab;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      (function () {
         function stale(m) {
           return /ChunkLoadError|Loading chunk|Failed to load chunk|error loading dynamically imported module/i.test(
             m || "",
