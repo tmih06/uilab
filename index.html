@@ -40,8 +40,11 @@
               mono: '"Geist Mono Variable", ui-monospace, SFMono-Regular, monospace',
               display: 'Orbitron, "Geist Variable", ui-sans-serif, sans-serif',
             };
-            var hue = ((Math.round(+s.hue || 217) % 360) + 360) % 360;
-            function fg(h, sat, li) {
+            function num(v, d) {
+              return typeof v === "number" && isFinite(v) ? v : d;
+            }
+            var hue = ((Math.round(num(s.hue, 217)) % 360) + 360) % 360;
+            function rgbOf(h, sat, li) {
               var c = (1 - Math.abs(2 * li - 1)) * sat;
               var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
               var m = li - c / 2;
@@ -53,25 +56,64 @@
                 [x, 0, c],
                 [c, 0, x],
               ][Math.floor(h / 60) % 6];
-              function lum(v, i) {
-                var ch = sec[i] + m;
-                return (
-                  v * (ch <= 0.03928 ? ch / 12.92 : Math.pow((ch + 0.055) / 1.055, 2.4))
-                );
-              }
-              var l = lum(0.2126, 0) + lum(0.7152, 1) + lum(0.0722, 2);
-              return 1.05 / (l + 0.05) >= 3 ? "#ffffff" : "#191919";
+              return [
+                Math.round((sec[0] + m) * 255),
+                Math.round((sec[1] + m) * 255),
+                Math.round((sec[2] + m) * 255),
+              ];
             }
+            function lumOf(rgb) {
+              var total = 0;
+              var weights = [0.2126, 0.7152, 0.0722];
+              for (var i = 0; i < 3; i++) {
+                var ch = rgb[i] / 255;
+                total +=
+                  weights[i] *
+                  (ch <= 0.03928 ? ch / 12.92 : Math.pow((ch + 0.055) / 1.055, 2.4));
+              }
+              return total;
+            }
+            var inkLum = lumOf([25, 25, 25]);
+            // Mirror of brandPair in src/lib/playground-style.ts: AA >= 4.5.
+            function pairOf(h, sat, base) {
+              for (var step = 0; step <= 40; step += 2) {
+                var down = Math.max(0, base - step);
+                var dl = lumOf(rgbOf(h, sat, down / 100));
+                var onWhite = 1.05 / (dl + 0.05);
+                var onInk = (dl + 0.05) / (inkLum + 0.05);
+                if (step === 0 && onInk > onWhite && onInk >= 4.5) {
+                  return [down, "#191919"];
+                }
+                if (onWhite >= 4.5) {
+                  return [down, "#ffffff"];
+                }
+                if (step > 0) {
+                  var up = Math.min(100, base + step);
+                  if ((lumOf(rgbOf(h, sat, up / 100)) + 0.05) / (inkLum + 0.05) >= 4.5) {
+                    return [up, "#191919"];
+                  }
+                }
+              }
+              var bl = lumOf(rgbOf(h, sat, base / 100));
+              return [
+                base,
+                (bl + 0.05) / (inkLum + 0.05) > 1.05 / (bl + 0.05)
+                  ? "#191919"
+                  : "#ffffff",
+              ];
+            }
+            var lp = pairOf(hue, 0.84, 52);
+            var dp = pairOf(hue, 0.92, 64);
             var st = root.style;
-            var radius = typeof s.radius === "number" ? s.radius : 8;
+            var radius = Math.min(24, Math.max(0, num(s.radius, 8)));
             st.setProperty("--pg-radius", radius / 16 + "rem");
             st.setProperty("--pg-font", fonts[s.font] || fonts.sans);
             st.setProperty("--pg-font-mono", fonts.mono);
-            st.setProperty("--pg-brand-light", "hsl(" + hue + " 84% 52%)");
-            st.setProperty("--pg-brand-dark", "hsl(" + hue + " 92% 64%)");
-            st.setProperty("--pg-brand-fg-light", fg(hue, 0.84, 0.52));
-            st.setProperty("--pg-brand-fg-dark", fg(hue, 0.92, 0.64));
-            var scale = typeof s.textScale === "number" ? s.textScale : 100;
+            st.setProperty("--pg-brand-light", "hsl(" + hue + " 84% " + lp[0] + "%)");
+            st.setProperty("--pg-brand-dark", "hsl(" + hue + " 92% " + dp[0] + "%)");
+            st.setProperty("--pg-brand-fg-light", lp[1]);
+            st.setProperty("--pg-brand-fg-dark", dp[1]);
+            var scale = Math.min(125, Math.max(90, num(s.textScale, 100)));
             st.setProperty("--pg-zoom", String(scale / 100));
           }
         } catch (e) {}

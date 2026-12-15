@@ -152,6 +152,14 @@ export function ComponentPreview({
     readControlsStored,
     () => null,
   );
+  // The demo's --pg-* vars stay out of SSR/first render so the <html>
+  // pre-paint bootstrap values apply from the first frame; once hydrated
+  // the inline vars (same values) take over seamlessly.
+  const hydrated = useSyncExternalStore(
+    neverSubscribe,
+    () => true,
+    () => false,
+  );
   const [controlsOverride, setControlsOverride] = useState<boolean | null>(null);
   const controlsOpen = controlsOverride ?? storedControls !== "closed";
   // The dot fade lifts only once the slide finishes, so dots never pop
@@ -451,7 +459,11 @@ export function ComponentPreview({
             data-testid="component-demo"
             data-motion={reduced ? "reduced" : undefined}
             data-entrance={entrance ? undefined : "off"}
-            style={{ width: `${stageWidth}%`, ...styleVars(style) }}
+            style={
+              hydrated
+                ? { width: `${stageWidth}%`, ...styleVars(style) }
+                : { width: `${stageWidth}%` }
+            }
             className="pg-style-scope m-auto flex min-w-0 justify-center"
             onClick={containNavigation}
           >
