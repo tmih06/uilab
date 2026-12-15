@@ -305,6 +305,60 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expectCleanBrowser(watch);
   });
 
+  test("phone site header search trigger shows only its icon, with nothing overflowing", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+    const trigger = page.locator("header button[aria-keyshortcuts]");
+    await expect(trigger).toBeVisible();
+
+    const measure = () =>
+      trigger.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const overflowing: Array<string> = [];
+        for (const node of el.querySelectorAll("*")) {
+          const rect = node.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) {
+            continue;
+          }
+          if (
+            rect.left < box.left - 1 ||
+            rect.right > box.right + 1 ||
+            rect.top < box.top - 1 ||
+            rect.bottom > box.bottom + 1
+          ) {
+            overflowing.push(
+              `${node.tagName.toLowerCase()}: ${Math.round(rect.width)}x${Math.round(rect.height)}`,
+            );
+          }
+        }
+        return {
+          width: box.width,
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          visibleText: ("innerText" in el ? el.innerText : "").trim(),
+          overflowing,
+        };
+      });
+
+    // At 390px the label and the Ctrl+K chip must both be gone: the header
+    // has no @container ancestor, so the hiding cannot rely on one alone.
+    const phone = await measure();
+    expect(phone.visibleText).toBe("");
+    expect(phone.width).toBeLessThanOrEqual(40);
+    expect(phone.overflowing).toEqual([]);
+    expect(phone.scrollWidth).toBeLessThanOrEqual(phone.clientWidth);
+
+    // The full trigger (label plus shortcut chip) is back at desktop width.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const desktop = await measure();
+    expect(desktop.visibleText).toMatch(/Search/);
+    expect(desktop.overflowing).toEqual([]);
+    expectCleanBrowser(watch);
+  });
+
   test("mobile navigation dialog traps focus and closes from its explicit button", async ({
     page,
   }) => {
