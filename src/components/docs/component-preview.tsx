@@ -337,7 +337,11 @@ export function ComponentPreview({
       <div
         data-testid="playground-controls"
         className={cn(
-          "pg-controls-panel flex min-h-0 flex-col transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:inset-y-4 lg:end-4 lg:z-30 lg:w-[330px]",
+          // Anchored top with a max height: the panel hugs the tallest tab
+          // (the tab panels stack in one grid cell) instead of stretching
+          // the full section height, and only scrolls inside a tab when the
+          // viewport is too short for even the tallest tab.
+          "pg-controls-panel flex min-h-0 flex-col transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[330px]",
           controlsOpen
             ? "lg:visible lg:translate-x-0"
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
@@ -351,7 +355,7 @@ export function ComponentPreview({
             // on this panel they would vanish. Hold the panel at the inset
             // step in dark, like every other panel, so raised controls sit
             // visibly on it in both themes.
-            "flex h-full flex-col overflow-hidden rounded-[1.375rem] dark:bg-surface-inset",
+            "flex min-h-0 flex-col overflow-hidden rounded-[1.375rem] dark:bg-surface-inset",
           )}
         >
           <PlaygroundPanel

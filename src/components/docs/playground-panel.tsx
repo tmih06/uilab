@@ -132,7 +132,7 @@ export function PlaygroundPanel({
         defaultValue={tabs[0].id}
         onValueChange={onTabChange}
         variant="pills"
-        className="h-[32rem] min-h-0 flex-col gap-2 lg:h-auto lg:flex-1"
+        className="min-h-0 flex-1 flex-col gap-2"
       >
         <TabList label="Playground controls" className="mx-4 shrink-0">
           {tabs.map((tab) => (
@@ -141,12 +141,18 @@ export function PlaygroundPanel({
             </Tab>
           ))}
         </TabList>
-        <div className="pg-tabpanels flex min-h-0 flex-1 flex-col">
+        {/* All panels share one grid cell: inactive ones stay laid out but
+            visibility-hidden, so the cell (and the panel) is exactly the
+            tallest tab's height — switching tabs never resizes the panel,
+            and short tabs do not stretch it. The max-height clamp from the
+            preview shell turns that into internal scrolling when the
+            viewport is too short for the tallest tab. */}
+        <div className="pg-tabpanels grid min-h-0 flex-1">
           {tabs.map((tab, index) => (
             <TabPanel
               key={tab.id}
               value={tab.id}
-              className={cn(scrolling.y, "min-h-0 flex-1 px-4 py-4")}
+              className={cn(scrolling.y, "min-h-0 px-4 py-4 [grid-area:1/1]")}
             >
               {tab.kind === "controls" && (
                 <div className="flex flex-col gap-3">
