@@ -48,7 +48,7 @@ const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
 };
 
 /** The smallest share of the demo area the stage can shrink to. */
-const MIN_STAGE = 35;
+const MIN_STAGE = 20;
 /** Floating panel width plus its end inset and the gap before it. */
 const CONTROLS_RESERVED = 376;
 /** Stage scroll padding on each side at sm and up. */
@@ -448,19 +448,58 @@ export function ComponentPreview({
   const clampStage = (percent: number) =>
     Math.min(100, Math.max(MIN_STAGE, Math.round(percent)));
 
-  const stageFromPointer = (clientX: number) => {
-    const box = container.current?.getBoundingClientRect();
-    if (!box) {
+  // The stage element's live geometry in panel pixels: how far its
+  // inline-end edge sits from the panel's, and how wide it currently is.
+  // The resize handle rides that edge instead of a frozen offset.
+  const [stageGeom, setStageGeom] = useState<{
+    insetEnd: number;
+    widthPx: number;
+  } | null>(null);
+  const [stageDragging, setStageDragging] = useState(false);
+  useEffect(() => {
+    const panel = stagePanel.current;
+    const demo = stage.current;
+    if (!panel || !demo) {
       return;
     }
-    const reserved = controlsOpen ? CONTROLS_RESERVED + STAGE_PADDING : STAGE_PADDING * 2;
-    const available = box.width - 12 - reserved;
+    const measure = () => {
+      const panelRect = panel.getBoundingClientRect();
+      const stageRect = demo.getBoundingClientRect();
+      const next = {
+        insetEnd: panelRect.right - stageRect.right,
+        widthPx: stageRect.width,
+      };
+      setStageGeom((prev) =>
+        prev &&
+        Math.abs(prev.insetEnd - next.insetEnd) < 0.5 &&
+        Math.abs(prev.widthPx - next.widthPx) < 0.5
+          ? prev
+          : next,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    observer.observe(demo);
+    return () => observer.disconnect();
+  }, [stageWidth, controlsOpen, slug, variant, language.code, run]);
+
+  const stageFromPointer = (clientX: number) => {
+    const panel = stagePanel.current;
+    if (!panel) {
+      return;
+    }
+    const box = panel.getBoundingClientRect();
+    const endPadding = controlsOpen ? CONTROLS_RESERVED : STAGE_PADDING;
+    const available = box.width - STAGE_PADDING * 2 - (endPadding - STAGE_PADDING);
     if (available <= 0) {
       return;
     }
-    setStageWidth(
-      clampStage(((clientX - box.left - 6 - STAGE_PADDING) / available) * 100),
-    );
+    // The stage stays centered in the content box, so its inline-end edge
+    // sits at contentLeft + available * (1 + pct/100) / 2. Inverting that
+    // puts the edge (and the handle riding it) under the cursor 1:1.
+    const contentLeft = box.left + STAGE_PADDING;
+    setStageWidth(clampStage((((clientX - contentLeft) * 2) / available - 1) * 100));
   };
 
   const dragTo = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -485,8 +524,18 @@ export function ComponentPreview({
     }
   };
 
-  const handleStyle: CSSProperties = { insetInlineEnd: controlsOpen ? 370 : 34 };
+  const handleStyle: CSSProperties = {
+    insetInlineEnd: stageGeom
+      ? Math.max(0, stageGeom.insetEnd - 6)
+      : controlsOpen
+        ? 370
+        : 34,
+  };
   const pillStyle: CSSProperties = { insetInlineEnd: controlsOpen ? 374 : 16 };
+  const stageValueText = `Stage width ${stageWidth}%${
+    stageGeom ? `, ${Math.round(stageGeom.widthPx)}px` : ""
+  }`;
+  const stageReadout = stageDragging || stageWidth < 100;
 
   return (
     <div
@@ -519,7 +568,7 @@ export function ComponentPreview({
         <div
           className={cn(
             scrolling.y,
-            "pg-stage-scroll relative flex min-h-0 min-w-0 flex-1 px-3 pt-6 pb-10 lg:px-10 lg:py-16",
+            "pg-stage-scroll relative flex min-h-0 min-w-0 flex-1 px-3 pt-6 pb-10 select-none lg:px-10 lg:py-16",
             controlsOpen && "lg:pe-[376px]",
           )}
         >
@@ -535,7 +584,7 @@ export function ComponentPreview({
                 ? { width: `${stageWidth}%`, ...styleVars(style) }
                 : { width: `${stageWidth}%` }
             }
-            className="pg-style-scope m-auto flex min-w-0 justify-center"
+            className="pg-style-scope m-auto flex min-w-0 justify-center select-auto"
             onClick={containNavigation}
           >
             <PreviewDemo
@@ -550,7 +599,7 @@ export function ComponentPreview({
         </div>
         <div
           dir="ltr"
-          className="absolute start-4 bottom-4 z-20 hidden items-center gap-1.5 lg:flex"
+          className="absolute start-4 bottom-4 z-20 hidden items-center gap-1.5 select-none lg:flex"
         >
           <FpsMeter />
           {/* The overlay needs hover + pointer drags, so coarse pointers
@@ -573,14 +622,39 @@ export function ComponentPreview({
           aria-valuemin={MIN_STAGE}
           aria-valuemax={100}
           aria-valuenow={stageWidth}
-          aria-valuetext={`Stage width ${stageWidth}%`}
+          aria-valuetext={stageValueText}
+          title="Drag to resize stage"
           tabIndex={0}
           style={handleStyle}
-          onPointerDown={startDrag}
+          onPointerDown={(event) => {
+            startDrag(event);
+            setStageDragging(true);
+          }}
           onPointerMove={dragTo}
+          onPointerUp={() => setStageDragging(false)}
+          onPointerCancel={() => setStageDragging(false)}
           onKeyDown={onHandleKey}
-          className="pg-stage-handle absolute inset-y-0 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center lg:flex"
+          className="pg-stage-handle group absolute inset-y-0 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center select-none focus-visible:outline-none lg:flex"
         >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-y-0 end-1.5 w-px bg-brand/60 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
+              stageReadout && "opacity-100",
+            )}
+          />
+          <span
+            aria-hidden="true"
+            data-testid="stage-width-readout"
+            className={cn(
+              "pointer-events-none absolute top-16 right-full mr-2 rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight whitespace-nowrap text-background tabular-nums opacity-0 shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
+              stageReadout && "opacity-100",
+            )}
+          >
+            {stageGeom
+              ? `${Math.round(stageGeom.widthPx)}px · ${stageWidth}%`
+              : `${stageWidth}%`}
+          </span>
           <span className="flex size-6 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_2px_3px_rgba(0,0,0,0.18)]">
             <DotsSixVertical weight="bold" className="size-3.5" aria-hidden="true" />
           </span>
@@ -593,7 +667,7 @@ export function ComponentPreview({
         aria-label={controlsOpen ? "Hide controls" : "Show controls"}
         onClick={() => setControlsOpen(!controlsOpen)}
         style={pillStyle}
-        className="pg-controls-toggle absolute top-5 z-40 hidden lg:inline-flex"
+        className="pg-controls-toggle absolute top-5 z-40 hidden select-none lg:inline-flex"
       >
         {controlsOpen ? (
           <CaretRight weight="bold" className="size-3.5" aria-hidden="true" />

@@ -521,7 +521,7 @@
     html[data-uilab-controls="closed"] .pg-stage-scroll {
       padding-inline-end: 2.5rem;
     }
-    html[data-uilab-controls="closed"] .pg-stage-handle {
+    html:not([data-uilab-hydrated])[data-uilab-controls="closed"] .pg-stage-handle {
       inset-inline-end: 34px !important;
     }
   }

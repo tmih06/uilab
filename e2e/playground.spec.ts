@@ -65,6 +65,43 @@ test("the stage width handle resizes the stage by keyboard", async ({ page }) =>
   expectCleanBrowser(watch);
 });
 
+test("dragging the stage handle follows the pointer, shows its width, and narrows the field", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+
+  const handle = page.getByRole("separator", { name: "Resize stage" });
+  const input = demoArea(page).getByRole("textbox", { name: "Agent name" });
+  const beforeBox = await handle.boundingBox();
+  const beforeInput = await input.boundingBox();
+  expect(beforeBox).toBeTruthy();
+  expect(beforeInput?.width ?? 0).toBeGreaterThanOrEqual(370);
+
+  const cx = beforeBox!.x + beforeBox!.width / 2;
+  const cy = beforeBox!.y + beforeBox!.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 320, cy, { steps: 12 });
+  // The live readout rides along while dragging.
+  await expect(page.getByTestId("stage-width-readout")).toBeVisible();
+  await expect(page.getByTestId("stage-width-readout")).toContainText(/px · \d+%/);
+  await page.mouse.up();
+
+  const afterBox = await handle.boundingBox();
+  expect(afterBox?.x ?? 0).toBeLessThan((beforeBox?.x ?? 0) - 100);
+  const now = Number(await handle.getAttribute("aria-valuenow"));
+  expect(now).toBeLessThan(50);
+  // The readout stays up while narrowed, and the field really compresses.
+  await expect(page.getByTestId("stage-width-readout")).toBeVisible();
+  await expect
+    .poll(async () => Math.round((await input.boundingBox())?.width ?? 999))
+    .toBeLessThan(384);
+  expectCleanBrowser(watch);
+});
+
 test("theme and language come from the Preview controls", async ({ page }) => {
   const watch = watchBrowser(page);
   await gotoPage(page, "/components/stat-grid", { waitUntil: "domcontentloaded" });
@@ -125,7 +162,7 @@ test("Home and End take the stage handle to its narrowest and widest", async ({
   const handle = page.getByRole("separator", { name: "Resize stage" });
   await handle.focus();
   await handle.press("Home");
-  await expect(handle).toHaveAttribute("aria-valuenow", "35");
+  await expect(handle).toHaveAttribute("aria-valuenow", "20");
   await handle.press("End");
   await expect(handle).toHaveAttribute("aria-valuenow", "100");
   expectCleanBrowser(watch);
@@ -370,7 +407,7 @@ test("there is no stage dock, and Reset all restores the stage width", async ({
   const handle = page.getByRole("separator", { name: "Resize stage" });
   await handle.focus();
   await handle.press("Home");
-  await expect(handle).toHaveAttribute("aria-valuenow", "35");
+  await expect(handle).toHaveAttribute("aria-valuenow", "20");
   await panel.getByRole("button", { name: "Reset all" }).click();
   await expect(handle).toHaveAttribute("aria-valuenow", "100");
   expectCleanBrowser(watch);
@@ -1158,6 +1195,49 @@ test("inspect overlay measures, resizes, pads, walks up and resets", async ({ pa
   await page.keyboard.press("Alt+i");
   await approve.hover();
   await expect(overlay).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
+test("hovering empty stage space or the gap between fields selects nothing", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const overlay = page.locator('[data-inspect="root"]');
+  const demo = demoArea(page);
+  const demoBox = await demo.boundingBox();
+  expect(demoBox).toBeTruthy();
+
+  // Empty space inside the stage wrapper, beside the centered field, is
+  // not an element to inspect.
+  await page.mouse.move(demoBox!.x + 8, demoBox!.y + 8, { steps: 4 });
+  await expect(overlay).toHaveCount(0);
+
+  // The gap between the first two fields is layout space, not a target.
+  // (The first field's hint sits below its input, so the gap runs from the
+  // hint's bottom edge to the second field's label.)
+  const input = demo.getByRole("textbox", { name: "Agent name" });
+  const inputBox = await input.boundingBox();
+  const hintBox = await demo.getByText("Shown in traces and approvals.").boundingBox();
+  const nextLabelBox = await demo.getByText("Due date", { exact: true }).boundingBox();
+  expect(inputBox).toBeTruthy();
+  expect(hintBox).toBeTruthy();
+  expect(nextLabelBox).toBeTruthy();
+  // Near the column's right edge, clear of the breadcrumb bar that parks
+  // below a selected element (hovering the bar itself keeps the target).
+  const gapX = inputBox!.x + inputBox!.width - 12;
+  const gapY = (hintBox!.y + hintBox!.height + nextLabelBox!.y) / 2;
+  await page.mouse.move(gapX, gapY, { steps: 4 });
+  await page.mouse.move(gapX, gapY);
+  await expect(overlay).toHaveCount(0);
+
+  // A real control still inspects, and leaving it for empty space clears.
+  await input.hover();
+  await expect(overlay).toBeVisible();
+  await page.mouse.move(demoBox!.x + 8, demoBox!.y + 8, { steps: 4 });
+  await expect(overlay).toHaveCount(0);
   expectCleanBrowser(watch);
 });
 
