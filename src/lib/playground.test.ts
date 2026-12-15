@@ -57,14 +57,16 @@ describe("playground values", () => {
   test("snippet attributes escape quotes, tags, braces and newlines", () => {
     expect(jsxAttribute("label", "Agent name")).toBe(' label="Agent name"');
     expect(jsxAttribute("label", 'Say "hi" <b>x</b>')).toBe(
-      ' label={"Say \\"hi\\" <b>x</b>"}',
+      String.raw` label={"Say \"hi\" <b>x</b>"}`,
     );
-    expect(jsxAttribute("label", "a {b} & c\nd")).toBe(' label={"a {b} & c\\nd"}');
+    expect(jsxAttribute("label", "a {b} & c\nd")).toBe(
+      String.raw` label={"a {b} & c\nd"}`,
+    );
     expect(jsxChild("Approve")).toBe("Approve");
     expect(jsxChild('Say "hi"')).toBe('Say "hi"');
     expect(jsxChild("<b>x</b>")).toBe('{"<b>x</b>"}');
     expect(jsxChild("{draft}")).toBe('{"{draft}"}');
-    expect(jsxChild("line one\nline two")).toBe('{"line one\\nline two"}');
+    expect(jsxChild("line one\nline two")).toBe(String.raw`{"line one\nline two"}`);
   });
 
   test("controls can declare the variants they apply to", () => {
@@ -120,7 +122,7 @@ describe("playground values", () => {
     const fieldValues = playgroundDefaults(field?.controls ?? []);
     expect(field?.usage?.(fieldValues, "Bricks")).not.toContain("<Field");
     expect(field?.usage?.({ ...fieldValues, label: 'Say "hi" <b>x</b>' })).toContain(
-      'label={"Say \\"hi\\" <b>x</b>"}',
+      String.raw`label={"Say \"hi\" <b>x</b>"}`,
     );
 
     const progress = getPlayground("progress-bar");
@@ -140,7 +142,7 @@ describe("playground values", () => {
     const surfaceValues = playgroundDefaults(surface?.controls ?? []);
     expect(surface?.usage?.(surfaceValues, "Headers")).not.toContain("<Inset");
     expect(surface?.usage?.({ ...surfaceValues, title: 'A "quoted" title' })).toContain(
-      'title={"A \\"quoted\\" title"}',
+      String.raw`title={"A \"quoted\" title"}`,
     );
 
     const textField = getPlayground("text-field");

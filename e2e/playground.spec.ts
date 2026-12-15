@@ -70,21 +70,60 @@ test("theme, language and background come from the Preview controls", async ({
 
   await page.getByRole("radio", { name: "Plain", exact: true }).click();
   await expect(
-    demoArea(page).evaluate((stage) =>
-      stage.parentElement?.classList.contains("dot-board"),
-    ),
+    demoArea(page).evaluate((stage) => stage.closest(".dot-board") !== null),
   ).resolves.toBe(false);
   await page.getByRole("radio", { name: "Dots", exact: true }).click();
   await expect(
-    demoArea(page).evaluate((stage) =>
-      stage.parentElement?.classList.contains("dot-board"),
-    ),
+    demoArea(page).evaluate((stage) => stage.closest(".dot-board") !== null),
   ).resolves.toBe(true);
 
   await page.getByRole("radio", { name: "العربية" }).click();
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
   await page.getByRole("radio", { name: "English" }).click();
   await expect(demoArea(page)).toHaveAttribute("dir", "ltr");
+  expectCleanBrowser(watch);
+});
+
+for (const height of [715, 1080]) {
+  test(`the playground fits the ${height}px viewport with the demo on screen`, async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await page.setViewportSize({ width: 1270, height });
+    await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+
+    const box = await page.evaluate(() => {
+      const playground = document
+        .querySelector("#playground > div")
+        ?.getBoundingClientRect();
+      const demo = document
+        .querySelector('[data-testid="component-demo"]')
+        ?.getBoundingClientRect();
+      return {
+        bottom: playground?.bottom,
+        demoTop: demo?.top,
+        demoBottom: demo?.bottom,
+      };
+    });
+    expect(box.bottom ?? Infinity).toBeLessThanOrEqual(height);
+    expect(box.demoTop ?? Infinity).toBeGreaterThanOrEqual(0);
+    expect(box.demoBottom ?? Infinity).toBeLessThanOrEqual(height);
+    expectCleanBrowser(watch);
+  });
+}
+
+test("Home and End take the stage handle to its narrowest and widest", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  const handle = page.getByRole("separator", { name: "Resize stage" });
+  await handle.focus();
+  await handle.press("Home");
+  await expect(handle).toHaveAttribute("aria-valuenow", "35");
+  await handle.press("End");
+  await expect(handle).toHaveAttribute("aria-valuenow", "100");
   expectCleanBrowser(watch);
 });
 
@@ -97,7 +136,7 @@ test("at 360px the stage stacks above the controls with no sideways scroll", asy
 
   const layout = await page.evaluate(() => {
     const stage = document.querySelector('[data-testid="component-demo"]');
-    const panel = stage?.parentElement;
+    const panel = stage?.parentElement?.parentElement;
     const controls = panel?.nextElementSibling;
     return {
       scrollWidth: document.documentElement.scrollWidth,

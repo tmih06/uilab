@@ -20,7 +20,7 @@ export type Control = {
    * variant; otherwise the panel hides the control (and snippet builders
    * leave it out) in the variants it does not apply to.
    */
-  variants?: readonly string[];
+  variants?: ReadonlyArray<string>;
 } & (
   | { type: "select" | "segmented"; options: ReadonlyArray<string>; default: string }
   | { type: "boolean"; default: boolean }
