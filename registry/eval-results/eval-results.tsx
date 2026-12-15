@@ -12,7 +12,7 @@ import { createContext, useContext, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { StatusTone } from "@/components/ui/status-pill";
@@ -308,17 +308,14 @@ function EvalResultsLoaded({
               <>
                 {data.label ? `${data.label} · ` : ""}
                 {inFlight
-                  ? labels.running(
-                      <RollingNumber value={String(inFlight)} />,
-                      cases.length,
-                    )
+                  ? labels.running(<TextMorph value={String(inFlight)} />, cases.length)
                   : labels.cases(cases.length)}
               </>
             }
             aside={
               <div className="text-end">
                 <p className="font-mono text-2xl leading-tight font-medium tracking-tight tabular-nums">
-                  <RollingNumber value={pct(rate)} />
+                  <TextMorph value={pct(rate)} />
                 </p>
                 {delta !== null && (
                   <span
@@ -336,7 +333,7 @@ function EvalResultsLoaded({
                       {delta >= 0 ? labels.up : labels.down}
                     </span>
                     {labels.vsBaseline(
-                      <RollingNumber value={Math.abs(delta * 100).toFixed(1)} />,
+                      <TextMorph value={Math.abs(delta * 100).toFixed(1)} />,
                     )}
                   </span>
                 )}
@@ -360,8 +357,8 @@ function EvalResultsLoaded({
                     label: (
                       <>
                         {labels.filters[f.id]}
-                        <RollingNumber
-                          // RollingNumber is dir="ltr" itself, so its margin is set per direction.
+                        <TextMorph
+                          // TextMorph is dir="ltr" itself, so its margin is set per direction.
                           className="ml-1.5 font-mono text-xs opacity-60 rtl:mr-1.5 rtl:ml-0"
                           value={String(cases.filter((c) => f.match(c.status)).length)}
                         />

@@ -68,7 +68,7 @@ import type { TableOfContentsLabels } from "@/components/ui/table-of-contents";
 import type { TerminalOutputLabels } from "@/components/ui/terminal-output";
 import type { SearchFieldLabels } from "@/components/ui/text-field";
 import type { TickGaugeLabels } from "@/components/ui/tick-gauge";
-import type { ToasterLabels } from "@/components/ui/toast-stack";
+import type { ToasterLabels } from "@/components/ui/toast";
 import type { ToneRewriteLabels } from "@/components/ui/tone-rewrite";
 import type { ToolApprovalQueueLabels } from "@/components/ui/tool-approval-queue";
 import type { ToolCallBlockLabels } from "@/components/ui/tool-call-block";
@@ -150,7 +150,7 @@ export type AllMessages = {
   "terminal-output": TerminalOutputLabels;
   "text-field.search": SearchFieldLabels;
   "tick-gauge": TickGaugeLabels;
-  "toast-stack": ToasterLabels;
+  toast: ToasterLabels;
   "tone-rewrite": ToneRewriteLabels;
   "tool-approval-queue": ToolApprovalQueueLabels;
   "tool-call-block": ToolCallBlockLabels;

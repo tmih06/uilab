@@ -8,7 +8,7 @@ import { CaretLeft, CaretRight, MagnifyingGlass, Star } from "@phosphor-icons/re
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Shell, ShellHeader } from "@/components/ui/surface";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -157,7 +157,7 @@ function ResultCarouselLoaded({
         subtitle={
           subtitle ?? (
             <>
-              <RollingNumber value={data.length} /> {labels.results}
+              <TextMorph value={data.length} /> {labels.results}
             </>
           )
         }

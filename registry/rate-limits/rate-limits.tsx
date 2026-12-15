@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter, exit, spring } from "@/lib/motion-tokens";
@@ -141,7 +141,7 @@ const secondsWith = (labels: RateLimitsLabels) => (ms: number) =>
   labels.seconds(whole(ms));
 /** The unit stays outside the rolling digits, so it lands on the correct side in RTL. */
 const countdownWith = (labels: RateLimitsLabels) => (ms: number) =>
-  labels.countdown(<RollingNumber value={String(whole(ms))} />);
+  labels.countdown(<TextMorph value={String(whole(ms))} />);
 
 /** Counts `ms` down to zero, restarting whenever a new value comes in. */
 function useCountdown(ms: number) {
@@ -184,7 +184,7 @@ function Bucket({ limit }: { limit: RateLimit }) {
                 tone === "warning" && "text-warning",
               )}
             >
-              <RollingNumber value={compact(limit.remaining)} />
+              <TextMorph value={compact(limit.remaining)} />
             </span>,
             compact(limit.limit),
           )}

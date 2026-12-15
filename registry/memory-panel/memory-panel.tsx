@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -234,7 +234,7 @@ function MemoryPanelLoaded({
             title={title}
             aside={
               <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
-                {labels.count(<RollingNumber value={String(total)} />, total)}
+                {labels.count(<TextMorph value={String(total)} />, total)}
               </span>
             }
           />

@@ -10,7 +10,7 @@ import { createContext, useContext, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
@@ -569,7 +569,7 @@ function FileChangesLoaded({
           <div className="flex flex-wrap items-center gap-3 py-1.5 ps-3 pe-0.5 text-[0.8125rem]">
             <p className="me-auto text-muted-foreground">
               {labels.summary(kept, total, keptFiles.length, (value, strong) => (
-                <RollingNumber
+                <TextMorph
                   className={strong ? "font-mono text-foreground" : undefined}
                   value={value}
                 />

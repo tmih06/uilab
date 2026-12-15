@@ -9,7 +9,7 @@ import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
@@ -231,7 +231,7 @@ function ContextWindowMeterLoaded({
           {grid}
           <span dir="ltr" className="font-mono text-muted-foreground tabular-nums">
             <span className={cn("text-foreground", warning && "text-warning")}>
-              <RollingNumber value={formatTokens(used)} />
+              <TextMorph value={formatTokens(used)} />
             </span>
             {" / "}
             {formatTokens(limit)}
@@ -265,13 +265,10 @@ function ContextWindowMeterLoaded({
                 warning && "text-warning",
               )}
             >
-              <RollingNumber value={formatTokens(used)} />
+              <TextMorph value={formatTokens(used)} />
             </span>
             <span className="text-[0.8125rem] text-muted-foreground">
-              {labels.ofLimit(
-                formatTokens(limit),
-                <RollingNumber value={pct(percent)} />,
-              )}
+              {labels.ofLimit(formatTokens(limit), <TextMorph value={pct(percent)} />)}
             </span>
           </p>
           {grid}

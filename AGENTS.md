@@ -37,7 +37,7 @@ Every component follows these rules. Older ones may drift; bring the lines you t
 
 ### Compose from primitives
 
-Build from what `@/components/ui/*` already has before writing markup: `surface` (frame, header, icon tile), `action-button`, `text-field`, `select-field`, `choice-controls`, `segmented-control`, `tab-panels`, `modal-sheet`, `popover-panel`, `action-menu`, `tooltip-hint`, `status-pill`, `progress-bar`, `loading-skeleton`, `loader`, `empty-state`, `rolling-number`, `key-hint`. A missing variant belongs in the primitive.
+Build from what `@/components/ui/*` already has before writing markup: `surface` (frame, header, icon tile), `action-button`, `text-field`, `select-field`, `choice-controls`, `segmented-control`, `tab-panels`, `modal-sheet`, `popover-panel`, `action-menu`, `tooltip-hint`, `status-pill`, `progress-bar`, `loading-skeleton`, `loader`, `empty-state`, `text-morph`, `key-hint`. A missing variant belongs in the primitive.
 
 ### Surfaces
 
@@ -48,7 +48,7 @@ Build from what `@/components/ui/*` already has before writing markup: `surface`
 
 ### Type, colour, icons
 
-- Sizes: `text-[0.9375rem]` titles, `text-[0.8125rem]` body and controls, `text-xs` meta, `text-[0.6875rem]` the smallest. `font-medium` is the emphasis weight. Changing numbers use `tabular-nums` or `RollingNumber`.
+- Sizes: `text-[0.9375rem]` titles, `text-[0.8125rem]` body and controls, `text-xs` meta, `text-[0.6875rem]` the smallest. `font-medium` is the emphasis weight. Changing numbers use `tabular-nums` or `TextMorph`.
 - Colour comes from tokens (`src/globals.css`): `brand`, `positive`, `negative`, `warning` and the surfaces. Anything that can stand on its own has a solid fill (`solid` in recipes), so nothing shows through it. See-through tints (`tint`) are only for things inside a surface: inset, icon tile, hover and selection. Literal colours are for data series only, and must read in light and dark.
 - Control heights are `h-8` and `h-9`.
 - Icons are Phosphor: `fill` by default, `bold` for line glyphs (check, x, arrows, carets).

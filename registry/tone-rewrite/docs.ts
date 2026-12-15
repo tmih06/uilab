@@ -151,7 +151,7 @@ export function RewriteSelection({ doc, selection }: { doc: Doc; selection: stri
       name: "formatEstimate",
       type: "(words: number) => string",
       description:
-        'Text right of "Tone". Defaults to "≈ 45 words" with a rolling number.',
+        'Text right of "Tone". Defaults to "≈ 45 words" with a morphing number.',
     },
     {
       name: "describeRegister",

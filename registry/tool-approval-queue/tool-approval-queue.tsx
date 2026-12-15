@@ -23,7 +23,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_OUT, exit as exitFast, instant } from "@/lib/motion-tokens";
@@ -342,7 +342,7 @@ function ToolApprovalQueueLoaded({
             aside={
               <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
                 {pending.length
-                  ? labels.waiting(<RollingNumber value={String(pending.length)} />)
+                  ? labels.waiting(<TextMorph value={String(pending.length)} />)
                   : labels.allClear}
               </span>
             }
@@ -360,7 +360,7 @@ function ToolApprovalQueueLoaded({
                 >
                   <div className="m-1.5 mb-0 flex items-center gap-2 rounded-xl bg-brand/10 py-1.5 ps-3 pe-1.5 text-[0.8125rem]">
                     <span className="font-medium text-brand tabular-nums">
-                      {labels.selected(<RollingNumber value={String(bulk.length)} />)}
+                      {labels.selected(<TextMorph value={String(bulk.length)} />)}
                     </span>
                     <Pressable
                       press={false}
@@ -768,7 +768,7 @@ function GroupLabel({ risk, count }: { risk: ToolRisk; count: number }) {
       <Icon weight="fill" className="size-3.5" aria-hidden="true" />
       {labels.risk[risk]}
       <span className="text-muted-foreground">
-        · <RollingNumber value={String(count)} />
+        · <TextMorph value={String(count)} />
       </span>
     </p>
   );

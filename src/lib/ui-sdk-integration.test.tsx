@@ -53,7 +53,6 @@ const migrated = [
   "segmented-control",
   "select-field",
   "tab-panels",
-  "toast-stack",
   "tooltip-hint",
   "clause-playbook",
   "tone-rewrite",

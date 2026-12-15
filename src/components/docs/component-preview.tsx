@@ -76,7 +76,7 @@ export function ComponentPreview({
             </Tab>
           ))}
         </TabList>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Segmented
             label="Language"
             options={languageChoices}

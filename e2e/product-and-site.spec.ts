@@ -17,78 +17,156 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("toast, command palette, site chrome and embedded controls", () => {
-  test("toast variants stack, update promise state, run actions and dismiss accessibly", async ({
+  test("toast variants morph, update promise state, run actions and dismiss accessibly", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
-    await gotoComponent(page, "toast-stack");
+    await gotoComponent(page, "toast");
 
     await page.getByRole("button", { name: "Success" }).click();
     await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Link copied" }).first(),
+      page.locator(".tst-title", { hasText: "Link copied" }).first(),
     ).toBeVisible();
     await page.getByRole("button", { name: "Promise" }).click();
-    await expect(page.getByText("Saving…")).toBeVisible();
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Saved" }),
-    ).toBeVisible({ timeout: 3000 });
+    await expect(page.locator(".tst-title", { hasText: "Saving…" })).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Saved" })).toBeVisible({
+      timeout: 3000,
+    });
 
     await page.getByRole("button", { name: "With action" }).click();
-    await page.getByRole("region", { name: "Notifications" }).hover();
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Restored" }),
-    ).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Restored" })).toBeVisible();
 
-    const before = await page.locator('[data-slot="toast"]').count();
+    await page.getByRole("button", { name: "Error" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
+    const before = await page.locator(".tst").count();
     expect(before).toBeGreaterThan(0);
-    await page.getByRole("button", { name: "Dismiss" }).first().click();
-    await expect
-      .poll(() => page.locator('[data-slot="toast"]').count())
-      .toBeLessThan(before);
+    await page.getByRole("button", { name: "Dismiss notification" }).first().click();
+    await expect.poll(() => page.locator(".tst").count()).toBeLessThan(before);
     await expectAriaReferences(page);
     expectCleanBrowser(watch);
   });
 
-  test("toast action variant produces success, error and action toasts without duplication", async ({
-    page,
-  }) => {
+  test("held modes list and queue sticky and quick toasts", async ({ page }) => {
     const watch = watchBrowser(page);
-    await gotoComponent(page, "toast-stack");
-    await switchVariant(page, "Actions");
-    // Nothing plays by itself; each toast comes from its button.
-    for (const name of ["Success", "Error", "With action"]) {
-      await page.getByRole("button", { name }).click();
-    }
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Link copied" }).first(),
-    ).toBeVisible({ timeout: 2000 });
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Chat archived" }),
-    ).toBeVisible({ timeout: 3000 });
-    await expect(
-      page.locator('[data-slot="toast-title"]', { hasText: "Couldn't reach linear" }),
-    ).toBeVisible({ timeout: 4000 });
-    expect(await page.locator('[data-slot="toast"]').count()).toBeGreaterThanOrEqual(3);
+    await gotoComponent(page, "toast");
+    await switchVariant(page, "Behavior");
+
+    await page.getByRole("button", { name: "Held error" }).click();
+    await page.getByRole("button", { name: "Quick after held" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Link copied" })).toBeVisible();
+    expect(await page.locator(".tst").count()).toBe(2);
+
+    await page.getByRole("button", { name: "Dismiss all" }).click();
+    await expect(page.locator(".tst")).toHaveCount(0);
+    await page.getByRole("radio", { name: "queue", exact: true }).click();
+    await page.getByRole("button", { name: "Held error" }).click();
+    await page.getByRole("button", { name: "Quick after held" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Link copied" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Dismiss notification" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Link copied" })).toBeVisible({
+      timeout: 3000,
+    });
     expectCleanBrowser(watch);
   });
 
-  test.fixme("toast hover pauses auto-dismissal and leaving resumes it", async ({
+  test("toast playground restyles samples and generates ding configuration", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
-    await gotoComponent(page, "toast-stack");
+    await gotoComponent(page, "toast");
+    await switchVariant(page, "Playground");
 
-    await page.getByRole("button", { name: "With action" }).click();
-    const deleted = page.locator('[data-slot="toast-title"]', {
-      hasText: "Message deleted",
+    const output = page.locator(".uilab-toast-playground pre");
+    await expect(output).toContainText("position: 'top-center'");
+    await expect(output).toContainText("held: 'replace'");
+    await page.getByRole("button", { name: "Next toast" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Changes saved" })).toBeVisible();
+
+    await page.getByRole("radio", { name: "Filled" }).click();
+    await page.getByRole("radio", { name: "Heart" }).click();
+    await page.getByRole("radio", { name: "Bouncy" }).click();
+    await page.getByRole("button", { name: "Brand" }).click();
+    await expect(output).toContainText("--tst-bg: #1e3a8a");
+    await expect(output).toContainText("--tst-radius: 8px");
+    await expect(output).toContainText("icons: { success:");
+    await expect(output).toContainText("springs:");
+
+    await page.getByRole("button", { name: "Next toast" }).click();
+    await expect(page.locator(".tst-title", { hasText: "Payment failed" })).toBeVisible();
+    await expect(page.locator('.tst[data-type="error"]')).toBeVisible();
+    expectCleanBrowser(watch);
+  });
+
+  test("toast actions support secondary and asynchronous action behavior", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoComponent(page, "toast");
+    await switchVariant(page, "Actions");
+
+    await page.getByRole("button", { name: "Two buttons" }).click();
+    await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
+    await page.getByRole("button", { name: "Later" }).click();
+    await expect(
+      page.locator(".tst-title", { hasText: "Remind me later" }),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Async retry" }).click();
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await expect(
+      page.locator(".tst-title", { hasText: "Couldn't reach linear" }),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(".tst-title", { hasText: "Retrying upload…" }),
+    ).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Upload recovered" })).toBeVisible(
+      {
+        timeout: 3000,
+      },
+    );
+    expectCleanBrowser(watch);
+  });
+
+  test("toast progress updates in place and promise errors use dynamic messages", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoComponent(page, "toast");
+    await switchVariant(page, "Progress");
+
+    await page.getByRole("button", { name: "Manual progress" }).click();
+    await expect(
+      page.locator(".tst-title", { hasText: "Uploading photo…" }),
+    ).toBeVisible();
+    await expect(page.locator(".tst-progress")).toBeVisible();
+    await expect(page.locator(".tst-title", { hasText: "Photo uploaded" })).toBeVisible({
+      timeout: 4000,
     });
-    await expect(deleted).toBeVisible();
-    await page.getByRole("region", { name: "Notifications" }).hover();
+    await expect(page.locator(".tst-progress")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Promise error" }).click();
+    await expect(
+      page.locator(".tst-title", { hasText: "Could not save: offline" }),
+    ).toBeVisible({ timeout: 3000 });
+    expectCleanBrowser(watch);
+  });
+
+  test("toast hover pauses auto-dismissal and leaving resumes it", async ({ page }) => {
+    const watch = watchBrowser(page);
+    await gotoComponent(page, "toast");
+
+    await page.getByRole("button", { name: "Success" }).click();
+    const copied = page.locator(".tst", { hasText: "Link copied" });
+    await expect(copied).toBeVisible();
+    await copied.hover();
     await page.waitForTimeout(4300);
-    await expect(deleted).toBeVisible();
+    await expect(copied).toBeVisible();
     await page.mouse.move(0, 0);
-    await expect(deleted).toBeHidden({ timeout: 6000 });
+    await expect(copied).toBeHidden({ timeout: 6000 });
     expectCleanBrowser(watch);
   });
 

@@ -19,7 +19,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill, Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -411,7 +411,7 @@ function ArtifactPanelLoaded({
                 onClick={(e) => go(index - 1, e.detail === 0)}
               />
               <span className="min-w-14 text-center font-mono text-xs text-muted-foreground tabular-nums">
-                <RollingNumber value={version.label} /> {labels.of} {versions.length}
+                <TextMorph value={version.label} /> {labels.of} {versions.length}
               </span>
               <IconButton
                 icon={CaretRight}

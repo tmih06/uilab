@@ -20,7 +20,7 @@ import type { ReactNode } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
@@ -231,8 +231,8 @@ function McpServersLoaded({
       aside={
         <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
           {view === "tools"
-            ? labels.toolsEnabled(<RollingNumber value={String(enabled)} />, all.length)
-            : labels.connected(<RollingNumber value={String(connected)} />, data.length)}
+            ? labels.toolsEnabled(<TextMorph value={String(enabled)} />, all.length)
+            : labels.connected(<TextMorph value={String(connected)} />, data.length)}
         </span>
       }
     />

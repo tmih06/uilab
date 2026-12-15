@@ -101,7 +101,7 @@ export function Slider<V extends Value>({
       </div>
       <UiSlider
         value={value}
-        defaultValue={defaultValue}
+        defaultValue={value === undefined ? defaultValue : undefined}
         onValueChange={(next) => {
           const cast = castValue(next);
           if (value === undefined) {

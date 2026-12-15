@@ -18,7 +18,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { isValidElement, useMemo, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
-import { RollingNumber } from "@/components/ui/rolling-number";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { enter, exit } from "@/lib/motion-tokens";
@@ -574,7 +574,7 @@ function DataTableLoaded<R extends DataRow>({
           subtitle={
             subtitle ?? (
               <>
-                <RollingNumber value={rows.length} /> {labels.rows(rows.length)}
+                <TextMorph value={rows.length} /> {labels.rows(rows.length)}
               </>
             )
           }
@@ -620,7 +620,7 @@ function DataTableLoaded<R extends DataRow>({
               >
                 <div className="mx-1 mb-2 flex items-center gap-2 rounded-xl bg-brand/10 py-1.5 ps-3 pe-1.5 text-[0.8125rem]">
                   <span className="text-brand">
-                    <RollingNumber value={selected.length} />{" "}
+                    <TextMorph value={selected.length} />{" "}
                     {labels.selected(selected.length)}
                   </span>
                   <Button variant="quiet" size="sm" onClick={() => setSelected([])}>

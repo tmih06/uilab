@@ -1262,7 +1262,7 @@ export const ar = {
     loading: "جارٍ تحميل مقياس النجاح",
     target: (label) => `الهدف ${label}`,
   },
-  "toast-stack": { region: "الإشعارات", fallback: "إشعار", dismiss: "إغلاق" },
+  toast: { region: "الإشعارات", dismiss: "إغلاق الإشعار" },
   "tone-rewrite": {
     formal: "رسمي",
     casual: "ودّي",
