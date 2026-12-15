@@ -120,6 +120,18 @@ export function controlTabs(controls: ReadonlyArray<Control>): ReadonlyArray<Con
   return tabs;
 }
 
+/** Phone sheet snap heights for the controls panel (below lg). */
+export type SheetSnap = "peek" | "half" | "tall";
+
+/**
+ * The stored sheet snap. New writes store the snap directly; the legacy
+ * open/closed panel preference still reads back (open = half,
+ * closed = peek), and anything unknown falls back to half.
+ */
+export function parseStoredSnap(raw: string | null | undefined): SheetSnap {
+  return raw === "tall" ? "tall" : raw === "peek" || raw === "closed" ? "peek" : "half";
+}
+
 /** The requested tab when it exists here, else the first tab. */
 export function resolveTabId(
   requested: string | null | undefined,

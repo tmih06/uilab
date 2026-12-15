@@ -7,6 +7,7 @@ import {
   fallbackSnippet,
   jsxAttribute,
   jsxChild,
+  parseStoredSnap,
   pgBoolean,
   pgNumber,
   pgText,
@@ -34,6 +35,19 @@ const controls: ReadonlyArray<Control> = [
   { key: "striped", label: "Striped", type: "boolean", default: false },
   { key: "value", label: "Value", type: "range", default: 40, min: 0, max: 100 },
 ];
+
+describe("parseStoredSnap", () => {
+  test("reads stored snaps directly and legacy open/closed back-compatibly", () => {
+    expect(parseStoredSnap("tall")).toBe("tall");
+    expect(parseStoredSnap("half")).toBe("half");
+    expect(parseStoredSnap("peek")).toBe("peek");
+    expect(parseStoredSnap("closed")).toBe("peek");
+    expect(parseStoredSnap("open")).toBe("half");
+    expect(parseStoredSnap(null)).toBe("half");
+    expect(parseStoredSnap(undefined)).toBe("half");
+    expect(parseStoredSnap("junk")).toBe("half");
+  });
+});
 
 describe("playground values", () => {
   test("defaults come from the controls", () => {
