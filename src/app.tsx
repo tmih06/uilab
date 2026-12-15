@@ -25,7 +25,10 @@ export function App({
   children: ReactNode;
 }) {
   useEffect(() => {
-    document.documentElement.dataset.uilabHydrated = "true";
+    const root = document.documentElement;
+    root.dataset.uilabHydrated = "true";
+    // The stored tab has taken over from the pre-paint bootstrap dataset.
+    delete root.dataset.uilabTab;
   }, []);
 
   return (

@@ -500,3 +500,35 @@
     visibility: hidden;
   }
 }
+
+/*
+ * Pre-hydration playground state. The inline bootstrap in index.html copies
+ * the stored collapsed-panel / selected-tab choices onto <html> before the
+ * first paint; these rules apply them until React renders the same state,
+ * so a reload never flashes the open panel or the wrong tab. The collapsed
+ * override lasts while the dataset does (the preview toggle keeps it in
+ * step); the tab/toggle rules end once the app marks itself hydrated.
+ */
+@layer utilities {
+  @media (min-width: 1024px) {
+    html[data-uilab-controls="closed"] .pg-controls-panel {
+      visibility: hidden;
+      transform: translateX(calc(100% + 2rem));
+    }
+    html:dir(rtl)[data-uilab-controls="closed"] .pg-controls-panel {
+      transform: translateX(calc(-100% - 2rem));
+    }
+    html[data-uilab-controls="closed"] .pg-stage-scroll {
+      padding-inline-end: 2.5rem;
+    }
+    html[data-uilab-controls="closed"] .pg-stage-handle {
+      inset-inline-end: 34px !important;
+    }
+  }
+  html:not([data-uilab-hydrated]) .pg-controls-toggle {
+    visibility: hidden;
+  }
+  html[data-uilab-tab]:not([data-uilab-hydrated]) .pg-tabpanels {
+    visibility: hidden;
+  }
+}
