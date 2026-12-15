@@ -72,58 +72,6 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
   return (
     <>
       <JsonLd data={structured} />
-      <header className="-mt-5 mb-4">
-        <Breadcrumb
-          className="mb-2"
-          items={[
-            { href: "/", label: "Home" },
-            { href: "/components", label: "Components" },
-            { href: path, label: entry.name },
-          ]}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{entry.name}</h1>
-            <span className="flex flex-wrap items-center gap-1.5">
-              <Badge>
-                {entry.variants.length}{" "}
-                {entry.variants.length === 1 ? "variant" : "variants"}
-              </Badge>
-              {entry.status === "planned" && <Badge>In progress</Badge>}
-              <HueTag seed={entry.tags[0]} strong>
-                {getTag(entry.tags[0]).name}
-              </HueTag>
-              <HueTag seed={entry.category} strong>
-                {getCategory(entry.category).name}
-              </HueTag>
-              {entry.tags.slice(1).map((id) => (
-                <HueTag key={id} seed={id}>
-                  #{id}
-                </HueTag>
-              ))}
-            </span>
-          </div>
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
-            <InstallChip slug={slug} />
-            <ButtonLink
-              href={sourceUrl}
-              external
-              variant="quiet"
-              icon={ArrowUpRight}
-              iconWeight="bold"
-            >
-              Full source
-            </ButtonLink>
-          </div>
-        </div>
-        <p
-          title={description}
-          className="mt-2 line-clamp-2 max-w-3xl text-[0.9375rem] text-pretty text-muted-foreground sm:line-clamp-1"
-        >
-          {description}
-        </p>
-      </header>
-
       <section id="playground" aria-label="Playground" className="scroll-mt-24">
         <ComponentPreview slug={slug} variants={entry.variants} />
       </section>
@@ -142,8 +90,59 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
         </a>
       </div>
 
-      <div className="mt-6 flex gap-10 xl:gap-14">
-        <article className="flex min-w-0 flex-1 flex-col gap-14 pb-24">
+      <div className="mx-auto mt-6 flex w-full max-w-6xl gap-10 xl:gap-14">
+        <article className="flex max-w-3xl min-w-0 flex-1 flex-col gap-14 pb-24">
+          <header>
+            <Breadcrumb
+              className="mb-3"
+              items={[
+                { href: "/", label: "Home" },
+                { href: "/components", label: "Components" },
+                { href: path, label: entry.name },
+              ]}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="text-2xl font-semibold tracking-tight">{entry.name}</h1>
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <Badge>
+                    {entry.variants.length}{" "}
+                    {entry.variants.length === 1 ? "variant" : "variants"}
+                  </Badge>
+                  {entry.status === "planned" && <Badge>In progress</Badge>}
+                  <HueTag seed={entry.tags[0]} strong>
+                    {getTag(entry.tags[0]).name}
+                  </HueTag>
+                  <HueTag seed={entry.category} strong>
+                    {getCategory(entry.category).name}
+                  </HueTag>
+                  {entry.tags.slice(1).map((id) => (
+                    <HueTag key={id} seed={id}>
+                      #{id}
+                    </HueTag>
+                  ))}
+                </span>
+              </div>
+              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+                <InstallChip slug={slug} />
+                <ButtonLink
+                  href={sourceUrl}
+                  external
+                  variant="quiet"
+                  icon={ArrowUpRight}
+                  iconWeight="bold"
+                >
+                  Full source
+                </ButtonLink>
+              </div>
+            </div>
+            <p
+              title={description}
+              className="mt-2 line-clamp-2 max-w-3xl text-[0.9375rem] text-pretty text-muted-foreground sm:line-clamp-1"
+            >
+              {description}
+            </p>
+          </header>
           {docs ? (
             <>
               <DocsSection id="source" title="Source">
