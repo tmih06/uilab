@@ -29,7 +29,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "select",
     options: ["neutral", "brand", "positive", "negative", "warning"],
     default: "positive",
-    group: "Style",
+    group: "Look",
   },
   {
     key: "size",
@@ -37,9 +37,9 @@ export const controls: ReadonlyArray<Control> = [
     type: "segmented",
     options: ["sm", "md"],
     default: "md",
-    group: "Style",
+    group: "Look",
   },
-  { key: "mono", label: "Mono", type: "boolean", default: false, group: "Style" },
+  { key: "mono", label: "Mono", type: "boolean", default: false, group: "Look" },
 ];
 
 const iconName = (key: string) =>

@@ -594,17 +594,32 @@
   }
   /*
    * Tab labels shrink to icons when the panel is the fixed 330px column
-   * (lg) or nearly full-bleed narrow (<=420px), so six tabs stay on one
-   * row; the label text stays available to assistive technology.
+   * (lg) or nearly full-bleed narrow (<=420px), so the tabs stay on one
+   * row — except the active tab, whose label grows in next to its icon
+   * (grid-columns transition, instant under reduced motion). Inactive
+   * labels stay in the accessibility tree and carry the tab's tooltip.
    */
   @media (min-width: 1024px), (max-width: 420px) {
-    .pg-tab-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
+    .pg-tab-labelwrap {
+      display: block;
+      max-width: 0;
       overflow: hidden;
-      clip-path: inset(50%);
+      opacity: 0;
+      transition:
+        max-width 200ms ease-out,
+        opacity 150ms ease-out;
+    }
+    .pg-tab-labelwrap > .pg-tab-label {
       white-space: nowrap;
+    }
+    [data-selected] .pg-tab-labelwrap {
+      max-width: 6.5rem;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-tab-labelwrap {
+      transition: none;
     }
   }
   html:not([data-uilab-hydrated]) .pg-controls-toggle {
