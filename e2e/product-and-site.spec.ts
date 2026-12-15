@@ -231,6 +231,80 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expectCleanBrowser(watch);
   });
 
+  test("command palette finds multi-word queries whose words are not adjacent", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+    await openCommandPalette(page);
+    const dialog = page.getByRole("dialog");
+    const input = dialog.getByRole("combobox", { name: /search components and docs/i });
+    await input.fill("tool queue");
+    const result = page.getByRole("option", { name: /Tool Approval Queue/ });
+    await expect(result).toBeVisible();
+    await result.click();
+    await expect(page).toHaveURL(/\/components\/tool-approval-queue/);
+    expectCleanBrowser(watch);
+  });
+
+  test("command palette category pills filter groups and keep search focus", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+    await openCommandPalette(page);
+    const dialog = page.getByRole("dialog");
+    const input = dialog.getByRole("combobox", { name: /search components and docs/i });
+    await expect(input).toBeFocused();
+
+    await dialog.getByRole("button", { name: /Tools & Approvals/ }).click();
+    await expect(input).toBeFocused();
+    await expect(page.getByRole("option", { name: /Tool Approval Queue/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Action Button/ })).toHaveCount(0);
+
+    // The token search then narrows inside the chosen category.
+    await input.fill("call block");
+    await expect(page.getByRole("option", { name: /Tool Call Block/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Tool Approval Queue/ })).toHaveCount(
+      0,
+    );
+    expectCleanBrowser(watch);
+  });
+
+  test("command palette marks the current component and scrolls it into view", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoPage(page, "/components/tool-approval-queue", {
+      waitUntil: "domcontentloaded",
+    });
+    await openCommandPalette(page);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const current = page.getByRole("option", { name: /Tool Approval Queue/ });
+    await expect(current).toContainText("Current");
+    // Tool Approval Queue sits past the first screenful of the list, so
+    // being inside the dialog box proves the open-time scroll happened.
+    const boxes = await page.evaluate(() => {
+      const dialogBox = document
+        .querySelector('[role="dialog"]')
+        ?.getBoundingClientRect();
+      const optionBox = document
+        .querySelector('[data-current="true"]')
+        ?.getBoundingClientRect();
+      return {
+        dialog: dialogBox
+          ? { top: dialogBox.top, bottom: dialogBox.bottom }
+          : { top: 0, bottom: 0 },
+        option: optionBox
+          ? { top: optionBox.top, bottom: optionBox.bottom }
+          : { top: -1, bottom: -1 },
+      };
+    });
+    expect(boxes.option.top).toBeGreaterThanOrEqual(boxes.dialog.top);
+    expect(boxes.option.bottom).toBeLessThanOrEqual(boxes.dialog.bottom);
+    expectCleanBrowser(watch);
+  });
+
   test("mobile navigation dialog traps focus and closes from its explicit button", async ({
     page,
   }) => {
@@ -247,6 +321,34 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expect(inside).toBe(true);
     await page.getByRole("button", { name: "Close navigation" }).click();
     await expect(dialog).toBeHidden();
+    expectCleanBrowser(watch);
+  });
+
+  test("mobile navigation drawer filters components from its search field", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+    await page
+      .getByRole("button", { name: /menu|navigation/i })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    const filter = dialog.getByLabel("Filter navigation", { exact: true });
+    await filter.fill("inbox");
+    await expect(dialog.getByRole("link", { name: /Inbox Cleanup/ })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: /Action Button/ })).toHaveCount(0);
+
+    await filter.fill("zzzz-no-such-component");
+    await expect(dialog.getByText(/No results for/)).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Clear filter" }).click();
+    await expect(
+      dialog.getByRole("link", { name: /Action Button/ }).first(),
+    ).toBeAttached();
     expectCleanBrowser(watch);
   });
 
