@@ -610,7 +610,7 @@ export function ComponentPreview({
           // viewport is too short for even the tallest tab. Below lg it is
           // the bottom sheet (snap heights in globals.css) on the inset
           // step; at lg it is transparent on the canvas.
-          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset transition-[transform,visibility,height] duration-300 ease-ui-out motion-reduce:transition-none max-lg:rounded-b-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[344px] lg:rounded-none lg:bg-transparent",
+          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset transition-[transform,visibility,height] duration-300 ease-ui-out motion-reduce:transition-none max-lg:rounded-b-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-1.5rem)] lg:w-[344px] lg:rounded-none lg:bg-transparent",
           controlsOpen
             ? "lg:visible lg:translate-x-0"
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",

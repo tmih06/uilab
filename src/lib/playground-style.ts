@@ -250,7 +250,6 @@ export function themeTokensSnippet(style: PlaygroundStyle): string {
     ":root {",
     ...root.map((line) => `  ${line}`),
     "}",
-    "",
     ".dark {",
     `  --brand: ${brand.dark.brand};`,
     `  --brand-foreground: ${brand.dark.foreground};`,

@@ -112,8 +112,11 @@ const readTabStored = () => {
 // Snippets wrap inside the block instead of scrolling sideways: in the
 // narrow panel a horizontal scrollbar is easy to miss, and a clipped
 // line reads as broken. The copy buttons still hand over the exact text.
+// p-3 with snug leading: full relaxed (1.625) pushes the longest Usage
+// snippets (surface wraps several) past the fixed panel at short
+// viewports, forcing the tab to scroll. The block padding keeps the air.
 const codeBlock =
-  "w-full rounded-xl bg-tint p-3 font-mono text-[0.6875rem] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] text-muted-foreground";
+  "w-full rounded-xl bg-tint p-3 font-mono text-[0.6875rem] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere] text-muted-foreground";
 
 /** A tab's glyph; labels shrink to these alone when the panel is narrow. */
 function tabIcon(tab: { id: string; kind: string }) {
@@ -220,12 +223,12 @@ export function PlaygroundPanel({
 
   return (
     <>
-      <div className="pg-sheet-body pg-sheet-name flex shrink-0 items-center justify-between gap-3 px-4 pt-4 pb-2">
+      <div className="pg-sheet-body pg-sheet-name flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1.5">
         <p className="min-w-0 truncate text-[0.9375rem] font-medium">{name}</p>
         <Button
           variant="raised"
           onClick={onResetAll}
-          className="h-8 shrink-0 px-3 text-xs"
+          className="h-7 shrink-0 px-3 text-xs"
         >
           <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
           Reset all
@@ -236,12 +239,12 @@ export function PlaygroundPanel({
         defaultValue={tabs[0].id}
         onValueChange={onTabChange}
         variant="pills"
-        className="min-h-0 flex-1 flex-col gap-2"
+        className="min-h-0 flex-1 flex-col gap-1"
       >
-        <TabList label="Playground controls" className="mx-4 shrink-0">
+        <TabList label="Playground controls" className="mx-3 shrink-0">
           {tabs.map((tab) => {
             const tabButton = (
-              <Tab key={tab.id} value={tab.id} className="h-8 px-2 text-xs">
+              <Tab key={tab.id} value={tab.id} className="h-8 px-1.5 text-xs">
                 {tabIcon(tab)}
                 <span className="pg-tab-labelwrap">
                   <span className="pg-tab-label">{tab.label}</span>
@@ -462,7 +465,7 @@ export function PlaygroundPanel({
                 </div>
               )}
               {tab.kind === "usage" && (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   <section className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-medium">Usage</p>
@@ -470,6 +473,7 @@ export function PlaygroundPanel({
                         label="Copy"
                         labels={{ copyValue: () => "Copy usage" }}
                         value={snippet}
+                        className="h-7 px-2.5 text-xs"
                       />
                     </div>
                     <pre dir="ltr" className={codeBlock}>
@@ -483,6 +487,7 @@ export function PlaygroundPanel({
                         label="Copy"
                         labels={{ copyValue: () => "Copy theme tokens" }}
                         value={themeSnippet}
+                        className="h-7 px-2.5 text-xs"
                       />
                     </div>
                     <pre dir="ltr" className={codeBlock}>
