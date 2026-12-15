@@ -13,14 +13,22 @@ export const controls: ReadonlyArray<Control> = [
     type: "text",
     default: "",
     description: "Empty keeps the demo title.",
+    group: "Content",
   },
-  { key: "subtitle", label: "Subtitle", type: "text", default: "" },
+  {
+    key: "subtitle",
+    label: "Subtitle",
+    type: "text",
+    default: "",
+    group: "Content",
+  },
   {
     key: "icon",
     label: "Header icon",
     type: "select",
     options: ["none", "brain", "shield", "gauge"],
     default: "brain",
+    group: "Content",
   },
   {
     key: "showInset",
@@ -28,6 +36,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     description: "In the Layers variant.",
+    group: "State",
     variants: ["Layers"],
   },
   {
@@ -36,6 +45,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     description: "In the Layers variant.",
+    group: "State",
     variants: ["Layers"],
   },
 ];

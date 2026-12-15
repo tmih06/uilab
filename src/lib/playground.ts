@@ -13,6 +13,13 @@
 export type Control = {
   key: string;
   label: string;
+  /**
+   * The panel tab this control lives on. Omitted means the shared
+   * "Component" tab. Give a component with many controls several groups
+   * (such as "Content", "Style" and "State") so each tab fits without
+   * scrolling. "Preview" and "Usage" are reserved for the panel's own
+   * environment tabs; a control grouped there falls back to "Component".
+   */
   group?: string;
   description?: string;
   /**
@@ -52,6 +59,66 @@ export function visibleControls(
   variant?: string,
 ): ReadonlyArray<Control> {
   return controls.filter((control) => controlApplies(control, variant));
+}
+
+/** The tab a control belongs to when it declares no `group`. */
+export const DEFAULT_GROUP = "Component";
+
+/** Tab ids reserved for the panel's environment tabs. */
+export const PREVIEW_TAB_ID = "preview";
+export const USAGE_TAB_ID = "usage";
+
+/** The group name a control belongs to. */
+export function controlGroupName(control: Control): string {
+  const name = control.group?.trim();
+  return name ? name : DEFAULT_GROUP;
+}
+
+/** Slug form of a group name, used as the tab value (and the stored choice). */
+export function tabIdForGroup(name: string): string {
+  const id = name
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");
+  return id === "" ? "component" : id;
+}
+
+export type ControlTab = {
+  id: string;
+  label: string;
+  controls: ReadonlyArray<Control>;
+};
+
+/**
+ * Controls grouped into panel tabs, in first-appearance order. A group
+ * slugging to a reserved environment tab ("Preview" / "Usage") falls back
+ * to the default tab instead of colliding with it.
+ */
+export function controlTabs(controls: ReadonlyArray<Control>): ReadonlyArray<ControlTab> {
+  const tabs: Array<{ id: string; label: string; controls: Array<Control> }> = [];
+  for (const control of controls) {
+    let label = controlGroupName(control);
+    let id = tabIdForGroup(label);
+    if (id === PREVIEW_TAB_ID || id === USAGE_TAB_ID) {
+      label = DEFAULT_GROUP;
+      id = tabIdForGroup(label);
+    }
+    const tab = tabs.find((candidate) => candidate.id === id);
+    if (tab) {
+      tab.controls.push(control);
+    } else {
+      tabs.push({ id, label, controls: [control] });
+    }
+  }
+  return tabs;
+}
+
+/** The requested tab when it exists here, else the first tab. */
+export function resolveTabId(
+  requested: string | null | undefined,
+  ids: ReadonlyArray<string>,
+): string {
+  return requested && ids.includes(requested) ? requested : ids[0];
 }
 
 /** The starting values for a set of controls. */

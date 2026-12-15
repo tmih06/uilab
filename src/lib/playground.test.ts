@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
+  PREVIEW_TAB_ID,
+  USAGE_TAB_ID,
   controlApplies,
+  controlTabs,
   fallbackSnippet,
   jsxAttribute,
   jsxChild,
@@ -8,10 +11,17 @@ import {
   pgNumber,
   pgText,
   playgroundDefaults,
+  resolveTabId,
+  tabIdForGroup,
   visibleControls,
 } from "./playground";
 import type { Control } from "./playground";
 import { getPlayground } from "@/components/docs/playground-registry";
+
+const labels = (slug: string) =>
+  controlTabs(visibleControls(getPlayground(slug)?.controls ?? [])).map(
+    (tab) => tab.label,
+  );
 
 const controls: ReadonlyArray<Control> = [
   {
@@ -95,6 +105,68 @@ describe("playground values", () => {
       "Segmented",
     );
     expect(snippet).toContain("Playground defaults");
+  });
+
+  test("controls group into tabs by their group, defaulting to Component", () => {
+    expect(controlTabs(controls).map((tab) => tab.id)).toEqual(["component"]);
+    expect(controlTabs(controls)[0].label).toBe("Component");
+
+    const grouped: ReadonlyArray<Control> = [
+      { key: "a", label: "A", type: "boolean", default: false, group: "Content" },
+      { key: "b", label: "B", type: "boolean", default: false, group: "Style" },
+      { key: "c", label: "C", type: "boolean", default: false, group: "Content" },
+      { key: "d", label: "D", type: "boolean", default: false },
+    ];
+    const tabs = controlTabs(grouped);
+    expect(tabs.map((tab) => tab.label)).toEqual(["Content", "Style", "Component"]);
+    expect(tabs.map((tab) => tab.controls.map((control) => control.key))).toEqual([
+      ["a", "c"],
+      ["b"],
+      ["d"],
+    ]);
+    expect(tabIdForGroup("Header Style")).toBe("header-style");
+    expect(tabIdForGroup("  ")).toBe("component");
+  });
+
+  test("the reserved Preview and Usage groups fall back to Component", () => {
+    const tabs = controlTabs([
+      { key: "a", label: "A", type: "boolean", default: false, group: "Preview" },
+      { key: "b", label: "B", type: "boolean", default: false, group: "usage" },
+    ]);
+    expect(tabs.map((tab) => tab.id)).toEqual(["component"]);
+    expect(tabs[0].controls.map((control) => control.key)).toEqual(["a", "b"]);
+  });
+
+  test("a stored tab resolves only when it exists on this component", () => {
+    const ids = ["content", PREVIEW_TAB_ID, USAGE_TAB_ID];
+    expect(resolveTabId("usage", ids)).toBe("usage");
+    expect(resolveTabId("state", ids)).toBe("content");
+    expect(resolveTabId(null, ids)).toBe("content");
+    expect(resolveTabId(undefined, ids)).toBe("content");
+  });
+
+  test("shipped playground modules group into sub-tabs without collisions", () => {
+    for (const slug of [
+      "action-button",
+      "field",
+      "status-pill",
+      "progress-bar",
+      "segmented-control",
+      "choice-controls",
+      "text-field",
+      "text-morph",
+      "surface",
+    ]) {
+      const module = getPlayground(slug);
+      const tabs = controlTabs(visibleControls(module?.controls ?? []));
+      const ids = tabs.map((tab) => tab.id);
+      expect(new Set(ids).size, slug).toBe(ids.length);
+      expect(ids, slug).not.toContain(PREVIEW_TAB_ID);
+      expect(ids, slug).not.toContain(USAGE_TAB_ID);
+    }
+    expect(labels("action-button")).toEqual(["Content", "Style", "State"]);
+    expect(labels("text-field")).toEqual(["Content", "State"]);
+    expect(labels("text-morph")).toEqual(["Component"]);
   });
 
   test("wave-one components ship playground modules", () => {
