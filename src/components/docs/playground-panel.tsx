@@ -473,10 +473,13 @@ export function PlaygroundPanel({
   );
 }
 
+type SizeDraftKey = "width" | "height" | "top" | "right" | "bottom" | "left";
+
 /**
  * Numeric twin of the stage drag handles: exact width/height/padding for
  * the inspected element. Drafts stay local while typing; valid numbers
- * patch the override live. Remounted per element via key.
+ * patch the override live, and unfocused drafts follow drags on the
+ * stage. Remounted per element via key.
  */
 function SizeFields({
   selection,
@@ -487,27 +490,34 @@ function SizeFields({
   onPatch: (patch: SizePatch) => void;
   onReset: () => void;
 }) {
-  const [drafts, setDrafts] = useState(() => ({
-    width: String(selection.width),
-    height: String(selection.height),
-    top: String(selection.padding.top),
-    right: String(selection.padding.right),
-    bottom: String(selection.padding.bottom),
-    left: String(selection.padding.left),
-  }));
-  const commit = (key: keyof typeof drafts, raw: string, patchKey: keyof SizePatch) => {
-    setDrafts((current) => ({ ...current, [key]: raw }));
-    const value = Number.parseInt(raw, 10);
-    if (Number.isFinite(value) && value >= 0) {
-      onPatch({ [patchKey]: value });
+  // Only the focused field has local raw text; every other field shows
+  // the measured selection directly, so stage drags stay in step. Blur
+  // drops the raw text and the field settles on the measured value.
+  const [focused, setFocused] = useState<SizeDraftKey | null>(null);
+  const [raw, setRaw] = useState("");
+  const commit = (value: string, patchKey: keyof SizePatch) => {
+    setRaw(value);
+    const parsed = Number.parseInt(value, 10);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      onPatch({ [patchKey]: parsed });
     }
   };
-  const field = (label: string, key: keyof typeof drafts, patchKey: keyof SizePatch) => (
+  const field = (
+    label: string,
+    key: SizeDraftKey,
+    patchKey: keyof SizePatch,
+    measured: number,
+  ) => (
     <TextField
       label={label}
       inputMode="numeric"
-      value={drafts[key]}
-      onChange={(event) => commit(key, event.target.value, patchKey)}
+      value={focused === key ? raw : String(measured)}
+      onChange={(event) => commit(event.target.value, patchKey)}
+      onFocus={() => {
+        setFocused(key);
+        setRaw(String(measured));
+      }}
+      onBlur={() => setFocused(null)}
     />
   );
   return (
@@ -515,14 +525,14 @@ function SizeFields({
       <p className="truncate px-1 font-mono text-xs text-muted-foreground">
         {selection.label}
       </p>
-      {field("Width", "width", "width")}
-      {field("Height", "height", "height")}
+      {field("Width", "width", "width", selection.width)}
+      {field("Height", "height", "height", selection.height)}
       <p className="px-1 text-xs font-medium">Padding</p>
       <div className="grid grid-cols-2 gap-2">
-        {field("Top", "top", "paddingTop")}
-        {field("Right", "right", "paddingRight")}
-        {field("Bottom", "bottom", "paddingBottom")}
-        {field("Left", "left", "paddingLeft")}
+        {field("Top", "top", "paddingTop", selection.padding.top)}
+        {field("Right", "right", "paddingRight", selection.padding.right)}
+        {field("Bottom", "bottom", "paddingBottom", selection.padding.bottom)}
+        {field("Left", "left", "paddingLeft", selection.padding.left)}
       </div>
       <Button variant="raised" onClick={onReset} className="self-start">
         Reset element

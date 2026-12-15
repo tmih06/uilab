@@ -1103,6 +1103,48 @@ test("inspect overlay measures, resizes, pads, walks up and resets", async ({ pa
   expectCleanBrowser(watch);
 });
 
+test("Size tab drafts follow stage drags, except while typing", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const demo = page.getByTestId("component-demo");
+  const approve = demo.getByRole("button", { name: "Approve" }).first();
+  const panel = page.getByTestId("playground-controls");
+  const widthField = panel.getByLabel("Width", { exact: true });
+
+  await approve.hover();
+  await panel.getByRole("tab", { name: "Size", exact: true }).click();
+  const before = await approve.boundingBox();
+  await expect(widthField).toHaveValue(String(Math.round(before!.width)));
+
+  // A stage drag resizes the element; the unfocused draft follows.
+  await approve.hover();
+  const east = page.locator('[data-inspect-handle="e"]');
+  const eastBox = await east.boundingBox();
+  await page.mouse.move(eastBox!.x + 4, eastBox!.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(eastBox!.x + 44, eastBox!.y + 4, { steps: 8 });
+  await page.mouse.up();
+  // 4px snap: 81 + 40 lands on 120, not 121.
+  const grown = Math.round(((before?.width ?? 0) + 40) / 4) * 4;
+  await expect
+    .poll(async () => Math.round((await approve.boundingBox())?.width ?? 0))
+    .toBe(grown);
+  await expect.poll(async () => widthField.inputValue()).toBe(String(grown));
+
+  // While typing, the focused draft keeps its raw text even though the
+  // patch (and the measured selection) has already moved; blur settles it.
+  await widthField.fill("090");
+  await expect(widthField).toHaveValue("090");
+  await expect
+    .poll(async () => Math.round((await approve.boundingBox())?.width ?? 0))
+    .toBe(90);
+  await widthField.blur();
+  await expect(widthField).toHaveValue("90");
+  expectCleanBrowser(watch);
+});
+
 test("breadcrumb chips avoid neighbouring content and the size pill", async ({
   page,
 }) => {
