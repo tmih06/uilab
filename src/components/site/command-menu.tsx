@@ -83,9 +83,14 @@ export function CommandMenu({ className }: { className?: string }) {
   };
 
   // Warm the dialog chunk after mount so the first open never stalls.
+  // Safari has no requestIdleCallback, so fall back to a timer there.
   useEffect(() => {
-    const id = window.requestIdleCallback(preload, { timeout: 2000 });
-    return () => window.cancelIdleCallback(id);
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(preload, 200);
+    return () => clearTimeout(id);
   }, []);
 
   const applyOpen = useCallback((next: boolean) => {
