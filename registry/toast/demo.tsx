@@ -76,6 +76,7 @@ const avatar =
 
 const en = {
   copied: "Link copied",
+  now: "now",
   archived: "Chat archived",
   chatName: "German onboarding emails",
   undo: "Undo",
@@ -200,7 +201,6 @@ const en = {
     updateAvailable: "Update available",
     reload: "Reload",
     later: "Later",
-    now: "now",
   },
 };
 
@@ -208,6 +208,7 @@ type Copy = typeof en;
 
 const ar: Copy = {
   copied: "تم نسخ الرابط",
+  now: "الآن",
   archived: "تمت أرشفة المحادثة",
   chatName: "رسائل الترحيب بالمستخدمين بالألمانية",
   undo: "تراجع",
@@ -332,7 +333,6 @@ const ar: Copy = {
     updateAvailable: "يوجد تحديث",
     reload: "إعادة التحميل",
     later: "لاحقًا",
-    now: "الآن",
   },
 };
 
@@ -411,7 +411,7 @@ function DefaultDemo({ text, autoplay }: { text: Copy; autoplay: boolean }) {
   return (
     <ToastStage>
       <div className="flex max-w-md flex-wrap justify-center gap-2">
-        <Button onClick={() => toast.success(text.copied, { meta: "now" })}>
+        <Button onClick={() => toast.success(text.copied, { meta: text.now })}>
           {text.buttons.success}
         </Button>
         <Button
@@ -895,7 +895,7 @@ function PlaygroundDemo({ text }: { text: Copy }) {
       pg.changesSaved,
       {
         description: pg.upToDate,
-        meta: pg.now,
+        meta: text.now,
         action: {
           label: text.undo,
           onClick: () => ({ title: text.restored, action: null }),
