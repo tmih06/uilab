@@ -164,7 +164,10 @@ function brandPair(h: number, saturation: number, baseLightness: number): BrandP
   // Unreachable in practice (mid-lightness always clears with ink or
   // white); keep the base pair with its better foreground as a floor.
   const baseRgb = hslToRgb(h, saturation, baseLightness / 100);
-  return at(baseLightness, contrastOnInk(baseRgb) > contrastOnWhite(baseRgb) ? "#191919" : "#ffffff");
+  return at(
+    baseLightness,
+    contrastOnInk(baseRgb) > contrastOnWhite(baseRgb) ? "#191919" : "#ffffff",
+  );
 }
 
 /**

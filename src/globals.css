@@ -609,7 +609,9 @@
     align-items: center;
     gap: 0.375rem;
   }
-  @media (min-width: 1024px), (max-width: 420px) {
+  @media (min-width: 1024px),
+    (max-width: 420px),
+    (max-width: 1023px) and (orientation: landscape) {
     .pg-tab-labelwrap {
       display: inline-block;
       vertical-align: middle;
@@ -631,6 +633,49 @@
   @media (prefers-reduced-motion: reduce) {
     .pg-tab-labelwrap {
       transition: none;
+    }
+  }
+  /*
+   * Phone bottom sheet (below lg): snap heights for the controls panel;
+   * peek shows only the drag handle and tab row. Landscape phones dock
+   * the sheet as a right side panel instead of a short bottom sheet.
+   */
+  @media (max-width: 1023px) {
+    .pg-controls-panel[data-snap="peek"] {
+      height: 3.5rem;
+      overflow: hidden;
+    }
+    .pg-controls-panel[data-snap="peek"] .pg-sheet-body {
+      display: none;
+    }
+    .pg-controls-panel[data-snap="half"] {
+      height: 44dvh;
+    }
+    .pg-controls-panel[data-snap="tall"] {
+      height: 75dvh;
+    }
+    html.pg-phone-route agentation-toolbar {
+      display: none;
+    }
+  }
+  @media (max-width: 1023px) and (orientation: landscape) {
+    .pg-controls-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: auto;
+      width: 312px;
+      height: auto;
+    }
+    .pg-controls-panel[data-snap] {
+      height: auto;
+    }
+    .pg-sheet-handle {
+      display: none;
+    }
+    .pg-stage-scroll {
+      padding-inline-end: 312px;
     }
   }
   html:not([data-uilab-hydrated]) .pg-controls-toggle {

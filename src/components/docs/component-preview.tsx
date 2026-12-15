@@ -10,7 +10,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type {
   CSSProperties,
-  KeyboardEvent,
+  KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { getEntry } from "@/lib/catalog";
@@ -102,6 +102,14 @@ const readStyleStored = () => {
   }
 };
 
+const STAGE_LANDSCAPE_QUERY = "(max-width: 1023px) and (orientation: landscape)";
+const subscribeStageLandscape = (notify: () => void) => {
+  const query = window.matchMedia(STAGE_LANDSCAPE_QUERY);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const readStageLandscape = () => window.matchMedia(STAGE_LANDSCAPE_QUERY).matches;
+
 /** The stored panel preference, read once after hydration. */
 const neverSubscribe = () => () => {};
 const readControlsStored = () => {
@@ -174,6 +182,98 @@ export function ComponentPreview({
     }
     setControlsOverride(next);
   };
+
+  // Phone bottom sheet: below lg the controls dock as a sheet with three
+  // snaps (peek = tab row only). The stored open/closed preference maps
+  // onto it (closed = peek), so one key serves both layouts. Landscape
+  // phones dock it as a right side panel instead (see globals.css).
+  type SheetSnap = "peek" | "half" | "tall";
+  const [snapOverride, setSnapOverride] = useState<SheetSnap | null>(null);
+  const snap: SheetSnap = snapOverride ?? (storedControls === "closed" ? "peek" : "half");
+  const landscapePhone = useSyncExternalStore(
+    subscribeStageLandscape,
+    readStageLandscape,
+    () => false,
+  );
+  const effectiveSnap: SheetSnap = landscapePhone ? "half" : snap;
+  const applySnap = (next: SheetSnap) => {
+    setSnapOverride(next);
+    setControlsOpen(next !== "peek");
+  };
+  const cycleSnap = () =>
+    applySnap(
+      effectiveSnap === "peek" ? "half" : effectiveSnap === "half" ? "tall" : "peek",
+    );
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const sheetDrag = useRef<{ startY: number; startH: number; moved: number } | null>(
+    null,
+  );
+  const tapHandled = useRef(false);
+  const onSheetPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const sheet = sheetRef.current;
+    if (!sheet) {
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    sheet.style.transition = "none";
+    sheetDrag.current = {
+      startY: event.clientY,
+      startH: sheet.getBoundingClientRect().height,
+      moved: 0,
+    };
+  };
+  const onSheetPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = sheetDrag.current;
+    const sheet = sheetRef.current;
+    if (!drag || !sheet) {
+      return;
+    }
+    const dy = event.clientY - drag.startY;
+    drag.moved = Math.max(drag.moved, Math.abs(dy));
+    const next = Math.min(window.innerHeight * 0.75, Math.max(56, drag.startH - dy));
+    sheet.style.height = `${next}px`;
+  };
+  const onSheetPointerUp = () => {
+    const drag = sheetDrag.current;
+    const sheet = sheetRef.current;
+    sheetDrag.current = null;
+    if (!sheet) {
+      return;
+    }
+    const live = sheet.getBoundingClientRect().height;
+    sheet.style.height = "";
+    sheet.style.transition = "";
+    if (!drag || drag.moved < 6) {
+      tapHandled.current = true;
+      cycleSnap();
+      return;
+    }
+    const vh = window.innerHeight;
+    const snaps: Array<{ snap: SheetSnap; h: number }> = [
+      { snap: "peek", h: 56 },
+      { snap: "half", h: vh * 0.44 },
+      { snap: "tall", h: vh * 0.75 },
+    ];
+    const nearest = snaps.reduce((best, candidate) =>
+      Math.abs(candidate.h - live) < Math.abs(best.h - live) ? candidate : best,
+    );
+    applySnap(nearest.snap);
+  };
+  const onSheetKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      applySnap(effectiveSnap === "peek" ? "half" : "tall");
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      applySnap(effectiveSnap === "tall" ? "half" : "peek");
+    }
+  };
+  // The dev feedback toolbar floats bottom-right; on phones it would sit
+  // on the sheet, so the page hides its host while a playground is up.
+  useEffect(() => {
+    document.documentElement.classList.add("pg-phone-route");
+    return () => document.documentElement.classList.remove("pg-phone-route");
+  }, []);
 
   // Universal token style for the demo stage; defaults match the site
   // tokens, so a stored choice only ever tunes the demo, never the chrome.
@@ -295,7 +395,7 @@ export function ComponentPreview({
     }
   };
 
-  const onHandleKey = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onHandleKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       setStageWidth((width) => clampStage(width + 5));
       event.preventDefault();
@@ -319,12 +419,15 @@ export function ComponentPreview({
       ref={container}
       className={cn(
         shellFrame,
-        "relative flex flex-col gap-1.5 text-foreground lg:h-[calc(100dvh-4.75rem)] lg:min-h-[440px]",
+        // Below lg the section is exactly the viewport under the top bar:
+        // stage on top, bottom-sheet controls docked under it, one flush
+        // frame with no nested card chrome.
+        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[440px]",
         theme,
         className,
       )}
     >
-      <Panel className="relative isolate flex min-h-[420px] flex-1 overflow-hidden lg:min-h-0">
+      <Panel className="relative isolate flex min-h-0 flex-1 overflow-hidden max-lg:rounded-b-none">
         {/* The dot board is its own layer so it can fade out under the
             controls column (pg-dots-fade) while the panel fill stays put. */}
         <div
@@ -337,7 +440,7 @@ export function ComponentPreview({
         <div
           className={cn(
             scrolling.y,
-            "pg-stage-scroll relative flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
+            "pg-stage-scroll relative flex min-h-0 min-w-0 flex-1 px-3 py-6 lg:px-10 lg:py-16",
             controlsOpen && "lg:pe-[362px]",
           )}
         >
@@ -401,24 +504,45 @@ export function ComponentPreview({
         {controlsOpen ? "Hide controls" : "Show controls"}
       </Button>
       <div
+        ref={sheetRef}
         data-testid="playground-controls"
+        data-snap={effectiveSnap}
         className={cn(
           // Anchored top with a max height: the panel hugs the tallest tab
           // (the tab panels stack in one grid cell) instead of stretching
           // the full section height, and only scrolls inside a tab when the
-          // viewport is too short for even the tallest tab. Below lg the
-          // block sits on the inset step (like the stage panel) so raised
-          // fields read against it; at lg it is transparent on the canvas.
-          "pg-controls-panel flex min-h-0 flex-col rounded-2xl bg-surface-inset transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[330px] lg:rounded-none lg:bg-transparent",
+          // viewport is too short for even the tallest tab. Below lg it is
+          // the bottom sheet (snap heights in globals.css) on the inset
+          // step; at lg it is transparent on the canvas.
+          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset transition-[transform,visibility,height] duration-300 ease-ui-out motion-reduce:transition-none max-lg:rounded-b-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[330px] lg:rounded-none lg:bg-transparent",
           controlsOpen
             ? "lg:visible lg:translate-x-0"
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
         )}
       >
-        {/* No card behind the controls: they sit on the stage canvas itself.
-            Each control keeps its own raised fill, which reads against the
-            inset canvas in both themes (see the canvas-fill e2e). */}
-        <div className="flex min-h-0 min-w-0 flex-col">
+        <button
+          type="button"
+          aria-label="Controls panel size"
+          aria-expanded={effectiveSnap !== "peek"}
+          onPointerDown={onSheetPointerDown}
+          onPointerMove={onSheetPointerMove}
+          onPointerUp={onSheetPointerUp}
+          onKeyDown={onSheetKeyDown}
+          onClick={() => {
+            if (tapHandled.current) {
+              tapHandled.current = false;
+              return;
+            }
+            cycleSnap();
+          }}
+          className="pg-sheet-handle flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing lg:hidden"
+        >
+          <span aria-hidden="true" className="h-1 w-9 rounded-full bg-foreground/30" />
+        </button>
+        {/* No card behind the controls at lg: they sit on the stage canvas
+            itself. Each control keeps its own raised fill, which reads
+            against the inset canvas in both themes (see the canvas-fill e2e). */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <PlaygroundPanel
             name={getEntry(slug)?.name ?? slug}
             controls={controls}
