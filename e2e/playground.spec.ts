@@ -418,6 +418,47 @@ test("a stored collapsed panel and tab apply before first paint, with no flash",
   expectCleanBrowser(watch);
 });
 
+test("panel fields sit on a different fill than the panel in both themes, and the panel hugs the tallest tab", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+
+  // Trimmed to the tallest tab, well short of the full section height.
+  const box = await panel.boundingBox();
+  expect(box?.height ?? 9999).toBeLessThan(500);
+  expect(box?.height ?? 0).toBeGreaterThan(300);
+
+  const fills = () =>
+    panel.evaluate((root) => {
+      const surface = root.firstElementChild;
+      const input = root.querySelector('input[type="text"], input:not([type])');
+      const select = root.querySelector('[data-slot="select-trigger"]');
+      return {
+        panel: surface ? getComputedStyle(surface).backgroundColor : null,
+        input: input ? getComputedStyle(input).backgroundColor : null,
+        select: select ? getComputedStyle(select).backgroundColor : null,
+      };
+    });
+
+  // Dark is the prerendered default.
+  const dark = await fills();
+  expect(dark.input).toBeTruthy();
+  expect(dark.input).not.toBe(dark.panel);
+  expect(dark.select).toBeTruthy();
+  expect(dark.select).not.toBe(dark.panel);
+
+  await page.getByRole("button", { name: "Toggle color theme" }).first().click();
+  await expect.poll(async () => (await fills()).panel).toBe("rgb(255, 255, 255)");
+  const light = await fills();
+  expect(light.input).not.toBe(light.panel);
+  expect(light.select).not.toBe(light.panel);
+  expectCleanBrowser(watch);
+});
+
 test("at 360px the stage stacks above the controls with no sideways scroll", async ({
   page,
 }) => {
