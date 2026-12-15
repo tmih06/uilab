@@ -127,6 +127,82 @@ test("Home and End take the stage handle to its narrowest and widest", async ({
   expectCleanBrowser(watch);
 });
 
+test("the docs sidebar starts collapsed and the stage toolbar toggle opens it as an overlay", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+
+  const toggle = page
+    .locator("#playground")
+    .getByRole("button", { name: "Open sidebar" });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeHidden();
+
+  await toggle.click();
+  await expect(
+    page.locator("#playground").getByRole("button", { name: "Close sidebar" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("uilab:component-sidebar"))).toBe(
+    "open",
+  );
+
+  // The overlay must not shrink the stage.
+  const stageWidth = await demoArea(page).evaluate(
+    (stage) => stage.parentElement?.parentElement?.getBoundingClientRect().width,
+  );
+  expect(stageWidth ?? 0).toBeGreaterThan(800);
+
+  await page
+    .locator("#playground")
+    .getByRole("button", { name: "Close sidebar" })
+    .click();
+  await expect(page.getByRole("link", { name: "Field", exact: true })).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("uilab:component-sidebar"))).toBe(
+    "closed",
+  );
+  expectCleanBrowser(watch);
+});
+
+test("at 1270px the stage takes the remaining width beside the controls", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const stageWidth = await demoArea(page).evaluate(
+    (stage) => stage.parentElement?.parentElement?.getBoundingClientRect().width,
+  );
+  expect(stageWidth ?? 0).toBeGreaterThan(800);
+  expectCleanBrowser(watch);
+});
+
+test("the component heading sits below the first section, not inside it", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  await expect(page.locator("#playground h1")).toHaveCount(0);
+  const box = await page.evaluate(() => {
+    const playground = document
+      .querySelector("#playground > div")
+      ?.getBoundingClientRect();
+    const heading = document.querySelector("h1")?.getBoundingClientRect();
+    return { playgroundBottom: playground?.bottom, headingTop: heading?.top };
+  });
+  expect(box.headingTop ?? 0).toBeGreaterThanOrEqual(box.playgroundBottom ?? Infinity);
+  await page.getByRole("heading", { name: "Action Button" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("heading", { name: "Action Button" })).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
 test("at 360px the stage stacks above the controls with no sideways scroll", async ({
   page,
 }) => {
