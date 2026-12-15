@@ -174,43 +174,48 @@ export function crumbPlacement({
   };
 }
 
-/** Tailwind arbitrary classes reproducing an override, for the Usage tab. */
+/**
+ * Tailwind arbitrary classes reproducing an override, for the Usage tab.
+ * The trailing `!` (Tailwind 4 important modifier) is load-bearing:
+ * without it a tweak like `w-[200px]` loses to a `w-full` already on
+ * the element, because built CSS orders `w-full` after arbitrary widths.
+ */
 export function overrideClasses(override: BoxOverride): Array<string> {
   const classes: Array<string> = [];
   if (override.width !== undefined) {
-    classes.push(`w-[${override.width}px]`);
+    classes.push(`w-[${override.width}px]!`);
   }
   if (override.height !== undefined) {
-    classes.push(`h-[${override.height}px]`);
+    classes.push(`h-[${override.height}px]!`);
   }
   const { paddingTop: t, paddingRight: r, paddingBottom: b, paddingLeft: l } = override;
   if (t !== undefined && r !== undefined && b !== undefined && l !== undefined) {
     if (t === r && r === b && b === l) {
-      classes.push(`p-[${t}px]`);
+      classes.push(`p-[${t}px]!`);
     } else if (t === b && r === l) {
-      classes.push(`px-[${r}px]`, `py-[${t}px]`);
+      classes.push(`px-[${r}px]!`, `py-[${t}px]!`);
     } else {
-      classes.push(`pt-[${t}px]`, `pr-[${r}px]`, `pb-[${b}px]`, `pl-[${l}px]`);
+      classes.push(`pt-[${t}px]!`, `pr-[${r}px]!`, `pb-[${b}px]!`, `pl-[${l}px]!`);
     }
   } else {
     if (t !== undefined) {
-      classes.push(`pt-[${t}px]`);
+      classes.push(`pt-[${t}px]!`);
     }
     if (r !== undefined) {
-      classes.push(`pr-[${r}px]`);
+      classes.push(`pr-[${r}px]!`);
     }
     if (b !== undefined) {
-      classes.push(`pb-[${b}px]`);
+      classes.push(`pb-[${b}px]!`);
     }
     if (l !== undefined) {
-      classes.push(`pl-[${l}px]`);
+      classes.push(`pl-[${l}px]!`);
     }
   }
   if (override.marginLeft !== undefined) {
-    classes.push(`ml-[${override.marginLeft}px]`);
+    classes.push(`ml-[${override.marginLeft}px]!`);
   }
   if (override.marginTop !== undefined) {
-    classes.push(`mt-[${override.marginTop}px]`);
+    classes.push(`mt-[${override.marginTop}px]!`);
   }
   return classes;
 }

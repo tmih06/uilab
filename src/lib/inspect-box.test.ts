@@ -178,7 +178,7 @@ describe("overrideClasses", () => {
         paddingBottom: 16,
         paddingLeft: 16,
       }),
-    ).toEqual(["w-[320px]", "h-[180px]", "p-[16px]"]);
+    ).toEqual(["w-[320px]!", "h-[180px]!", "p-[16px]!"]);
   });
 
   it("pairs equal paddings and falls back to sides", () => {
@@ -189,17 +189,17 @@ describe("overrideClasses", () => {
         paddingLeft: 24,
         paddingRight: 24,
       }),
-    ).toEqual(["px-[24px]", "py-[8px]"]);
+    ).toEqual(["px-[24px]!", "py-[8px]!"]);
     expect(overrideClasses({ paddingTop: 4, paddingLeft: 12 })).toEqual([
-      "pt-[4px]",
-      "pl-[12px]",
+      "pt-[4px]!",
+      "pl-[12px]!",
     ]);
   });
 
   it("includes centre-resize margins", () => {
     expect(overrideClasses({ width: 360, marginLeft: -12 })).toEqual([
-      "w-[360px]",
-      "ml-[-12px]",
+      "w-[360px]!",
+      "ml-[-12px]!",
     ]);
     expect(overrideClasses({})).toEqual([]);
   });
