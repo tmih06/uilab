@@ -652,9 +652,19 @@
       height: 44dvh;
     }
     .pg-controls-panel[data-snap="tall"] {
-      height: 75dvh;
+      height: min(75dvh, calc(100dvh - 4.75rem - 200px));
     }
     html.pg-phone-route agentation-toolbar {
+      display: none;
+    }
+  }
+  /* Short phones: half grows toward 52dvh and the name row compacts away
+     so more of the form shows; the stage always keeps ~200px. */
+  @media (max-width: 1023px) and (max-height: 719px) {
+    .pg-controls-panel[data-snap="half"] {
+      height: max(44dvh, min(52dvh, calc(100dvh - 4.75rem - 200px)));
+    }
+    .pg-sheet-name {
       display: none;
     }
   }

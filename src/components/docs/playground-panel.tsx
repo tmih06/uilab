@@ -194,7 +194,7 @@ export function PlaygroundPanel({
 
   return (
     <>
-      <div className="pg-sheet-body shrink-0 px-4 pt-4 pb-2">
+      <div className="pg-sheet-body pg-sheet-name shrink-0 px-4 pt-4 pb-2">
         <p className="text-[0.9375rem] font-medium">{name}</p>
       </div>
       <Tabs
@@ -205,16 +205,25 @@ export function PlaygroundPanel({
         className="min-h-0 flex-1 flex-col gap-2"
       >
         <TabList label="Playground controls" className="mx-4 shrink-0">
-          {tabs.map((tab) => (
-            <Tooltip key={tab.id} content={tab.label}>
+          {tabs.map((tab) => {
+            const tabButton = (
               <Tab value={tab.id} className="h-7 px-2 text-xs">
                 {tabIcon(tab)}
                 <span className="pg-tab-labelwrap">
                   <span className="pg-tab-label">{tab.label}</span>
                 </span>
               </Tab>
-            </Tooltip>
-          ))}
+            );
+            // The active tab already shows its label; only inactive tabs
+            // need the tooltip cue.
+            return tab.id === activeTab ? (
+              tabButton
+            ) : (
+              <Tooltip key={tab.id} content={tab.label}>
+                {tabButton}
+              </Tooltip>
+            );
+          })}
         </TabList>
         {/* All panels share one grid cell: inactive ones stay laid out but
             visibility-hidden, so the cell (and the panel) is exactly the
@@ -414,7 +423,7 @@ export function PlaygroundPanel({
           ))}
         </div>
       </Tabs>
-      <div className="pg-sheet-body flex shrink-0 items-center gap-2 px-4 pt-2 pb-4">
+      <div className="pg-sheet-body flex shrink-0 items-center gap-2 px-4 pt-2 pb-4 max-lg:border-t max-lg:border-border max-lg:bg-surface-inset">
         <Button variant="raised" onClick={onResetAll}>
           <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
           Reset all
