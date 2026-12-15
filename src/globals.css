@@ -599,9 +599,20 @@
    * (grid-columns transition, instant under reduced motion). Inactive
    * labels stay in the accessibility tree and carry the tab's tooltip.
    */
+  /*
+   * The tab primitive wraps icon+label in an inner span, and preflight
+   * makes the SVG a block, so without this the icon and label stack.
+   * Lay the playground tabs' inner row out as one flex line.
+   */
+  [data-testid="playground-controls"] [role="tab"] > span {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
   @media (min-width: 1024px), (max-width: 420px) {
     .pg-tab-labelwrap {
-      display: block;
+      display: inline-block;
+      vertical-align: middle;
       max-width: 0;
       overflow: hidden;
       opacity: 0;
