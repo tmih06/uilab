@@ -532,3 +532,19 @@
     visibility: hidden;
   }
 }
+
+/*
+ * Playground tab panels stack in one grid cell so the panel is exactly the
+ * tallest tab's height. Inactive panels keep the `hidden` attribute (out of
+ * the tab order and accessibility tree), but must still lay out to size the
+ * cell, so they render as visibility-hidden blocks instead of none. Both
+ * preflight and the ui-sdk sheet hide [hidden] with !important, and the
+ * ui-sdk layer sits first in layer order (which important declarations
+ * reverse), so this override lives there with higher specificity.
+ */
+@layer ui-sdk {
+  html .pg-tabpanels [role="tabpanel"][hidden] {
+    display: block !important;
+    visibility: hidden;
+  }
+}
