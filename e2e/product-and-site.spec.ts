@@ -305,7 +305,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expectCleanBrowser(watch);
   });
 
-  test("phone site header search trigger shows only its icon, with nothing overflowing", async ({
+  test("phone site header search trigger shows only its icon, keeps its accessible name, with nothing overflowing", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
@@ -350,12 +350,16 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     expect(phone.width).toBeLessThanOrEqual(40);
     expect(phone.overflowing).toEqual([]);
     expect(phone.scrollWidth).toBeLessThanOrEqual(phone.clientWidth);
+    // The hidden label still names the button, so it stays findable by role.
+    await expect(trigger).toHaveAccessibleName(/Search/);
+    await expect(page.getByRole("button", { name: /Search/ }).first()).toBeVisible();
 
     // The full trigger (label plus shortcut chip) is back at desktop width.
     await page.setViewportSize({ width: 1280, height: 800 });
     const desktop = await measure();
     expect(desktop.visibleText).toMatch(/Search/);
     expect(desktop.overflowing).toEqual([]);
+    await expect(trigger).toHaveAccessibleName(/Search/);
     expectCleanBrowser(watch);
   });
 
