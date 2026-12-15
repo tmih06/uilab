@@ -3,13 +3,18 @@ import {
   DEFAULT_STYLE,
   brandForHue,
   brandPresetId,
+  hslToRgb,
   isDefaultStyle,
   parseStoredStyle,
   radiusScale,
+  relativeLuminance,
   styleVars,
   themeTokensSnippet,
 } from "./playground-style";
 import type { PlaygroundStyle } from "./playground-style";
+
+const fgRgb = (hex: string): [number, number, number] =>
+  hex === "#ffffff" ? [255, 255, 255] : [25, 25, 25];
 
 const style = (patch: Partial<PlaygroundStyle>): PlaygroundStyle => ({
   ...DEFAULT_STYLE,
@@ -37,7 +42,26 @@ describe("brandForHue", () => {
     expect(brand.light.brand).toBe("hsl(217 84% 52%)");
     expect(brand.light.foreground).toBe("#ffffff");
     expect(brand.dark.brand).toBe("hsl(217 92% 64%)");
-    expect(brand.dark.foreground).toBe("#ffffff");
+    // Ink beats white on the dark blue (5.5:1 vs 3.2:1), so AA picks ink.
+    expect(brand.dark.foreground).toBe("#191919");
+  });
+
+  it("holds AA contrast for every hue in both themes", () => {
+    for (let hue = 0; hue < 360; hue += 5) {
+      const pair = brandForHue(hue);
+      for (const side of [pair.light, pair.dark]) {
+        const match = side.brand.match(/^hsl\((\d+) (\d+)% (\d+)%\)$/);
+        expect(match, `${side.brand} parses`).toBeTruthy();
+        const [, h, s, l] = match!;
+        const brandLum = relativeLuminance(
+          hslToRgb(Number(h), Number(s) / 100, Number(l) / 100),
+        );
+        const fgLum = relativeLuminance(fgRgb(side.foreground));
+        const ratio =
+          (Math.max(brandLum, fgLum) + 0.05) / (Math.min(brandLum, fgLum) + 0.05);
+        expect(ratio, `hue ${hue} ${side.brand} on ${side.foreground}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it("picks a readable foreground on light hues", () => {
@@ -46,8 +70,8 @@ describe("brandForHue", () => {
   });
 
   it("normalizes hues into range", () => {
-    expect(brandForHue(360).light.brand).toBe("hsl(0 84% 52%)");
-    expect(brandForHue(-10).light.brand).toBe("hsl(350 84% 52%)");
+    expect(brandForHue(360).light.brand).toMatch(/^hsl\(0 /);
+    expect(brandForHue(-10).light.brand).toMatch(/^hsl\(350 /);
   });
 });
 
