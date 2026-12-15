@@ -1223,3 +1223,19 @@ test("the inspect toggle is hidden below lg", async ({ page }) => {
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   await expect(page.getByRole("button", { name: "Inspect and resize" })).toBeHidden();
 });
+
+test("the inspect toggle is absent for coarse pointers at lg", async ({ browser }) => {
+  // A touch context reports a coarse primary pointer even at lg width.
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    hasTouch: true,
+  });
+  const page = await ctx.newPage();
+  const watch = watchBrowser(page);
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  expect(await page.evaluate(() => matchMedia("(pointer: fine)").matches)).toBe(false);
+  await expect(page.getByRole("button", { name: "Inspect and resize" })).toHaveCount(0);
+  expectCleanBrowser(watch);
+  await ctx.close();
+});

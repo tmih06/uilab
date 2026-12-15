@@ -346,6 +346,9 @@ export function ComponentPreview({
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (!finePointer) {
+        return;
+      }
       if (
         !event.altKey ||
         event.ctrlKey ||
@@ -363,7 +366,7 @@ export function ComponentPreview({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [finePointer]);
   const { clearAll: clearInspect } = inspect;
   useEffect(() => {
     const frame = requestAnimationFrame(clearInspect);
@@ -541,14 +544,18 @@ export function ComponentPreview({
           className="absolute start-4 bottom-4 z-20 hidden items-center gap-1.5 lg:flex"
         >
           <FpsMeter />
-          <IconButton
-            icon={Crosshair}
-            label="Inspect and resize"
-            tooltip="Inspect and resize (Alt+I)"
-            aria-pressed={inspectEnabled}
-            variant={inspectEnabled ? "raised" : "quiet"}
-            onClick={() => setInspectEnabled((value) => !value)}
-          />
+          {/* The overlay needs hover + pointer drags, so coarse pointers
+              (touch at lg) get no inert toggle. */}
+          {finePointer && (
+            <IconButton
+              icon={Crosshair}
+              label="Inspect and resize"
+              tooltip="Inspect and resize (Alt+I)"
+              aria-pressed={inspectEnabled}
+              variant={inspectEnabled ? "raised" : "quiet"}
+              onClick={() => setInspectEnabled((value) => !value)}
+            />
+          )}
         </div>
         <div
           role="separator"
