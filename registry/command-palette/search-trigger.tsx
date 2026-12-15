@@ -50,7 +50,7 @@ export type SearchTriggerProps = React.ComponentProps<"button"> & {
    * trigger through `CommandDialog`, which wires it for you.
    */
   shortcut?: string;
-  /** Hide the "Search…" text below the small breakpoint, leaving an icon-only trigger. */
+  /** Hide the "Search…" text below the small breakpoint, leaving an icon-only trigger. Applies below the small viewport width, and inside a narrow `@container` when one wraps the trigger. */
   collapseLabelOnSmall?: boolean;
   /** UI strings, for translating. */
   labels?: Partial<SearchTriggerLabels>;
@@ -58,7 +58,8 @@ export type SearchTriggerProps = React.ComponentProps<"button"> & {
 
 /**
  * Button-styled search field placeholder that opens a command palette. The key
- * chips hide when the surrounding container is narrow.
+ * chips hide below the small viewport breakpoint, and when the surrounding
+ * container is narrow (when there is one), so they never crowd the label out.
  */
 export function SearchTrigger({
   shortcut = "mod+k",
@@ -79,7 +80,7 @@ export function SearchTrigger({
       type={type}
       size="sm"
       empty
-      labelClassName={collapseLabelOnSmall ? "@max-sm:hidden" : undefined}
+      labelClassName={collapseLabelOnSmall ? "max-sm:hidden @max-sm:hidden" : undefined}
       aria-keyshortcuts={shortcut ? ariaKeys(shortcut, onMac) : undefined}
       className={cn("w-auto ps-3 hover:text-foreground", className)}
       icon={
@@ -87,7 +88,11 @@ export function SearchTrigger({
       }
       trailing={
         shortcut && (
-          <KeyCombo keys={shortcut} aria-hidden="true" className="@max-sm:hidden" />
+          <KeyCombo
+            keys={shortcut}
+            aria-hidden="true"
+            className="max-sm:hidden @max-sm:hidden"
+          />
         )
       }
       {...props}
