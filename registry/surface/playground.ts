@@ -1,4 +1,5 @@
 import type { Control, PlaygroundValues } from "@/lib/playground";
+import { jsxAttribute } from "@/lib/playground";
 
 const text = (values: PlaygroundValues, key: string) => {
   const value = values[key];
@@ -27,6 +28,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     description: "In the Layers variant.",
+    variants: ["Layers"],
   },
   {
     key: "showFooter",
@@ -34,6 +36,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     description: "In the Layers variant.",
+    variants: ["Layers"],
   },
 ];
 
@@ -46,12 +49,20 @@ const iconName = (key: string) =>
         ? "Gauge"
         : "";
 
-export const usage = (values: PlaygroundValues) => {
-  const title = text(values, "title") || "Shell";
+export const usage = (values: PlaygroundValues, variant?: string) => {
+  const headers = variant === "Headers";
+  const title = text(values, "title") || (headers ? "Permission requests" : "Shell");
   const subtitle = text(values, "subtitle");
-  const icon = iconName(text(values, "icon"));
+  const icon = iconName(text(values, "icon") || (headers ? "shield" : "brain"));
   const iconProp = icon ? ` icon={${icon}}` : "";
+  if (headers) {
+    return `<Shell>
+  <ShellHeader${iconProp}${jsxAttribute("title", title)}${subtitle ? jsxAttribute("subtitle", subtitle) : ""} />
+  <Panel className="h-14" />
+</Shell>`;
+  }
+  const resolvedSubtitle = subtitle || "Headers and footers sit in its padding";
   const inset = values.showInset === false ? "" : "\n  <Inset>…</Inset>";
   const footer = values.showFooter === false ? "" : "\n  <p>Footer text</p>";
-  return `<Shell>\n  <ShellHeader${iconProp} title="${title}"${subtitle ? ` subtitle="${subtitle}"` : ""} />\n  <Panel>…</Panel>${inset}${footer}\n</Shell>`;
+  return `<Shell>\n  <ShellHeader${iconProp}${jsxAttribute("title", title)}${jsxAttribute("subtitle", resolvedSubtitle)} />\n  <Panel>…</Panel>${inset}${footer}\n</Shell>`;
 };

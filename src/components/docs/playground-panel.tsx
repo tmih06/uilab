@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select-field";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import { scrolling } from "@/lib/recipes";
 import type { Control, PlaygroundValues } from "@/lib/playground";
-import { capitalise } from "@/lib/playground";
+import { capitalise, visibleControls } from "@/lib/playground";
 import { cn } from "@/lib/utils";
 import { languageChoices } from "./preview-language";
 import type { PreviewThemeMode } from "./preview-tools";
@@ -79,7 +79,8 @@ export function PlaygroundPanel({
   snippet,
   onResetAll,
 }: PanelProps) {
-  const groups = groupControls(controls);
+  const visible = visibleControls(controls, variant);
+  const groups = groupControls(visible);
 
   return (
     <>
@@ -118,10 +119,11 @@ export function PlaygroundPanel({
               ))}
             </div>
           ))}
-          {controls.length === 0 && variants.length <= 1 && (
+          {visible.length === 0 && (
             <p className="text-[0.8125rem] text-muted-foreground">
-              This component has no playground controls yet — the preview controls below
-              still apply.
+              {controls.length > 0
+                ? "No prop controls in this variant — the preview controls below still apply."
+                : "This component has no playground controls yet — the preview controls below still apply."}
             </p>
           )}
         </ControlSection>
@@ -159,7 +161,7 @@ export function PlaygroundPanel({
               onValueChange={(next) => onStageBackgroundChange(next)}
             />
           </Setting>
-          <div className="flex flex-col gap-1">
+          <div className="hidden flex-col gap-1 lg:flex">
             <Slider
               label="Stage width"
               value={stageWidth}
@@ -190,7 +192,11 @@ export function PlaygroundPanel({
           <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
           Reset all
         </Button>
-        <CopyButton label="Copy usage" value={snippet} />
+        <CopyButton
+          label="Copy usage"
+          labels={{ copyValue: (label) => label }}
+          value={snippet}
+        />
       </div>
     </>
   );

@@ -67,10 +67,10 @@ export function ComponentPreview({
   const controls = playground?.controls ?? [];
   const [values, setValues] = useState(() => playgroundDefaults(controls));
 
-  let snippet = fallbackSnippet(controls, values);
+  let snippet = fallbackSnippet(controls, values, variant);
   if (playground?.usage) {
     try {
-      snippet = playground.usage(values);
+      snippet = playground.usage(values, variant);
     } catch {
       // A broken snippet builder falls back to the values object.
     }
@@ -149,6 +149,12 @@ export function ComponentPreview({
       event.preventDefault();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       setStageWidth((width) => clampStage(width - 5));
+      event.preventDefault();
+    } else if (event.key === "Home") {
+      setStageWidth(MIN_STAGE);
+      event.preventDefault();
+    } else if (event.key === "End") {
+      setStageWidth(100);
       event.preventDefault();
     }
   };

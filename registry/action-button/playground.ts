@@ -1,4 +1,5 @@
 import type { Control, PlaygroundValues } from "@/lib/playground";
+import { jsxAttribute, jsxChild } from "@/lib/playground";
 
 const text = (values: PlaygroundValues, key: string) => {
   const value = values[key];
@@ -57,7 +58,7 @@ export const usage = (values: PlaygroundValues) => {
   const iconProp = icon ? ` icon={${icon}}` : "";
   const loading = values.loading === true ? " loading" : "";
   const disabled = values.disabled === true ? " disabled" : "";
-  return `<Button variant="${variant}" size="${size}"${iconProp}${loading}${disabled}>
-  ${label}
+  return `<Button${jsxAttribute("variant", variant)}${jsxAttribute("size", size)}${iconProp}${loading}${disabled}>
+  ${jsxChild(label)}
 </Button>`;
 };

@@ -1,4 +1,5 @@
 import type { Control, PlaygroundValues } from "@/lib/playground";
+import { jsxAttribute, jsxChild } from "@/lib/playground";
 
 const text = (values: PlaygroundValues, key: string) => {
   const value = values[key];
@@ -55,7 +56,7 @@ export const usage = (values: PlaygroundValues) => {
   const icon = iconName(text(values, "icon"));
   const iconProp = icon ? ` icon={${icon}}` : "";
   const mono = values.mono === true ? " mono" : "";
-  return `<StatusPill tone="${tone}" size="${size}"${iconProp}${mono}>
-  ${label}
+  return `<StatusPill${jsxAttribute("tone", tone)}${jsxAttribute("size", size)}${iconProp}${mono}>
+  ${jsxChild(label)}
 </StatusPill>`;
 };

@@ -1,4 +1,5 @@
 import type { Control, PlaygroundValues } from "@/lib/playground";
+import { jsxAttribute } from "@/lib/playground";
 
 const text = (values: PlaygroundValues, key: string) => {
   const value = values[key];
@@ -25,19 +26,19 @@ export const controls: ReadonlyArray<Control> = [
   { key: "disabled", label: "Disabled", type: "boolean", default: false },
 ];
 
-export const usage = (values: PlaygroundValues) => {
-  const label = text(values, "label");
-  const placeholder = text(values, "placeholder");
-  const description = text(values, "description");
-  const error = text(values, "error");
+export const usage = (values: PlaygroundValues, variant?: string) => {
+  const states = variant === "States";
+  const label = text(values, "label") || (states ? "API key" : "Agent name");
+  const placeholder = text(values, "placeholder") || (states ? "" : "release-notes");
+  const description =
+    text(values, "description") || (states ? "" : "Shown in traces and approvals.");
+  const error = text(values, "error") || (states ? "That key is too short." : "");
   const disabled = values.disabled === true ? " disabled" : "";
   const props = [
-    label ? `label="${label}"` : "",
-    placeholder ? `placeholder="${placeholder}"` : "",
-    description ? `description="${description}"` : "",
-    error ? `error="${error}"` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return `<TextField${props ? ` ${props}` : ""}${disabled} />`;
+    jsxAttribute("label", label),
+    placeholder ? jsxAttribute("placeholder", placeholder) : "",
+    description ? jsxAttribute("description", description) : "",
+    error ? jsxAttribute("error", error) : "",
+  ].join("");
+  return `<TextField${props}${disabled} />`;
 };
