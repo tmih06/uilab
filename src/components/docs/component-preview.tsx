@@ -323,7 +323,12 @@ export function ComponentPreview({
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
         )}
       >
-        <Panel className={cn(floating, "rounded-[1.375rem] lg:h-full")}>
+        <Panel
+          className={cn(
+            floating,
+            "flex h-full flex-col overflow-hidden rounded-[1.375rem]",
+          )}
+        >
           <PlaygroundPanel
             controls={controls}
             values={values}
