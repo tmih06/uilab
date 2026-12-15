@@ -194,7 +194,7 @@ export function PlaygroundPanel({
 
   return (
     <>
-      <div className="shrink-0 px-4 pt-4 pb-2">
+      <div className="pg-sheet-body shrink-0 px-4 pt-4 pb-2">
         <p className="text-[0.9375rem] font-medium">{name}</p>
       </div>
       <Tabs
@@ -222,7 +222,7 @@ export function PlaygroundPanel({
             and short tabs do not stretch it. The max-height clamp from the
             preview shell turns that into internal scrolling when the
             viewport is too short for the tallest tab. */}
-        <div className="pg-tabpanels grid min-h-0 flex-1">
+        <div className="pg-tabpanels pg-sheet-body grid min-h-0 flex-1">
           {tabs.map((tab, index) => (
             <TabPanel
               key={tab.id}
@@ -414,7 +414,7 @@ export function PlaygroundPanel({
           ))}
         </div>
       </Tabs>
-      <div className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-4">
+      <div className="pg-sheet-body flex shrink-0 items-center gap-2 px-4 pt-2 pb-4">
         <Button variant="raised" onClick={onResetAll}>
           <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
           Reset all
