@@ -242,7 +242,7 @@ export function PlaygroundPanel({
             onClick={onSwitchComponent ?? openCommandMenu}
             aria-haspopup="dialog"
             aria-label="Switch component"
-            className="h-7 min-w-0 flex-1 justify-start gap-1.5 px-1.5 text-[0.9375rem] font-medium"
+            className="h-7 min-w-0 flex-1 justify-start gap-1.5 px-1.5 text-[0.9375rem] font-medium text-foreground"
           >
             <span className="min-w-0 flex-1 truncate text-start">{name}</span>
             <CaretUpDown
