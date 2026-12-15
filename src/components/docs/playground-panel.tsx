@@ -82,6 +82,8 @@ type PanelProps = {
   onResetElement: () => void;
   /** Layout-tweak classes for the Usage tab, empty when there are none. */
   layoutTweaks: string;
+  /** Clears every inspect override (used when inspect is off but tweaks live). */
+  onResetOverrides: () => void;
   onResetAll: () => void;
 };
 
@@ -177,8 +179,12 @@ export function PlaygroundPanel({
   onSizePatch,
   onResetElement,
   layoutTweaks,
+  onResetOverrides,
   onResetAll,
 }: PanelProps) {
+  const overrideCount = layoutTweaks
+    ? layoutTweaks.split("\n").filter((line) => line.trim()).length
+    : 0;
   const visible = visibleControls(controls, variant);
   const groups = controlTabs(visible);
   const tabs = [
@@ -379,6 +385,27 @@ export function PlaygroundPanel({
                     onPatch={onSizePatch}
                     onReset={onResetElement}
                   />
+                ) : layoutTweaks ? (
+                  // Inspect is off (or nothing is selected) but overrides
+                  // stay applied: say so and offer the reset, instead of
+                  // hinting at a hover that cannot select anything.
+                  <div className="flex flex-col items-start gap-2">
+                    <p className="px-1 text-xs text-muted-foreground">
+                      {overrideCount} layout{" "}
+                      {overrideCount === 1 ? "override is" : "overrides are"} still
+                      applied while inspect is off.
+                    </p>
+                    <pre dir="ltr" className={codeBlock}>
+                      {layoutTweaks}
+                    </pre>
+                    <Button
+                      variant="raised"
+                      onClick={onResetOverrides}
+                      className="self-start"
+                    >
+                      Reset overrides
+                    </Button>
+                  </div>
                 ) : (
                   <p className="px-1 text-xs text-muted-foreground">
                     Hover an element in the stage to select it — then drag its edges, or

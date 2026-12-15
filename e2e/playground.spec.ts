@@ -1136,10 +1136,21 @@ test("inspect overlay measures, resizes, pads, walks up and resets", async ({ pa
   await panel.getByRole("tab", { name: "Usage", exact: true }).click();
   await expect(page.locator("#playground pre").last()).toContainText("w-[200px]");
 
-  // Alt+I toggles the overlay off and on.
+  // Alt+I toggles the overlay off and on; overrides stay applied while
+  // off, and the Size tab says so with a reset instead of an empty hint.
   await page.keyboard.press("Alt+i");
   await approve.hover();
   await expect(overlay).toHaveCount(0);
+  await panel.getByRole("tab", { name: "Size", exact: true }).click();
+  await expect(panel.getByText(/still applied while inspect is off/)).toBeVisible();
+  await expect(
+    panel.getByRole("tabpanel", { name: "Size", exact: true }).getByText(/w-\[200px\]!/),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Reset overrides" }).click();
+  await expect
+    .poll(async () => approve.evaluate((el) => el.getAttribute("style") ?? ""))
+    .not.toContain("width");
+  await expect(panel.getByText(/Hover an element in the stage/)).toBeVisible();
   await page.keyboard.press("Alt+i");
   await approve.hover();
   await expect(overlay).toBeVisible();
