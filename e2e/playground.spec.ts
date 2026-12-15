@@ -249,7 +249,7 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
   const panel = page.getByTestId("playground-controls");
 
   await expect(panel.getByText("Action Button")).toBeVisible();
-  for (const name of ["Content", "Look", "State", "Preview", "Theme", "Usage"]) {
+  for (const name of ["Content", "Look", "State", "Preview", "Theme", "Size", "Usage"]) {
     await expect(panel.getByRole("tab", { name, exact: true })).toBeVisible();
   }
   const contentTab = panel.getByRole("tab", { name: "Content", exact: true });
@@ -274,10 +274,15 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
   expect((await panel.boundingBox())?.height).toBe(openHeight);
 
   // Arrow keys move and select; Home/End jump to the first/last tab.
-  // Tab order is groups, Preview, Theme, Usage.
+  // Tab order is groups, Preview, Theme, Size, Usage.
   const usageTab = panel.getByRole("tab", { name: "Usage", exact: true });
   await usageTab.focus();
   await usageTab.press("ArrowLeft");
+  await expect(panel.getByRole("tab", { name: "Size", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await panel.getByRole("tab", { name: "Size", exact: true }).press("ArrowLeft");
   await expect(panel.getByRole("tab", { name: "Theme", exact: true })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -874,7 +879,7 @@ test("landscape phones dock the sheet as a right side panel", async ({ browser }
   const sheetBox = await sheet.boundingBox();
   const demoBox = await page.getByTestId("component-demo").boundingBox();
   expect(sheetBox).toBeTruthy();
-  expect(Math.abs((sheetBox?.width ?? 0) - 312)).toBeLessThanOrEqual(2);
+  expect(Math.abs((sheetBox?.width ?? 0) - 324)).toBeLessThanOrEqual(2);
   expect((sheetBox!.x + sheetBox!.width) / 844).toBeGreaterThan(0.95);
   // The demo ends where the side panel begins (flush, never under it).
   expect(demoBox!.x + demoBox!.width).toBeLessThanOrEqual((sheetBox?.x ?? 9999) + 1);
@@ -940,3 +945,120 @@ for (const viewport of [
     await ctx.close();
   });
 }
+
+test("inspect overlay measures, resizes, pads, walks up and resets", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const demo = page.getByTestId("component-demo");
+  const approve = demo.getByRole("button", { name: "Approve" }).first();
+  const overlay = page.locator('[data-inspect="root"]');
+
+  // Nothing is drawn at rest.
+  await expect(overlay).toHaveCount(0);
+
+  const before = await approve.boundingBox();
+  expect(before).toBeTruthy();
+  await approve.hover();
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toContainText(
+    `${Math.round(before!.width)} × ${Math.round(before!.height)}`,
+  );
+  // The overlay never intercepts the demo's own pointer flow.
+  expect(await overlay.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+
+  // Dragging the east handle grows the button by the dragged amount (4px snap).
+  const east = overlay.locator('[data-inspect-handle="e"]');
+  const eastBox = await east.boundingBox();
+  expect(eastBox).toBeTruthy();
+  await page.mouse.move(eastBox!.x + 4, eastBox!.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(eastBox!.x + 44, eastBox!.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round((await approve.boundingBox())?.width ?? 0))
+    .toBeGreaterThan((before?.width ?? 0) + 30);
+  const grown = await approve.boundingBox();
+  expect(Math.abs((grown?.width ?? 0) - (before?.width ?? 0) - 40)).toBeLessThanOrEqual(
+    4,
+  );
+
+  // Dragging the right padding band grows padding-right by the drag.
+  const padBefore = await approve.evaluate((el) =>
+    Number.parseFloat(getComputedStyle(el).paddingRight),
+  );
+  const zone = overlay.locator('[data-inspect-zone="right"]');
+  const zoneBox = await zone.boundingBox();
+  expect(zoneBox).toBeTruthy();
+  await page.mouse.move(
+    zoneBox!.x + zoneBox!.width / 2,
+    zoneBox!.y + zoneBox!.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    zoneBox!.x + zoneBox!.width / 2 + 8,
+    zoneBox!.y + zoneBox!.height / 2,
+    {
+      steps: 6,
+    },
+  );
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      const now = await approve.evaluate((el) =>
+        Number.parseFloat(getComputedStyle(el).paddingRight),
+      );
+      return now >= padBefore + 6 && now <= padBefore + 10;
+    })
+    .toBe(true);
+
+  // The breadcrumb walks up to the stage root.
+  await overlay.getByRole("button", { name: "Stage", exact: true }).click();
+  const demoBox = await demo.boundingBox();
+  await expect(overlay).toContainText(`${Math.round(demoBox!.width)} ×`);
+
+  // Esc clears the pinned target; hovering the button again and pressing
+  // Esc resets its overrides back to the component's own size.
+  await page.keyboard.press("Escape");
+  await approve.hover();
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(async () => approve.evaluate((el) => el.getAttribute("style") ?? ""))
+    .not.toContain("width");
+  await expect
+    .poll(async () => Math.round((await approve.boundingBox())?.width ?? 0))
+    .toBe(Math.round(before!.width));
+
+  // The Size tab is the numeric twin of the drag handles.
+  await approve.hover();
+  const panel = page.getByTestId("playground-controls");
+  await panel.getByRole("tab", { name: "Size", exact: true }).click();
+  await panel.getByLabel("Width", { exact: true }).fill("200");
+  await expect
+    .poll(async () => Math.round((await approve.boundingBox())?.width ?? 0))
+    .toBeGreaterThanOrEqual(198);
+  await expect
+    .poll(async () => Math.round((await approve.boundingBox())?.width ?? 0))
+    .toBeLessThanOrEqual(202);
+
+  // Overrides surface in Usage as layout-tweak classes.
+  await panel.getByRole("tab", { name: "Usage", exact: true }).click();
+  await expect(page.locator("#playground pre").last()).toContainText("w-[200px]");
+
+  // Alt+I toggles the overlay off and on.
+  await page.keyboard.press("Alt+i");
+  await approve.hover();
+  await expect(overlay).toHaveCount(0);
+  await page.keyboard.press("Alt+i");
+  await approve.hover();
+  await expect(overlay).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
+test("the inspect toggle is hidden below lg", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  await expect(page.getByRole("button", { name: "Inspect and resize" })).toBeHidden();
+});
