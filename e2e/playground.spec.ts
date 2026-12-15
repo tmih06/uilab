@@ -71,14 +71,15 @@ test("theme, language and background come from the Preview controls", async ({
   await page.getByRole("radio", { name: "System", exact: true }).first().click();
   await expect(shell).not.toHaveClass(/dark|light/);
 
+  // The dot board is a layer inside the stage panel, next to the demo.
+  const hasDotBoard = () =>
+    demoArea(page).evaluate(
+      (stage) => stage.parentElement?.parentElement?.querySelector(".dot-board") !== null,
+    );
   await page.getByRole("radio", { name: "Plain", exact: true }).click();
-  await expect(
-    demoArea(page).evaluate((stage) => stage.closest(".dot-board") !== null),
-  ).resolves.toBe(false);
+  await expect(hasDotBoard()).resolves.toBe(false);
   await page.getByRole("radio", { name: "Dots", exact: true }).click();
-  await expect(
-    demoArea(page).evaluate((stage) => stage.closest(".dot-board") !== null),
-  ).resolves.toBe(true);
+  await expect(hasDotBoard()).resolves.toBe(true);
 
   await page.getByRole("radio", { name: "العربية" }).click();
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
@@ -418,7 +419,7 @@ test("a stored collapsed panel and tab apply before first paint, with no flash",
   expectCleanBrowser(watch);
 });
 
-test("panel fields sit on a different fill than the panel in both themes, and the panel hugs the tallest tab", async ({
+test("panel fields sit on a different fill than the canvas in both themes, with no card behind the controls, and the column hugs the tallest tab", async ({
   page,
 }) => {
   const watch = watchBrowser(page);
@@ -434,11 +435,19 @@ test("panel fields sit on a different fill than the panel in both themes, and th
 
   const fills = () =>
     panel.evaluate((root) => {
-      const surface = root.firstElementChild;
+      // The canvas is the stage panel behind the demo.
+      const stagePanel = document.querySelector('[data-testid="component-demo"]')
+        ?.parentElement?.parentElement;
+      const inner = root.firstElementChild;
+      const dots = document.querySelector(".pg-dots-fade");
       const input = root.querySelector('input[type="text"], input:not([type])');
       const select = root.querySelector('[data-slot="select-trigger"]');
       return {
-        panel: surface ? getComputedStyle(surface).backgroundColor : null,
+        canvas: stagePanel ? getComputedStyle(stagePanel).backgroundColor : null,
+        // No card: the controls wrapper itself stays transparent, unshadowed.
+        card: inner ? getComputedStyle(inner).backgroundColor : null,
+        cardShadow: inner ? getComputedStyle(inner).boxShadow : null,
+        dotsMask: dots ? getComputedStyle(dots).maskImage : null,
         input: input ? getComputedStyle(input).backgroundColor : null,
         select: select ? getComputedStyle(select).backgroundColor : null,
       };
@@ -447,15 +456,21 @@ test("panel fields sit on a different fill than the panel in both themes, and th
   // Dark is the prerendered default.
   const dark = await fills();
   expect(dark.input).toBeTruthy();
-  expect(dark.input).not.toBe(dark.panel);
+  expect(dark.input).not.toBe(dark.canvas);
   expect(dark.select).toBeTruthy();
-  expect(dark.select).not.toBe(dark.panel);
+  expect(dark.select).not.toBe(dark.canvas);
+  expect(dark.card).toBe("rgba(0, 0, 0, 0)");
+  expect(dark.cardShadow).toBe("none");
+  // The dot board fades out under the open controls column.
+  expect(dark.dotsMask).toContain("linear-gradient");
 
   await page.getByRole("button", { name: "Toggle color theme" }).first().click();
-  await expect.poll(async () => (await fills()).panel).toBe("rgb(255, 255, 255)");
+  await expect.poll(async () => (await fills()).canvas).toBe("rgb(255, 255, 255)");
   const light = await fills();
-  expect(light.input).not.toBe(light.panel);
-  expect(light.select).not.toBe(light.panel);
+  expect(light.input).not.toBe(light.canvas);
+  expect(light.select).not.toBe(light.canvas);
+  expect(light.card).toBe("rgba(0, 0, 0, 0)");
+  expect(light.cardShadow).toBe("none");
   expectCleanBrowser(watch);
 });
 
