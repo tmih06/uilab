@@ -23,8 +23,6 @@ import { cn } from "@/lib/utils";
 import { languageChoices } from "./preview-language";
 import type { PreviewThemeMode } from "./preview-tools";
 
-export type StageBackground = "dots" | "plain";
-
 type PanelProps = {
   /** The component's display name, shown in the panel header. */
   name: string;
