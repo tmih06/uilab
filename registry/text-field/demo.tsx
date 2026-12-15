@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { SearchField, TextArea, TextField } from "@/components/ui/text-field";
+import type { PlaygroundValues } from "@/lib/playground";
+import { pgBoolean, pgText } from "@/lib/playground";
 
 const copy: Record<
   DemoLocale,
@@ -45,17 +47,31 @@ const copy: Record<
 export default function TextFieldDemo({
   variant,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
   const [query, setQuery] = useState(text.query);
+  const label = pgText(playground, "label", "");
+  const placeholder = pgText(playground, "placeholder", "");
+  const description = pgText(playground, "description", "");
+  const error = pgText(playground, "error", "");
+  const disabled = pgBoolean(playground, "disabled", false);
 
   if (variant === "States") {
     return (
       <div className="flex w-full max-w-sm flex-col gap-4">
-        <TextField label={text.apiKey} defaultValue="sk-live-12" error={text.tooShort} />
+        <TextField
+          label={label || text.apiKey}
+          placeholder={placeholder || undefined}
+          description={description || undefined}
+          defaultValue="sk-live-12"
+          error={error || text.tooShort}
+          disabled={disabled}
+        />
         <TextField label={text.disabled} defaultValue="opus-5.5" disabled />
       </div>
     );
@@ -69,9 +85,11 @@ export default function TextFieldDemo({
         placeholder={text.searchMemories}
       />
       <TextField
-        label={text.agentName}
-        placeholder="release-notes"
-        description={text.agentHint}
+        label={label || text.agentName}
+        placeholder={placeholder || "release-notes"}
+        description={description || text.agentHint}
+        error={error || undefined}
+        disabled={disabled}
       />
       <TextArea label={text.instructions} placeholder={text.instructionsHint} />
     </div>

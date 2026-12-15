@@ -7,6 +7,8 @@ import { ListRow } from "@/components/ui/list-row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { TextField } from "@/components/ui/text-field";
+import type { PlaygroundValues } from "@/lib/playground";
+import { pgBoolean, pgText } from "@/lib/playground";
 import { Field, fieldClasses, FieldTrigger } from "./field";
 
 const copy: Record<
@@ -61,9 +63,11 @@ const glyph = "size-4 shrink-0 text-muted-foreground";
 export default function FieldDemo({
   variant,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
   const search = (
@@ -106,10 +110,23 @@ export default function FieldDemo({
     );
   }
 
+  const mainError = pgText(playground, "error", "");
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <Field label={text.name} description={text.hint}>
-        {(ids) => <input {...ids} className={fieldClasses()} />}
+      <Field
+        label={pgText(playground, "label", "") || text.name}
+        description={pgText(playground, "description", "") || text.hint}
+        error={mainError || undefined}
+      >
+        {(ids) => (
+          <input
+            {...ids}
+            disabled={pgBoolean(playground, "disabled", false)}
+            className={fieldClasses({
+              size: pgText(playground, "size", "md") === "sm" ? "sm" : "md",
+            })}
+          />
+        )}
       </Field>
       <Field label={text.date}>
         {(ids) => (

@@ -2,7 +2,11 @@
 
 import { CheckCircle, Clock, Warning, XCircle } from "@phosphor-icons/react";
 import { HueTag, StatusPill, Tag } from "@/components/ui/status-pill";
+import type { StatusTone } from "@/components/ui/status-pill";
+import type { Icon } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
+import type { PlaygroundValues } from "@/lib/playground";
+import { pgBoolean, pgText } from "@/lib/playground";
 
 const copy: Record<
   DemoLocale,
@@ -39,17 +43,50 @@ const copy: Record<
   },
 };
 
+const specimenIcon = (key: string): Icon | undefined =>
+  key === "check"
+    ? CheckCircle
+    : key === "clock"
+      ? Clock
+      : key === "warning"
+        ? Warning
+        : key === "x"
+          ? XCircle
+          : undefined;
+
+const specimenTone = (key: string): StatusTone =>
+  key === "neutral" || key === "brand" || key === "negative" || key === "warning"
+    ? key
+    : "positive";
+
 export default function StatusPillDemo({
   variant,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
+  // On the detail page a specimen pill shows the playground values; card
+  // thumbnails and the quick view render the demo exactly as before.
+  const specimen = playground && (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <StatusPill
+        tone={specimenTone(pgText(playground, "tone", "positive"))}
+        size={pgText(playground, "size", "md") === "sm" ? "sm" : "md"}
+        icon={specimenIcon(pgText(playground, "icon", "check"))}
+        mono={pgBoolean(playground, "mono", false)}
+      >
+        {pgText(playground, "text", "") || text.done}
+      </StatusPill>
+    </div>
+  );
   if (variant === "Tags") {
     return (
       <div className="flex flex-col items-center gap-3">
+        {specimen}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <HueTag strong seed="reusable">
             #reusable
@@ -74,6 +111,7 @@ export default function StatusPillDemo({
   }
   return (
     <div className="flex flex-col items-center gap-4">
+      {specimen}
       <div className="flex flex-wrap items-center justify-center gap-2">
         <StatusPill>{text.queued}</StatusPill>
         <StatusPill tone="brand">{text.running}</StatusPill>
