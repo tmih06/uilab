@@ -1,15 +1,24 @@
 "use client";
 
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
+import { useState, useSyncExternalStore } from "react";
 import { Button, CopyButton } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
 import { Slider } from "@/components/ui/range-slider";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select-field";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/tab-panels";
 import { TextArea, TextField } from "@/components/ui/text-field";
-import { scrolling } from "@/lib/recipes";
+import {
+  PREVIEW_TAB_ID,
+  USAGE_TAB_ID,
+  capitalise,
+  controlTabs,
+  resolveTabId,
+  visibleControls,
+} from "@/lib/playground";
 import type { Control, PlaygroundValues } from "@/lib/playground";
-import { capitalise, visibleControls } from "@/lib/playground";
+import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { languageChoices } from "./preview-language";
 import type { PreviewThemeMode } from "./preview-tools";
@@ -17,6 +26,8 @@ import type { PreviewThemeMode } from "./preview-tools";
 export type StageBackground = "dots" | "plain";
 
 type PanelProps = {
+  /** The component's display name, shown in the panel header. */
+  name: string;
   /** Per-component prop controls; empty when the component has none yet. */
   controls: ReadonlyArray<Control>;
   values: PlaygroundValues;
@@ -45,12 +56,27 @@ const themeChoices: Array<{ value: PreviewThemeMode; label: string }> = [
 const choices = <T extends string>(values: ReadonlyArray<T>) =>
   values.map((value) => ({ value, label: value }));
 
+const TAB_KEY = "uilab:playground-tab";
+
+/** The stored tab, read once after hydration (SSR renders the first tab). */
+const neverSubscribe = () => () => {};
+const readTabStored = () => {
+  try {
+    return window.localStorage.getItem(TAB_KEY);
+  } catch {
+    return null;
+  }
+};
+
 /**
- * The playground's right-hand panel: the component's own prop controls, the
- * universal preview controls, a live usage snippet and the footer actions.
- * Every control is a registry primitive.
+ * The playground's floating panel: the component's prop controls grouped
+ * into tabs (one per `group`, "Component" by default) next to the universal
+ * Preview and Usage tabs. The panel has a fixed height, so switching tabs
+ * never resizes it; a tab that still overflows scrolls internally on the
+ * thin themed scrollbar. Reset all stays pinned in the footer.
  */
 export function PlaygroundPanel({
+  name,
   controls,
   values,
   onControlChange,
@@ -67,131 +93,178 @@ export function PlaygroundPanel({
   onResetAll,
 }: PanelProps) {
   const visible = visibleControls(controls, variant);
-  const groups = groupControls(visible);
+  const groups = controlTabs(visible);
+  const tabs = [
+    ...groups.map((group) => ({
+      id: group.id,
+      label: group.label,
+      kind: "controls" as const,
+      controls: group.controls,
+    })),
+    { id: PREVIEW_TAB_ID, label: "Preview", kind: "preview" as const },
+    { id: USAGE_TAB_ID, label: "Usage", kind: "usage" as const },
+  ];
+
+  // Server and first client render agree on the first tab; a stored choice
+  // wins after hydration and survives component switches while it exists.
+  const storedTab = useSyncExternalStore(neverSubscribe, readTabStored, () => null);
+  const [tabOverride, setTabOverride] = useState<string | null>(null);
+  const activeTab = resolveTabId(
+    tabOverride ?? storedTab,
+    tabs.map((tab) => tab.id),
+  );
+  const onTabChange = (next: string) => {
+    try {
+      window.localStorage.setItem(TAB_KEY, next);
+    } catch {
+      // Blocked storage keeps the preference for this session only.
+    }
+    setTabOverride(next);
+  };
 
   return (
     <>
-      <div
-        className={cn(
-          scrolling.y,
-          "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4",
-        )}
-      >
-        <ControlSection title="Component">
-          {variants.length > 1 && (
-            <Setting label="Variant">
-              <Segmented
-                label="Variant"
-                options={choices(variants)}
-                value={variant}
-                onValueChange={(next, { keyboard }) => onVariantChange(next, keyboard)}
-                className="h-auto max-w-full flex-wrap rounded-[1.125rem] [&>button]:h-7"
-              />
-            </Setting>
-          )}
-          {groups.map((group) => (
-            <div key={group.name} className="flex flex-col gap-3">
-              {groups.length > 1 && (
-                <h4 className="text-xs font-medium text-muted-foreground">
-                  {group.name}
-                </h4>
-              )}
-              {group.controls.map((control) => (
-                <ControlField
-                  key={control.key}
-                  control={control}
-                  value={values[control.key]}
-                  onChange={(value) => onControlChange(control.key, value)}
-                />
-              ))}
-            </div>
-          ))}
-          {visible.length === 0 && (
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {controls.length > 0
-                ? "No prop controls in this variant — the preview controls below still apply."
-                : "This component has no playground controls yet — the preview controls below still apply."}
-            </p>
-          )}
-        </ControlSection>
-
-        <ControlSection title="Preview">
-          <Setting label="Language">
-            <Segmented
-              label="Language"
-              options={languageChoices}
-              value={languageCode}
-              onValueChange={(next, { keyboard }) => onLanguageChange(next, keyboard)}
-            />
-          </Setting>
-          <Setting label="Theme">
-            <Segmented
-              label="Theme"
-              options={themeChoices}
-              value={themeMode}
-              onValueChange={(next) => onThemeModeChange(next)}
-            />
-          </Setting>
-          <Setting label="Motion">
-            <Segmented
-              label="Motion"
-              options={choices(["System", "Reduced"] as const)}
-              value={reduced ? "Reduced" : "System"}
-              onValueChange={(next) => onMotionChange(next === "Reduced")}
-            />
-          </Setting>
-        </ControlSection>
-
-        <ControlSection title="Usage">
-          <pre
-            dir="ltr"
-            className="overflow-x-auto rounded-xl bg-tint px-3 py-2.5 font-mono text-[0.6875rem] leading-relaxed text-muted-foreground"
-          >
-            {snippet}
-          </pre>
-        </ControlSection>
+      <div className="shrink-0 px-4 pt-4 pb-2">
+        <p className="text-[0.9375rem] font-medium">{name}</p>
       </div>
+      <Tabs
+        value={activeTab}
+        defaultValue={tabs[0].id}
+        onValueChange={onTabChange}
+        variant="pills"
+        className="h-[32rem] min-h-0 flex-col gap-2 lg:h-auto lg:flex-1"
+      >
+        <TabList label="Playground controls" className="mx-4 shrink-0">
+          {tabs.map((tab) => (
+            <Tab key={tab.id} value={tab.id} className="h-7 px-2 text-xs">
+              {tab.label}
+            </Tab>
+          ))}
+        </TabList>
+        <div className="pg-tabpanels flex min-h-0 flex-1 flex-col">
+          {tabs.map((tab, index) => (
+            <TabPanel
+              key={tab.id}
+              value={tab.id}
+              className={cn(scrolling.y, "min-h-0 flex-1 px-4 py-4")}
+            >
+              {tab.kind === "controls" && (
+                <div className="flex flex-col gap-3">
+                  {index === 0 && (
+                    <VariantSetting
+                      variants={variants}
+                      variant={variant}
+                      onVariantChange={onVariantChange}
+                    />
+                  )}
+                  {tab.controls.map((control) => (
+                    <ControlField
+                      key={control.key}
+                      control={control}
+                      value={values[control.key]}
+                      onChange={(value) => onControlChange(control.key, value)}
+                    />
+                  ))}
+                </div>
+              )}
+              {tab.kind === "preview" && (
+                <div className="flex flex-col gap-3">
+                  {groups.length === 0 && (
+                    <>
+                      <VariantSetting
+                        variants={variants}
+                        variant={variant}
+                        onVariantChange={onVariantChange}
+                      />
+                      <p className="px-1 text-[0.8125rem] text-muted-foreground">
+                        {controls.length > 0
+                          ? "No prop controls in this variant."
+                          : "This component has no prop controls yet."}
+                      </p>
+                    </>
+                  )}
+                  <Setting label="Language">
+                    <Segmented
+                      label="Language"
+                      options={languageChoices}
+                      value={languageCode}
+                      onValueChange={(next, { keyboard }) =>
+                        onLanguageChange(next, keyboard)
+                      }
+                    />
+                  </Setting>
+                  <Setting label="Theme">
+                    <Segmented
+                      label="Theme"
+                      options={themeChoices}
+                      value={themeMode}
+                      onValueChange={(next) => onThemeModeChange(next)}
+                    />
+                  </Setting>
+                  <Setting label="Motion">
+                    <Segmented
+                      label="Motion"
+                      options={choices(["System", "Reduced"] as const)}
+                      value={reduced ? "Reduced" : "System"}
+                      onValueChange={(next) => onMotionChange(next === "Reduced")}
+                    />
+                  </Setting>
+                </div>
+              )}
+              {tab.kind === "usage" && (
+                <div className="flex flex-col items-start gap-3">
+                  <pre
+                    dir="ltr"
+                    className={cn(
+                      scrolling.x,
+                      "w-full rounded-xl bg-tint px-3 py-2.5 font-mono text-[0.6875rem] leading-relaxed text-muted-foreground",
+                    )}
+                  >
+                    {snippet}
+                  </pre>
+                  <CopyButton
+                    label="Copy usage"
+                    labels={{ copyValue: (label) => label }}
+                    value={snippet}
+                  />
+                </div>
+              )}
+            </TabPanel>
+          ))}
+        </div>
+      </Tabs>
       <div className="flex shrink-0 items-center gap-2 px-4 pt-2 pb-4">
         <Button variant="raised" onClick={onResetAll}>
           <ArrowCounterClockwise weight="bold" className="size-3.5" aria-hidden="true" />
           Reset all
         </Button>
-        <CopyButton
-          label="Copy usage"
-          labels={{ copyValue: (label) => label }}
-          value={snippet}
-        />
       </div>
     </>
   );
 }
 
-function groupControls(controls: ReadonlyArray<Control>) {
-  const groups: Array<{ name: string; controls: Array<Control> }> = [];
-  for (const control of controls) {
-    const name = control.group ?? "Props";
-    const group = groups.find((candidate) => candidate.name === name);
-    if (group) {
-      group.controls.push(control);
-    } else {
-      groups.push({ name, controls: [control] });
-    }
-  }
-  return groups;
-}
-
-function ControlSection({
-  title,
-  children,
+function VariantSetting({
+  variants,
+  variant,
+  onVariantChange,
 }: {
-  title: string;
-  children: React.ReactNode;
+  variants: ReadonlyArray<string>;
+  variant: string;
+  onVariantChange: (next: string, keyboard: boolean) => void;
 }) {
+  if (variants.length <= 1) {
+    return null;
+  }
   return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <h3 className="px-1 text-xs font-medium text-muted-foreground">{title}</h3>
-      {children}
-    </section>
+    <Setting label="Variant">
+      <Segmented
+        label="Variant"
+        options={choices(variants)}
+        value={variant}
+        onValueChange={(next, { keyboard }) => onVariantChange(next, keyboard)}
+        className="h-auto max-w-full flex-wrap rounded-[1.125rem] [&>button]:h-7"
+      />
+    </Setting>
   );
 }
 

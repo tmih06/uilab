@@ -14,6 +14,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { ThemeToggle } from "@/components/site/theme-toggle";
+import { getEntry } from "@/lib/catalog";
 import { Button } from "@/components/ui/action-button";
 import { Slider } from "@/components/ui/range-slider";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -101,6 +102,13 @@ export function ComponentPreview({
       window.localStorage.setItem(CONTROLS_KEY, next ? "open" : "closed");
     } catch {
       // Blocked storage keeps the preference for this session only.
+    }
+    // Keep the pre-paint dataset (set by the index.html bootstrap) in step,
+    // so the CSS override and React state never disagree.
+    if (next) {
+      delete document.documentElement.dataset.uilabControls;
+    } else {
+      document.documentElement.dataset.uilabControls = "closed";
     }
     setControlsOverride(next);
   };
@@ -226,7 +234,7 @@ export function ComponentPreview({
         <div
           className={cn(
             scrolling.y,
-            "flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
+            "pg-stage-scroll flex min-h-0 min-w-0 flex-1 px-4 py-12 sm:px-10 sm:py-16",
             controlsOpen && "lg:pe-[362px]",
           )}
         >
@@ -254,8 +262,20 @@ export function ComponentPreview({
         <div dir="ltr" className="absolute start-4 bottom-4 z-20 hidden lg:block">
           <FpsMeter />
         </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3">
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full bg-surface-raised px-2 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-3",
+            // Center the dock in the stage area left of the floating panel,
+            // so it never slides under it at narrow lg widths.
+            controlsOpen && "lg:pe-[362px]",
+          )}
+        >
+          <div
+            className={cn(
+              floating,
+              "pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-1 rounded-full bg-surface-raised px-2 py-1.5",
+            )}
+          >
             <div className="hidden lg:block">
               <Slider
                 label="Stage width"
@@ -292,7 +312,7 @@ export function ComponentPreview({
           onPointerDown={startDrag}
           onPointerMove={dragTo}
           onKeyDown={onHandleKey}
-          className="absolute inset-y-0 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center lg:flex"
+          className="pg-stage-handle absolute inset-y-0 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center lg:flex"
         >
           <span className="flex size-6 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_2px_3px_rgba(0,0,0,0.18)]">
             <DotsSixVertical weight="bold" className="size-3.5" aria-hidden="true" />
@@ -305,7 +325,7 @@ export function ComponentPreview({
         aria-label={controlsOpen ? "Hide controls" : "Show controls"}
         onClick={() => setControlsOpen(!controlsOpen)}
         style={pillStyle}
-        className="absolute top-5 z-40 hidden lg:inline-flex"
+        className="pg-controls-toggle absolute top-5 z-40 hidden lg:inline-flex"
       >
         {controlsOpen ? (
           <CaretRight weight="bold" className="size-3.5" aria-hidden="true" />
@@ -317,7 +337,7 @@ export function ComponentPreview({
       <div
         data-testid="playground-controls"
         className={cn(
-          "flex min-h-0 flex-col transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:inset-y-4 lg:end-4 lg:z-30 lg:w-[330px]",
+          "pg-controls-panel flex min-h-0 flex-col transition-[transform,visibility] duration-300 ease-ui-out motion-reduce:transition-none lg:absolute lg:inset-y-4 lg:end-4 lg:z-30 lg:w-[330px]",
           controlsOpen
             ? "lg:visible lg:translate-x-0"
             : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
@@ -330,6 +350,7 @@ export function ComponentPreview({
           )}
         >
           <PlaygroundPanel
+            name={getEntry(slug)?.name ?? slug}
             controls={controls}
             values={values}
             onControlChange={onControlChange}
