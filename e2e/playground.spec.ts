@@ -1103,6 +1103,64 @@ test("inspect overlay measures, resizes, pads, walks up and resets", async ({ pa
   expectCleanBrowser(watch);
 });
 
+test("breadcrumb chips avoid neighbouring content and the size pill", async ({
+  page,
+}) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const input = page.getByRole("textbox", { name: "Agent name" });
+  await input.hover();
+  const overlay = page.locator('[data-inspect="root"]');
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator('[data-inspect="crumbs"]')).toBeVisible();
+
+  // Chips clear the field's own label above and helper text below, and
+  // never sit on the size pill.
+  const overlaps = await page.evaluate(() => {
+    type Box = { top: number; bottom: number; left: number; right: number };
+    const spans = (a: Box | null, b: Box | null) =>
+      !!a &&
+      !!b &&
+      a.left < b.right - 1 &&
+      a.right > b.left + 1 &&
+      a.top < b.bottom - 1 &&
+      a.bottom > b.top + 1;
+    const demo = document.querySelector('[data-testid="component-demo"]');
+    const textbox = demo?.querySelector("input");
+    const helperId = textbox?.getAttribute("aria-describedby")?.split(" ")[0];
+    const pill = [...document.querySelectorAll('[data-inspect="root"] span')].find((el) =>
+      /^\d+ × \d+$/.test(el.textContent ?? ""),
+    );
+    const [crumbBox, labelBox, helperBox, pillBox] = [
+      document.querySelector('[data-inspect="crumbs"]'),
+      demo?.querySelector("label"),
+      helperId ? demo?.querySelector(`#${CSS.escape(helperId)}`) : null,
+      pill ?? null,
+    ].map((el) => {
+      if (!el) {
+        return null;
+      }
+      const box = el.getBoundingClientRect();
+      return { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
+    });
+    return {
+      label: spans(crumbBox, labelBox),
+      helper: spans(crumbBox, helperBox),
+      pill: spans(crumbBox, pillBox),
+      pillHelper: spans(pillBox, helperBox),
+    };
+  });
+  expect(overlaps).toEqual({
+    label: false,
+    helper: false,
+    pill: false,
+    pillHelper: false,
+  });
+  expectCleanBrowser(watch);
+});
+
 test("the inspect toggle is hidden below lg", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await gotoPage(page, "/components/field", { waitUntil: "domcontentloaded" });
