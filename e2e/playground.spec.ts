@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+/** The usage snippet block; the theme-tokens block follows it in the tab. */
+const usageSnippet = (page: Page) => page.locator("#playground pre").first();
 import {
   demoArea,
   expectCleanBrowser,
@@ -24,7 +28,7 @@ test("prop controls update the demo in place, and Reset all restores it", async 
   await expect(demoArea(page).getByText("Playground name")).toBeVisible();
 
   await panel.getByRole("tab", { name: "Usage", exact: true }).click();
-  await expect(page.locator("#playground pre")).toContainText('label="Playground name"');
+  await expect(usageSnippet(page)).toContainText('label="Playground name"');
 
   await panel.getByRole("tab", { name: "State", exact: true }).click();
   await panel.getByRole("switch", { name: "Disabled" }).click();
@@ -64,6 +68,11 @@ test("theme and language come from the Preview controls", async ({ page }) => {
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
 
   const shell = page.locator("#playground > div");
+  // stat-grid has no prop groups, so Theme is the default tab now.
+  await page
+    .getByTestId("playground-controls")
+    .getByRole("tab", { name: "Preview", exact: true })
+    .click();
   await page.getByRole("radio", { name: "Dark", exact: true }).click();
   await expect(shell).toHaveClass(/dark/);
   await page.getByRole("radio", { name: "System", exact: true }).first().click();
@@ -240,7 +249,7 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
   const panel = page.getByTestId("playground-controls");
 
   await expect(panel.getByText("Action Button")).toBeVisible();
-  for (const name of ["Content", "Style", "State", "Preview", "Usage"]) {
+  for (const name of ["Content", "Style", "State", "Preview", "Theme", "Usage"]) {
     await expect(panel.getByRole("tab", { name, exact: true })).toBeVisible();
   }
   const contentTab = panel.getByRole("tab", { name: "Content", exact: true });
@@ -251,7 +260,7 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
 
   // The Usage tab carries the snippet and its copy button.
   await panel.getByRole("tab", { name: "Usage", exact: true }).click();
-  await expect(page.locator("#playground pre")).toContainText("<Button");
+  await expect(usageSnippet(page)).toContainText("<Button");
   await expect(panel.getByRole("button", { name: "Copy usage" })).toBeVisible();
   // Reset all stays pinned in the footer on every tab.
   await expect(panel.getByRole("button", { name: "Reset all" })).toBeVisible();
@@ -265,9 +274,15 @@ test("tabs group the controls, keep a fixed panel height, and remember the choic
   expect((await panel.boundingBox())?.height).toBe(openHeight);
 
   // Arrow keys move and select; Home/End jump to the first/last tab.
+  // Tab order is groups, Preview, Theme, Usage.
   const usageTab = panel.getByRole("tab", { name: "Usage", exact: true });
   await usageTab.focus();
   await usageTab.press("ArrowLeft");
+  await expect(panel.getByRole("tab", { name: "Theme", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await panel.getByRole("tab", { name: "Theme", exact: true }).press("ArrowLeft");
   await expect(panel.getByRole("tab", { name: "Preview", exact: true })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -401,7 +416,7 @@ test("a stored collapsed panel and tab apply before first paint, with no flash",
     "aria-selected",
     "true",
   );
-  await expect(page.locator("#playground pre")).toBeVisible();
+  await expect(usageSnippet(page)).toBeVisible();
   expectCleanBrowser(watch);
 });
 
@@ -414,9 +429,10 @@ test("panel fields sit on a different fill than the canvas in both themes, with 
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
   const panel = page.getByTestId("playground-controls");
 
-  // Trimmed to the tallest tab, well short of the full section height.
+  // Trimmed to the tallest tab (Theme/Usage now), still inside the
+  // first section at this height (its bottom is asserted elsewhere).
   const box = await panel.boundingBox();
-  expect(box?.height ?? 9999).toBeLessThan(500);
+  expect(box?.height ?? 9999).toBeLessThan(620);
   expect(box?.height ?? 0).toBeGreaterThan(300);
 
   const fills = () =>
@@ -460,6 +476,122 @@ test("panel fields sit on a different fill than the canvas in both themes, with 
   expectCleanBrowser(watch);
 });
 
+test("style choices tune the demo stage only, persist, and reset", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 1270, height: 715 });
+  await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const panel = page.getByTestId("playground-controls");
+
+  const stage = () =>
+    page.evaluate(() => {
+      const demo = document.querySelector('[data-testid="component-demo"]');
+      const card = demo?.querySelector('[class*="rounded-2xl"]');
+      const controls = document.querySelector('[data-testid="playground-controls"]');
+      const heading = controls?.querySelector("p");
+      return {
+        radius: card ? getComputedStyle(card).borderRadius : null,
+        font: demo?.firstElementChild
+          ? getComputedStyle(demo.firstElementChild).fontFamily
+          : null,
+        brand: demo ? getComputedStyle(demo).getPropertyValue("--brand").trim() : null,
+        panelBrand: controls
+          ? getComputedStyle(controls).getPropertyValue("--brand").trim()
+          : null,
+        panelFont: heading ? getComputedStyle(heading).fontFamily : null,
+        zoom: demo ? getComputedStyle(demo).getPropertyValue("zoom") : null,
+      };
+    });
+
+  // Defaults reproduce the site tokens on the demo.
+  const initial = await stage();
+  expect(initial.radius).toBe("16px");
+  expect(initial.font).toContain("Geist Variable");
+
+  await panel.getByRole("tab", { name: "Theme", exact: true }).click();
+
+  // Square corners: the 2xl radius follows --radius down to 8px.
+  const radiusSlider = panel.getByRole("slider", { name: "Corner radius" });
+  await radiusSlider.focus();
+  await radiusSlider.press("Home");
+  await expect.poll(async () => (await stage()).radius).toBe("8px");
+
+  // Serif reaches the demo text only, not the panel beside it.
+  await panel.getByRole("radio", { name: "Serif", exact: true }).click();
+  await expect.poll(async () => (await stage()).font).toContain("Georgia");
+  expect((await stage()).panelFont).not.toContain("Georgia");
+
+  // A brand preset reaches the demo's --brand, never the panel's.
+  // (Chrome serializes the computed custom property as rgb(), so compare
+  // against the values captured before the click.)
+  await panel.getByRole("radio", { name: "Green", exact: true }).click();
+  await expect.poll(async () => (await stage()).brand).not.toBe(initial.brand);
+  expect((await stage()).panelBrand).toBe(initial.panelBrand);
+
+  // Text size scales the demo (zoom), not the panel.
+  const textSlider = panel.getByRole("slider", { name: "Text size" });
+  await textSlider.focus();
+  await textSlider.press("End");
+  await expect.poll(async () => (await stage()).zoom).toBe("1.25");
+
+  // The choice persists across reloads (applied before paint too).
+  expect(
+    await page.evaluate(() => localStorage.getItem("uilab:playground-style")),
+  ).toContain('"radius":0');
+  await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
+  await expect.poll(async () => (await stage()).radius).toBe("8px");
+  await expect.poll(async () => (await stage()).font).toContain("Georgia");
+
+  // Reset style restores the site defaults on the demo.
+  await panel.getByRole("tab", { name: "Theme", exact: true }).click();
+  await panel.getByRole("button", { name: "Reset style" }).click();
+  await expect.poll(async () => (await stage()).radius).toBe("16px");
+  expect((await stage()).font).toContain("Geist Variable");
+
+  // Reset all covers the style too.
+  const radiusAgain = panel.getByRole("slider", { name: "Corner radius" });
+  await radiusAgain.focus();
+  await radiusAgain.press("End");
+  await expect.poll(async () => (await stage()).radius).toBe("32px");
+  await panel.getByRole("button", { name: "Reset all" }).click();
+  await expect.poll(async () => (await stage()).radius).toBe("16px");
+
+  // The Usage tab carries the token block for the current style.
+  await panel.getByRole("tab", { name: "Usage", exact: true }).click();
+  await expect(page.locator("#playground pre").last()).toContainText("--radius:");
+  await expect(page.locator("#playground pre").last()).toContainText("--brand:");
+  await expect(panel.getByRole("button", { name: "Copy theme tokens" })).toBeVisible();
+  expectCleanBrowser(watch);
+});
+
+test("the tab bar stays on one row at desktop, narrow lg and 360px", async ({ page }) => {
+  const watch = watchBrowser(page);
+  for (const viewport of [
+    { width: 1270, height: 715 },
+    { width: 1024, height: 768 },
+    { width: 360, height: 740 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await gotoPage(page, "/components/action-button", { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+    const panel = page.getByTestId("playground-controls");
+    const layout = await panel.evaluate((root) => {
+      const tabs = [...root.querySelectorAll('[role="tab"]')];
+      const tops = tabs.map((tab) => Math.round(tab.getBoundingClientRect().top));
+      const list = root.querySelector('[role="tablist"]');
+      return {
+        oneRow: tops.every((top) => top === tops[0]),
+        listOverflow: list ? list.scrollWidth - list.clientWidth : 9999,
+      };
+    });
+    expect(layout.oneRow, `${viewport.width}px tabs on one row`).toBe(true);
+    expect(layout.listOverflow, `${viewport.width}px tab list fits`).toBeLessThanOrEqual(
+      1,
+    );
+  }
+  expectCleanBrowser(watch);
+});
+
 test("at 360px the stage stacks above the controls with no sideways scroll", async ({
   page,
 }) => {
@@ -493,7 +625,7 @@ test("at 360px the stage stacks above the controls with no sideways scroll", asy
   });
   expect(tabsFit).toBe(true);
   await panel.getByRole("tab", { name: "Usage", exact: true }).click();
-  await expect(page.locator("#playground pre")).toBeVisible();
+  await expect(usageSnippet(page)).toBeVisible();
 });
 
 test("at 360px the controls sit on the inset step and fields read against it in both themes", async ({
