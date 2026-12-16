@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
+import type { eventWithTime, Replayer } from "rrweb";
 import { Demo } from "@/components/docs/demo";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { useDarkTheme } from "@/lib/use-dark-theme";
@@ -26,12 +27,13 @@ declare global {
   interface Window {
     __uilabThumbnails?: Record<
       string,
-      Partial<Record<"dark" | "light", { video: string; poster: string }>>
+      { events: string; scale: number; cx: number; cy: number }
     >;
   }
 }
 
 const queue = new Set<() => void>();
+const cheapTasks = new WeakSet<() => void>();
 let flushing = false;
 
 /** How long the page must hold still before demos start or stop. */
@@ -49,7 +51,10 @@ if (typeof window !== "undefined") {
 
 // Starting or stopping a demo takes far longer than a frame, so none happens
 // while the page scrolls. At rest they go one per macrotask, so input stays live.
-function enqueue(task: () => void) {
+function enqueue(task: () => void, cheap = false) {
+  if (cheap) {
+    cheapTasks.add(task);
+  }
   queue.add(task);
   if (flushing) {
     return;
@@ -61,13 +66,26 @@ function enqueue(task: () => void) {
       setTimeout(drain, moving);
       return;
     }
-    const next = queue.values().next().value;
-    if (!next) {
+    // Removing a player is cheap and, during a fast jump, there are far more
+    // removals than arrivals. Do all of those first so offscreen iframes do not
+    // keep animating behind a long queue of new cards.
+    let expensive: (() => void) | undefined;
+    for (const task of queue) {
+      if (cheapTasks.has(task)) {
+        queue.delete(task);
+        task();
+      } else if (!expensive) {
+        expensive = task;
+      }
+    }
+    if (expensive) {
+      queue.delete(expensive);
+      expensive();
+    }
+    if (queue.size === 0) {
       flushing = false;
       return;
     }
-    queue.delete(next);
-    next();
     setTimeout(drain, 32);
   };
   setTimeout(drain, 32);
@@ -236,10 +254,13 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
   }, []);
 
   const live = near && !away && !previewOpen && !reduced;
-  const wantPlay = live && !held;
+  const bakeControlled =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("bake");
+  const wantPlay = live && !held && !bakeControlled;
 
   // The demo mounts with `autoplay` on, so the run only has to be started.
-  const { begin, forget, playing } = walk;
+  const { begin, forget, playing, play } = walk;
   useEffect(() => {
     if (wantPlay) {
       begin();
@@ -247,6 +268,20 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
       forget();
     }
   }, [wantPlay, begin, forget]);
+
+  // The baking harness starts the walkthrough itself, after the DOM recorder is ready.
+  useEffect(() => {
+    if (!bakeControlled) {
+      return;
+    }
+    const start = () => play();
+    document.documentElement.dataset.uilabBakeReady = "";
+    window.addEventListener("uilab-bake-play", start);
+    return () => {
+      delete document.documentElement.dataset.uilabBakeReady;
+      window.removeEventListener("uilab-bake-play", start);
+    };
+  }, [bakeControlled, play]);
 
   // Then it rests on its last frame, and goes round again.
   useEffect(() => {
@@ -356,7 +391,7 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
                   key={`demo-${cycle}-${wantPlay}`}
                   slug={slug}
                   variant={variant}
-                  autoplay={wantPlay}
+                  autoplay={walk.autoplay}
                   fallback={picture}
                 />
               </AnimatePresence>
@@ -375,12 +410,107 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
   );
 }
 
-/** The baked card playback: no component code, just a poster or a looping video. */
+const PLAYBACK_WIDTH = 640;
+const PLAYBACK_HEIGHT = 400;
+
+type SerializedPlaybackNode = {
+  tagName?: string;
+  attributes?: Record<string, string>;
+  childNodes?: Array<SerializedPlaybackNode>;
+};
+
+const PLAYBACK_CACHE_LIMIT = 24;
+const playbackEvents = new Map<string, Promise<Array<eventWithTime>>>();
+
+const isPlaybackEvent = (value: unknown): value is eventWithTime =>
+  typeof value === "object" &&
+  value !== null &&
+  "type" in value &&
+  "timestamp" in value &&
+  typeof value.type === "number" &&
+  typeof value.timestamp === "number";
+
+function loadPlaybackEvents(url: string) {
+  const cached = playbackEvents.get(url);
+  if (cached) {
+    // Refresh the entry: parsed event trees are large, so only the most recent
+    // few screens of them stay in memory.
+    playbackEvents.delete(url);
+    playbackEvents.set(url, cached);
+    return cached;
+  }
+  const events = fetch(url)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`playback events missing: ${response.status}`);
+      }
+      return response.text().then((text) => {
+        const stylesheet = document
+          .querySelector<HTMLLinkElement>('link[rel="stylesheet"]')
+          ?.getAttribute("href");
+        const value: unknown = JSON.parse(
+          stylesheet ? text.replaceAll("/__uilab-playback.css", stylesheet) : text,
+        );
+        if (!Array.isArray(value) || !value.every(isPlaybackEvent)) {
+          throw new Error("playback events are not an event array");
+        }
+        return value;
+      });
+    })
+    .catch((error: unknown) => {
+      playbackEvents.delete(url);
+      throw error;
+    });
+  playbackEvents.set(url, events);
+  const oldest = playbackEvents.keys().next().value;
+  if (playbackEvents.size > PLAYBACK_CACHE_LIMIT && oldest) {
+    playbackEvents.delete(oldest);
+  }
+  return events;
+}
+
+const isFullSnapshot = (
+  event: eventWithTime | undefined,
+): event is eventWithTime & { data: { node: SerializedPlaybackNode } } =>
+  !!event && (event.type as number) === 2 && typeof event.data === "object";
+
+/** The same DOM stream rethemes because the components are colored by CSS variables. */
+function themedPlayback(events: Array<eventWithTime>, dark: boolean) {
+  const copy = structuredClone(events);
+  const full = copy.find(isFullSnapshot);
+  const visit = (node: SerializedPlaybackNode) => {
+    if (node.tagName === "html" && node.attributes) {
+      const classes = new Set(
+        (node.attributes.class ?? "")
+          .split(/\s+/)
+          .filter((part) => part && part !== "dark" && part !== "light"),
+      );
+      classes.add(dark ? "dark" : "light");
+      node.attributes.class = [...classes].join(" ");
+    }
+    node.childNodes?.forEach(visit);
+  };
+  if (full) {
+    visit(full.data.node);
+  }
+  return copy;
+}
+
+/**
+ * The baked card playback: no component code or video decoding, just the
+ * recorded DOM stream replaying inside an inert iframe. The prerendered snapshot
+ * underneath gives the card its first paint and its reduced-motion state.
+ */
 function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const playerRoot = useRef<HTMLDivElement>(null);
+  const player = useRef<Replayer | null>(null);
   const [near, setNear] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [snapshot, setSnapshot] = useState<string | null>();
+  const [frameScale, setFrameScale] = useState(0);
+  const [playbackReady, setPlaybackReady] = useState(false);
   const reduced = useReducedMotionPreference();
   const dark = useDarkTheme();
   const previewOpen = useSyncExternalStore(
@@ -394,10 +524,7 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
     if (!frame) {
       return;
     }
-    const mount = () => {
-      setNear(true);
-      setUnlocked(true);
-    };
+    const mount = () => setNear(true);
     const unmount = () => setNear(false);
     const observer = new IntersectionObserver(
       (entries) => {
@@ -406,10 +533,12 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
           enqueue(mount);
         } else {
           queue.delete(mount);
-          enqueue(unmount);
+          enqueue(unmount, true);
         }
       },
-      { rootMargin: "200px" },
+      // Playback starts only at the edge of the viewport. Starting rows far
+      // ahead costs renderer time in every offscreen iframe.
+      { rootMargin: "0px" },
     );
     observer.observe(frame);
     return () => {
@@ -419,13 +548,106 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
     };
   }, []);
 
-  const theme = dark ? "dark" : "light";
-  const media =
-    typeof window === "undefined" ? undefined : window.__uilabThumbnails?.[slug]?.[theme];
-  const poster = media?.poster ?? `/thumbnails/${slug}.${theme}.webp`;
-  const video = media?.video ?? `/thumbnails/${slug}.${theme}.mp4`;
-  const active = near && !reduced && !previewOpen && !failed;
+  useEffect(() => {
+    // Assets are small enough to fetch a little ahead, even though playback
+    // itself waits for the viewport. Observe the card because content-visibility
+    // can hide the frame inside it from intersection measurements.
+    const card = ref.current?.closest("li");
+    if (!card) {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setUnlocked(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
 
+  useIsomorphicLayoutEffect(() => {
+    const frame = ref.current;
+    if (!frame) {
+      return;
+    }
+    const measure = () => setFrameScale(frame.clientWidth / PLAYBACK_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if ((eager || unlocked) && snapshot === undefined) {
+      void loadSnapshot(slug).then(setSnapshot);
+    }
+  }, [eager, unlocked, slug, snapshot]);
+
+  const media =
+    typeof window === "undefined" ? undefined : window.__uilabThumbnails?.[slug];
+  const eventsUrl = media?.events ?? `/thumbnails/${slug}.events.json`;
+  const fit = media ?? { events: eventsUrl, scale: 0.6, cx: 400, cy: 200 };
+  const active = near && !reduced && !previewOpen && !failed && frameScale > 0;
+
+  useEffect(() => {
+    const root = playerRoot.current;
+    if (!active || !root) {
+      return;
+    }
+    let cancelled = false;
+    let restart = 0;
+    setPlaybackReady(false);
+
+    void (async () => {
+      try {
+        const [{ Replayer: RrwebReplayer }, events] = await Promise.all([
+          import("rrweb"),
+          loadPlaybackEvents(eventsUrl),
+        ]);
+        if (cancelled || !playerRoot.current) {
+          return;
+        }
+        const replayer = new RrwebReplayer(themedPlayback(events, dark), {
+          root: playerRoot.current,
+          speed: 1,
+          skipInactive: false,
+          mouseTail: false,
+          showWarning: false,
+          showDebug: false,
+          triggerFocus: true,
+          UNSAFE_replayCanvas: true,
+        });
+        if (cancelled) {
+          replayer.destroy();
+          return;
+        }
+        player.current = replayer;
+        replayer.on("finish", () => {
+          restart = window.setTimeout(() => replayer.play(0), REST_BETWEEN);
+        });
+        replayer.play();
+        setPlaybackReady(true);
+      } catch {
+        if (!cancelled) {
+          setFailed(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(restart);
+      player.current?.destroy();
+      player.current = null;
+      setPlaybackReady(false);
+    };
+  }, [active, eventsUrl, dark]);
+
+  const scale = frameScale || 1;
   return (
     <div
       ref={ref}
@@ -434,32 +656,37 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
       data-entrance="off"
       className="pointer-events-none relative h-full w-full overflow-hidden select-none [content-visibility:auto]"
     >
-      {active ? (
-        <video
-          key={theme}
-          data-baked-video=""
-          className="absolute inset-0 h-full w-full object-cover"
-          src={video}
-          poster={poster}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          onError={() => setFailed(true)}
+      <div
+        className="absolute top-0 left-0 origin-top-left"
+        style={{
+          width: PLAYBACK_WIDTH,
+          height: PLAYBACK_HEIGHT,
+          transform: `scale(${scale})`,
+        }}
+      >
+        {snapshot && !playbackReady && (
+          <div
+            data-baked-picture=""
+            className="absolute top-1/2 left-1/2 flex justify-center px-4"
+            style={{
+              width: THUMBNAIL_STAGE,
+              transformOrigin: "0 0",
+              transform: `translate(${-fit.cx * fit.scale}px, ${-fit.cy * fit.scale}px) scale(${fit.scale})`,
+            }}
+          >
+            <div
+              data-picture=""
+              className="contents [&_*]:animate-none!"
+              dangerouslySetInnerHTML={{ __html: snapshot }}
+            />
+          </div>
+        )}
+        <div
+          ref={playerRoot}
+          data-baked-playback=""
+          className="absolute inset-0 overflow-hidden [&_.replayer-mouse]:hidden"
         />
-      ) : (
-        <img
-          key={theme}
-          data-baked-poster=""
-          className="absolute inset-0 h-full w-full object-cover"
-          src={eager || unlocked ? poster : undefined}
-          data-src={poster}
-          alt=""
-          loading={near ? "eager" : "lazy"}
-          decoding="async"
-        />
-      )}
+      </div>
     </div>
   );
 }
@@ -480,7 +707,7 @@ export function ComponentThumbnail({
 }) {
   const params = query();
   // The bake harness records production pages with live demos. Development keeps
-  // them live too because its videos belong to the last production build.
+  // them live too because baked playbacks belong to the last production build.
   const live =
     params.get("bake") === slug || (import.meta.env.DEV && !params.has("baked"));
   return live ? (

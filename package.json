@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "bun run registry:build && vp build && vp build --ssr src/entry-server.tsx --outDir dist-server && bun scripts/prerender.mts && bun scripts/bake-thumbnails.mts && bun scripts/static-headers.mts",
-    "build:e2e": "bun run registry:build && vp build && vp build --ssr src/entry-server.tsx --outDir dist-server && bun scripts/prerender.mts --profile=e2e && BAKE_MAX_MS=1200 bun scripts/bake-thumbnails.mts && bun scripts/static-headers.mts",
+    "build:e2e": "bun run registry:build && vp build && vp build --ssr src/entry-server.tsx --outDir dist-server && bun scripts/prerender.mts --profile=e2e && bun scripts/bake-thumbnails.mts && bun scripts/static-headers.mts",
     "start": "vp preview",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
@@ -35,6 +35,7 @@
     "motion": "14.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "rrweb": "2.4.0",
     "shiki": "4.6.0",
     "tailwind-merge": "3.7.1",
     "torph": "0.2.0"
@@ -51,7 +52,6 @@
     "@vitejs/plugin-react": "6.3.0",
     "agentation": "3.1.2",
     "cf": "1.1.0",
-    "ffmpeg-static": "5.3.0",
     "satori": "0.63.2",
     "shadcn": "4.23.1",
     "tailwindcss": "4.3.5",

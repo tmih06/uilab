@@ -18,7 +18,8 @@ export function ComponentCard({
   fresh?: boolean;
   eager?: boolean;
 }) {
-  // Pointing at a card fetches what its preview will need.
+  // Moving the pointer onto a card fetches what its preview will need. Enter
+  // alone also fires when scrolling carries a card under a stationary pointer.
   const preload = () => {
     preloadQuickView();
     void loadDemo(entry.slug)?.catch(() => undefined);
@@ -43,7 +44,7 @@ export function ComponentCard({
             e.preventDefault();
           }
         }}
-        onPointerEnter={preload}
+        onPointerMove={preload}
         onFocus={preload}
         className={cn(
           shellFrame,
