@@ -1,6 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
+import { pgBoolean, pgNumber, pgText } from "@/lib/playground";
+import type { PlaygroundValues } from "@/lib/playground";
 import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
 import { ConfirmationCard } from "./confirmation-card";
 import type { ConfirmationItem, ConfirmationStatus } from "./confirmation-card";
@@ -86,24 +88,32 @@ export default function ConfirmationCardDemo(props: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
-  if (props.variant === "Skeleton") {
+  if (props.variant === "Skeleton" || pgBoolean(props.playground, "loading", false)) {
     return <ConfirmationCardSkeletonDemo {...props} />;
   }
   return <ConfirmationCardLiveDemo {...props} />;
 }
 
-function ConfirmationCardSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+function ConfirmationCardSkeletonDemo({
+  locale = "en",
+  playground,
+}: {
+  locale?: DemoLocale;
+  playground?: PlaygroundValues;
+}) {
   const text = copy[locale];
+  const count = Math.min(4, Math.max(1, pgNumber(playground, "itemCount", 4)));
   return (
     <ConfirmationCard
       data={null}
       loading
-      skeleton={{ count: 4 }}
+      skeleton={{ count }}
       onEdit={() => {}}
       onCancel={() => {}}
       onConfirm={() => {}}
-      confirmLabel={text.confirm}
+      confirmLabel={pgText(playground, "confirmLabel", "") || text.confirm}
     />
   );
 }
@@ -112,17 +122,27 @@ function ConfirmationCardLiveDemo({
   variant,
   autoplay = true,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
   const items = itemsFor(text);
   const done = variant === "Done";
+  const statusControl = pgText(playground, "status", "auto");
+  const pinnedStatus: ConfirmationStatus | null =
+    statusControl === "review" ||
+    statusControl === "confirming" ||
+    statusControl === "done"
+      ? statusControl
+      : null;
+
   const { state, setState } = useMockRun<State>(
     { items, status: done ? "done" : "review" },
-    done
+    done || pinnedStatus !== null
       ? []
       : [
           wait(1500),
@@ -143,21 +163,36 @@ function ConfirmationCardLiveDemo({
     { autoplay },
   );
 
+  const count = Math.min(4, Math.max(1, pgNumber(playground, "itemCount", 4)));
+  const editable = pgBoolean(playground, "editable", true);
+  const showFees = pgBoolean(playground, "showFees", true);
+  const showWarning = pgBoolean(playground, "showWarning", true);
+  const currency = pgText(playground, "currency", "USD");
+
+  const visibleItems = state.items.slice(0, count).map((item) => ({
+    ...item,
+    editable: editable ? item.editable : false,
+    removable: editable ? item.removable : false,
+  }));
+
   return (
     <ConfirmationCard
       data={{
-        title: text.title,
-        subtitle: text.subtitle,
-        items: state.items,
-        fees: [
-          { label: text.fees[0], amount: 48 },
-          { label: text.fees[1], amount: 36 },
-        ],
-        warnings: [text.warning],
+        title: pgText(playground, "title", "") || text.title,
+        subtitle: pgText(playground, "subtitle", "") || text.subtitle,
+        items: visibleItems,
+        fees: showFees
+          ? [
+              { label: text.fees[0], amount: 48 },
+              { label: text.fees[1], amount: 36 },
+            ]
+          : undefined,
+        warnings: showWarning ? [text.warning] : undefined,
         reference: "BK-48213",
         doneAt: text.doneAt,
       }}
-      status={state.status}
+      currency={currency}
+      status={pinnedStatus ?? state.status}
       onItemsChange={(next) => setState((s) => ({ ...s, items: next }))}
       onConfirm={() => {
         setState((s) => ({ ...s, status: "confirming" }));
@@ -166,7 +201,7 @@ function ConfirmationCardLiveDemo({
       onEdit={() => {}}
       onCancel={() => setState({ items, status: "review" })}
       onUndo={() => setState((s) => ({ ...s, status: "review" }))}
-      confirmLabel={text.confirm}
+      confirmLabel={pgText(playground, "confirmLabel", "") || text.confirm}
       doneLabel={text.done}
     />
   );

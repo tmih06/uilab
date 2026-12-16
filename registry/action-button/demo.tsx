@@ -102,29 +102,47 @@ export default function ActionButtonDemo({
   playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
+  const fullWidth = pgBoolean(playground, "fullWidth", false);
+  const showGallery = pgBoolean(playground, "showGallery", true);
+  const iconWeight =
+    pgText(playground, "iconWeight", "fill") === "bold" ? "bold" : "fill";
   // On the detail page a specimen row shows the playground values; card
   // thumbnails and the quick view render the demo exactly as before.
   const specimen = playground && (
-    <div className="flex flex-wrap items-center justify-center gap-2">
+    <div
+      className={
+        fullWidth
+          ? "flex w-full min-w-[220px] flex-col items-stretch gap-2"
+          : "flex flex-wrap items-center justify-center gap-2"
+      }
+    >
       <Button
         variant={specimenVariant(pgText(playground, "variant", "primary"))}
         size={specimenSize(pgText(playground, "size", "sm"))}
         icon={specimenIcon(pgText(playground, "icon", "none"))}
+        iconWeight={iconWeight}
         loading={pgBoolean(playground, "loading", false)}
         disabled={pgBoolean(playground, "disabled", false)}
+        className={fullWidth ? "w-full" : undefined}
       >
         {pgText(playground, "label", "") || text.approve}
       </Button>
-      <IconButton
-        icon={specimenIcon(pgText(playground, "icon", "none")) ?? Check}
-        label={pgText(playground, "label", "") || text.approve}
-        variant={specimenVariant(pgText(playground, "variant", "primary"))}
-        size={specimenSize(pgText(playground, "size", "sm"))}
-        loading={pgBoolean(playground, "loading", false)}
-        disabled={pgBoolean(playground, "disabled", false)}
-      />
+      {!fullWidth && (
+        <IconButton
+          icon={specimenIcon(pgText(playground, "icon", "none")) ?? Check}
+          iconWeight={iconWeight}
+          label={pgText(playground, "label", "") || text.approve}
+          variant={specimenVariant(pgText(playground, "variant", "primary"))}
+          size={specimenSize(pgText(playground, "size", "sm"))}
+          loading={pgBoolean(playground, "loading", false)}
+          disabled={pgBoolean(playground, "disabled", false)}
+        />
+      )}
     </div>
   );
+  if (playground && !showGallery) {
+    return specimen;
+  }
   if (variant === "States") {
     return (
       <div className="flex flex-col items-center gap-4">

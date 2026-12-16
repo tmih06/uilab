@@ -138,9 +138,7 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     if (!card) {
       return;
     }
-    const observer = new MutationObserver(() =>
-      setAway(card.hasAttribute("data-away")),
-    );
+    const observer = new MutationObserver(() => setAway(card.hasAttribute("data-away")));
     observer.observe(card, { attributeFilter: ["data-away"] });
     return () => observer.disconnect();
   }, []);

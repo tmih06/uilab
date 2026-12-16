@@ -4,6 +4,8 @@
  * lives in inspect-overlay.tsx; everything here is unit-tested geometry.
  */
 
+export type ShadowPreset = "none" | "sm" | "md" | "lg";
+
 export type BoxOverride = {
   width?: number;
   height?: number;
@@ -13,6 +15,17 @@ export type BoxOverride = {
   paddingLeft?: number;
   marginLeft?: number;
   marginTop?: number;
+  borderRadius?: number;
+  opacity?: number;
+  gap?: number;
+  backgroundColor?: string;
+  color?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  borderWidth?: number;
+  borderColor?: string;
+  shadow?: ShadowPreset;
+  hidden?: boolean;
 };
 
 export type Edge = "e" | "w" | "n" | "s" | "ne" | "nw" | "se" | "sw";
@@ -53,6 +66,8 @@ export function boxFromRects(
 /** Sane bounds for typed sizes in the Size tab. */
 export const MAX_SIZE_PX = 4000;
 export const MAX_PADDING_PX = 200;
+export const MAX_RADIUS_PX = 64;
+export const MAX_GAP_PX = 96;
 
 /** Clamp a typed size into [0, max], rounded to whole px. */
 export function clampPx(value: number, max: number): number {
@@ -280,6 +295,53 @@ export function overrideClasses(override: BoxOverride): Array<string> {
   }
   if (override.marginTop !== undefined) {
     classes.push(`mt-[${override.marginTop}px]!`);
+  }
+  if (override.borderRadius !== undefined) {
+    classes.push(
+      override.borderRadius >= 9999
+        ? "rounded-full!"
+        : `rounded-[${override.borderRadius}px]!`,
+    );
+  }
+  if (override.opacity !== undefined) {
+    classes.push(`opacity-[${override.opacity}%]!`);
+  }
+  if (override.gap !== undefined) {
+    classes.push(`gap-[${override.gap}px]!`);
+  }
+  if (override.backgroundColor) {
+    classes.push(`bg-[${override.backgroundColor.replaceAll(/\s+/g, "_")}]!`);
+  }
+  if (override.color) {
+    classes.push(`text-[${override.color.replaceAll(/\s+/g, "_")}]!`);
+  }
+  if (override.fontSize !== undefined) {
+    classes.push(`text-[${override.fontSize}px]!`);
+  }
+  if (override.fontWeight !== undefined) {
+    const weightClass =
+      override.fontWeight === 400
+        ? "font-normal!"
+        : override.fontWeight === 500
+          ? "font-medium!"
+          : override.fontWeight === 600
+            ? "font-semibold!"
+            : override.fontWeight === 700
+              ? "font-bold!"
+              : `font-[${override.fontWeight}]!`;
+    classes.push(weightClass);
+  }
+  if (override.borderWidth !== undefined) {
+    classes.push(`border-[${override.borderWidth}px]!`);
+  }
+  if (override.borderColor) {
+    classes.push(`border-[${override.borderColor.replaceAll(/\s+/g, "_")}]!`);
+  }
+  if (override.shadow) {
+    classes.push(`shadow-${override.shadow}!`);
+  }
+  if (override.hidden) {
+    classes.push("hidden!");
   }
   return classes;
 }

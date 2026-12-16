@@ -31,6 +31,9 @@ const part = (root: HTMLElement, name: string) =>
 
 const shift = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
+const isHtmlElement = (node: Node): node is HTMLElement =>
+  "style" in node && "dataset" in node;
+
 function createBgLayer(radius: string, background: string) {
   const el = document.createElement("div");
   el.setAttribute("aria-hidden", "true");
@@ -57,13 +60,7 @@ function readThumbnailMetrics(
   const cy = Number(thumbnail.dataset.cy);
   const w = Number(thumbnail.dataset.w);
   const h = Number(thumbnail.dataset.h);
-  if (
-    scale > 0 &&
-    Number.isFinite(cx) &&
-    Number.isFinite(cy) &&
-    w > 0 &&
-    h > 0
-  ) {
+  if (scale > 0 && Number.isFinite(cx) && Number.isFinite(cy) && w > 0 && h > 0) {
     return { scale, cx, cy, w, h };
   }
   const size = contentSize(thumbnail);
@@ -196,24 +193,26 @@ function buildTracks(
     // Where the live component ends up so as to lie exactly over the card thumbnail.
     const home = `${shift(startX - endX, startY - endY)} scale(${metrics.scale / stageScale})`;
 
-    const clone = thumbnail.cloneNode(true) as HTMLElement;
-    clone.dataset.entrance = "off";
-    clone.classList.add("[&_*]:animate-none!", "[&_*]:transition-none!");
-    Object.assign(clone.style, {
-      top: "0px",
-      left: "0px",
-      transform: "",
-      transformOrigin: "0 0",
-      willChange: "transform, opacity",
-    });
-    layer.replaceChildren(clone);
+    const cloned = thumbnail.cloneNode(true);
+    if (isHtmlElement(cloned)) {
+      cloned.dataset.entrance = "off";
+      cloned.classList.add("[&_*]:animate-none!", "[&_*]:transition-none!");
+      Object.assign(cloned.style, {
+        top: "0px",
+        left: "0px",
+        transform: "",
+        transformOrigin: "0 0",
+        willChange: "transform, opacity",
+      });
+      layer.replaceChildren(cloned);
 
-    tracks.push({
-      element: clone,
-      from: { transform: fromTransform },
-      to: { transform: arrived },
-    });
-    copy = { clone, arrived, home };
+      tracks.push({
+        element: cloned,
+        from: { transform: fromTransform },
+        to: { transform: arrived },
+      });
+      copy = { clone: cloned, arrived, home };
+    }
   }
 
   for (const element of chrome) {

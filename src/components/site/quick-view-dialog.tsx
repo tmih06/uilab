@@ -30,6 +30,8 @@ import { CLOSE_MS, createMorph } from "./quick-view-morph";
 import { blendToPageTheme } from "./return-theme";
 import { ThemeToggle } from "./theme-toggle";
 
+const isNodeTarget = (value: EventTarget): value is Node => "nodeType" in value;
+
 export type QuickViewTarget = {
   entry: CatalogEntry;
   /** The card the preview grows out of and shrinks back into. */
@@ -213,7 +215,12 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
         return;
       }
       const dialog = sheet.current?.closest('[role="dialog"]') ?? sheet.current;
-      if (dialog && event.target instanceof Node && dialog.contains(event.target)) {
+      if (
+        dialog &&
+        event.target &&
+        isNodeTarget(event.target) &&
+        dialog.contains(event.target)
+      ) {
         return;
       }
       void close();

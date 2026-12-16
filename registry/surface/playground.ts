@@ -31,6 +31,26 @@ export const controls: ReadonlyArray<Control> = [
     group: "Content",
   },
   {
+    key: "asideBadge",
+    label: "Header aside",
+    type: "segmented",
+    options: ["none", "status", "count"],
+    default: "none",
+    group: "Content",
+    variants: ["Layers"],
+  },
+  {
+    key: "panelCount",
+    label: "Stacked panels",
+    type: "range",
+    min: 1,
+    max: 3,
+    step: 1,
+    default: 1,
+    group: "Layout",
+    variants: ["Layers"],
+  },
+  {
     key: "showInset",
     label: "Show the inset",
     type: "boolean",
@@ -72,7 +92,19 @@ export const usage = (values: PlaygroundValues, variant?: string) => {
 </Shell>`;
   }
   const resolvedSubtitle = subtitle || "Headers and footers sit in its padding";
-  const inset = values.showInset === false ? "" : "\n  <Inset>…</Inset>";
+  const asideBadge = text(values, "asideBadge");
+  const asideProp =
+    asideBadge === "status"
+      ? ' aside={<StatusPill tone="positive" size="sm">Healthy</StatusPill>}'
+      : asideBadge === "count"
+        ? " aside={<span>4 waiting</span>}"
+        : "";
+  const panelCount = typeof values.panelCount === "number" ? values.panelCount : 1;
+  const inset = values.showInset === false ? "" : "\n    <Inset>…</Inset>\n  ";
+  const extraPanels = Array.from(
+    { length: Math.max(0, panelCount - 1) },
+    () => "\n  <Panel>…</Panel>",
+  ).join("");
   const footer = values.showFooter === false ? "" : "\n  <p>Footer text</p>";
-  return `<Shell>\n  <ShellHeader${iconProp}${jsxAttribute("title", title)}${jsxAttribute("subtitle", resolvedSubtitle)} />\n  <Panel>…</Panel>${inset}${footer}\n</Shell>`;
+  return `<Shell>\n  <ShellHeader${iconProp}${jsxAttribute("title", title)}${jsxAttribute("subtitle", resolvedSubtitle)}${asideProp} />\n  <Panel>${inset || "…"}</Panel>${extraPanels}${footer}\n</Shell>`;
 };

@@ -1,6 +1,8 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
+import { pgBoolean, pgNumber, pgText } from "@/lib/playground";
+import type { PlaygroundValues } from "@/lib/playground";
 import { useMockRun } from "@registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { StatGrid } from "./stat-grid";
@@ -85,22 +87,30 @@ export default function StatGridDemo(props: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
-  if (props.variant === "Skeleton") {
+  if (props.variant === "Skeleton" || pgBoolean(props.playground, "loading", false)) {
     return <StatGridSkeletonDemo {...props} />;
   }
   return <StatGridLiveDemo {...props} />;
 }
 
-function StatGridSkeletonDemo({ locale = "en" }: { locale?: DemoLocale }) {
+function StatGridSkeletonDemo({
+  locale = "en",
+  playground,
+}: {
+  locale?: DemoLocale;
+  playground?: PlaygroundValues;
+}) {
   const text = copy[locale];
+  const count = Math.min(4, Math.max(1, pgNumber(playground, "count", 4)));
   return (
     <StatGrid
-      title={text.title}
-      subtitle={text.subtitle}
+      title={pgText(playground, "title", "") || text.title}
+      subtitle={pgText(playground, "subtitle", "") || text.subtitle}
       data={null}
       loading
-      skeleton={{ count: 4 }}
+      skeleton={{ count }}
     />
   );
 }
@@ -109,67 +119,82 @@ function StatGridLiveDemo({
   variant = "KPIs",
   autoplay = true,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
   const { state } = useMockRun<State>(initial, script, { autoplay });
-  const sparklines = variant === "Sparklines";
+  const display = pgText(playground, "display", "auto");
+  const sparklines =
+    display === "sparklines" ||
+    display === "both" ||
+    (display === "auto" && variant === "Sparklines");
+  const showGoals =
+    display === "goals" ||
+    display === "both" ||
+    (display === "auto" && variant !== "Sparklines");
+  const showDeltas = pgBoolean(playground, "showDeltas", true);
+  const showHints = pgBoolean(playground, "showHints", true);
+  const clickable = pgBoolean(playground, "clickable", false);
+  const count = Math.min(4, Math.max(1, pgNumber(playground, "count", 4)));
 
   const stats: Array<Stat> = [
     {
       id: "mrr",
       label: text.stats.mrr,
       value: money(state.mrr),
-      delta: 9.6 + state.tick * 0.4,
+      delta: showDeltas ? 9.6 + state.tick * 0.4 : undefined,
       trend: trendOf(mrrTrend, state.mrr),
-      goal: sparklines
-        ? undefined
-        : { ratio: state.mrr / 60_000, label: text.goal("$60k") },
+      goal: showGoals
+        ? { ratio: state.mrr / 60_000, label: text.goal("$60k") }
+        : undefined,
     },
     {
       id: "active",
       label: text.stats.active,
       value: state.active.toLocaleString("en-US"),
-      delta: 7.9 + state.tick * 0.3,
+      delta: showDeltas ? 7.9 + state.tick * 0.3 : undefined,
       trend: trendOf(activeTrend, state.active),
-      hint: text.lastWeek,
-      goal: sparklines
-        ? undefined
-        : { ratio: state.active / 1500, label: text.goal("1,500") },
+      hint: showHints ? text.lastWeek : undefined,
+      goal: showGoals
+        ? { ratio: state.active / 1500, label: text.goal("1,500") }
+        : undefined,
     },
     {
       id: "latency",
       label: text.stats.latency,
       value: text.seconds(state.latency.toFixed(2)),
-      delta: -((1.62 - state.latency) / 1.62) * 100,
+      delta: showDeltas ? -((1.62 - state.latency) / 1.62) * 100 : undefined,
       higherIsBetter: false,
       trend: trendOf(latencyTrend, state.latency),
-      hint: "opus-5.5",
-      goal: sparklines
-        ? undefined
-        : { ratio: 1.2 / state.latency, label: text.target(text.seconds("1.2")) },
+      hint: showHints ? "opus-5.5" : undefined,
+      goal: showGoals
+        ? { ratio: 1.2 / state.latency, label: text.target(text.seconds("1.2")) }
+        : undefined,
     },
     {
       id: "churn",
       label: text.stats.churn,
       value: `${state.churn.toFixed(1)}%`,
-      delta: -((2.4 - state.churn) / 2.4) * 100,
+      delta: showDeltas ? -((2.4 - state.churn) / 2.4) * 100 : undefined,
       higherIsBetter: false,
       trend: trendOf(churnTrend, state.churn),
-      goal: sparklines
-        ? undefined
-        : { ratio: 1.5 / state.churn, label: text.target("1.5%") },
+      goal: showGoals
+        ? { ratio: 1.5 / state.churn, label: text.target("1.5%") }
+        : undefined,
     },
-  ];
+  ].slice(0, count);
 
   return (
     <StatGrid
-      title={text.title}
-      subtitle={text.subtitle}
+      title={pgText(playground, "title", "") || text.title}
+      subtitle={pgText(playground, "subtitle", "") || text.subtitle}
       sparklines={sparklines}
+      onSelect={clickable ? () => {} : undefined}
       data={stats}
     />
   );

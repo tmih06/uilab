@@ -512,17 +512,7 @@
 @layer utilities {
   @media (min-width: 1024px) {
     html[data-uilab-controls="closed"] .pg-controls-panel {
-      visibility: hidden;
-      transform: translateX(calc(100% + 2rem));
-    }
-    html:dir(rtl)[data-uilab-controls="closed"] .pg-controls-panel {
-      transform: translateX(calc(-100% - 2rem));
-    }
-    html[data-uilab-controls="closed"] .pg-stage-scroll {
-      padding-inline-end: 2.5rem;
-    }
-    html:not([data-uilab-hydrated])[data-uilab-controls="closed"] .pg-stage-handle {
-      inset-inline-end: 34px !important;
+      display: none;
     }
   }
   /*
@@ -581,14 +571,16 @@
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
   }
-  .dark .pg-style-scope {
+  :where(.dark, .dark *):not(:where(.light, .light *)).pg-style-scope,
+  .pg-style-scope.dark {
     --brand: var(--pg-brand-dark, var(--pg-brand-light, var(--brand)));
     --brand-foreground: var(
       --pg-brand-fg-dark,
       var(--pg-brand-fg-light, var(--brand-foreground))
     );
   }
-  .light .pg-style-scope {
+  :where(.light, .light *):not(:where(.dark, .dark *)).pg-style-scope,
+  .pg-style-scope.light {
     --brand: var(--pg-brand-light, var(--brand));
     --brand-foreground: var(--pg-brand-fg-light, var(--brand-foreground));
   }
@@ -636,6 +628,33 @@
     }
   }
   /* Inspect overlay rulers: 10px minor and 50px major ticks. */
+  .pg-grid-board {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--foreground) 7%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--foreground) 7%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 24px 24px;
+  }
+  .pg-checker-board {
+    background-image: conic-gradient(
+      color-mix(in oklab, var(--foreground) 5%, transparent) 90deg,
+      transparent 90deg 180deg,
+      color-mix(in oklab, var(--foreground) 5%, transparent) 180deg 270deg,
+      transparent 270deg
+    );
+    background-size: 20px 20px;
+  }
+  .pg-outlines * {
+    outline: 1px dashed color-mix(in oklab, var(--brand) 38%, transparent);
+    outline-offset: -0.5px;
+  }
   .pg-ruler-x {
     background-image:
       repeating-linear-gradient(

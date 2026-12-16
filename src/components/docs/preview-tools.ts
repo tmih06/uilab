@@ -18,8 +18,11 @@ export function usePreviewTheme() {
     crossFade(() => flushSync(() => setTheme(dark ? "light" : "dark")));
   };
 
-  const setMode = (mode: PreviewThemeMode) =>
-    crossFade(() => flushSync(() => setTheme(mode === "system" ? undefined : mode)));
+  const setMode = useCallback(
+    (mode: PreviewThemeMode) =>
+      crossFade(() => flushSync(() => setTheme(mode === "system" ? undefined : mode))),
+    [],
+  );
 
   const mode: PreviewThemeMode = theme ?? "system";
   return {
