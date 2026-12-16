@@ -200,8 +200,14 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     if (!open || closing) {
       return;
     }
-    const startX = window.scrollX;
-    const startY = window.scrollY;
+    let startX = window.scrollX;
+    let startY = window.scrollY;
+    const onResize = () => {
+      // Resizing can reflow the page enough for the browser to fire a scroll
+      // event without a scrolling gesture; that is not a dismissal.
+      startX = window.scrollX;
+      startY = window.scrollY;
+    };
     const onScroll = () => {
       if (
         Math.abs(window.scrollY - startY) > 1 ||
@@ -225,9 +231,11 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       }
       void close();
     };
+    window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: true });
     return () => {
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel);
     };

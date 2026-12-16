@@ -983,7 +983,7 @@ export function ComponentPreview({
       <Panel
         ref={stagePanel}
         className={cn(
-          "relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden max-lg:rounded-b-none",
+          "pg-canvas-panel relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden max-lg:rounded-b-none",
           effectiveHand && (panning ? "cursor-grabbing" : "cursor-grab"),
           tool === "select" && !effectiveHand && "cursor-crosshair",
         )}
@@ -1039,7 +1039,7 @@ export function ComponentPreview({
               ref={frameRef}
               data-testid="canvas-frame"
               style={frameStyle}
-              className="group/frame relative flex max-w-full flex-col"
+              className="group/frame relative flex flex-col"
             >
               {/* Figma-style artboard header label */}
               {showFrameLabel && (
@@ -1129,7 +1129,12 @@ export function ComponentPreview({
                 onPointerCancel={onFrameHandleUp}
                 onDoubleClick={() => onFramePresetSelect("auto")}
                 onKeyDown={(event) => {
-                  const base = customFrameWidth ?? frameSize?.w ?? 480;
+                  const zoom = scaleRef.current > 0 ? scaleRef.current : 1;
+                  const base =
+                    customFrameWidth ??
+                    (frameRef.current
+                      ? Math.round(frameRef.current.getBoundingClientRect().width / zoom)
+                      : (frameSize?.w ?? 480));
                   if (event.key === "ArrowRight") {
                     event.preventDefault();
                     setCustomFrameWidth(Math.min(MAX_FRAME_PX, base + 20));

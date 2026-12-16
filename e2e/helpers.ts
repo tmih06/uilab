@@ -66,24 +66,42 @@ export async function gotoComponent(page: Page, slug: string) {
 }
 
 /**
- * Picks a preview variant. The switch is server rendered and answers a moment
- * after the demo appears, so a first click can come too early.
+ * Picks a preview variant. Short variant lists are segmented radios; long or
+ * wide lists collapse into the Example select in the inspector.
  */
 export async function switchVariant(page: Page, name: string, exact = false) {
   const radio = page.getByRole("radio", { name, exact });
-  await expect(async () => {
-    await radio.click();
-    await expect(radio).toBeChecked({ timeout: 500 });
-  }).toPass();
+  if ((await radio.count()) > 0) {
+    await expect(async () => {
+      await radio.click();
+      await expect(radio).toBeChecked({ timeout: 500 });
+    }).toPass();
+    return;
+  }
+
+  const example = page.getByRole("combobox", { name: "Example" });
+  await example.click();
+  await page.getByRole("option", { name, exact }).click();
+  await expect(example).toContainText(name);
 }
 
-/** Turns the preview's stage right to left; the preview has no language switch. */
+/** Opens the playground inspector's Environment accordion. */
+export async function openPlaygroundEnvironment(page: Page) {
+  const inspector = page.getByTestId("playground-controls");
+  const environment = inspector.getByRole("button", { name: "Environment", exact: true });
+  if ((await environment.getAttribute("aria-expanded")) !== "true") {
+    await environment.click();
+  }
+  await expect(environment).toHaveAttribute("aria-expanded", "true");
+}
+
+/** Switches the preview's Environment language to Arabic, putting the stage right to left. */
 export async function showRightToLeft(page: Page) {
-  // The FPS readout counts only once the page is live; before that the stage can
-  // still be replaced, and the attribute with it.
-  await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
+  const inspector = page.getByTestId("playground-controls");
+  await openPlaygroundEnvironment(page);
+  await inspector.getByRole("radio", { name: "العربية" }).click();
+  await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
   await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
-  await demoArea(page).evaluate((stage) => stage.setAttribute("dir", "rtl"));
 }
 
 /** Every ARIA id reference in the document points at an element that exists. */

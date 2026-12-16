@@ -746,8 +746,8 @@
     .pg-sheet-handle {
       display: none;
     }
-    .pg-stage-scroll {
-      padding-inline-end: 344px;
+    .pg-canvas-panel {
+      padding-right: 344px;
     }
   }
   html:not([data-uilab-hydrated]) .pg-controls-toggle {

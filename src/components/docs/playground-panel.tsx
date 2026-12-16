@@ -260,6 +260,7 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
                 {selection.hasOverrides && (
                   <button
                     type="button"
+                    aria-label="Reset layer overrides"
                     onClick={onResetElement}
                     className="rounded-full px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground transition-colors hover:bg-tint hover:text-foreground"
                   >
@@ -366,6 +367,7 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
             !isDefaultStyle(style) || themeMode !== "system" ? (
               <button
                 type="button"
+                aria-label="Reset theme"
                 onClick={() => {
                   onResetStyle();
                   onThemeModeChange("system");

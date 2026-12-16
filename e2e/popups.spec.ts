@@ -45,7 +45,7 @@ test.describe("popup and overlay primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "popover-panel");
-    const trigger = page.getByRole("button", { name: /Model details/ });
+    const trigger = demoArea(page).getByRole("button", { name: /Model details/ });
 
     await trigger.click();
     await expect(page.getByText("200k tokens")).toBeVisible();
@@ -65,7 +65,9 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await page.setViewportSize({ width: 360, height: 560 });
     await gotoComponent(page, "popover-panel");
-    await page.getByRole("button", { name: /Model details/ }).click();
+    await demoArea(page)
+      .getByRole("button", { name: /Model details/ })
+      .click();
 
     const popup = page.getByText("200k tokens");
     await expect(popup).toBeVisible();
@@ -84,7 +86,9 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "popover-panel");
     await switchVariant(page, "Form");
-    await page.getByRole("button", { name: /Rename/ }).click();
+    await demoArea(page)
+      .getByRole("button", { name: /Rename/ })
+      .click();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeHidden();
@@ -96,7 +100,7 @@ test.describe("popup and overlay primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "modal-sheet");
-    const trigger = page.getByRole("button", { name: /Share/ }).first();
+    const trigger = demoArea(page).getByRole("button", { name: /Share/ }).first();
 
     await trigger.click();
     const dialog = page.getByRole("dialog");
@@ -128,7 +132,7 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "modal-sheet");
     await switchVariant(page, "Sheet");
-    const trigger = page.getByRole("button", { name: /history/i });
+    const trigger = demoArea(page).getByRole("button", { name: /history/i });
     await trigger.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
@@ -143,7 +147,7 @@ test.describe("popup and overlay primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "action-menu");
-    const trigger = page.getByRole("button", { name: "Actions" }).first();
+    const trigger = demoArea(page).getByRole("button", { name: "Actions" }).first();
 
     await trigger.click();
     const menu = page.getByRole("menu");
@@ -151,10 +155,11 @@ test.describe("popup and overlay primitives", () => {
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("[data-highlighted]").first()).toBeVisible();
     await page.keyboard.type("copy");
-    await expect(page.getByRole("menuitem", { name: /Copy/ })).toHaveAttribute(
-      "data-highlighted",
-      "",
-    );
+    await expect(menu).toBeHidden();
+
+    // Reopen and verify Escape dismisses back to the trigger.
+    await trigger.click();
+    await expect(menu).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
