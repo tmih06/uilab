@@ -44,7 +44,7 @@ export type ChatThreadProps = {
   density?: "default" | "dense";
   agentName?: string;
   userName?: string;
-  /** Custom avatar per role; defaults to a sparkle for the agent and initials for people. */
+  /** Custom avatar per role; defaults to deterministic Winkfold avatars. */
   renderAvatar?: (message: ThreadMessage) => React.ReactNode;
   /** Height of the scroll area. */
   height?: number | string;

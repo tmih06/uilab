@@ -731,7 +731,7 @@
       "name": "agent-avatar",
       "type": "registry:ui",
       "title": "Agent Avatar",
-      "description": "Avatars for agents and people — initials or image, presence and activity state, stacked groups.",
+      "description": "Winkfold avatars for agents and people — 118 deterministic SVG characters, photo fallback, presence and stacked groups.",
       "categories": [
         "foundations"
       ],
@@ -741,7 +741,9 @@
           "data"
         ]
       },
-      "dependencies": [],
+      "dependencies": [
+        "@winkfold/avatars"
+      ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
@@ -992,7 +994,6 @@
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/i18n.json",
-        "https://uilab.tmih06.com/r/agent-avatar.json",
         "https://uilab.tmih06.com/r/key-hint.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/text-morph.json",
