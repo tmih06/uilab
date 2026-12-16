@@ -77,6 +77,8 @@ export function openQuickView(entry: CatalogEntry, origin: HTMLElement, fresh?: 
   }
   if (!pending) {
     pending = true;
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
     // Open only once the code is here, so nothing pops in halfway through the morph.
     void Promise.all([
       demoSize(origin, entry.slug),
@@ -85,6 +87,13 @@ export function openQuickView(entry: CatalogEntry, origin: HTMLElement, fresh?: 
     ])
       .then(
         ([size]) => {
+          // If the user scrolled away while the preview was loading, skip opening it.
+          if (
+            Math.abs(window.scrollY - scrollY) > 24 ||
+            Math.abs(window.scrollX - scrollX) > 24
+          ) {
+            return;
+          }
           const info = origin.querySelector<HTMLElement>('[data-flight="info"]');
           show?.({
             entry,
