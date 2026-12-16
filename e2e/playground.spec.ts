@@ -266,6 +266,7 @@ test.describe("desktop canvas workbench", () => {
 
   test("collapses and persists the layers and inspector panels", async ({ page }) => {
     const watch = watchBrowser(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await gotoDesktop(page);
 
     const layers = page.getByRole("complementary", { name: "Component layers" });
