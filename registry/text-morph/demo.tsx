@@ -53,9 +53,13 @@ export default function TextMorphDemo({
     "amount",
     pgNumber(playground, "amount", 125.2),
   );
+  const statusFallback = text.states[n % text.states.length];
   const [status, setStatus] = usePlaygroundValue(
     "text",
-    pgText(playground, "text", "") || text.states[0],
+    pgText(playground, "text", "") || statusFallback,
+    {
+      read: (raw, fallback) => (typeof raw === "string" && raw !== "" ? raw : fallback),
+    },
   );
   useEffect(() => {
     if (!autoplay) {
@@ -65,7 +69,7 @@ export default function TextMorphDemo({
     return () => clearInterval(timer);
   }, [autoplay]);
   const shownAmount = playground ? amount : 125.2 + n * 3.87;
-  const shownStatus = playground ? status : text.states[n % text.states.length];
+  const shownStatus = playground ? status : statusFallback;
   const advance = () => {
     setN((v) => v + 1);
     setAmount((value) => value + 3.87);

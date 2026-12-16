@@ -174,3 +174,20 @@ test("agent-composer mirrors controlled text, mode, and model values", async ({
   ).toHaveValue(/opus|sonnet|halo|haiku/);
   expectCleanBrowser(watch);
 });
+
+test("text-morph empty inspector text keeps the status cycle", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await gotoComponent(page, "text-morph");
+
+  const morph = demoArea(page).locator(".text-4xl").first();
+  const text = inspector(page).getByRole("textbox", { name: "Text" });
+  await expect(text).toHaveValue("");
+  await expect(morph).not.toHaveText("");
+
+  await demoArea(page).getByRole("button", { name: "Next status" }).click();
+  await expect(text).not.toHaveValue("");
+
+  await text.fill("");
+  await expect(morph).not.toHaveText("");
+  expectCleanBrowser(watch);
+});
