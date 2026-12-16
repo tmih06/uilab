@@ -65,6 +65,7 @@ tester.run("no-sr-only-table", rules["no-sr-only-table"], {
 tester.run("svg-presentation-style", rules["svg-presentation-style"], {
   valid: [
     'export const A = () => <svg><text style={{ fontSize: 10, textAnchor: "end" }}>x</text></svg>',
+    'export const A = () => <Field fontSize="10" />',
   ],
   invalid: [
     {
@@ -134,6 +135,10 @@ tester.run("no-transition-all", rules["no-transition-all"], {
   invalid: [
     {
       code: 'export const A = () => <div className="transition-all" />',
+      errors: 1,
+    },
+    {
+      code: 'export const A = () => <div className="hover:transition-all" />',
       errors: 1,
     },
     {

@@ -208,7 +208,7 @@ function referencesStorage(node, seen = new Set()) {
 
 function isTransitionAll(value) {
   return (
-    /(?:^|\s)transition-all(?:\s|$)/.test(value) ||
+    /(?:^|\s)(?:[^:\s]+:)*transition-all(?:\s|$)/.test(value) ||
     /transition(?:-property)?\s*:\s*all(?:\s|;|$)/.test(value)
   );
 }
@@ -392,7 +392,10 @@ const svgPresentationStyle = defineRule({
   create(context) {
     return {
       JSXAttribute(node) {
-        if (svgStyleProps.has(node.name.name)) {
+        const element = node.parent?.name;
+        const intrinsicSvg =
+          element?.type === "JSXIdentifier" && /^[a-z]/.test(element.name);
+        if (intrinsicSvg && svgStyleProps.has(node.name.name)) {
           context.report({
             node,
             messageId: "useStyle",
