@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, X } from "@phosphor-icons/react";
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ResetButton } from "@/components/docs/component-preview";
 import { containNavigation } from "@/components/docs/contain-navigation";
 import { FpsMeter } from "@/components/docs/fps-meter";
@@ -81,6 +81,8 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   const [landed, setLanded] = useState(reducedMotion);
   const morph = useRef<ReturnType<typeof createMorph> | null>(null);
   const leaving = useRef(false);
+  const finished = useRef(false);
+  const mounted = useRef(true);
   const sheet = useRef<HTMLDivElement | null>(null);
   const { theme, toggle, follow } = usePreviewTheme();
 
@@ -113,18 +115,21 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     }
   }, [landed, origin]);
 
-  // Only an unmount while still open has a placeholder to clear. A closed dialog
-  // stays mounted until the next one replaces it, which may own this card by then.
-  useEffect(
-    () => () => {
-      if (!leaving.current) {
+  // Only an unmount before close has restored the card has a placeholder to clear.
+  // A closed dialog stays mounted until the next one replaces it, which may own this card by then.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (!finished.current) {
         setPlaceholder(origin, false);
         setAway(origin, false);
-        setOverlayHost(null);
+        if (!leaving.current) {
+          setOverlayHost(null);
+        }
       }
-    },
-    [origin],
-  );
+    };
+  }, [origin]);
 
   // The demo is lazy, so wait for real content (not the fallback skeleton)
   // plus one frame for FitStage to settle its scale before dissolving the copy.
@@ -152,7 +157,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     return () => cancelAnimationFrame(frame);
   }, [landed]);
 
-  const close = async () => {
+  const close = useCallback(async () => {
     if (leaving.current) {
       return;
     }
@@ -174,17 +179,57 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     } else {
       follow();
     }
+    if (!mounted.current) {
+      return;
+    }
+    finished.current = true;
     // The card has to be back before focus can return to it.
     setPlaceholder(origin, false);
     setAway(origin, false);
     // Moved out before the dialog goes, or it would be hidden along with it.
     setOverlayHost(null);
     setOpen(false);
-  };
+  }, [follow, landed, origin, theme]);
+
+  // Leave the page scrollable behind the preview: any background scroll or
+  // wheel gesture outside the panel lets the page keep scrolling and collapses
+  // the preview smoothly back into its card.
+  useEffect(() => {
+    if (!open || closing) {
+      return;
+    }
+    const startX = window.scrollX;
+    const startY = window.scrollY;
+    const onScroll = () => {
+      if (
+        Math.abs(window.scrollY - startY) > 1 ||
+        Math.abs(window.scrollX - startX) > 1
+      ) {
+        void close();
+      }
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) + Math.abs(event.deltaX) <= 2) {
+        return;
+      }
+      const dialog = sheet.current?.closest('[role="dialog"]') ?? sheet.current;
+      if (dialog && event.target instanceof Node && dialog.contains(event.target)) {
+        return;
+      }
+      void close();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [open, closing, close]);
 
   return (
     <DialogRoot
       open={open}
+      modal="trap-focus"
       onOpenChange={(next) => {
         if (!next) {
           void close();
@@ -194,12 +239,15 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       <DialogBackdrop
         className={cn(
           "fixed inset-0 z-50 bg-black/40 transition-opacity duration-[280ms] ease-ui-out motion-reduce:transition-none dark:bg-black/60",
-          closing && "opacity-0",
+          closing && "pointer-events-none opacity-0",
         )}
       />
       <DialogPopup
         style={sizes(demoSize, infoSize)}
-        className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl overflow-visible outline-none lg:max-w-6xl"
+        className={cn(
+          "fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl overflow-visible outline-none lg:max-w-6xl",
+          closing && "pointer-events-none",
+        )}
       >
         <div
           ref={sheet}

@@ -262,6 +262,18 @@ const settled = (animations: Array<Animation>) =>
     () => false,
   );
 
+/** Keeps a closing panel riding along with page scroll so it lands on its card. */
+function followPageScroll(panel: HTMLElement, startX: number, startY: number) {
+  const update = () => {
+    const dx = startX - window.scrollX;
+    const dy = startY - window.scrollY;
+    panel.style.transform = dx || dy ? `translate3d(${dx}px, ${dy}px, 0)` : "";
+  };
+  update();
+  window.addEventListener("scroll", update, { passive: true });
+  return () => window.removeEventListener("scroll", update);
+}
+
 /** Opens from `card` into `panel` right away. */
 export function createMorph(
   card: HTMLElement,
@@ -269,6 +281,8 @@ export function createMorph(
   demoSize?: { width: number; height: number },
 ) {
   const demo = part(panel, "demo");
+  const openScrollX = window.scrollX;
+  const openScrollY = window.scrollY;
   const opening = buildTracks(card, panel, demoSize);
   let animations = play(opening.tracks, OPEN_MS, false);
   let copy = opening.copy;
@@ -323,12 +337,16 @@ export function createMorph(
       closing = true;
       if (animations.length > 0) {
         // Still opening: turn around from wherever it has got to.
+        const stopScroll = followPageScroll(panel, openScrollX, openScrollY);
         for (const animation of animations) {
           animation.reverse();
         }
         await settled(animations);
+        stopScroll();
         return;
       }
+      const startX = window.scrollX;
+      const startY = window.scrollY;
       const back = buildTracks(card, panel, demoSize);
       const frame = part(panel, "frame");
       if (live && !copy && frame && back.copy) {
@@ -341,8 +359,10 @@ export function createMorph(
       } else if (demo && back.copy) {
         demo.style.opacity = "0";
       }
+      const stopScroll = followPageScroll(panel, startX, startY);
       animations = play(back.tracks, CLOSE_MS, true);
       await settled(animations);
+      stopScroll();
     },
   };
 }

@@ -250,17 +250,15 @@ test.describe("with motion", () => {
     await expect(origin).toBeVisible();
     await expect(slot).toHaveCount(0);
 
-    // The page stays put behind the preview, smooth scrolling included.
+    // Scrolling the background keeps scrolling the page and collapses the preview.
     await openPreview(page, "progress-bar");
     await page.waitForTimeout(700);
     const scrolled = () => page.evaluate(() => window.scrollY);
     const before = await scrolled();
     await page.mouse.move(40, 300);
     await page.mouse.wheel(0, 800);
-    await page.waitForTimeout(700);
-    expect(await scrolled()).toBe(before);
-    await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(scrolled).toBeGreaterThan(before);
 
     // Closing before the morph has finished still leaves the page usable.
     await openPreview(page, "progress-bar");
