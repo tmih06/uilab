@@ -12,11 +12,13 @@ test.beforeEach(async ({ page }) => {
   await mockExternalServices(page);
 });
 
-const statGridCard = (page: Page) =>
+const componentCard = (page: Page, slug: string) =>
   page
     .locator("#content ul.grid > li")
-    .filter({ has: page.locator(':scope > a[href="/components/stat-grid"]') })
+    .filter({ has: page.locator(`:scope > a[href="/components/${slug}"]`) })
     .first();
+
+const statGridCard = (page: Page) => componentCard(page, "stat-grid");
 
 // The grid is replaced once when the page hydrates, so scroll to the card that stays.
 const settle = (card: Locator) =>
@@ -128,15 +130,54 @@ test.describe("on the home page", () => {
 
   test("the avatar playground card plays its script", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
-    const card = page
-      .locator("#content ul.grid > li")
-      .filter({ has: page.locator(':scope > a[href="/components/agent-avatar"]') })
-      .first();
+    const card = componentCard(page, "agent-avatar");
     await settle(card);
     await page.mouse.move(2, 2);
     await expect(card.locator("input").first()).toHaveValue(/Rivera/, {
       timeout: 20_000,
     });
+  });
+
+  test("stopping a quick-view script puts it back", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const card = componentCard(page, "agent-avatar");
+    await settle(card);
+    await page.mouse.move(2, 2);
+    await card.locator("a").click();
+
+    const dialog = page.getByRole("dialog").first();
+    await expect(dialog).toBeVisible();
+    const demo = dialog.getByTestId("component-demo");
+    const seed = demo.locator("input").first();
+    await expect(seed).toHaveValue("Maria Mitchell", { timeout: 10_000 });
+
+    const toggle = dialog.getByTestId("walkthrough-toggle");
+    await toggle.click();
+    await expect(toggle).toHaveText("Stop");
+    await expect(seed).not.toHaveValue("Maria Mitchell", { timeout: 10_000 });
+    await toggle.click();
+
+    await expect(toggle).toHaveText("Play");
+    await expect(seed).toHaveValue("Maria Mitchell");
+    await expect(demo).toContainText("96px");
+    await expect(demo).not.toContainText("Rivera");
+  });
+
+  test("cards follow a reduced-motion change", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const card = statGridCard(page);
+    await settle(card);
+    await page.mouse.move(2, 2);
+    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(card).toContainText("$47.1k", { timeout: 5000 });
+    await expect(page.locator("[data-walkthrough-cursor]")).toHaveCount(0);
+    await page.waitForTimeout(3500);
+    await expect(card).not.toContainText("$47.9k");
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
   });
 });
 

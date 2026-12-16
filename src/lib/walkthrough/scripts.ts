@@ -5,7 +5,8 @@ import type { Step, Target } from "./player";
  * sequence of their own (a streaming answer, a deploy) need none: their demo
  * plays itself when `autoplay` is on. These are for the rest. A variant with
  * its own script is keyed `slug:Variant`; popups are marked so the small card
- * on the home page, which cannot hold them, leaves them out.
+ * on the home page, which cannot hold them, leaves them out. Scripts only
+ * point at copy buttons: a walkthrough must not write to the person's clipboard.
  */
 /** The same key `times` over, a beat apart. */
 const keys = (key: string, times: number, target?: Target, after = 260): Array<Step> => {
@@ -26,7 +27,7 @@ export const walkthroughs: Walkthroughs = {
     { click: { sel: "button", text: "Approve" } },
     { hover: { sel: "button", text: "Deny" } },
     { click: { sel: "button", text: "Send" } },
-    { click: { sel: "button", text: "Copy usage" } },
+    { hover: { sel: "button", text: "Copy usage" } },
     { wait: 700 },
   ],
   "action-menu": [
@@ -62,7 +63,7 @@ export const walkthroughs: Walkthroughs = {
   "code-block": [
     { hover: { sel: "button", text: "Wrap lines" } },
     { click: { sel: "button", text: "Wrap lines" } },
-    { click: { sel: "button", text: "Copy code" } },
+    { hover: { sel: "button", text: "Copy code" } },
     { wait: 900 },
   ],
   "command-palette": [
@@ -112,7 +113,7 @@ export const walkthroughs: Walkthroughs = {
   "json-viewer": [
     { click: { sel: "button", text: "customer", nth: 0 } },
     { click: { sel: "button", text: "customer", nth: 0 } },
-    { click: { sel: "button", text: "Copy value of $.id" } },
+    { hover: { sel: "button", text: "Copy value of $.id" } },
     { type: { sel: "input[type=search]" }, text: "email" },
     { wait: 900 },
     { click: { sel: "button", text: "Collapse all" } },
@@ -311,7 +312,7 @@ export const walkthroughs: Walkthroughs = {
   ],
   "user-message": [
     { hover: { sel: "button", text: "Edit message" } },
-    { click: { sel: "button", text: "Copy message" } },
+    { hover: { sel: "button", text: "Copy message" } },
     { wait: 800 },
   ],
   "data-table": [
@@ -319,7 +320,7 @@ export const walkthroughs: Walkthroughs = {
     { click: { sel: "button", text: "Customer" } },
     { type: { sel: "input[type=search]" }, text: "Ops" },
     { wait: 700 },
-    { click: { sel: "button", text: "Copy as CSV" } },
+    { hover: { sel: "button", text: "Copy as CSV" } },
   ],
   "file-changes": [
     { click: { sel: '[role="radio"]', text: "Revert", nth: 0 } },
@@ -349,7 +350,7 @@ export const walkthroughs: Walkthroughs = {
   "tool-call-block": [
     { click: { sel: "button", text: "web.search" } },
     { wait: 600 },
-    { click: { sel: "button", text: "Copy arguments" } },
+    { hover: { sel: "button", text: "Copy arguments" } },
     { wait: 600 },
   ],
   "action-menu:Context": [
@@ -379,7 +380,7 @@ export const walkthroughs: Walkthroughs = {
   "json-viewer:Raw": [
     { click: { sel: "button", text: "Show all" } },
     { wait: 700 },
-    { click: { sel: "button", text: "Copy JSON" } },
+    { hover: { sel: "button", text: "Copy JSON" } },
     { wait: 600 },
   ],
   "modal-sheet:Sheet": [
@@ -438,14 +439,14 @@ export const walkthroughs: Walkthroughs = {
   ],
   "code-block:Highlighted": [
     { hover: { sel: "pre" } },
-    { click: { sel: "button", text: "Copy code" } },
+    { hover: { sel: "button", text: "Copy code" } },
     { wait: 800 },
   ],
   "code-block:Long": [
     { click: { sel: "button", text: "Show all" } },
     { wait: 800 },
     { click: { sel: "button", text: "Wrap lines" } },
-    { click: { sel: "button", text: "Copy code" } },
+    { hover: { sel: "button", text: "Copy code" } },
   ],
   "date-field:Picker": [
     { click: { sel: "button", text: "Thu, Nov 12" }, popup: true },

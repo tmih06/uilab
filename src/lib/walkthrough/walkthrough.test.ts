@@ -47,4 +47,14 @@ describe("walkthroughs", () => {
       }
     }
   });
+
+  test("scripts do not write to the clipboard", () => {
+    for (const [key, steps] of Object.entries(walkthroughs)) {
+      for (const step of steps) {
+        if ("click" in step && typeof step.click === "object") {
+          expect(step.click.text?.startsWith("Copy"), key).not.toBe(true);
+        }
+      }
+    }
+  });
 });

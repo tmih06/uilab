@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import {
   Component,
   useCallback,
@@ -12,6 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
+import { useReducedMotionPreference } from "@/lib/use-reduced-motion";
 import { isQuickViewOpen, subscribeQuickViewOpen } from "./quick-view-store";
 import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
@@ -99,8 +100,8 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
   // gives way to the still start state a person can look at.
   const [held, setHeld] = useState(false);
   const [cycle, setCycle] = useState(0);
-  // Cards stay still until the device is known not to ask for less movement.
-  const reduced = useReducedMotion() !== false;
+  // Cards follow the device's motion preference as it changes.
+  const reduced = useReducedMotionPreference();
   const cursorHost = useRef<HTMLDivElement>(null);
   const remount = useCallback(() => setCycle((n) => n + 1), []);
   const walk = useWalkthrough({ slug, variant, stage, remount, cursorHost });
@@ -222,8 +223,8 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     };
   }, []);
 
-  const live = near && !away && !previewOpen;
-  const wantPlay = live && !held && !reduced;
+  const live = near && !away && !previewOpen && !reduced;
+  const wantPlay = live && !held;
 
   // The demo mounts with `autoplay` on, so the run only has to be started.
   const { begin, forget, playing } = walk;

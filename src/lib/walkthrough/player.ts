@@ -125,6 +125,13 @@ const keepPage = (event: Event) => {
   }
 };
 
+/** Copying is a real side effect too: a walkthrough may point at the control, not use it. */
+const copyControl = (el: Element) => {
+  const control = el.closest<HTMLElement>('button, [role="button"]');
+  const label = `${control?.textContent ?? ""} ${control?.getAttribute("aria-label") ?? ""}`;
+  return /\bcopy\b/i.test(label);
+};
+
 /** A dialog or popup is open somewhere on the page. */
 const openElsewhere = () => !!document.querySelector(":modal, [popover]:popover-open");
 
@@ -249,7 +256,10 @@ export function playWalkthrough({
     await sleep(110, signal);
     fire(el, "pointerup", at);
     fire(el, "mouseup", at);
-    fire(el, "click", at);
+    // Releasing the press is harmless, but a cancelled walkthrough must not activate it.
+    if (!signal.aborted && !copyControl(el)) {
+      fire(el, "click", at);
+    }
     cursor?.removeAttribute("data-pressed");
     el.removeAttribute("data-walkthrough-press");
   };
@@ -354,7 +364,9 @@ export function playWalkthrough({
           : null;
         if (target) {
           await moveTo(target);
-          target.focus({ preventScroll: true });
+          if (!signal.aborted) {
+            target.focus({ preventScroll: true });
+          }
         }
         if (!signal.aborted) {
           key(step.key, target);
@@ -363,7 +375,9 @@ export function playWalkthrough({
         const el = await waitFor(root, step.scroll, card, signal);
         if (el) {
           await moveTo(el);
-          el.scrollBy({ top: step.by, behavior: reduced ? "auto" : "smooth" });
+          if (!signal.aborted) {
+            el.scrollBy({ top: step.by, behavior: reduced ? "auto" : "smooth" });
+          }
         }
       } else {
         const target =
@@ -397,7 +411,9 @@ export function playWalkthrough({
           fire(el, "mouseup", at, 0, true, 2);
         } else {
           await press(el);
-          await typeInto(el, step.text);
+          if (!signal.aborted) {
+            await typeInto(el, step.text);
+          }
         }
       }
       // A demo that scrolls something into view can take the page with it.
