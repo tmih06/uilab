@@ -19,6 +19,7 @@ import type {
 import { Button } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { getEntry, getNeighbors } from "@/lib/catalog";
+import { useHydrated } from "@/lib/component-utils";
 import type { ComponentDocs } from "@/lib/docs/types";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
@@ -206,11 +207,7 @@ export function ComponentPreview({
     surfaceRef.current = surface;
   }, [surface]);
 
-  const hydrated = useSyncExternalStore(
-    neverSubscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const finePointer = useSyncExternalStore(
     subscribeFinePointer,
     readFinePointer,
