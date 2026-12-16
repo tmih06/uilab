@@ -31,7 +31,11 @@ import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { CodeBlock } from "@/components/ui/code-block";
 import type { CodeLanguage } from "@/components/ui/code-block";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Kbd } from "@/components/ui/key-hint";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -371,7 +375,15 @@ export function MessageLog({
   skeleton,
   ...props
 }: MessageLogProps) {
+  const scaffoldLabels = useLabels("message-log", defaultLabels, props.labels);
   if (loading || events === null || buckets === null) {
+    if (events !== null && buckets !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <MessageLogLoaded {...props} events={events} buckets={buckets} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <MessageLogSkeleton
         {...props}

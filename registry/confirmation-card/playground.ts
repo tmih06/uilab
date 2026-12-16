@@ -36,7 +36,7 @@ export const controls: ReadonlyArray<Control> = [
     options: ["USD", "EUR", "GBP", "JPY"],
     default: "USD",
     group: "Format",
-    variants: ["Booking", "Done"],
+    variants: ["Summary", "Done"],
   },
   {
     key: "itemCount",
@@ -54,7 +54,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     group: "Items",
-    variants: ["Booking", "Done"],
+    variants: ["Summary", "Done"],
   },
   {
     key: "showFees",
@@ -62,7 +62,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     group: "Items",
-    variants: ["Booking", "Done"],
+    variants: ["Summary", "Done"],
   },
   {
     key: "showWarning",
@@ -70,7 +70,7 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: true,
     group: "Items",
-    variants: ["Booking", "Done"],
+    variants: ["Summary", "Done"],
   },
   {
     key: "status",
@@ -79,15 +79,15 @@ export const controls: ReadonlyArray<Control> = [
     options: ["auto", "review", "confirming", "done"],
     default: "auto",
     group: "State",
-    variants: ["Booking", "Done"],
+    variants: ["Summary", "Done"],
   },
   {
     key: "loading",
-    label: "Loading skeleton",
+    label: "Loading",
     type: "boolean",
     default: false,
     group: "State",
-    variants: ["Booking", "Done"],
+    variants: ["Summary", "Done"],
   },
 ];
 

@@ -8,7 +8,11 @@ import { ArrowsIn, Lock, Warning } from "@phosphor-icons/react";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
@@ -127,7 +131,15 @@ export function ContextWindowMeter({
   skeleton,
   ...props
 }: ContextWindowMeterProps) {
+  const scaffoldLabels = useLabels("context-window-meter", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ContextWindowMeterLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <ContextWindowMeterSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <ContextWindowMeterLoaded {...props} data={data} />;

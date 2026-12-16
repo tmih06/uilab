@@ -22,7 +22,11 @@ import { Button, IconButton } from "@/components/ui/action-button";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { clamp } from "@/lib/component-utils";
 import { CSS_EASE_IN_OUT, enter, exit } from "@/lib/motion-tokens";
 import { listRowClasses } from "@/components/ui/list-row";
@@ -404,7 +408,15 @@ export function ClausePlaybook({
   skeleton,
   ...props
 }: ClausePlaybookProps) {
+  const scaffoldLabels = useLabels("clause-playbook", defaultLabels, props.labels);
   if (loading || distribution === null) {
+    if (distribution !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ClausePlaybookLoaded {...props} distribution={distribution} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <ClausePlaybookSkeleton
         {...props}

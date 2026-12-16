@@ -23,7 +23,11 @@ import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { Menu } from "@/components/ui/action-menu";
 import type { MenuGroup, MenuItem } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Spinner } from "@/components/ui/loader";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
@@ -187,7 +191,15 @@ export function ConversationList({
   skeleton,
   ...props
 }: ConversationListProps) {
+  const scaffoldLabels = useLabels("conversation-list", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ConversationListLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <ConversationListSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <ConversationListLoaded {...props} data={data} />;

@@ -87,6 +87,23 @@ function surfaceTilePx(surface: CanvasSurface): number {
 
 const normColor = (value: string) => value.replaceAll(/\s+/g, "");
 
+/** First descendant with a real box, looking through display-contents wrappers. */
+function firstLayoutBox(root: Element): Element | null {
+  for (const child of Array.from(root.children)) {
+    if (getComputedStyle(child).display !== "contents") {
+      const rect = child.getBoundingClientRect();
+      if (rect.width > 2 && rect.height > 2) {
+        return child;
+      }
+    }
+    const nested = firstLayoutBox(child);
+    if (nested) {
+      return nested;
+    }
+  }
+  return null;
+}
+
 function scanStageResponsiveness(demo: HTMLElement) {
   const radiusClass = /(?:^|\s)rounded-(?:sm|md|lg|xl|2xl)(?:\s|$)/;
   const brandValue = normColor(getComputedStyle(demo).getPropertyValue("--brand"));
@@ -404,8 +421,9 @@ export function ComponentPreview({
     if (!el) {
       return;
     }
+    const measured = customFrameWidth === null ? (firstLayoutBox(el) ?? el) : el;
     const update = () => {
-      const target = customFrameWidth === null ? (el.firstElementChild ?? el) : el;
+      const target = customFrameWidth === null ? (firstLayoutBox(el) ?? el) : el;
       const rect = target.getBoundingClientRect();
       const textZoom =
         Number.parseFloat(getComputedStyle(el).getPropertyValue("zoom")) || 1;
@@ -419,8 +437,8 @@ export function ComponentPreview({
     const raf = requestAnimationFrame(update);
     const observer = new ResizeObserver(update);
     observer.observe(el);
-    if (el.firstElementChild) {
-      observer.observe(el.firstElementChild);
+    if (measured !== el) {
+      observer.observe(measured);
     }
     return () => {
       cancelAnimationFrame(raf);

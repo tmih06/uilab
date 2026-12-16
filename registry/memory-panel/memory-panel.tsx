@@ -17,7 +17,11 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -144,7 +148,15 @@ export function MemoryPanel({
   skeleton,
   ...props
 }: MemoryPanelProps) {
+  const scaffoldLabels = useLabels("memory-panel", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <MemoryPanelLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <MemoryPanelSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <MemoryPanelLoaded {...props} data={data} />;

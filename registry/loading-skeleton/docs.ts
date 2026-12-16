@@ -1,9 +1,18 @@
 import type { ComponentDocs } from "@/lib/docs/types";
 
 export const docs: ComponentDocs = {
-  usage: `import { MessageSkeleton, Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+  usage: `import { MessageSkeleton, Skeleton, SkeletonGroup, SkeletonScaffold } from "@/components/ui/loading-skeleton";
 
-{loading ? <MessageSkeleton /> : <StreamingMessage data={message} />}
+// Stale or representative data gives the skeleton the exact filled footprint.
+{loading && data ? (
+  <SkeletonScaffold label="Loading statistics">
+    <Statistics data={data} />
+  </SkeletonScaffold>
+) : loading ? (
+  <MessageSkeleton />
+) : (
+  <StreamingMessage data={message} />
+)}
 
 <SkeletonGroup label="Loading history" className="flex flex-col gap-2">
   {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-8" />)}
@@ -15,10 +24,16 @@ export const docs: ComponentDocs = {
       description: "One block; size it with className. Hidden from assistive tech.",
     },
     {
-      name: "SkeletonGroup.label",
+      name: "SkeletonScaffold",
+      type: "div props",
+      description:
+        "Skeletonizes its filled children in place, preserving their exact layout footprint. Use when stale or representative data is available.",
+    },
+    {
+      name: "SkeletonScaffold.label / SkeletonGroup.label",
       type: "string",
       default: '"Loading"',
-      description: "Wraps skeletons in a status region announced once.",
+      description: "Spoken loading announcement, for translating.",
     },
     {
       name: "MessageSkeleton.lines",

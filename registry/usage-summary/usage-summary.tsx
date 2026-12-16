@@ -9,7 +9,12 @@ import { ArrowDownRight, ArrowUpRight, ChartBar, Warning } from "@phosphor-icons
 import { MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -144,7 +149,15 @@ export function UsageSummary({
   skeleton,
   ...props
 }: UsageSummaryProps) {
+  const scaffoldLabels = useLabels("usage-summary", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <UsageSummaryLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <UsageSummarySkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <UsageSummaryLoaded {...props} data={data} />;

@@ -14,7 +14,11 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -128,7 +132,15 @@ export function CheckpointTimeline({
   skeleton,
   ...props
 }: CheckpointTimelineProps) {
+  const scaffoldLabels = useLabels("checkpoint-timeline", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <CheckpointTimelineLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <CheckpointTimelineSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <CheckpointTimelineLoaded {...props} data={data} />;

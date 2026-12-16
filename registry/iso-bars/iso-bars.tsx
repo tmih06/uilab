@@ -7,7 +7,11 @@ import { useLabels } from "@/components/ui/i18n";
 import { Cube } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
@@ -178,7 +182,15 @@ export function IsoBars({
   skeleton,
   ...props
 }: IsoBarsProps) {
+  const scaffoldLabels = useLabels("iso-bars", defaultLabels, props.strings);
   if (loading || labels === null || back === null) {
+    if (labels !== null && back !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <IsoBarsLoaded {...props} labels={labels} back={back} />
+        </SkeletonScaffold>
+      );
+    }
     return <IsoBarsSkeleton {...props} labels={labels} back={back} skeleton={skeleton} />;
   }
   return <IsoBarsLoaded {...props} labels={labels} back={back} />;

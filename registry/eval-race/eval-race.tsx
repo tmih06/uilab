@@ -14,7 +14,11 @@ import {
   useVelocity,
 } from "motion/react";
 import { useEffect, useId, useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import {
   IconTile,
   Panel,
@@ -279,7 +283,15 @@ function rankRacers(
  * with gaps, lapped runners and the fastest lap.
  */
 export function EvalRace({ racers, loading = false, skeleton, ...props }: EvalRaceProps) {
+  const scaffoldLabels = useLabels("eval-race", defaultLabels, props.labels);
   if (loading || racers === null) {
+    if (racers !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <EvalRaceLoaded {...props} racers={racers} />
+        </SkeletonScaffold>
+      );
+    }
     return <EvalRaceSkeleton {...props} racers={racers} skeleton={skeleton} />;
   }
   return <EvalRaceLoaded {...props} racers={racers} />;

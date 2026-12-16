@@ -19,7 +19,11 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import type { StatusTone } from "@/components/ui/status-pill";
@@ -258,7 +262,15 @@ export function BackgroundAgents({
   skeleton,
   ...props
 }: BackgroundAgentsProps) {
+  const scaffoldLabels = useLabels("background-agents", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <BackgroundAgentsLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <BackgroundAgentsSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <BackgroundAgentsLoaded {...props} data={data} />;

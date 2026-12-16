@@ -9,7 +9,11 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
@@ -296,7 +300,15 @@ export function FileChanges({
   skeleton,
   ...props
 }: FileChangesProps) {
+  const scaffoldLabels = useLabels("file-changes", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <FileChangesLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <FileChangesSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <FileChangesLoaded {...props} data={data} />;

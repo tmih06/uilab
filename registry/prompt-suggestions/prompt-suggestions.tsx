@@ -8,7 +8,11 @@ import { ArrowClockwise, ArrowUpRight } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { IconTile } from "@/components/ui/surface";
 import { EASE_OUT, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -85,7 +89,15 @@ export function PromptSuggestions({
   skeleton,
   ...props
 }: PromptSuggestionsProps) {
+  const scaffoldLabels = useLabels("prompt-suggestions", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <PromptSuggestionsLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <PromptSuggestionsSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <PromptSuggestionsLoaded {...props} data={data} />;

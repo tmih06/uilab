@@ -23,7 +23,11 @@ import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill, Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { EASE_OUT, exit, instant } from "@/lib/motion-tokens";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
@@ -249,7 +253,19 @@ export function ArtifactPanel({
   skeleton,
   ...props
 }: ArtifactPanelProps) {
+  const scaffoldLabels = useLabels("artifact-panel", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          {data.versions.length === 0 ? (
+            <ArtifactPanelEmpty {...props} data={data} />
+          ) : (
+            <ArtifactPanelLoaded {...props} data={data} />
+          )}
+        </SkeletonScaffold>
+      );
+    }
     return <ArtifactPanelSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   if (data.versions.length === 0) {

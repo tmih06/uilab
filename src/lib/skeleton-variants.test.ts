@@ -22,6 +22,7 @@ describe("skeleton variants", () => {
 
       const source = readFileSync(`registry/${entry.slug}/${entry.slug}.tsx`, "utf8");
       expect(source, entry.slug).toContain("@/components/ui/loading-skeleton");
+      expect(source, entry.slug).toContain("SkeletonScaffold");
     }
   });
 

@@ -8,7 +8,11 @@ import { useLabels } from "@/components/ui/i18n";
 import { ChartBar, ChartDonut, ChartLine, ChartLineUp } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { prefixSums, sum, useElementWidth } from "@/lib/component-utils";
@@ -105,7 +109,15 @@ function niceScale(value: number) {
 }
 
 export function ChartCard({ data, loading = false, skeleton, ...props }: ChartCardProps) {
+  const scaffoldLabels = useLabels("chart-card", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ChartCardLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <ChartCardSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <ChartCardLoaded {...props} data={data} />;
