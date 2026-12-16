@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight } from "@phosphor-icons/react";
+import { ArrowUpRight } from "@phosphor-icons/react";
 import { CodeBlock } from "@/components/docs/code-block";
 import { ComponentPreview } from "@/components/docs/component-preview";
 import { InstallBlock } from "@/components/docs/install-block";
@@ -103,26 +103,12 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
     <>
       <JsonLd data={structured} />
       <section id="playground" aria-label="Playground" className="scroll-mt-24">
-        <ComponentPreview slug={slug} variants={entry.variants} />
+        <ComponentPreview slug={slug} variants={entry.variants} docs={docs} />
       </section>
-
-      <div className="mt-14 flex justify-center sm:mt-16">
-        <a
-          href="#details"
-          className="flex flex-col items-center gap-1.5 rounded-full px-4 py-2 text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <span className="label">Details</span>
-          <ArrowDown
-            weight="bold"
-            aria-hidden="true"
-            className="size-4 animate-bounce motion-reduce:animate-none"
-          />
-        </a>
-      </div>
 
       <div
         id="details"
-        className="mx-auto mt-6 flex w-full max-w-6xl scroll-mt-24 justify-center gap-10 px-2 sm:px-4 xl:gap-14"
+        className="mx-auto mt-14 flex w-full max-w-6xl scroll-mt-24 justify-center gap-10 px-2 sm:mt-16 sm:px-4 xl:gap-14"
       >
         <article className="flex w-full max-w-3xl min-w-0 flex-1 flex-col gap-12 pb-24">
           <header className="flex flex-col gap-3">

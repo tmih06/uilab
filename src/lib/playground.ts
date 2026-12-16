@@ -10,6 +10,34 @@
  * build ships only `<slug>.tsx`, so these files never reach an install.
  */
 
+export type PropBindingKind =
+  | "boolean"
+  | "boolean-mixed"
+  | "enum"
+  | "number"
+  | "string"
+  | "date"
+  | "locale"
+  | "format"
+  | "data-preset"
+  | "json";
+
+export type PropBinding = {
+  /** Exported component name (`"*"` for primary export, or subcomponent name). */
+  target: string;
+  /** React prop name on the target component. */
+  name: string;
+  /** Nested object key for inline `{ key?: ... }` props (e.g. `skeleton.count`). */
+  subKey?: string;
+  kind: PropBindingKind;
+  /** Whether `null` is a valid type option (`| null`). */
+  nullable?: boolean;
+  /** Whether the prop accepts an array (`[]`). */
+  isArray?: boolean;
+  /** Default display string from `docs.ts`. */
+  rawDefault?: string;
+};
+
 export type Control = {
   key: string;
   label: string;
@@ -28,10 +56,14 @@ export type Control = {
    * leave it out) in the variants it does not apply to.
    */
   variants?: ReadonlyArray<string>;
+  /** Allows switching this prop directly to `null` in the inspector. */
+  nullable?: boolean;
+  /** Set on dynamically derived `docs.ts` controls so runtime overrides apply universally. */
+  prop?: PropBinding;
 } & (
   | { type: "select" | "segmented"; options: ReadonlyArray<string>; default: string }
   | { type: "boolean"; default: boolean }
-  | { type: "text"; default: string; multiline?: boolean }
+  | { type: "text"; default: string; multiline?: boolean; placeholder?: string }
   | { type: "number" | "range"; default: number; min: number; max: number; step?: number }
 );
 

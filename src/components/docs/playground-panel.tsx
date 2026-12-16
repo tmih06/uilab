@@ -9,6 +9,8 @@ import {
   Crosshair,
   Eye,
   EyeSlash,
+  Minus,
+  Plus,
   SlidersHorizontal,
   Swatches,
   X,
@@ -17,6 +19,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { memo, useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
+import { fieldClasses } from "@/components/ui/field";
 import { Slider } from "@/components/ui/range-slider";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select-field";
@@ -33,6 +36,7 @@ import {
 import type { ShadowPreset } from "@/lib/inspect-box";
 import { capitalise, controlTabs, visibleControls } from "@/lib/playground";
 import type { Control, PlaygroundValues } from "@/lib/playground";
+import { JSON_PREFIX, NULL_SENTINEL } from "@/lib/playground-schema";
 import {
   BRAND_PRESETS,
   DEFAULT_STYLE,
@@ -77,6 +81,9 @@ export type PlaygroundPanelProps = {
   onLayerEditingChange: (editing: boolean) => void;
   overrideCount: number;
   onResetOverrides: () => void;
+  hasPropertyOverrides?: boolean;
+  onResetProperties?: () => void;
+  snapshotRaw?: Record<string, unknown>;
   onResetAll: () => void;
   onSwitchComponent?: () => void;
   previousComponent?: { name: string; onSelect: () => void };
@@ -136,6 +143,9 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
   onLayerEditingChange,
   overrideCount,
   onResetOverrides,
+  hasPropertyOverrides,
+  onResetProperties,
+  snapshotRaw,
   onResetAll,
   onSwitchComponent,
   previousComponent,
@@ -307,6 +317,18 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
           icon={SlidersHorizontal}
           badge={visible.length > 0 ? String(visible.length) : undefined}
           defaultOpen
+          action={
+            hasPropertyOverrides && onResetProperties ? (
+              <button
+                type="button"
+                aria-label="Reset properties"
+                onClick={onResetProperties}
+                className="rounded-full px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground transition-colors hover:bg-tint hover:text-foreground"
+              >
+                Reset
+              </button>
+            ) : undefined
+          }
         >
           <div className="flex flex-col gap-3.5">
             {variants.length > 1 &&
@@ -343,6 +365,9 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
                       key={control.key}
                       control={control}
                       value={values[control.key]}
+                      rawSample={
+                        control.prop ? snapshotRaw?.[control.prop.name] : undefined
+                      }
                       onChange={(value) => onControlChange(control.key, value)}
                     />
                   ))}
@@ -933,43 +958,202 @@ function Setting({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function ControlField({
+function NullToggle({
+  isNull,
+  onToggle,
+}: {
+  isNull: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isNull}
+      onClick={onToggle}
+      className={cn(
+        "rounded-full px-1.5 py-px font-mono text-[0.625rem] transition-colors",
+        isNull
+          ? "bg-foreground text-background"
+          : "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground",
+      )}
+    >
+      null
+    </button>
+  );
+}
+
+function NumberControl({
   control,
   value,
   onChange,
 }: {
-  control: Control;
+  control: Extract<Control, { type: "number" }>;
   value: string | number | boolean | undefined;
   onChange: (value: string | number | boolean) => void;
 }) {
+  const isNull = value === NULL_SENTINEL;
+  const numValue = typeof value === "number" ? value : control.default;
+  const step = control.step ?? 1;
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = (next: number) => {
+    const rounded = step < 1 ? Math.round(next * 100) / 100 : next;
+    onChange(rounded);
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <span className="text-xs text-muted-foreground">{control.label}</span>
+        {control.nullable && (
+          <NullToggle
+            isNull={isNull}
+            onToggle={() => onChange(isNull ? control.default : NULL_SENTINEL)}
+          />
+        )}
+      </div>
+      <div className={cn("flex items-center gap-1", isNull && "opacity-45")}>
+        <IconButton
+          size="xs"
+          icon={Minus}
+          iconWeight="bold"
+          label={`Decrease ${control.label}`}
+          disabled={isNull}
+          onClick={() => commit(numValue - step)}
+        />
+        <input
+          type="text"
+          inputMode="decimal"
+          aria-label={control.label}
+          disabled={isNull}
+          value={isNull ? "" : (draft ?? String(numValue))}
+          placeholder={isNull ? "null" : undefined}
+          onFocus={() => setDraft(String(numValue))}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              const delta = (event.shiftKey ? 10 : 1) * step;
+              commit(numValue + (event.key === "ArrowUp" ? delta : -delta));
+              setDraft(null);
+            }
+          }}
+          onChange={(event) => {
+            const raw = event.target.value;
+            setDraft(raw);
+            const parsed = Number(raw);
+            if (raw.trim() !== "" && Number.isFinite(parsed)) {
+              onChange(parsed);
+            }
+          }}
+          className={cn(
+            fieldClasses({ size: "sm" }),
+            "min-w-0 flex-1 text-center tabular-nums",
+          )}
+        />
+        <IconButton
+          size="xs"
+          icon={Plus}
+          iconWeight="bold"
+          label={`Increase ${control.label}`}
+          disabled={isNull}
+          onClick={() => commit(numValue + step)}
+        />
+      </div>
+      {control.description && (
+        <p className="px-0.5 text-xs text-muted-foreground">{control.description}</p>
+      )}
+    </div>
+  );
+}
+
+function serializeSampleJson(sample: unknown): string {
+  if (sample === undefined) {
+    return "[]";
+  }
+  try {
+    return JSON.stringify(
+      sample,
+      (_key, val: unknown) => (typeof val === "function" ? undefined : val),
+      2,
+    );
+  } catch {
+    return "[]";
+  }
+}
+
+function ControlField({
+  control,
+  value,
+  rawSample,
+  onChange,
+}: {
+  control: Control;
+  value: string | number | boolean | undefined;
+  rawSample?: unknown;
+  onChange: (value: string | number | boolean) => void;
+}) {
+  const isNull = value === NULL_SENTINEL;
+  const isJson = typeof value === "string" && value.startsWith(JSON_PREFIX);
+  const [editingJson, setEditingJson] = useState(isJson);
+
   switch (control.type) {
     case "boolean":
       return (
-        <Switch
-          label={control.label}
-          description={control.description}
-          checked={typeof value === "boolean" ? value : control.default}
-          onCheckedChange={onChange}
-        />
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className={cn("min-w-0 flex-1", isNull && "opacity-45")}>
+              <Switch
+                label={control.label}
+                description={control.description}
+                checked={typeof value === "boolean" ? value : control.default}
+                onCheckedChange={onChange}
+              />
+            </div>
+            {control.nullable && (
+              <NullToggle
+                isNull={isNull}
+                onToggle={() => onChange(isNull ? control.default : NULL_SENTINEL)}
+              />
+            )}
+          </div>
+        </div>
       );
     case "text":
-      return control.multiline ? (
-        <TextArea
-          label={control.label}
-          description={control.description}
-          value={typeof value === "string" ? value : control.default}
-          rows={3}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <TextField
-          label={control.label}
-          description={control.description}
-          value={typeof value === "string" ? value : control.default}
-          onChange={(event) => onChange(event.target.value)}
-        />
+      return (
+        <div className="flex flex-col gap-1">
+          {control.nullable && (
+            <div className="flex justify-end px-0.5">
+              <NullToggle
+                isNull={isNull}
+                onToggle={() => onChange(isNull ? control.default : NULL_SENTINEL)}
+              />
+            </div>
+          )}
+          {control.multiline ? (
+            <TextArea
+              label={control.label}
+              description={control.description}
+              placeholder={isNull ? "null" : control.placeholder}
+              disabled={isNull}
+              value={isNull ? "" : typeof value === "string" ? value : control.default}
+              rows={3}
+              onChange={(event) => onChange(event.target.value)}
+            />
+          ) : (
+            <TextField
+              label={control.label}
+              description={control.description}
+              placeholder={isNull ? "null" : control.placeholder}
+              disabled={isNull}
+              value={isNull ? "" : typeof value === "string" ? value : control.default}
+              onChange={(event) => onChange(event.target.value)}
+            />
+          )}
+        </div>
       );
     case "number":
+      return <NumberControl control={control} value={value} onChange={onChange} />;
     case "range":
       return (
         <div className="flex flex-col gap-1">
@@ -990,7 +1174,7 @@ function ControlField({
     case "segmented": {
       const optionItems = control.options.map((option) => ({
         value: option,
-        label: capitalise(option),
+        label: option === NULL_SENTINEL ? "Null" : capitalise(option),
       }));
       if (!fitsSingleRow(optionItems.map((o) => o.label))) {
         return (
@@ -1018,18 +1202,67 @@ function ControlField({
         </Setting>
       );
     }
-    case "select":
+    case "select": {
+      const jsonBody =
+        typeof value === "string" && value.startsWith(JSON_PREFIX)
+          ? value.slice(JSON_PREFIX.length)
+          : null;
+      const selectValue = typeof value === "string" && jsonBody === null ? value : control.default;
+      const jsonText = jsonBody ?? serializeSampleJson(rawSample);
       return (
-        <Select
-          label={control.label}
-          description={control.description}
-          options={control.options.map((option) => ({
-            value: option,
-            label: capitalise(option),
-          }))}
-          value={typeof value === "string" ? value : control.default}
-          onValueChange={onChange}
-        />
+        <div className="flex flex-col gap-1.5">
+          {control.prop?.isArray && (
+            <div className="flex justify-end px-0.5">
+              <button
+                type="button"
+                aria-pressed={editingJson}
+                onClick={() => {
+                  const next = !editingJson;
+                  setEditingJson(next);
+                  if (next && jsonBody === null) {
+                    onChange(`${JSON_PREFIX}${serializeSampleJson(rawSample)}`);
+                  } else if (!next) {
+                    onChange(control.default);
+                  }
+                }}
+                className={cn(
+                  "rounded-full px-1.5 py-px font-mono text-[0.625rem] transition-colors",
+                  editingJson
+                    ? "bg-foreground text-background"
+                    : "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground",
+                )}
+              >
+                JSON
+              </button>
+            </div>
+          )}
+          <Select
+            label={control.label}
+            description={editingJson ? undefined : control.description}
+            options={control.options.map((option) => ({
+              value: option,
+              label: option === NULL_SENTINEL ? "Null" : capitalise(option),
+            }))}
+            value={selectValue}
+            onValueChange={(next) => {
+              setEditingJson(false);
+              onChange(next);
+            }}
+          />
+          {editingJson && (
+            <textarea
+              aria-label={`${control.label} JSON`}
+              rows={5}
+              value={jsonText}
+              onChange={(event) => onChange(`${JSON_PREFIX}${event.target.value}`)}
+              className={cn(
+                fieldClasses({ multiline: true }),
+                "resize-y font-mono text-xs",
+              )}
+            />
+          )}
+        </div>
       );
+    }
   }
 }

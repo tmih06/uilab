@@ -19,11 +19,19 @@ import type {
 import { Button } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { getEntry, getNeighbors } from "@/lib/catalog";
+import type { ComponentDocs } from "@/lib/docs/types";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { useRouter } from "@/lib/navigation";
 import { fallbackSnippet, parseStoredSnap, playgroundDefaults } from "@/lib/playground";
-import type { Control, SheetSnap } from "@/lib/playground";
+import type { Control, PlaygroundValues, SheetSnap } from "@/lib/playground";
+import {
+  buildPlaygroundOverrides,
+  buildUniversalUsage,
+  extractSnapshotValues,
+  primaryTargetForDocs,
+  resolvePlaygroundControls,
+} from "@/lib/playground-schema";
 import {
   DEFAULT_STYLE,
   isDefaultStyle,
@@ -49,7 +57,6 @@ import { morphPreview } from "./preview-morph";
 import { useForcedMotion, usePreviewTheme } from "./preview-tools";
 
 const MemoPreviewDemo = memo(PreviewDemo);
-const EMPTY_CONTROLS: ReadonlyArray<Control> = [];
 
 const CONTROLS_KEY = "uilab:playground-controls";
 const LEFT_PANEL_KEY = "uilab:canvas-layers";
@@ -156,10 +163,12 @@ function isEditableTarget(el: Element | null): boolean {
 export function ComponentPreview({
   slug,
   variants,
+  docs,
   className,
 }: {
   slug: string;
   variants: Array<string>;
+  docs?: ComponentDocs;
   className?: string;
 }) {
   const entry = getEntry(slug);
@@ -498,10 +507,58 @@ export function ComponentPreview({
   );
 
   const playground = getPlayground(slug);
-  const controls = playground?.controls ?? EMPTY_CONTROLS;
+  const controls = useMemo(
+    () => resolvePlaygroundControls(docs, playground),
+    [docs, playground],
+  );
+  const primaryTarget = useMemo(() => primaryTargetForDocs(docs), [docs]);
   const router = useRouter();
   const { prev: prevEntry, next: nextEntry } = getNeighbors(slug);
-  const [values, setValues] = useState(() => playgroundDefaults(controls));
+  const [editedValues, setEditedValues] = useState<PlaygroundValues>({});
+  const [snapshotValues, setSnapshotValues] = useState<PlaygroundValues>({});
+  const [snapshotRaw, setSnapshotRaw] = useState<Record<string, unknown>>({});
+  const snappedTargetsRef = useRef<Set<string>>(new Set());
+
+  const values = useMemo(
+    () => ({ ...playgroundDefaults(controls), ...snapshotValues, ...editedValues }),
+    [controls, snapshotValues, editedValues],
+  );
+  const touchedKeys = useMemo(() => new Set(Object.keys(editedValues)), [editedValues]);
+
+  const onSnapshot = useCallback(
+    (target: string, rawProps: Record<string, unknown>) => {
+      if (snappedTargetsRef.current.has(target)) {
+        return;
+      }
+      snappedTargetsRef.current.add(target);
+      const patch = extractSnapshotValues(target, rawProps, controls, primaryTarget);
+      if (Object.keys(patch).length > 0) {
+        setSnapshotValues((prev) => {
+          const next: PlaygroundValues = { ...prev };
+          for (const [k, v] of Object.entries(patch)) {
+            if (v !== undefined) {
+              next[k] = v;
+            }
+          }
+          return next;
+        });
+      }
+      if (target === primaryTarget || primaryTarget === "*") {
+        setSnapshotRaw((prev) => ({ ...prev, ...rawProps }));
+      }
+    },
+    [controls, primaryTarget],
+  );
+
+  const runtimeOverrides = useMemo(() => {
+    const base = buildPlaygroundOverrides(slug, docs, controls, values, touchedKeys);
+    return base ? { ...base, onSnapshot } : undefined;
+  }, [slug, docs, controls, values, touchedKeys, onSnapshot]);
+
+  const universalUsage = useMemo(
+    () => buildUniversalUsage(docs, controls, values, touchedKeys),
+    [docs, controls, values, touchedKeys],
+  );
 
   const snippet = useMemo(() => {
     if (playground?.usage) {
@@ -511,11 +568,14 @@ export function ComponentPreview({
         // A broken snippet builder falls back to the values object.
       }
     }
+    if (universalUsage.hasEdits) {
+      return universalUsage.code;
+    }
     return fallbackSnippet(controls, values, variant);
-  }, [playground, controls, values, variant]);
+  }, [playground, controls, values, variant, universalUsage]);
 
   const themeSnippet = useMemo(() => themeTokensSnippet(style), [style]);
-  const hasCustomUsage = Boolean(playground?.usage);
+  const hasCustomUsage = Boolean(playground?.usage) || universalUsage.hasEdits;
   const isCustomTheme = !isDefaultStyle(style);
 
   useEffect(() => {
@@ -532,6 +592,7 @@ export function ComponentPreview({
   useEffect(() => () => publishLivePlayground(undefined), []);
 
   const replay = useCallback(() => {
+    snappedTargetsRef.current.clear();
     setEntrance(true);
     setRun((n) => n + 1);
   }, []);
@@ -541,6 +602,7 @@ export function ComponentPreview({
       morphPreview(
         stage.current,
         () => {
+          snappedTargetsRef.current.clear();
           change();
           setEntrance(false);
           setRun((n) => n + 1);
@@ -556,6 +618,8 @@ export function ComponentPreview({
         return;
       }
       variantRef.current = next;
+      setSnapshotValues({});
+      setSnapshotRaw({});
       swap(() => setVariant(next), keyboard);
     },
     [swap],
@@ -577,9 +641,16 @@ export function ComponentPreview({
   );
   const onControlChange = useCallback(
     (key: string, value: string | number | boolean) =>
-      setValues((current) => ({ ...current, [key]: value })),
+      setEditedValues((current) => ({ ...current, [key]: value })),
     [],
   );
+  const resetProperties = useCallback(() => {
+    setEditedValues({});
+    snappedTargetsRef.current.clear();
+    setSnapshotValues({});
+    setSnapshotRaw({});
+    setRun((n) => n + 1);
+  }, []);
 
   // Zoom helpers
   const zoomIn = useCallback(() => commitZoom(viewRef.current.zoom + 0.25), [commitZoom]);
@@ -858,7 +929,10 @@ export function ComponentPreview({
   ]);
 
   const resetAll = useCallback(() => {
-    setValues(playgroundDefaults(controls));
+    setEditedValues({});
+    setSnapshotValues({});
+    setSnapshotRaw({});
+    snappedTargetsRef.current.clear();
     variantRef.current = variants[0];
     setVariant(variants[0]);
     resetLanguage();
@@ -874,7 +948,6 @@ export function ComponentPreview({
     clearInspect();
     replay();
   }, [
-    controls,
     variants,
     resetLanguage,
     setMode,
@@ -1112,6 +1185,7 @@ export function ComponentPreview({
                     variant={variant}
                     entrance={entrance}
                     playground={values}
+                    overrides={runtimeOverrides}
                   />
                 </div>
               </div>
@@ -1249,6 +1323,9 @@ export function ComponentPreview({
             onLayerEditingChange={setLayerEditing}
             overrideCount={overrideCount}
             onResetOverrides={clearInspect}
+            hasPropertyOverrides={touchedKeys.size > 0}
+            onResetProperties={resetProperties}
+            snapshotRaw={snapshotRaw}
             onResetAll={resetAll}
             previousComponent={previousComponent}
             nextComponent={nextComponent}
