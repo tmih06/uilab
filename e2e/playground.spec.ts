@@ -91,17 +91,43 @@ test.describe("desktop canvas workbench", () => {
     await gotoDesktop(page);
 
     const htmlClass = await page.locator("html").getAttribute("class");
+    const firstTheme = htmlClass?.includes("dark") ? "light" : "dark";
+    const secondTheme = firstTheme === "light" ? "dark" : "light";
     const themeButton = page
       .getByTestId("canvas-style-controls")
       .getByRole("button", { name: /theme; switch to/i });
     await themeButton.click();
-    await expect(demoArea(page)).toHaveClass(/\blight\b/);
+    await expect(demoArea(page)).toHaveClass(new RegExp(`\\b${firstTheme}\\b`));
     await expect(page.locator("html")).toHaveClass(htmlClass ?? "");
 
     await themeButton.click();
-    await expect(demoArea(page)).toHaveClass(/\bdark\b/);
+    await expect(demoArea(page)).toHaveClass(new RegExp(`\\b${secondTheme}\\b`));
     await themeButton.click();
-    await expect(demoArea(page)).not.toHaveClass(/\blight\b|\bdark\b/);
+    await expect(demoArea(page)).toHaveClass(new RegExp(`\\b${firstTheme}\\b`));
+    expectCleanBrowser(watch);
+  });
+
+  test("toggles the skeleton variant and restores the previous example", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoDesktop(page, "model-picker");
+
+    const skeletonToggle = page
+      .getByTestId("canvas-style-controls")
+      .getByRole("button", { name: "Toggle skeleton loading" });
+    await expect(skeletonToggle).toBeEnabled();
+    await expect(skeletonToggle).toHaveAttribute("aria-pressed", "false");
+
+    await skeletonToggle.click();
+    await expect(skeletonToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(frame(page)).toContainText("Model Picker / Skeleton");
+    await expect(demoArea(page).getByRole("status")).toHaveCount(1);
+
+    await skeletonToggle.click();
+    await expect(skeletonToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(frame(page)).toContainText("Model Picker / Default");
+    await expect(demoArea(page).getByRole("status")).toHaveCount(0);
     expectCleanBrowser(watch);
   });
 
@@ -285,6 +311,11 @@ test.describe("desktop canvas workbench", () => {
       demoArea(page).evaluate((stage) =>
         getComputedStyle(stage).getPropertyValue("--radius").trim(),
       );
+
+    await canvasControls.getByRole("button", { name: "Increase corner radius" }).click();
+    await expect(radius).toHaveValue("9");
+    await canvasControls.getByRole("button", { name: "Decrease corner radius" }).click();
+    await expect(radius).toHaveValue("8");
 
     await radius.fill("99");
     await expect(radius).toHaveValue("24");

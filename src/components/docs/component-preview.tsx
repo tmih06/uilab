@@ -670,6 +670,31 @@ export function ComponentPreview({
     },
     [setReduced, replay],
   );
+  const [skeletonReturnVariant, setSkeletonReturnVariant] = useState<string | null>(null);
+  const skeletonAvailable = variants.includes("Skeleton");
+  const skeletonActive = variant === "Skeleton";
+  const onSkeletonChange = useCallback(
+    (next: boolean) => {
+      if (!skeletonAvailable) {
+        return;
+      }
+      if (next) {
+        if (!skeletonActive) {
+          setSkeletonReturnVariant(variantRef.current);
+          onVariantChange("Skeleton", false);
+        }
+        return;
+      }
+      if (skeletonActive) {
+        const restore =
+          skeletonReturnVariant && skeletonReturnVariant !== "Skeleton"
+            ? skeletonReturnVariant
+            : variants[0];
+        onVariantChange(restore, false);
+      }
+    },
+    [onVariantChange, skeletonActive, skeletonAvailable, skeletonReturnVariant, variants],
+  );
   const onControlChange = useCallback(
     (key: string, value: string | number | boolean) =>
       setEditedValues((current) => ({ ...current, [key]: value })),
@@ -964,6 +989,7 @@ export function ComponentPreview({
     setSnapshotValues({});
     setSnapshotRaw({});
     mountedTargetsRef.current.clear();
+    setSkeletonReturnVariant(null);
     variantRef.current = variants[0];
     setVariant(variants[0]);
     resetLanguage();
@@ -1279,6 +1305,9 @@ export function ComponentPreview({
           onLanguageChange={onLanguageChange}
           reduced={reduced}
           onMotionChange={onMotionChange}
+          skeletonActive={skeletonActive}
+          skeletonAvailable={skeletonAvailable}
+          onSkeletonChange={onSkeletonChange}
         />
 
         {/* Floating Bottom Toolkit Dock */}

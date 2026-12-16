@@ -3,14 +3,16 @@
 import {
   CaretDown,
   Globe,
-  Monitor,
+  Minus,
   Moon,
   Palette,
+  Plus,
+  Rows,
   Sun,
   TextAa,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
-import { memo, useState } from "react";
+import { memo, useState, useSyncExternalStore } from "react";
 import { Menu } from "@/components/ui/action-menu";
 import { Switch } from "@/components/ui/choice-controls";
 import { Tooltip } from "@/components/ui/tooltip-hint";
@@ -35,13 +37,29 @@ type CanvasStyleControlsProps = {
   onLanguageChange: (next: string, keyboard: boolean) => void;
   reduced: boolean;
   onMotionChange: (reduced: boolean) => void;
+  skeletonActive: boolean;
+  skeletonAvailable: boolean;
+  onSkeletonChange: (active: boolean) => void;
 };
 
-const themeMeta: Record<PreviewThemeMode, { label: string; icon: Icon }> = {
-  system: { label: "System theme", icon: Monitor },
+type LightDarkTheme = Exclude<PreviewThemeMode, "system">;
+
+const themeMeta: Record<LightDarkTheme, { label: string; icon: Icon }> = {
   light: { label: "Light theme", icon: Sun },
   dark: { label: "Dark theme", icon: Moon },
 };
+
+const subscribePageTheme = (notify: () => void) => {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  return () => observer.disconnect();
+};
+const readPageTheme = (): LightDarkTheme =>
+  document.documentElement.classList.contains("dark") ? "dark" : "light";
+const readServerTheme = (): LightDarkTheme => "light";
 
 const controlSurface =
   "flex h-7 items-center gap-1.5 rounded-full bg-tint-faint px-2 text-xs text-foreground transition-colors hover:bg-tint";
@@ -63,7 +81,7 @@ function CompactMenu({
   const current = options.find((option) => option.value === value);
   return (
     <Menu
-      side="bottom"
+      side="top"
       align="end"
       open={open}
       onOpenChange={setOpen}
@@ -119,10 +137,18 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
   onLanguageChange,
   reduced,
   onMotionChange,
+  skeletonActive,
+  skeletonAvailable,
+  onSkeletonChange,
 }: CanvasStyleControlsProps) {
-  const theme = themeMeta[themeMode];
-  const nextTheme: PreviewThemeMode =
-    themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system";
+  const pageTheme = useSyncExternalStore(
+    subscribePageTheme,
+    readPageTheme,
+    readServerTheme,
+  );
+  const currentTheme: LightDarkTheme = themeMode === "system" ? pageTheme : themeMode;
+  const theme = themeMeta[currentTheme];
+  const nextTheme: LightDarkTheme = currentTheme === "light" ? "dark" : "light";
   const brandHex = brandHexForStyle(style);
   const brandForeground = brandForColor(brandHex).foreground;
 
@@ -138,7 +164,12 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
     if (input && Number(raw) !== radius) {
       input.value = String(radius);
     }
-    onStylePatch({ radius });
+    setRadius(radius);
+  };
+  const setRadius = (radius: number) => {
+    onStylePatch({
+      radius: Math.min(RADIUS_MAX, Math.max(RADIUS_MIN, Math.round(radius))),
+    });
   };
 
   return (
@@ -147,7 +178,7 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
       data-testid="canvas-style-controls"
       aria-label="Theme and environment"
       onPointerDown={(event) => event.stopPropagation()}
-      className="absolute end-2 top-2 z-30 flex w-32 flex-col gap-1.5 rounded-2xl bg-surface-raised p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.1)] lg:end-3.5 lg:top-3.5"
+      className="absolute end-2 bottom-16 z-30 flex w-32 flex-col gap-1.5 rounded-2xl bg-surface-raised p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.1)] lg:end-3.5 lg:bottom-3.5"
     >
       <div className="flex items-center gap-1">
         <Tooltip content={`${theme.label}; click for ${themeMeta[nextTheme].label}`}>
@@ -179,27 +210,62 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
             />
           </label>
         </Tooltip>
-        <label
-          className={cn(controlSurface, "min-w-0 flex-1 px-1.5")}
-          title="Corner radius"
+        <Tooltip
+          content={skeletonAvailable ? "Toggle skeleton loading" : "No skeleton variant"}
         >
-          <input
-            type="number"
-            inputMode="numeric"
-            min={RADIUS_MIN}
-            max={RADIUS_MAX}
-            step={1}
-            aria-label="Corner radius"
-            key={style.radius}
-            defaultValue={style.radius}
-            onChange={(event) => commitRadius(event.target.value, event.currentTarget)}
-            onBlur={(event) => {
-              event.currentTarget.value = String(style.radius);
-            }}
-            className="w-full min-w-0 [appearance:textfield] bg-transparent text-center font-mono text-xs text-foreground tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-          />
-          <span className="shrink-0 text-[0.625rem] text-muted-foreground">px</span>
-        </label>
+          <button
+            type="button"
+            aria-label="Toggle skeleton loading"
+            aria-pressed={skeletonActive}
+            disabled={!skeletonAvailable}
+            onClick={() => onSkeletonChange(!skeletonActive)}
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-full transition-[background-color,color,scale] duration-150 ease-ui-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.96] disabled:opacity-35",
+              skeletonActive
+                ? "bg-foreground text-background"
+                : "bg-tint-faint text-muted-foreground hover:bg-tint hover:text-foreground",
+            )}
+          >
+            <Rows weight="bold" className="size-3.5" aria-hidden="true" />
+          </button>
+        </Tooltip>
+      </div>
+
+      <div className={cn(controlSurface, "px-1")} title="Corner radius">
+        <button
+          type="button"
+          aria-label="Decrease corner radius"
+          disabled={style.radius <= RADIUS_MIN}
+          onClick={() => setRadius(style.radius - 1)}
+          className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint hover:text-foreground disabled:opacity-35"
+        >
+          <Minus weight="bold" className="size-3" aria-hidden="true" />
+        </button>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={RADIUS_MIN}
+          max={RADIUS_MAX}
+          step={1}
+          aria-label="Corner radius"
+          key={style.radius}
+          defaultValue={style.radius}
+          onChange={(event) => commitRadius(event.target.value, event.currentTarget)}
+          onBlur={(event) => {
+            event.currentTarget.value = String(style.radius);
+          }}
+          className="w-full min-w-0 [appearance:textfield] bg-transparent text-center font-mono text-xs text-foreground tabular-nums outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <span className="shrink-0 text-[0.625rem] text-muted-foreground">px</span>
+        <button
+          type="button"
+          aria-label="Increase corner radius"
+          disabled={style.radius >= RADIUS_MAX}
+          onClick={() => setRadius(style.radius + 1)}
+          className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint hover:text-foreground disabled:opacity-35"
+        >
+          <Plus weight="bold" className="size-3" aria-hidden="true" />
+        </button>
       </div>
 
       <CompactMenu
