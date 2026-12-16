@@ -131,3 +131,22 @@ export const useHydrated = () =>
     () => true,
     () => false,
   );
+
+/**
+ * Run work when the browser is idle, with a timer fallback where
+ * requestIdleCallback does not exist (Safari). Returns a cancellation cleanup.
+ */
+export function scheduleIdle(
+  callback: () => void,
+  {
+    timeout = 2000,
+    fallbackDelay = 200,
+  }: { timeout?: number; fallbackDelay?: number } = {},
+) {
+  if ("requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(callback, { timeout });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = setTimeout(callback, fallbackDelay);
+  return () => clearTimeout(id);
+}

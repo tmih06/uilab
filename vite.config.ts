@@ -30,7 +30,10 @@ export default defineConfig({
       ".swarm/**",
       ".agents/skills/extract-taste/**",
     ],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      "./scripts/uilab-oxlint-plugin.mjs",
+    ],
     options: { typeAware: true, typeCheck: true },
     overrides: [
       {
@@ -49,6 +52,16 @@ export default defineConfig({
     ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
+      "uilab/keyed-map-variable": "error",
+      "uilab/no-direct-idle-callback": "error",
+      "uilab/no-jsx-source-expression": "error",
+      "uilab/no-manual-label-merge": "error",
+      "uilab/no-sr-only-table": "error",
+      "uilab/no-storage-initial-state": "error",
+      "uilab/no-transition-all": "error",
+      "uilab/phosphor-icon-weight": "error",
+      "uilab/prefer-use-hydrated": "error",
+      "uilab/svg-presentation-style": "error",
       // oxlint 1.94 bundled in vite-plus rejects the options
       // @cloudflare/oxlint-config passes to this rule; keep it at error.
       "@typescript-eslint/await-thenable": "error",

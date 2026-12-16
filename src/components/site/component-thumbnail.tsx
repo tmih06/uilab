@@ -13,6 +13,7 @@ import {
 import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
+import { useHydrated } from "@/lib/component-utils";
 import { useDarkTheme } from "@/lib/use-dark-theme";
 import { useReducedMotionPreference } from "@/lib/use-reduced-motion";
 import { cn } from "@/lib/utils";
@@ -426,14 +427,6 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
 
 const PLAYBACK_WIDTH = 640;
 const PLAYBACK_HEIGHT = 400;
-
-const noopSubscribe = () => () => {};
-const useHydrated = () =>
-  useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
 
 /**
  * The baked card preview: a single crisp WebP <img> poster for instant first

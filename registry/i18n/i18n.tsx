@@ -31,6 +31,20 @@ export function I18nProvider({ locale, messages, children }: I18nProviderProps) 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/** Merge defaults with label overrides for a pure helper that cannot read the provider. */
+export function mergeLabels<T extends object>(
+  defaults: T,
+  ...overrides: Array<Partial<T> | undefined>
+): T {
+  const merged = { ...defaults };
+  for (const override of overrides) {
+    if (override) {
+      Object.assign(merged, override);
+    }
+  }
+  return merged;
+}
+
 /** One component's strings: built in, then the provider's, then the `labels` prop. */
 export function useLabels<T extends object>(
   component: string,
