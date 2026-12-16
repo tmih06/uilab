@@ -77,42 +77,27 @@ test("taking over ends the walkthrough", async ({ page }) => {
   await expect(toggle).toHaveText("Play");
 });
 
-const playback = (card: Locator) => card.locator("[data-baked-playback] iframe");
-const playbackHtml = (frame: Locator) =>
-  frame.evaluate(
-    (element: HTMLIFrameElement) =>
-      element.contentDocument?.documentElement.outerHTML ?? "",
-  );
-const playbackTheme = (frame: Locator) =>
-  frame.evaluate(
-    (element: HTMLIFrameElement) =>
-      element.contentDocument?.documentElement.className ?? "",
-  );
-const statPanelOpacity = (frame: Locator) =>
-  frame.evaluate((element: HTMLIFrameElement) => {
-    const label = [...(element.contentDocument?.querySelectorAll("p") ?? [])].find(
-      (paragraph) => paragraph.textContent?.trim() === "Monthly recurring revenue",
-    );
-    const panel = label?.parentElement?.parentElement;
-    return panel ? getComputedStyle(panel).opacity : "missing";
-  });
+const playback = (card: Locator) => card.locator("[data-baked-playback] video");
+const poster = (card: Locator) => card.locator("[data-baked-picture]");
+const videoTime = (video: Locator) =>
+  video.evaluate((element: HTMLVideoElement) => element.currentTime);
+const videoSrc = (video: Locator) =>
+  video.evaluate((element: HTMLVideoElement) => element.getAttribute("src") ?? "");
+const posterSrc = (img: Locator) =>
+  img.evaluate((element: HTMLImageElement) => element.getAttribute("src") ?? "");
 
 test.describe("on the home page", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("a card autoplays baked playback without loading demos", async ({ page }) => {
+  test("a card autoplays baked video without loading demos", async ({ page }) => {
     const demoRequests: Array<string> = [];
-    const snapshotRequests: Array<string> = [];
-    const playbackRequests: Array<string> = [];
+    const videoRequests: Array<string> = [];
     page.on("request", (request) => {
       if (/\/assets\/demo-[^/]+\.js/.test(request.url())) {
         demoRequests.push(request.url());
       }
-      if (/\/thumbnails\/[^/]+\.html$/.test(request.url())) {
-        snapshotRequests.push(request.url());
-      }
-      if (/\/thumbnails\/.+\.events\.json/.test(request.url())) {
-        playbackRequests.push(request.url());
+      if (/\/thumbnails\/.+\.(?:mp4|webm)$/.test(request.url())) {
+        videoRequests.push(request.url());
       }
     });
     await page.goto("/", { waitUntil: "load" });
@@ -122,20 +107,17 @@ test.describe("on the home page", () => {
     await expect(player).toBeVisible({ timeout: 10_000 });
 
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(500);
-    const before = await playbackHtml(player);
-    await expect.poll(() => playbackHtml(player), { timeout: 4000 }).not.toBe(before);
-    await expect.poll(() => statPanelOpacity(player), { timeout: 4000 }).toBe("1");
+    await expect.poll(() => videoTime(player), { timeout: 5000 }).toBeGreaterThan(0);
     expect(demoRequests).toEqual([]);
-    expect(snapshotRequests.length).toBeLessThanOrEqual(30);
-    expect(playbackRequests.length).toBeLessThanOrEqual(30);
+    expect(videoRequests.length).toBeLessThanOrEqual(20);
 
-    // Even with the pointer resting on the card, playback is just the baked asset.
-    // (Hovering may prefetch that one demo so opening its preview is fast.)
+    // Hovering prioritizes this card's baked video playback without mounting a demo.
     const box = await card.boundingBox();
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    const hovered = await playbackHtml(player);
-    await expect.poll(() => playbackHtml(player), { timeout: 4000 }).not.toBe(hovered);
+    const beforeHover = await videoTime(player);
+    await expect
+      .poll(() => videoTime(player), { timeout: 5000 })
+      .not.toBe(beforeHover);
   });
 
   test("opening a preview stops the card autoplay", async ({ page }) => {
@@ -147,7 +129,7 @@ test.describe("on the home page", () => {
     await card.locator("a").click();
     const dialog = page.getByRole("dialog").first();
     await expect(dialog).toBeVisible();
-    await expect(page.locator("[data-baked-playback] iframe")).toHaveCount(0);
+    await expect(page.locator("[data-baked-playback] video")).toHaveCount(0);
     const demo = dialog.getByTestId("component-demo");
     await expect(demo).toContainText("$47.1k", { timeout: 10_000 });
     await page.waitForTimeout(4000);
@@ -164,19 +146,21 @@ test.describe("on the home page", () => {
     await expect(page.getByRole("dialog").first()).toBeVisible();
   });
 
-  test("cards use one baked playback that follows the current theme", async ({
+  test("cards switch baked posters and video when the theme toggles", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "load" });
     const card = statGridCard(page);
     await settle(card);
     const player = playback(card);
+    const img = poster(card);
     await expect(player).toBeVisible({ timeout: 10_000 });
-    await expect.poll(() => playbackTheme(player)).toContain("dark");
+    await expect.poll(() => posterSrc(img)).toContain(".dark.");
+    await expect.poll(() => videoSrc(player)).toContain(".dark.");
 
     await page.getByRole("button", { name: "Toggle color theme" }).first().click();
-    await expect.poll(() => playbackTheme(player)).toContain("light");
-    await expect.poll(() => playbackTheme(player)).not.toContain("dark");
+    await expect.poll(() => posterSrc(img)).toContain(".light.");
+    await expect.poll(() => videoSrc(player)).toContain(".light.");
   });
 
   test("stopping a quick-view script puts it back", async ({ page }) => {

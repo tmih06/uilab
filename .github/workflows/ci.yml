@@ -74,13 +74,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-shell-${{ steps.playwright-version.outputs.version }}
 
-      - name: Cache baked card playbacks
+      - name: Cache baked card videos
         uses: actions/cache@v6
         with:
-          path: ~/.cache/uilab-playbacks-v1
-          key: ${{ runner.os }}-uilab-playbacks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ~/.cache/uilab-video-v1
+          key: ${{ runner.os }}-uilab-video-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-uilab-playbacks-
+            ${{ runner.os }}-uilab-video-v1-
 
       - name: Install Chromium
         run: bunx playwright install --with-deps --only-shell chromium
@@ -114,7 +114,7 @@ jobs:
             exit 1
           fi
 
-      - name: Verify baked thumbnail playbacks
+      - name: Verify baked thumbnail media
         run: |
           set -euo pipefail
           grep -q 'immutable' dist/_headers
@@ -123,31 +123,31 @@ jobs:
           const fs = require("node:fs");
           const path = require("node:path");
           const items = Number(process.env.ITEMS);
-          const dir = "dist/thumbnails";
-          const playbacks = fs.readdirSync(dir).filter((file) => file.endsWith(".events.json"));
-          if (playbacks.length !== items) {
-            throw new Error(`expected ${items} card playbacks, found ${playbacks.length}`);
+          const manifest = JSON.parse(fs.readFileSync("dist/thumbnails/manifest.json", "utf8"));
+          const entries = Object.entries(manifest);
+          if (entries.length !== items) {
+            throw new Error(`expected ${items} baked thumbnails, found ${entries.length}`);
           }
-          const zlib = require("node:zlib");
-          let total = 0;
-          let largest = 0;
-          let compressedTotal = 0;
-          let compressedLargest = 0;
-          for (const file of playbacks) {
-            const body = fs.readFileSync(path.join(dir, file));
-            const size = body.length;
-            const compressed = zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }).length;
-            total += size;
-            largest = Math.max(largest, size);
-            compressedTotal += compressed;
-            compressedLargest = Math.max(compressedLargest, compressed);
+          let posterTotal = 0;
+          let videoTotal = 0;
+          let largestVideo = 0;
+          for (const [slug, entry] of entries) {
+            for (const theme of ["dark", "light"]) {
+              const posterPath = path.join("dist", entry[theme].poster.replace(/^\/+/, ""));
+              const videoPath = path.join("dist", entry[theme].video.replace(/^\/+/, ""));
+              const posterSize = fs.statSync(posterPath).size;
+              const videoSize = fs.statSync(videoPath).size;
+              if (posterSize === 0 || videoSize === 0) {
+                throw new Error(`empty baked media for ${slug} (${theme})`);
+              }
+              posterTotal += posterSize;
+              videoTotal += videoSize;
+              largestVideo = Math.max(largestVideo, videoSize);
+            }
           }
-          if (largest > 2 * 1024 * 1024 || total > 15 * 1024 * 1024) {
-            throw new Error(`card playbacks are too large raw: ${largest}/${total} bytes`);
-          }
-          if (compressedLargest > 200_000 || compressedTotal > 1.5 * 1024 * 1024) {
+          if (largestVideo > 1.5 * 1024 * 1024 || posterTotal + videoTotal > 35 * 1024 * 1024) {
             throw new Error(
-              `card playbacks are too large compressed: ${compressedLargest}/${compressedTotal} bytes`,
+              `baked thumbnail media is too large: largest=${largestVideo}, total=${posterTotal + videoTotal} bytes`,
             );
           }
           NODE
@@ -179,13 +179,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-shell-${{ steps.playwright-version.outputs.version }}
 
-      - name: Cache baked card playbacks
+      - name: Cache baked card videos
         uses: actions/cache@v6
         with:
-          path: ~/.cache/uilab-playbacks-v1
-          key: ${{ runner.os }}-uilab-playbacks-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ~/.cache/uilab-video-v1
+          key: ${{ runner.os }}-uilab-video-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-uilab-playbacks-
+            ${{ runner.os }}-uilab-video-v1-
 
       - name: Install Chromium
         run: bunx playwright install --with-deps --only-shell chromium

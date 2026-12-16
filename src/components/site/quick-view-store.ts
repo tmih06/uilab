@@ -81,14 +81,20 @@ async function demoSize(card: HTMLElement, slug: string) {
     }
   }
   const drawn = card.querySelector<HTMLElement>('[data-flight="media"] > div > div');
-  if (drawn?.hasChildNodes()) {
+  if (drawn) {
     const w = Number(drawn.dataset.w);
     const h = Number(drawn.dataset.h);
     if (w > 0 && h > 0) {
       return { width: w, height: h };
     }
-    const { width, height } = contentSize(drawn);
-    return { width, height };
+    if (drawn.dataset.media !== "baked" && drawn.hasChildNodes()) {
+      const { width, height } = contentSize(drawn);
+      return { width, height };
+    }
+  }
+  const baked = window.__uilabThumbnails?.[slug];
+  if (baked && baked.w > 0 && baked.h > 0) {
+    return { width: baked.w, height: baked.h };
   }
   // Clicked before the card drew its thumbnail: lay the same markup out unseen.
   return (await measureOffscreen(slug, THUMBNAIL_STAGE)) ?? { width: 0, height: 0 };

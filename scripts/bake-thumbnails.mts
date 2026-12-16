@@ -1,24 +1,36 @@
 /**
- * Records each card walkthrough as DOM mutations in the production build and
- * stores the result as a compact rrweb event stream. Cards replay those DOM
- * events instead of running component code or decoding low-frame-rate video.
+ * Bakes each card walkthrough at build time into crisp WebP posters and
+ * hardware-decoded MP4/WebM videos (for both dark and light themes).
+ *
+ * Cards on the home page render a single <img> poster and decode <video> on
+ * the GPU completely off the main thread — zero iframes, zero rrweb, and zero
+ * raw component HTML in the catalog grid.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { brotliCompressSync, constants as zlibConstants } from "node:zlib";
 import type { Browser } from "@playwright/test";
-import type { eventWithTime } from "rrweb";
+import packageJson from "../package.json" with { type: "json" };
 import { catalog } from "../src/lib/catalog.ts";
+import { walkthroughs } from "../src/lib/walkthrough/scripts.ts";
 
 const dist = path.resolve("dist");
 const thumbnails = path.join(dist, "thumbnails");
 const viewport = { width: 640, height: 400 };
 const maxRecordingMs = Number(process.env.BAKE_MAX_MS ?? 4000);
+const outputFps = 30;
 
 // Workers Builds caches Bun's global cache between builds. Keep the large
 // browser there too so only a cache-missing first build downloads it.
@@ -39,6 +51,8 @@ const mime = new Map([
   [".png", "image/png"],
   [".jpg", "image/jpeg"],
   [".webp", "image/webp"],
+  [".mp4", "video/mp4"],
+  [".webm", "video/webm"],
   [".woff2", "font/woff2"],
 ]);
 
@@ -115,14 +129,15 @@ async function htmlFiles(directory: string): Promise<Array<string>> {
   return files;
 }
 
-function textHash(text: string) {
-  return createHash("sha256").update(text).digest("hex").slice(0, 12);
+function bufferHash(data: Buffer) {
+  return createHash("sha256").update(data).digest("hex").slice(0, 12);
 }
 
+const CACHE_VERSION = "uilab-video-v1";
 const repoRoot = path.resolve(".");
 const playbackCache = path.join(
   workersCache ?? path.join(os.homedir(), ".cache"),
-  "uilab-playbacks-v1",
+  CACHE_VERSION,
 );
 const fileContents = new Map<string, Promise<Buffer>>();
 
@@ -247,40 +262,54 @@ function importsInFile(file: string) {
   return imports;
 }
 
-const localeFiles = filesRecursively(path.resolve("src/lib/locales"));
+// Shared files that directly affect the rendered ?bake=<slug> viewport.
+// Hashed directly without crawling into site-wide barrels (demo.tsx, scripts.ts,
+// routes.tsx, catalog.ts) so editing one component or site chrome never
+// invalidates unrelated cached videos.
+const sharedVisualFiles = [
+  "src/globals.css",
+  "src/components/docs/use-walkthrough.ts",
+  "src/components/site/thumbnail-fit.ts",
+  "src/lib/walkthrough/player.ts",
+  "src/lib/locales/en.tsx",
+  "src/lib/locales/messages.ts",
+].map((file) => path.resolve(file));
+
+// Only packages that can change how a component renders or animates.
+const runtimePackageFingerprint = JSON.stringify({
+  react: packageJson.dependencies.react,
+  "react-dom": packageJson.dependencies["react-dom"],
+  motion: packageJson.dependencies.motion,
+  "@phosphor-icons/react": packageJson.dependencies["@phosphor-icons/react"],
+  "@ui-sdk/core": packageJson.dependencies["@ui-sdk/core"],
+  "@ui-sdk/react": packageJson.dependencies["@ui-sdk/react"],
+  "@winkfold/avatars": packageJson.dependencies["@winkfold/avatars"],
+  torph: packageJson.dependencies.torph,
+  "@fontsource-variable/geist": packageJson.dependencies["@fontsource-variable/geist"],
+  "@fontsource-variable/geist-mono":
+    packageJson.dependencies["@fontsource-variable/geist-mono"],
+  "@fontsource/orbitron": packageJson.dependencies["@fontsource/orbitron"],
+  tailwindcss: packageJson.devDependencies.tailwindcss,
+});
+
+const ignoredComponentFile = /(?:^|\/)(?:docs\.ts|playground\.ts|[^/]+\.test\.[cm]?[jt]sx?)$/;
+const scriptsFile = path.resolve("src/lib/walkthrough/scripts.ts");
+const demoBarrelFile = path.resolve("src/components/docs/demo.tsx");
 
 async function dependencyFilesFor(slug: string) {
-  const fixedFiles = [
-    "index.html",
-    "package.json",
-    "bun.lock",
-    "vite.config.ts",
-    "scripts/bake-thumbnails.mts",
-    "src/app.tsx",
-    "src/entry-client.tsx",
-    "src/globals.css",
-    "src/pages/home.tsx",
-    "src/routes.tsx",
-    "src/components/docs/demo.tsx",
-    "src/components/docs/preview-demo.tsx",
-    "src/components/docs/use-walkthrough.ts",
-    "src/components/site/component-browser.tsx",
-    "src/components/site/component-card.tsx",
-    "src/components/site/component-thumbnail.tsx",
-    "src/components/site/thumbnail-fit.ts",
-    "src/components/site/thumbnail-snapshot.ts",
-    "src/lib/walkthrough/player.ts",
-    "src/lib/walkthrough/scripts.ts",
-  ].map((file) => path.resolve(file));
-  const queue = [
-    ...(await filesRecursively(path.resolve("registry", slug))),
-    ...(await localeFiles),
-    ...fixedFiles,
-  ];
+  const ownFiles = (await filesRecursively(path.resolve("registry", slug))).filter(
+    (file) => !ignoredComponentFile.test(file),
+  );
+  const queue = [...ownFiles];
   const seen = new Set<string>();
   for (let index = 0; index < queue.length; index += 1) {
     const file = path.resolve(queue[index]);
-    if (seen.has(file) || !file.startsWith(repoRoot)) {
+    if (
+      seen.has(file) ||
+      !file.startsWith(repoRoot) ||
+      file === scriptsFile ||
+      file === demoBarrelFile
+    ) {
       continue;
     }
     seen.add(file);
@@ -292,6 +321,11 @@ async function dependencyFilesFor(slug: string) {
       if (resolved && !seen.has(resolved)) {
         queue.push(resolved);
       }
+    }
+  }
+  for (const file of sharedVisualFiles) {
+    if (existsSync(file)) {
+      seen.add(file);
     }
   }
   return [...seen].sort();
@@ -310,9 +344,145 @@ function fileDigest(file: string) {
   return digest;
 }
 
-async function playbackInputHash(slug: string) {
+type VideoEncoder = {
+  bin: string;
+  ext: "mp4" | "webm";
+  args: Array<string>;
+};
+
+function probeFfmpeg(bin: string): VideoEncoder | undefined {
+  const result = spawnSync(bin, ["-hide_banner", "-encoders"], {
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0) {
+    return undefined;
+  }
+  const output = `${result.stdout}\n${result.stderr}`;
+  if (/\blibx264\b/.test(output)) {
+    return {
+      bin,
+      ext: "mp4",
+      args: [
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-profile:v",
+        "main",
+        "-level",
+        "3.1",
+        "-crf",
+        "24",
+        "-preset",
+        "medium",
+        "-movflags",
+        "+faststart",
+      ],
+    };
+  }
+  if (/\blibvpx-vp9\b/.test(output)) {
+    return {
+      bin,
+      ext: "webm",
+      args: [
+        "-c:v",
+        "libvpx-vp9",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        "32",
+        "-b:v",
+        "0",
+        "-deadline",
+        "good",
+        "-cpu-used",
+        "4",
+        "-row-mt",
+        "1",
+      ],
+    };
+  }
+  if (/\blibvpx\b/.test(output)) {
+    return {
+      bin,
+      ext: "webm",
+      args: ["-c:v", "libvpx", "-pix_fmt", "yuv420p", "-crf", "24", "-b:v", "800k"],
+    };
+  }
+  return undefined;
+}
+
+async function findPlaywrightFfmpeg() {
+  const roots = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    path.join(os.homedir(), ".cache", "ms-playwright"),
+    path.join(os.homedir(), "Library", "Caches", "ms-playwright"),
+  ].filter((root): root is string => !!root && existsSync(root));
+  for (const root of roots) {
+    for (const entry of await readdir(root, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith("ffmpeg-")) {
+        continue;
+      }
+      const dir = path.join(root, entry.name);
+      for (const candidate of await readdir(dir)) {
+        if (/^ffmpeg(?:-|\.)?/.test(candidate)) {
+          const full = path.join(dir, candidate);
+          if (statSync(full).isFile()) {
+            return full;
+          }
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+async function probeExistingEncoder(): Promise<VideoEncoder | undefined> {
+  const system = probeFfmpeg("ffmpeg");
+  if (system) {
+    return system;
+  }
+  const pwFfmpeg = await findPlaywrightFfmpeg();
+  return pwFfmpeg ? probeFfmpeg(pwFfmpeg) : undefined;
+}
+
+async function resolveVideoEncoder(): Promise<VideoEncoder> {
+  const existing = await probeExistingEncoder();
+  if (existing) {
+    return existing;
+  }
+  console.log("installing Playwright ffmpeg for thumbnail video baking");
+  const install = spawnSync("bunx", ["playwright", "install", "ffmpeg"], {
+    stdio: "inherit",
+  });
+  if (install.error || install.status !== 0) {
+    throw new Error("failed to install Playwright ffmpeg");
+  }
+  const installed = await probeExistingEncoder();
+  if (installed) {
+    return installed;
+  }
+  throw new Error("no usable ffmpeg encoder found (libx264, libvpx-vp9, or libvpx)");
+}
+
+function serializedWalkthrough(slug: string, defaultVariant: string) {
+  const steps = walkthroughs[`${slug}:${defaultVariant}`] ?? walkthroughs[slug] ?? null;
+  return JSON.stringify(steps, (_key, value: unknown) =>
+    typeof value === "function" ? String(value) : value,
+  );
+}
+
+async function playbackInputHash(
+  slug: string,
+  defaultVariant: string,
+  ext: VideoEncoder["ext"],
+) {
   const hash = createHash("sha256");
-  hash.update(`uilab-playback-v1:${maxRecordingMs}\n`);
+  hash.update(`${CACHE_VERSION}:${ext}:${maxRecordingMs}:${outputFps}\n`);
+  hash.update(runtimePackageFingerprint);
+  hash.update("\0");
+  hash.update(serializedWalkthrough(slug, defaultVariant));
+  hash.update("\0");
   for (const file of await dependencyFilesFor(slug)) {
     hash.update(path.relative(repoRoot, file));
     hash.update("\0");
@@ -322,12 +492,19 @@ async function playbackInputHash(slug: string) {
   return hash.digest("hex").slice(0, 20);
 }
 
-type PlaybackFit = { scale: number; cx: number; cy: number };
+type ThemeName = "dark" | "light";
+type ThemeMedia = { poster: string; video: string };
+type PlaybackFit = { scale: number; cx: number; cy: number; w: number; h: number };
 type PlaybackMeta = PlaybackFit & {
-  compressedBytes: number;
-  count: number;
-  duration: number;
+  ext: "mp4" | "webm";
+  posterBytes: number;
+  videoBytes: number;
 };
+
+function positiveNumber(value: unknown) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : undefined;
+}
 
 function isPlaybackMeta(value: unknown): value is PlaybackMeta {
   return (
@@ -342,50 +519,70 @@ function isPlaybackMeta(value: unknown): value is PlaybackMeta {
     "cy" in value &&
     typeof value.cy === "number" &&
     Number.isFinite(value.cy) &&
-    "compressedBytes" in value &&
-    typeof value.compressedBytes === "number" &&
-    "count" in value &&
-    typeof value.count === "number" &&
-    positiveNumber(value.count) !== undefined &&
-    "duration" in value &&
-    typeof value.duration === "number"
+    "w" in value &&
+    typeof value.w === "number" &&
+    positiveNumber(value.w) !== undefined &&
+    "h" in value &&
+    typeof value.h === "number" &&
+    positiveNumber(value.h) !== undefined &&
+    "ext" in value &&
+    (value.ext === "mp4" || value.ext === "webm") &&
+    "posterBytes" in value &&
+    typeof value.posterBytes === "number" &&
+    "videoBytes" in value &&
+    typeof value.videoBytes === "number"
   );
 }
 
-async function writePlaybackOutput(slug: string, json: string) {
-  const name = `${slug}.${textHash(json)}.events.json`;
-  await writeFile(path.join(thumbnails, name), json);
+async function writeMediaFile(slug: string, theme: ThemeName, ext: string, data: Buffer) {
+  const name = `${slug}.${theme}.${bufferHash(data)}.${ext}`;
+  await writeFile(path.join(thumbnails, name), data);
   return `/thumbnails/${name}`;
 }
 
-function playbackResult(slug: string, events: string, json: string, meta: PlaybackMeta) {
-  return {
-    slug,
-    events,
-    fit: { scale: meta.scale, cx: meta.cx, cy: meta.cy },
-    bytes: Buffer.byteLength(json),
-    compressedBytes: meta.compressedBytes,
-    duration: meta.duration,
-    count: meta.count,
-  };
-}
+type ThemeBuffers = {
+  poster: Buffer;
+  video: Buffer;
+};
 
-async function readCachedPlayback(key: string) {
+type CachedEntry = {
+  dark: ThemeBuffers;
+  light: ThemeBuffers;
+  meta: PlaybackMeta;
+};
+
+async function readCachedPlayback(
+  key: string,
+  ext: VideoEncoder["ext"],
+): Promise<CachedEntry | undefined> {
   try {
     const prefix = path.join(playbackCache, key);
-    const [json, metaText] = await Promise.all([
-      readFile(`${prefix}.events.json`, "utf8"),
-      readFile(`${prefix}.meta.json`, "utf8"),
+    const metaText = await readFile(`${prefix}.meta.json`, "utf8");
+    const meta: unknown = JSON.parse(metaText);
+    if (!isPlaybackMeta(meta) || meta.ext !== ext) {
+      return undefined;
+    }
+    const [darkPoster, darkVideo, lightPoster, lightVideo] = await Promise.all([
+      readFile(`${prefix}.dark.webp`),
+      readFile(`${prefix}.dark.${ext}`),
+      readFile(`${prefix}.light.webp`),
+      readFile(`${prefix}.light.${ext}`),
     ]);
-    const value: unknown = JSON.parse(metaText);
     if (
-      !isPlaybackMeta(value) ||
-      !json.includes("/__uilab-playback.css") ||
-      !json.includes('"type":2')
+      darkPoster.length === 0 ||
+      darkVideo.length === 0 ||
+      lightPoster.length === 0 ||
+      lightVideo.length === 0 ||
+      darkPoster.length + lightPoster.length !== meta.posterBytes ||
+      darkVideo.length + lightVideo.length !== meta.videoBytes
     ) {
       return undefined;
     }
-    return { json, meta: value };
+    return {
+      dark: { poster: darkPoster, video: darkVideo },
+      light: { poster: lightPoster, video: lightVideo },
+      meta,
+    };
   } catch {
     return undefined;
   }
@@ -528,114 +725,116 @@ async function launchChromium() {
   }
 }
 
-function positiveNumber(value: unknown) {
-  const number = Number(value);
-  return Number.isFinite(number) && number > 0 ? number : undefined;
-}
+type CapturedFrame = {
+  data: Buffer;
+  atMs: number;
+};
 
-function normalizeEvents(events: Array<eventWithTime>) {
-  if (!events.some((event) => (event.type as number) === 2)) {
-    throw new Error("recording has no full DOM snapshot");
-  }
-  for (const event of events) {
-    if ((event.type as number) !== 3) {
-      continue;
+async function encodeFramesToVideo(
+  firstFrame: Buffer,
+  frames: Array<CapturedFrame>,
+  encoder: VideoEncoder,
+) {
+  const scratch = await mkdtemp(path.join(os.tmpdir(), "uilab-video-"));
+  try {
+    const all: Array<{ file: string; durationSec: number }> = [];
+    const firstFile = path.join(scratch, "frame-0000.jpg");
+    await writeFile(firstFile, firstFrame);
+
+    if (frames.length === 0) {
+      all.push({ file: firstFile, durationSec: 1.5 });
+    } else {
+      const leadSec = Math.min(0.4, Math.max(1 / outputFps, frames[0].atMs / 1000));
+      all.push({ file: firstFile, durationSec: leadSec });
+      await Promise.all(
+        frames.map((frame, index) =>
+          writeFile(
+            path.join(scratch, `frame-${String(index + 1).padStart(4, "0")}.jpg`),
+            frame.data,
+          ),
+        ),
+      );
+      for (let i = 0; i < frames.length; i += 1) {
+        const file = path.join(scratch, `frame-${String(i + 1).padStart(4, "0")}.jpg`);
+        const nextAt = frames[i + 1]?.atMs;
+        const rawSec = nextAt !== undefined ? (nextAt - frames[i].atMs) / 1000 : 0.3;
+        const durationSec = Math.min(1.5, Math.max(1 / 60, rawSec));
+        all.push({ file, durationSec });
+      }
     }
-    const data: unknown = event.data;
-    if (typeof data !== "object" || data === null) {
-      continue;
+
+    const lines: Array<string> = [];
+    for (const item of all) {
+      lines.push(`file '${item.file.replaceAll("'", String.raw`'\''`)}'`);
+      lines.push(`duration ${item.durationSec.toFixed(4)}`);
     }
-    const source = "source" in data ? data.source : undefined;
-    const attributes = "attributes" in data ? data.attributes : undefined;
-    if (source === 0 && attributes !== undefined && !Array.isArray(attributes)) {
-      throw new Error("recording has malformed DOM attribute mutations");
+    // Concat demuxer requires repeating the last file without a duration line.
+    const last = all.at(-1);
+    if (last) {
+      lines.push(`file '${last.file.replaceAll("'", String.raw`'\''`)}'`);
     }
-  }
-  const first = events[0]?.timestamp ?? 0;
-  for (const event of events) {
-    event.timestamp = Math.max(0, Math.round(event.timestamp - first));
-    delete event.delay;
-  }
-  return events;
-}
+    const listPath = path.join(scratch, "frames.txt");
+    await writeFile(listPath, `${lines.join("\n")}\n`);
 
-const highPrecisionDecimal = /-?\d*\.\d{3,}/g;
-
-function roundHighPrecisionDecimals(value: string) {
-  return value.replaceAll(highPrecisionDecimal, (match) =>
-    Number.parseFloat(match)
-      .toFixed(2)
-      .replace(/(\.\d*?)0+$/, "$1")
-      .replace(/\.$/, ""),
-  );
-}
-
-type SerializableValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | Array<SerializableValue>
-  | { [key: string]: SerializableValue };
-
-function roundDeep(value: unknown): SerializableValue {
-  if (typeof value === "string") {
-    return roundHighPrecisionDecimals(value);
-  }
-  if (
-    typeof value === "number" ||
-    typeof value === "boolean" ||
-    value === null ||
-    value === undefined
-  ) {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    return value.map(roundDeep);
-  }
-  if (typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, nested]) => [key, roundDeep(nested)]),
+    const outputPath = path.join(scratch, `out.${encoder.ext}`);
+    const encode = spawnSync(
+      encoder.bin,
+      [
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        listPath,
+        "-an",
+        "-r",
+        String(outputFps),
+        "-vf",
+        "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        ...encoder.args,
+        outputPath,
+      ],
+      { encoding: "utf8" },
     );
+    if (encode.error || encode.status !== 0) {
+      throw new Error(encode.stderr || encode.stdout || "ffmpeg video encoding failed");
+    }
+    return await readFile(outputPath);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
   }
-  return undefined;
 }
 
-/** Geometry does not need thousandths of a pixel in a card-sized playback. */
-function compactAttributes(_key: string, value: unknown) {
-  return roundDeep(value);
-}
-
-async function bakeOne({
+async function recordTheme({
   browser,
   origin,
   slug,
-  recorderSource,
-  inputKey,
+  theme,
+  encoder,
 }: {
   browser: Browser;
   origin: string;
   slug: string;
-  recorderSource: string;
-  inputKey: string;
-}) {
+  theme: ThemeName;
+  encoder: VideoEncoder;
+}): Promise<{ buffers: ThemeBuffers; fit: PlaybackFit }> {
   const context = await browser.newContext({
     viewport,
-    colorScheme: "dark",
+    colorScheme: theme,
     reducedMotion: "no-preference",
   });
   try {
-    await context.addInitScript({
-      content: `${recorderSource}\nwindow.__uilabEvents=[];window.__uilabStartRecording=()=>{window.__uilabEvents=[];window.__uilabStopRecording=rrweb.record({emit:(event)=>window.__uilabEvents.push(event),inlineStylesheet:false,collectFonts:false,recordCanvas:true,slimDOMOptions:'all',sampling:{mousemove:false,mouseInteraction:true,scroll:50,input:'all',canvas:30}});return window.__uilabEvents.length};`,
-    });
-    await context.addInitScript(() => {
+    await context.addInitScript((mode: ThemeName) => {
       try {
-        localStorage.setItem("theme", "dark");
+        localStorage.setItem("theme", mode);
       } catch {
         // Storage can be unavailable in unusual embedding contexts.
       }
-    });
+    }, theme);
 
     const page = await context.newPage();
     await page.goto(`${origin}/?bake=${encodeURIComponent(slug)}`, { waitUntil: "load" });
@@ -647,7 +846,12 @@ async function bakeOne({
       const stage = document.querySelector<HTMLElement>(
         "[data-bake-stage] [data-entrance] > div",
       );
-      return !!stage && Number(stage.dataset.scale) > 0;
+      return (
+        !!stage &&
+        Number(stage.dataset.scale) > 0 &&
+        Number(stage.dataset.w) > 0 &&
+        Number(stage.dataset.h) > 0
+      );
     });
     const fit = await page.evaluate(() => {
       const stage = document.querySelector<HTMLElement>(
@@ -657,90 +861,151 @@ async function bakeOne({
         scale: Number(stage?.dataset.scale),
         cx: Number(stage?.dataset.cx),
         cy: Number(stage?.dataset.cy),
+        w: Number(stage?.dataset.w),
+        h: Number(stage?.dataset.h),
       };
     });
     if (
       !positiveNumber(fit.scale) ||
       !Number.isFinite(fit.cx) ||
-      !Number.isFinite(fit.cy)
+      !Number.isFinite(fit.cy) ||
+      !positiveNumber(fit.w) ||
+      !positiveNumber(fit.h)
     ) {
       throw new Error(`thumbnail stage was not measured: ${JSON.stringify(fit)}`);
     }
 
-    // Let the walkthrough remount its autoplaying demo before the full snapshot.
-    // Otherwise every stream begins by serializing a duplicate copy of that demo.
-    // Scripted input still has not started: the player first waits for the demo.
+    // Wait one paint for the fitted still state, then capture the crisp WebP
+    // poster via CDP and matching JPEG frame 0 before playback begins.
+    await page.waitForTimeout(80);
+    const cdp = await context.newCDPSession(page);
+    const [posterShot, firstFrame] = await Promise.all([
+      cdp.send("Page.captureScreenshot", { format: "webp", quality: 88 }),
+      page.screenshot({ type: "jpeg", quality: 92 }),
+    ]);
+    const poster = Buffer.from(posterShot.data, "base64");
+
+    const frames: Array<CapturedFrame> = [];
+    let recording = false;
+    let startedAt = 0;
+    cdp.on("Page.screencastFrame", (event) => {
+      void cdp
+        .send("Page.screencastFrameAck", { sessionId: event.sessionId })
+        .catch(() => undefined);
+      if (!recording) {
+        return;
+      }
+      const atMs = Math.max(0, performance.now() - startedAt);
+      if (atMs <= maxRecordingMs + 250) {
+        frames.push({ data: Buffer.from(event.data, "base64"), atMs });
+      }
+    });
+
+    await cdp.send("Page.startScreencast", {
+      format: "jpeg",
+      quality: 92,
+      maxWidth: viewport.width,
+      maxHeight: viewport.height,
+      everyNthFrame: 1,
+    });
+
+    startedAt = performance.now();
+    recording = true;
     await page.evaluate(() => {
       window.dispatchEvent(new Event("uilab-bake-play"));
     });
     await page.waitForSelector("[data-walkthrough-playing]", { timeout: 12_000 });
-    await page.waitForTimeout(120);
-    const endsAt = Date.now() + maxRecordingMs;
-    await page.evaluate(() => {
-      type BakeWindow = Window & {
-        __uilabStartRecording?: () => number;
-      };
-      (window as BakeWindow).__uilabStartRecording?.();
-    });
+    const remaining = Math.max(1, maxRecordingMs - (performance.now() - startedAt));
     await page
       .waitForSelector("[data-walkthrough-playing]", {
         state: "detached",
-        timeout: Math.max(1, endsAt - Date.now()),
+        timeout: remaining,
       })
       .catch(() => undefined);
-    // Let the last scripted mutation land before cutting the loop.
-    await page.waitForTimeout(80);
+    // Let the last animation frame settle before cutting the loop.
+    await page.waitForTimeout(100);
+    recording = false;
+    await cdp.send("Page.stopScreencast").catch(() => undefined);
+    await cdp.detach().catch(() => undefined);
 
-    const events = await page.evaluate(() => {
-      type BakeWindow = Window & {
-        __uilabEvents?: Array<eventWithTime>;
-        __uilabStopRecording?: () => void;
-      };
-      const bake = window as BakeWindow;
-      bake.__uilabStopRecording?.();
-      return bake.__uilabEvents ?? [];
-    });
-    if (events.length < 2) {
-      throw new Error(`recorded only ${events.length} events`);
-    }
-
-    let json = JSON.stringify(normalizeEvents(events), (key, value: unknown) =>
-      key === "attributes" ? compactAttributes(key, value) : value,
-    );
-    json = json.replaceAll(origin, "");
-    if (json.includes("http://127.0.0.1")) {
-      throw new Error("recording still contains a bake-server URL");
-    }
-    const stylesheet = /\/assets\/[^"\\]+?\.css/.exec(json)?.[0];
-    if (!stylesheet) {
-      throw new Error("recording does not reference the production stylesheet");
-    }
-    // The hashed asset name changes with unrelated site work. The player substitutes
-    // the current stylesheet URL, which also makes unchanged recordings reusable.
-    json = json.replaceAll(stylesheet, "/__uilab-playback.css");
-
-    const compressedBytes = brotliCompressSync(json, {
-      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
-    }).length;
-    const meta: PlaybackMeta = {
-      scale: fit.scale,
-      cx: fit.cx,
-      cy: fit.cy,
-      compressedBytes,
-      duration: events.at(-1)?.timestamp ?? 0,
-      count: events.length,
-    };
-    const output = await writePlaybackOutput(slug, json);
-    await mkdir(playbackCache, { recursive: true });
-    const cachePrefix = path.join(playbackCache, inputKey);
-    await Promise.all([
-      writeFile(`${cachePrefix}.events.json`, json),
-      writeFile(`${cachePrefix}.meta.json`, JSON.stringify(meta)),
-    ]);
-    return playbackResult(slug, output, json, meta);
+    const video = await encodeFramesToVideo(firstFrame, frames, encoder);
+    return { buffers: { poster, video }, fit };
   } finally {
     await context.close().catch(() => undefined);
   }
+}
+
+type BakedResult = {
+  slug: string;
+  dark: ThemeMedia;
+  light: ThemeMedia;
+  fit: PlaybackFit;
+  posterBytes: number;
+  videoBytes: number;
+};
+
+async function emitOutput(
+  slug: string,
+  dark: ThemeBuffers,
+  light: ThemeBuffers,
+  meta: PlaybackMeta,
+): Promise<BakedResult> {
+  const [darkPoster, darkVideo, lightPoster, lightVideo] = await Promise.all([
+    writeMediaFile(slug, "dark", "webp", dark.poster),
+    writeMediaFile(slug, "dark", meta.ext, dark.video),
+    writeMediaFile(slug, "light", "webp", light.poster),
+    writeMediaFile(slug, "light", meta.ext, light.video),
+  ]);
+  return {
+    slug,
+    dark: { poster: darkPoster, video: darkVideo },
+    light: { poster: lightPoster, video: lightVideo },
+    fit: {
+      scale: meta.scale,
+      cx: meta.cx,
+      cy: meta.cy,
+      w: meta.w,
+      h: meta.h,
+    },
+    posterBytes: meta.posterBytes,
+    videoBytes: meta.videoBytes,
+  };
+}
+
+async function bakeOne({
+  browser,
+  origin,
+  slug,
+  inputKey,
+  encoder,
+}: {
+  browser: Browser;
+  origin: string;
+  slug: string;
+  inputKey: string;
+  encoder: VideoEncoder;
+}): Promise<BakedResult> {
+  const darkRun = await recordTheme({ browser, origin, slug, theme: "dark", encoder });
+  const lightRun = await recordTheme({ browser, origin, slug, theme: "light", encoder });
+  const meta: PlaybackMeta = {
+    ...darkRun.fit,
+    ext: encoder.ext,
+    posterBytes: darkRun.buffers.poster.length + lightRun.buffers.poster.length,
+    videoBytes: darkRun.buffers.video.length + lightRun.buffers.video.length,
+  };
+
+  await mkdir(playbackCache, { recursive: true });
+  const cachePrefix = path.join(playbackCache, inputKey);
+  // Write media files before meta.json so an interrupted build can never leave
+  // a cache entry that passes metadata validation with truncated media.
+  await Promise.all([
+    writeFile(`${cachePrefix}.dark.webp`, darkRun.buffers.poster),
+    writeFile(`${cachePrefix}.dark.${encoder.ext}`, darkRun.buffers.video),
+    writeFile(`${cachePrefix}.light.webp`, lightRun.buffers.poster),
+    writeFile(`${cachePrefix}.light.${encoder.ext}`, lightRun.buffers.video),
+  ]);
+  await writeFile(`${cachePrefix}.meta.json`, JSON.stringify(meta));
+  return emitOutput(slug, darkRun.buffers, lightRun.buffers, meta);
 }
 
 const selectedSlugs = process.env.BAKE_SLUGS?.split(",")
@@ -753,66 +1018,83 @@ if (entries.length === 0) {
   throw new Error("no catalog entries selected for baking");
 }
 
+// Prefer an already-installed encoder so a 100% cache hit installs nothing.
+let encoder = await probeExistingEncoder();
+const targetExt: VideoEncoder["ext"] = encoder?.ext ?? "webm";
+
 await mkdir(thumbnails, { recursive: true });
 if (!selectedSlugs) {
   for (const file of await readdir(thumbnails)) {
-    if (/(?:\.mp4|\.webp|\.events\.json)$/.test(file)) {
+    if (/(?:\.mp4|\.webm|\.webp|\.events\.json)$/.test(file)) {
       await rm(path.join(thumbnails, file), { force: true });
     }
   }
 }
 
 const inputKeys = new Map<string, string>();
-const results: Array<Awaited<ReturnType<typeof bakeOne>>> = [];
+const results: Array<BakedResult> = [];
 const misses: typeof entries = [];
 await Promise.all(
   entries.map(async (entry) => {
-    const key = await playbackInputHash(entry.slug);
+    const key = await playbackInputHash(entry.slug, entry.variants[0], targetExt);
     inputKeys.set(entry.slug, key);
     const cached =
-      process.env.BAKE_REFRESH === "1" ? undefined : await readCachedPlayback(key);
+      process.env.BAKE_REFRESH === "1"
+        ? undefined
+        : await readCachedPlayback(key, targetExt);
     if (!cached) {
       misses.push(entry);
       return;
     }
-    const output = await writePlaybackOutput(entry.slug, cached.json);
-    results.push(playbackResult(entry.slug, output, cached.json, cached.meta));
+    results.push(await emitOutput(entry.slug, cached.dark, cached.light, cached.meta));
   }),
 );
 if (results.length > 0) {
-  console.log(`reused ${results.length}/${entries.length} cached card playbacks`);
+  console.log(`reused ${results.length}/${entries.length} cached card videos`);
 }
 
-const validCacheFiles = new Set(
-  [...inputKeys.values()].flatMap((key) => [`${key}.events.json`, `${key}.meta.json`]),
-);
-
+let activeExt: VideoEncoder["ext"] = targetExt;
 if (misses.length > 0) {
+  encoder ??= await resolveVideoEncoder();
+  activeExt = encoder.ext;
+  if (activeExt !== targetExt) {
+    // Recompute miss keys if the newly installed encoder produces a different ext.
+    for (const entry of misses) {
+      inputKeys.set(
+        entry.slug,
+        await playbackInputHash(entry.slug, entry.variants[0], activeExt),
+      );
+    }
+  }
+  console.log(`baking ${misses.length} card videos with ${encoder.bin} (${activeExt})`);
+  const resolvedEncoder = encoder;
   const browser = await launchChromium();
   const { server, origin } = await serveDist();
-  const recorderSource = await readFile(
-    path.resolve("node_modules/rrweb/umd/rrweb.min.js"),
-    "utf8",
-  );
   let done = 0;
 
   try {
-    await mapLimit(misses, Number(process.env.BAKE_CONCURRENCY ?? 28), async (entry) => {
+    await mapLimit(misses, Number(process.env.BAKE_CONCURRENCY ?? 8), async (entry) => {
       const inputKey = inputKeys.get(entry.slug);
       if (!inputKey) {
         throw new Error(`missing playback input key for ${entry.slug}`);
       }
       try {
         results.push(
-          await bakeOne({ browser, origin, slug: entry.slug, recorderSource, inputKey }),
+          await bakeOne({
+            browser,
+            origin,
+            slug: entry.slug,
+            inputKey,
+            encoder: resolvedEncoder,
+          }),
         );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         throw new Error(`failed to bake ${entry.slug}: ${message}`, { cause: error });
       }
       done += 1;
-      if (done % 15 === 0 || done === misses.length) {
-        console.log(`baked ${done}/${misses.length} card playbacks`);
+      if (done % 10 === 0 || done === misses.length) {
+        console.log(`baked ${done}/${misses.length} card videos`);
       }
     });
   } finally {
@@ -822,6 +1104,16 @@ if (misses.length > 0) {
     });
   }
 }
+
+const validCacheFiles = new Set(
+  [...inputKeys.values()].flatMap((key) => [
+    `${key}.dark.webp`,
+    `${key}.dark.${activeExt}`,
+    `${key}.light.webp`,
+    `${key}.light.${activeExt}`,
+    `${key}.meta.json`,
+  ]),
+);
 
 if (!selectedSlugs && existsSync(playbackCache)) {
   for (const file of await readdir(playbackCache)) {
@@ -834,15 +1126,27 @@ if (!selectedSlugs && existsSync(playbackCache)) {
 results.sort((a, b) => a.slug.localeCompare(b.slug));
 const manifest: Record<
   string,
-  { events: string; scale: number; cx: number; cy: number }
+  {
+    dark: ThemeMedia;
+    light: ThemeMedia;
+    scale: number;
+    cx: number;
+    cy: number;
+    w: number;
+    h: number;
+  }
 > = {};
 for (const result of results) {
-  manifest[result.slug] = { events: result.events, ...result.fit };
+  manifest[result.slug] = {
+    dark: result.dark,
+    light: result.light,
+    ...result.fit,
+  };
 }
 
-// The streams are content-addressed, so every prerendered page carries the tiny
-// manifest. A direct landing on any route can then navigate to the cards without
-// losing their immutable playback URLs.
+// The media files are content-addressed, so every prerendered page carries the
+// tiny manifest. A direct landing on any route can navigate to the home grid
+// without losing immutable poster/video URLs.
 const serialized = JSON.stringify(manifest).replaceAll("<", String.raw`\u003c`);
 for (const file of await htmlFiles(dist)) {
   let html = await readFile(file, "utf8");
@@ -858,10 +1162,10 @@ for (const file of await htmlFiles(dist)) {
 }
 await writeFile(path.join(thumbnails, "manifest.json"), `${serialized}\n`);
 
-const bytes = results.reduce((total, result) => total + result.bytes, 0);
-const compressed = results.reduce((total, result) => total + result.compressedBytes, 0);
-const largest = results.reduce((max, result) => Math.max(max, result.bytes), 0);
+const posterBytes = results.reduce((total, result) => total + result.posterBytes, 0);
+const videoBytes = results.reduce((total, result) => total + result.videoBytes, 0);
 console.log(
-  `baked ${results.length} card playbacks: ${(bytes / 1024 / 1024).toFixed(2)} MB raw, ` +
-    `about ${(compressed / 1024 / 1024).toFixed(2)} MB brotli, largest stream ${(largest / 1024).toFixed(0)} KB`,
+  `baked ${results.length} card previews (dark + light): ` +
+    `${(posterBytes / 1024 / 1024).toFixed(2)} MB WebP posters, ` +
+    `${(videoBytes / 1024 / 1024).toFixed(2)} MB ${activeExt.toUpperCase()} videos`,
 );
