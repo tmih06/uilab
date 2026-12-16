@@ -62,16 +62,8 @@ export default function CodeBlockDemo({
       />
     );
   }
-  if (variant === "Loading") {
-    return (
-      <HtmlCodeBlock
-        className="max-w-xl"
-        code=""
-        loading
-        title="registry/code-block/code-block.tsx"
-        maxHeight={560}
-      />
-    );
+  if (variant === "Skeleton") {
+    return <CodeBlock className="max-w-xl" data={null} loading skeleton={{ count: 9 }} />;
   }
   if (variant === "Long") {
     return (

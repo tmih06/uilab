@@ -96,6 +96,17 @@ export default function MessageBranchesDemo({
     { autoplay },
   );
 
+  if (variant === "Skeleton") {
+    return (
+      <MessageBranches
+        data={null}
+        loading
+        skeleton={{ count: 3 }}
+        onRegenerate={() => {}}
+      />
+    );
+  }
+
   return (
     <MessageBranches
       data={{ versions: state.versions, turnsBefore: 3 }}

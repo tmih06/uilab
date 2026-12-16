@@ -60,6 +60,14 @@ export default function UserMessageDemo({
     { autoplay },
   );
 
+  if (variant === "Skeleton") {
+    return (
+      <div className="w-full max-w-xl">
+        <UserMessage data={null} loading skeleton={{ count: 2 }} />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full max-w-xl">
       <UserMessage

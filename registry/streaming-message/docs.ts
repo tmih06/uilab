@@ -14,14 +14,41 @@ export function AssistantTurn({ message }: { message: StreamingMessageData }) {
       onRetry={() => chat.regenerate(message.id)}
     />
   );
+}
+
+// Pass null while the first payload is in flight; keep stale data and set
+// loading when refetching so the skeleton keeps the filled footprint.
+export function AssistantTurnState({ query }: { query: MessageQuery }) {
+  return (
+    <StreamingMessage
+      data={query.data ? toStreamingMessage(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+      model="Claude Opus 5.5"
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "StreamingMessageData",
+      type: "StreamingMessageData | null",
       required: true,
       description:
-        "The message: content so far, status, optional reasoning, citations and error. Update it on every delta.",
+        "The message: content so far, status, optional reasoning, citations and error. Update it on every delta. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 3 }",
+      description:
+        "Shape hints for the loading state; count is the number of content line placeholders.",
     },
     {
       name: "model",
@@ -50,7 +77,7 @@ export function AssistantTurn({ message }: { message: StreamingMessageData }) {
       name: "labels",
       type: "Partial<StreamingMessageLabels>",
       description:
-        'Your own UI strings (Responding…, Thought for 4s, Retry…), for translating. Right-to-left works under `dir="rtl"`; inline code stays left to right.',
+        'Your own UI strings (loading, Responding…, Thought for 4s, Retry…), for translating. Right-to-left works under `dir="rtl"`; inline code stays left to right.',
     },
     {
       name: "className",

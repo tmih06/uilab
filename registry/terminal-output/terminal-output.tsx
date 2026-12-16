@@ -23,6 +23,11 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { enter } from "@/lib/motion-tokens";
 import { scrolling } from "@/lib/recipes";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 export type TerminalLine = {
@@ -41,8 +46,18 @@ export type TerminalRun = {
   durationMs?: number;
 };
 
+export type TerminalOutputSkeletonOptions = {
+  /** Number of output line placeholders before the real output is known. */
+  count?: number;
+};
+
 export type TerminalOutputProps = {
-  data: TerminalRun;
+  /** Pass null while the first payload is loading. */
+  data: TerminalRun | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: TerminalOutputSkeletonOptions;
   /** Shows a Stop button while the command runs. */
   onStop?: () => void;
   /** Called with the full output after it is copied to the clipboard. */
@@ -55,6 +70,8 @@ export type TerminalOutputProps = {
 };
 
 export type TerminalOutputLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   running: string;
   exit: (code: number) => string;
   /** Screen-reader names of the panel and the output log. */
@@ -74,6 +91,7 @@ export type TerminalOutputLabels = {
 };
 
 const defaultLabels: TerminalOutputLabels = {
+  loading: "Loading terminal output",
   running: "Running",
   exit: (code) => `Exit ${code}`,
   region: (command) => `Terminal: ${command}`,
@@ -117,12 +135,81 @@ function useElapsed(running: boolean) {
 
 export function TerminalOutput({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: TerminalOutputProps) {
+  const scaffoldLabels = useLabels("terminal-output", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <TerminalOutputLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <TerminalOutputSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <TerminalOutputLoaded {...props} data={data} />;
+}
+
+function TerminalOutputSkeleton({
+  maxHeight = 280,
+  onStop,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<TerminalOutputProps, "data" | "loading">) {
+  const labels = useLabels("terminal-output", defaultLabels, labelOverrides);
+  const lines = skeleton?.count ?? 7;
+  const widths = ["w-3/5", "w-11/12", "w-4/5", "w-2/5", "w-10/12", "w-1/2", "w-2/3"];
+
+  return (
+    <Shell className={cn("max-w-xl", className)}>
+      <SkeletonGroup label={labels.loading}>
+        <div className="flex min-h-13 items-center gap-3 px-3.5 py-2">
+          <Skeleton className="size-9 rounded-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-3.5 w-48" />
+            <Skeleton className="h-2.5 w-32" />
+          </div>
+          <Skeleton className="h-7 w-24 rounded-full" />
+        </div>
+        <Panel className="relative">
+          <div
+            dir="ltr"
+            style={{ maxHeight }}
+            className="flex flex-col gap-2 overflow-hidden rounded-2xl px-4 py-3"
+          >
+            {Array.from({ length: lines }, (_, i) => (
+              <Skeleton
+                key={i}
+                className={cn("h-3", widths[i % widths.length])}
+                style={{ animationDelay: `${i * 90}ms` }}
+              />
+            ))}
+          </div>
+        </Panel>
+        <footer className="flex min-h-11 items-center justify-between gap-3 py-1.5 ps-3.5 pe-1.5">
+          <Skeleton className="h-3 w-14" />
+          <div className="flex gap-1.5">
+            <Skeleton className="h-8 w-20 rounded-full" />
+            {onStop && <Skeleton className="h-8 w-16 rounded-full" />}
+          </div>
+        </footer>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function TerminalOutputLoaded({
+  data,
   onStop,
   onCopy,
   maxHeight = 280,
   labels: labelOverrides,
   className,
-}: TerminalOutputProps) {
+}: Omit<TerminalOutputProps, "data" | "loading" | "skeleton"> & { data: TerminalRun }) {
   const labels = useLabels("terminal-output", defaultLabels, labelOverrides);
   const { command, cwd, lines, status, exitCode, durationMs } = data;
   const running = status === "running";

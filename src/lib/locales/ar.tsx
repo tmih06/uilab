@@ -123,6 +123,7 @@ export const ar = {
     workingStatus: (queued) => `الوكيل يعمل${queued ? `، ${queued} في الانتظار` : ""}`,
   },
   "agent-question": {
+    loading: "جارٍ تحميل السؤال",
     asks: (agent) => `يسأل ${agent}`,
     suggests: "يقترح",
     suggested: "مقترح",
@@ -149,6 +150,7 @@ export const ar = {
     undo: "تراجع",
   },
   "agent-status": {
+    loading: "جارٍ تحميل حالة الوكيل",
     region: "حالة الوكيل",
     steps: "الخطوات المكتملة",
     stepDone: "اكتملت",
@@ -180,6 +182,7 @@ export const ar = {
     status: (label, tab) => `${label}، ${tab === "source" ? "الشيفرة" : "معاينة"}`,
   },
   "attachment-preview": {
+    loading: "جارٍ تحميل المرفقات",
     attachments: "المرفقات",
     remove: (name) => `إزالة ${name}`,
     open: (name) => `فتح ${name}`,
@@ -326,6 +329,7 @@ export const ar = {
   },
   "code-block": {
     code: "الشيفرة",
+    loading: "يجري تحميل الشيفرة",
     wrap: "التفاف الأسطر",
     unwrap: "إيقاف التفاف الأسطر",
     copy: "نسخ الشيفرة",
@@ -698,6 +702,7 @@ export const ar = {
     applying: "جارٍ التطبيق…",
   },
   "form-card": {
+    loading: "جارٍ تحميل النموذج",
     required: (field) => `حقل ${field} مطلوب`,
     invalidEmail: "أدخل بريدًا إلكترونيًا صالحًا",
     notANumber: "أدخل رقمًا",
@@ -910,6 +915,7 @@ export const ar = {
     forget: (text) => `نسيان «${text}»`,
   },
   "message-branches": {
+    loading: "جارٍ تحميل نسخ الرسالة",
     kinds: { original: "الأصلية", regenerated: "مُعاد إنشاؤها", edited: "طلب معدَّل" },
     editedPrompt: "طلب معدَّل: ",
     regenerate: "إعادة إنشاء الرد",
@@ -1230,6 +1236,7 @@ export const ar = {
     goalProgress: (percent, goal) => `${percent}% من ${goal}`,
   },
   "streaming-message": {
+    loading: "جارٍ تحميل الرد",
     messageFrom: (model) => `رسالة من ${model}`,
     responding: "يكتب الرد…",
     thinking: "يفكّر…",
@@ -1248,6 +1255,7 @@ export const ar = {
   },
   "table-of-contents": { title: "في هذه الصفحة", navigation: "محتوى الصفحة" },
   "terminal-output": {
+    loading: "جارٍ تحميل مخرجات الطرفية",
     running: "قيد التشغيل",
     exit: (code) => `رمز الخروج ${code}`,
     region: (command) => `الطرفية: ${command}`,
@@ -1369,6 +1377,7 @@ export const ar = {
     backInQueue: (title) => `أُعيد ${title} إلى قائمة الانتظار`,
   },
   "tool-call-block": {
+    loading: "جارٍ تحميل استدعاء الأداة",
     status: {
       pending: "في الانتظار",
       running: "قيد التشغيل",
@@ -1424,6 +1433,7 @@ export const ar = {
     budgetWarning: (percent) => `استُخدم ${percent} من الميزانية`,
   },
   "user-message": {
+    loading: "جارٍ تحميل الرسالة",
     bytes: (n) =>
       n < 1024
         ? `${n} بايت`

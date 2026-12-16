@@ -18,6 +18,11 @@ import { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { TextArea } from "@/components/ui/text-field";
 import { enter, exit } from "@/lib/motion-tokens";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
 
@@ -43,8 +48,18 @@ export type UserMessageData = {
   edited?: boolean;
 };
 
+export type UserMessageSkeletonOptions = {
+  /** Number of message line placeholders before the content length is known. */
+  count?: number;
+};
+
 export type UserMessageProps = {
-  data: UserMessageData;
+  /** Pass null while the first payload is loading. */
+  data: UserMessageData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: UserMessageSkeletonOptions;
   /** Save & resend from the inline editor. Hides the edit action when omitted. */
   onEdit?: (text: string) => void;
   onRetry?: () => void;
@@ -55,6 +70,8 @@ export type UserMessageProps = {
 };
 
 export type UserMessageLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   attachments: string;
   image: string;
   file: string;
@@ -75,6 +92,7 @@ export type UserMessageLabels = {
 };
 
 const defaultLabels: UserMessageLabels = {
+  loading: "Loading message",
   attachments: "Attachments",
   image: "Image",
   file: "File",
@@ -101,12 +119,60 @@ export const formatBytes = (n: number) =>
 
 export function UserMessage({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: UserMessageProps) {
+  const scaffoldLabels = useLabels("user-message", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <UserMessageLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <UserMessageSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <UserMessageLoaded {...props} data={data} />;
+}
+
+function UserMessageSkeleton({
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<UserMessageProps, "data" | "loading">) {
+  const labels = useLabels("user-message", defaultLabels, labelOverrides);
+  const lines = skeleton?.count ?? 2;
+  const widths = ["w-11/12", "w-3/5", "w-4/5"];
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn("flex w-full flex-col items-end gap-1.5", className)}
+    >
+      <div className="flex w-full max-w-[85%] flex-col gap-2 rounded-2xl rounded-ee-md bg-surface-raised px-3.5 py-2.5">
+        {Array.from({ length: lines }, (_, i) => (
+          <Skeleton
+            key={i}
+            className={cn("h-3.5", widths[i % widths.length])}
+            style={{ animationDelay: `${i * 120}ms` }}
+          />
+        ))}
+      </div>
+      <Skeleton className="h-3 w-16" style={{ animationDelay: "160ms" }} />
+    </SkeletonGroup>
+  );
+}
+
+function UserMessageLoaded({
+  data,
   onEdit,
   onRetry,
   onCopy,
   labels: labelOverrides,
   className,
-}: UserMessageProps) {
+}: Omit<UserMessageProps, "data" | "loading" | "skeleton"> & { data: UserMessageData }) {
   const labels = useLabels("user-message", defaultLabels, labelOverrides);
   const { content, attachments = [], sentAt, status = "sent", edited } = data;
   const [editing, setEditing] = useState(false);

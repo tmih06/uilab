@@ -28,14 +28,39 @@ export function AssistantTurn({ turn }: { turn: Turn }) {
       onRegenerate={() => thread.regenerate(turn.id)}
     />
   );
+}
+
+// Pass null while the branch versions are in flight.
+export function BranchesState({ query }: { query: TurnQuery }) {
+  return (
+    <MessageBranches
+      data={query.data ? toBranchData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ versions: MessageVersion[]; turnsBefore?: number }",
+      type: "{ versions: MessageVersion[]; turnsBefore?: number } | null",
       required: true,
       description:
-        "Every version of this answer, oldest first. `turnsBefore` is how many turns precede the fork, drawn as dots in the map.",
+        "Every version of this answer, oldest first. `turnsBefore` is how many turns precede the fork, drawn as dots in the map. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 3 }",
+      description:
+        "Shape hints for the loading state; count is the number of content line placeholders.",
     },
     {
       name: "index",
@@ -71,7 +96,7 @@ export function AssistantTurn({ turn }: { turn: Turn }) {
       name: "labels",
       type: "Partial<MessageBranchesLabels>",
       description:
-        'Your own UI strings (version kinds, switcher and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; arrows and slides follow the reading direction.',
+        'Your own UI strings (loading, version kinds, switcher and screen-reader text), for translating. Right-to-left works under `dir="rtl"`; arrows and slides follow the reading direction.',
     },
     {
       name: "className",

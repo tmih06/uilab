@@ -25,6 +25,8 @@ const skeletonizedContent = [
   "[&>*]:text-transparent!",
   "[&_*]:text-transparent!",
   "[&_*]:caret-transparent!",
+  "[&_input::placeholder]:text-transparent!",
+  "[&_textarea::placeholder]:text-transparent!",
   "[&_*]:shadow-none!",
   "[&_*]:bg-none!",
   "[&_button]:bg-tint!",

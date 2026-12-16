@@ -11,6 +11,11 @@ import { Button } from "@/components/ui/action-button";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell } from "@/components/ui/surface";
 import { EASE_OUT } from "@/lib/motion-tokens";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 export type AgentStatusStep = {
@@ -34,8 +39,18 @@ export type AgentStatusData = {
   status?: AgentStatusState;
 };
 
+export type AgentStatusSkeletonOptions = {
+  /** Number of finished-step placeholders before the run history is known. */
+  count?: number;
+};
+
 export type AgentStatusProps = {
-  data: AgentStatusData;
+  /** Pass null while the first payload is loading. */
+  data: AgentStatusData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: AgentStatusSkeletonOptions;
   /** Shows a Stop button while working. */
   onStop?: () => void;
   /** How many finished steps to show; 0 hides them. */
@@ -46,6 +61,8 @@ export type AgentStatusProps = {
 };
 
 export type AgentStatusLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   /** Screen-reader name of the whole status. */
   region: string;
   steps: string;
@@ -60,6 +77,7 @@ export type AgentStatusLabels = {
 };
 
 const defaultLabels: AgentStatusLabels = {
+  loading: "Loading agent status",
   region: "Agent status",
   steps: "Finished steps",
   stepDone: "Done",
@@ -149,11 +167,69 @@ function Indicator({ status }: { status: AgentStatusState }) {
 
 export function AgentStatus({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: AgentStatusProps) {
+  const scaffoldLabels = useLabels("agent-status", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <AgentStatusLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <AgentStatusSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <AgentStatusLoaded {...props} data={data} />;
+}
+
+function AgentStatusSkeleton({
+  maxSteps = 3,
+  onStop,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<AgentStatusProps, "data" | "loading">) {
+  const labels = useLabels("agent-status", defaultLabels, labelOverrides);
+  const count = Math.min(maxSteps, skeleton?.count ?? 2);
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <SkeletonGroup label={labels.loading}>
+        {count > 0 && (
+          <div className="px-2 pt-1.5 pb-1">
+            {Array.from({ length: count }, (_, i) => (
+              <div key={i} className="flex items-center gap-3 px-1.5 py-1.5">
+                <Skeleton className="size-5 shrink-0 rounded-full" />
+                <Skeleton className="h-3 min-w-0 flex-1" />
+                <Skeleton className="h-2.5 w-8" />
+              </div>
+            ))}
+          </div>
+        )}
+        <Panel className="flex items-center gap-3 py-2.5 ps-3.5 pe-2.5">
+          <Skeleton className="size-5 shrink-0 rounded-full" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Skeleton className="h-3.5 w-3/5" />
+            <Skeleton className="h-2.5 w-2/5" />
+          </div>
+          <Skeleton className="h-3 w-9" />
+          {onStop && <Skeleton className="h-8 w-16 rounded-full" />}
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function AgentStatusLoaded({
+  data,
   onStop,
   maxSteps = 3,
   labels: labelOverrides,
   className,
-}: AgentStatusProps) {
+}: Omit<AgentStatusProps, "data" | "loading" | "skeleton"> & { data: AgentStatusData }) {
   const labels = useLabels("agent-status", defaultLabels, labelOverrides);
   const finalLabel: Record<Exclude<AgentStatusState, "working">, string> = {
     done: labels.done,

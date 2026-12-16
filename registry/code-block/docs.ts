@@ -13,10 +13,23 @@ export function AnswerCode({ block }: { block: { code: string; lang: string; fil
   );
 }
 
+// Pass null while a stored snippet is in flight; keep stale data and set loading
+// when refetching so the skeleton keeps the filled footprint.
+export function SnippetState({ query }: { query: SnippetQuery }) {
+  return (
+    <CodeBlock
+      data={query.data ? toCodeBlock(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 12 }}
+    />
+  );
+}
+
 // Documentation code, highlighted ahead of time — the block ships no tokenizer.
 // Prerender with dual themes and defaultColor off so colors follow the theme:
 //   shiki.codeToHtml(source, { lang: "tsx", defaultColor: false,
 //     themes: { light: "github-light-default", dark: "github-dark-default" } })
+
 export function InstallStep({ source, html }: { source: string; html: string }) {
   return <HtmlCodeBlock code={source} html={html} title="terminal" lang="bash" />;
 }
@@ -27,9 +40,24 @@ export function InstallStep({ source, html }: { source: string; html: string }) 
   props: [
     {
       name: "data",
-      type: "CodeBlockData",
+      type: "CodeBlockData | null",
       required: true,
-      description: "The code, its language, an optional filename and lines to highlight.",
+      description:
+        "The code, its language, an optional filename and lines to highlight. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Forces the skeleton while refetching; with stale data the filled block stays in place as the skeleton's footprint.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 9 }",
+      description:
+        "Shape hints for the loading state — count is the number of code line placeholders.",
     },
     {
       name: "collapseAfter",
@@ -59,7 +87,7 @@ export function InstallStep({ source, html }: { source: string; html: string }) 
       name: "labels",
       type: "Partial<CodeBlockLabels>",
       description:
-        'Your own UI strings (wrap, copy, show all, collapse and screen-reader text), for translating. Under `dir="rtl"` the header mirrors and the code stays left to right.',
+        'Your own UI strings (loading, wrap, copy, show all, collapse and screen-reader text), for translating. Under `dir="rtl"` the header mirrors and the code stays left to right.',
     },
     { name: "className", type: "string", description: "Extra classes for the shell." },
     {

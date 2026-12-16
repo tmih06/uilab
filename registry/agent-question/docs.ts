@@ -19,14 +19,39 @@ export function Clarify({ question, agent }: { question: PendingQuestion; agent:
       onUndo={() => agent.reopen(question.id)}
     />
   );
+}
+
+// Pass null while the question payload is in flight.
+export function ClarifyState({ query }: { query: QuestionQuery }) {
+  return (
+    <AgentQuestion
+      data={query.data ? toAgentQuestion(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "AgentQuestionData",
+      type: "AgentQuestionData | null",
       required: true,
       description:
-        "The question, the options as cards, the agent's suggestion with a reason, and whether to allow several answers or free text.",
+        "The question, the options as cards, the agent's suggestion with a reason, and whether to allow several answers or free text. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 4 }",
+      description:
+        "Shape hints for the loading state; count is the number of option card placeholders.",
     },
     {
       name: "status",
@@ -82,7 +107,7 @@ export function Clarify({ question, agent }: { question: PendingQuestion; agent:
       name: "labels",
       type: "Partial<AgentQuestionLabels>",
       description:
-        'Your own UI strings (header, suggestion, buttons, free-text field and screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading, header, suggestion, buttons, free-text field and screen-reader text), for translating. Right-to-left works under `dir="rtl"`.',
     },
     {
       name: "className",

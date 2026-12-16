@@ -23,6 +23,11 @@ import {
   instant,
   spring as morph,
 } from "@/lib/motion-tokens";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 export type ToolCallStatus = "pending" | "running" | "success" | "error";
@@ -47,8 +52,18 @@ export type ToolCall = {
   error?: string;
 };
 
+export type ToolCallBlockSkeletonOptions = {
+  /** Number of argument and result line placeholders when the block is open. */
+  count?: number;
+};
+
 export type ToolCallBlockProps = {
-  data: ToolCall;
+  /** Pass null while the first payload is loading. */
+  data: ToolCall | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: ToolCallBlockSkeletonOptions;
   defaultOpen?: boolean;
   onRetry?: (call: ToolCall) => void;
   /** UI strings, for translating the block. */
@@ -57,6 +72,8 @@ export type ToolCallBlockProps = {
 };
 
 export type ToolCallBlockLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   status: Record<ToolCallStatus, string>;
   arguments: string;
   result: string;
@@ -69,6 +86,7 @@ export type ToolCallBlockLabels = {
 };
 
 const defaultLabels: ToolCallBlockLabels = {
+  loading: "Loading tool call",
   status: { pending: "Queued", running: "Running", success: "Done", error: "Failed" },
   arguments: "Arguments",
   result: "Result",
@@ -93,11 +111,70 @@ const reveal = { height: morph, opacity: { duration: 0.2, ease: EASE_OUT } } as 
 
 export function ToolCallBlock({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: ToolCallBlockProps) {
+  const scaffoldLabels = useLabels("tool-call-block", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ToolCallBlockLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <ToolCallBlockSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <ToolCallBlockLoaded {...props} data={data} />;
+}
+
+function ToolCallBlockSkeleton({
+  defaultOpen = false,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<ToolCallBlockProps, "data" | "loading">) {
+  const labels = useLabels("tool-call-block", defaultLabels, labelOverrides);
+  const lines = skeleton?.count ?? 4;
+  const widths = ["w-4/5", "w-3/5", "w-11/12", "w-2/5"];
+
+  return (
+    <Shell className={cn("max-w-xl overflow-hidden rounded-[1.125rem] p-1", className)}>
+      <SkeletonGroup label={labels.loading}>
+        <div className="flex w-full items-center gap-2.5 rounded-[0.875rem] py-1.5 ps-1.5 pe-2.5">
+          <Skeleton className="size-6 shrink-0 rounded-full" />
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="h-3 min-w-0 flex-1" />
+          <Skeleton className="h-3 w-9" />
+          <Skeleton className="size-4 rounded-md" />
+        </div>
+        {defaultOpen && (
+          <Panel className="mt-1 flex flex-col gap-3 rounded-[0.875rem] p-3">
+            <Skeleton className="h-3 w-20" />
+            <div className="flex flex-col gap-2">
+              {Array.from({ length: lines }, (_, i) => (
+                <Skeleton
+                  key={i}
+                  className={cn("h-2.5", widths[i % widths.length])}
+                  style={{ animationDelay: `${i * 120}ms` }}
+                />
+              ))}
+            </div>
+          </Panel>
+        )}
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function ToolCallBlockLoaded({
+  data,
   defaultOpen = false,
   onRetry,
   labels: labelOverrides,
   className,
-}: ToolCallBlockProps) {
+}: Omit<ToolCallBlockProps, "data" | "loading" | "skeleton"> & { data: ToolCall }) {
   const labels = useLabels("tool-call-block", defaultLabels, labelOverrides);
   const [open, setOpen] = useState(defaultOpen);
   // Toggling from the keyboard (detail === 0) or with reduced motion is instant.
