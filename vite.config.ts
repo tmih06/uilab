@@ -23,6 +23,7 @@ export default defineConfig({
       ".next/**",
       ".cloudflare/**",
       ".swarm/**",
+      ".agents/skills/extract-taste/**",
     ],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     options: { typeAware: true, typeCheck: true },
@@ -143,7 +144,7 @@ export default defineConfig({
       stylesheet: "./src/globals.css",
       functions: ["cn", "clsx"],
     },
-    ignorePatterns: ["bun.lock", "registry.json"],
+    ignorePatterns: ["bun.lock", "registry.json", ".agents/skills/extract-taste/**"],
   },
   test: {
     exclude: [...configDefaults.exclude, ".swarm/**", "dist-server/**", "e2e/**"],
