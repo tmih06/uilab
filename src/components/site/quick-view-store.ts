@@ -2,7 +2,7 @@ import { loadDemo } from "@/components/docs/demo";
 import type { CatalogEntry } from "@/lib/catalog";
 import { lazyNull } from "@/lib/lazy";
 import type { QuickViewTarget } from "./quick-view-dialog";
-import { THUMBNAIL_STAGE } from "./thumbnail-fit";
+import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
 
 export const QuickViewDialog = lazyNull<{ target: QuickViewTarget }>(async () => ({
@@ -24,36 +24,48 @@ export function connectQuickView(host: (target: QuickViewTarget) => void) {
   };
 }
 
-/**
- * How tall a component is at full size, read off its thumbnail. Wrappers that
- * only stretch around their one child are looked through.
- */
-function measure(root: Element | null) {
-  let element = root?.querySelector<HTMLElement>(":scope > *");
-  while (element?.children.length === 1) {
-    const child = element.querySelector<HTMLElement>(":scope > *");
-    if (!child || child.offsetHeight < element.offsetHeight - 4) {
-      break;
-    }
-    element = child;
+/** Measures prerendered markup offscreen at a given stage width. */
+async function measureOffscreen(slug: string, stageWidth: number) {
+  const html = await loadSnapshot(slug);
+  if (!html) {
+    return null;
   }
-  return element?.offsetHeight ?? 0;
+  const stage = document.createElement("div");
+  stage.dataset.entrance = "off";
+  stage.style.cssText = `position:fixed;left:-9999px;top:0;width:${stageWidth}px;padding:0 16px;box-sizing:border-box;display:flex;justify-content:center;pointer-events:none`;
+  stage.innerHTML = html;
+  document.body.append(stage);
+  const { width, height } = contentSize(stage);
+  stage.remove();
+  return { width, height };
 }
 
-async function demoHeight(card: HTMLElement, slug: string) {
-  const drawn = card.querySelector('[data-flight="media"] > div > div');
+/**
+ * How wide and tall a component is at the width the preview will actually give
+ * it: 800px on desktop (read directly off its thumbnail), or the narrower
+ * stacked stage width on phones and tablets so responsive reflow is accounted for.
+ */
+async function demoSize(card: HTMLElement, slug: string) {
+  const stacked = window.innerWidth < 1024;
+  if (stacked) {
+    const stageWidth = Math.min(THUMBNAIL_STAGE, Math.max(280, window.innerWidth - 28));
+    const measured = await measureOffscreen(slug, stageWidth);
+    if (measured) {
+      return measured;
+    }
+  }
+  const drawn = card.querySelector<HTMLElement>('[data-flight="media"] > div > div');
   if (drawn?.hasChildNodes()) {
-    return measure(drawn);
+    const w = Number(drawn.dataset.w);
+    const h = Number(drawn.dataset.h);
+    if (w > 0 && h > 0) {
+      return { width: w, height: h };
+    }
+    const { width, height } = contentSize(drawn);
+    return { width, height };
   }
   // Clicked before the card drew its thumbnail: lay the same markup out unseen.
-  const html = await loadSnapshot(slug);
-  const stage = document.createElement("div");
-  stage.style.cssText = `position:absolute;visibility:hidden;left:-9999px;width:${THUMBNAIL_STAGE}px;display:flex;justify-content:center`;
-  stage.innerHTML = html ?? "";
-  document.body.append(stage);
-  const height = measure(stage);
-  stage.remove();
-  return height;
+  return (await measureOffscreen(slug, THUMBNAIL_STAGE)) ?? { width: 0, height: 0 };
 }
 
 let pending = false;
@@ -67,19 +79,19 @@ export function openQuickView(entry: CatalogEntry, origin: HTMLElement, fresh?: 
     pending = true;
     // Open only once the code is here, so nothing pops in halfway through the morph.
     void Promise.all([
-      demoHeight(origin, entry.slug),
+      demoSize(origin, entry.slug),
       QuickViewDialog.preload(),
       loadDemo(entry.slug),
     ])
       .then(
-        ([height]) => {
+        ([size]) => {
           const info = origin.querySelector<HTMLElement>('[data-flight="info"]');
           show?.({
             entry,
             origin,
             fresh,
             infoSize: info && { width: info.offsetWidth, height: info.offsetHeight },
-            demoHeight: height,
+            demoSize: size,
             id: Date.now(),
           });
         },

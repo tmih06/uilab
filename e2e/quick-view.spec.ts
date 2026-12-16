@@ -19,20 +19,24 @@ const card = (page: Page, slug: string) =>
 async function openPreview(page: Page, slug: string) {
   await card(page, slug).click();
   const dialog = page.getByRole("dialog").first();
-  await expect(dialog).toBeVisible();
+  // Delayed-thumbnail tests open the dialog after their artificial wait.
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
   return dialog;
 }
 
-test("a card opens a preview that can be tweaked and closed", async ({ page }) => {
+test("a card opens a preview that can be interacted with and closed", async ({
+  page,
+}) => {
   const watch = watchBrowser(page);
   await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
 
   const dialog = await openPreview(page, "action-menu");
   await expect(page).toHaveURL(/\/$/);
-  await dialog.getByRole("radio", { name: "Context" }).click();
-  await expect(dialog.getByRole("radio", { name: "Context" })).toBeChecked();
-  await dialog.getByRole("radio", { name: "phone" }).click();
-  await expect(dialog.getByRole("radio", { name: "he" })).toHaveCount(0);
+  await expect(dialog.getByRole("heading", { name: /Action Menu/ })).toBeVisible();
+  // Customization lives on the component's own page; the preview keeps the
+  // interactive demo and the details.
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  await expect(dialog.getByRole("region", { name: "Install" })).toHaveCount(0);
 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -112,17 +116,16 @@ for (const [width, height] of [
       });
     await expect.poll(fits).toBe("whole");
     await expect(dialog.getByRole("button", { name: "Close preview" })).toBeInViewport();
-    await expect(dialog.getByRole("radio", { name: "Phone" })).toBeInViewport();
   });
 }
 
 test("details sit beside the demo on desktop and below it when narrow", async ({
   page,
 }) => {
-  const places = async (width: number, slug: string) => {
-    await page.setViewportSize({ width, height: 900 });
-    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-    const dialog = await openPreview(page, slug);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+  const place = async () => {
+    const dialog = page.getByRole("dialog").first();
     const stage = await dialog.locator('[data-flight="media"]').boundingBox();
     const info = await dialog.locator('[data-flight="info"]').boundingBox();
     if (!stage || !info) {
@@ -130,9 +133,15 @@ test("details sit beside the demo on desktop and below it when narrow", async ({
     }
     return info.x >= stage.x + stage.width ? "beside" : "below";
   };
-  expect(await places(1440, "form-card")).toBe("beside");
-  expect(await places(1440, "progress-bar")).toBe("beside");
-  expect(await places(800, "progress-bar")).toBe("below");
+  for (const slug of ["form-card", "progress-bar"]) {
+    await openPreview(page, slug);
+    expect(await place()).toBe("beside");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+  await openPreview(page, "progress-bar");
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect.poll(place).toBe("below");
 });
 
 test("a card clicked before its thumbnail is drawn still gets room for its demo", async ({

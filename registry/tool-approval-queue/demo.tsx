@@ -1,6 +1,7 @@
 "use client";
 
 import type { DemoLocale } from "@/components/docs/demo";
+import { cn } from "@/lib/utils";
 import { useMockRun, wait } from "@registry/use-mock-run/use-mock-run";
 import type { MockStep } from "@registry/use-mock-run/use-mock-run";
 import { ToolApprovalQueue } from "./tool-approval-queue";
@@ -114,7 +115,7 @@ export default function ToolApprovalQueueDemo(props: {
 
 function ToolApprovalQueueSkeletonDemo() {
   return (
-    <div className="flex min-h-[38rem] w-full items-start justify-center">
+    <div className="flex w-full items-start justify-center">
       <ToolApprovalQueue
         data={null}
         loading
@@ -147,9 +148,13 @@ function ToolApprovalQueueLiveDemo({
   );
 
   return (
-    // Fixed height, anchored to the top: the queue grows downward as requests
-    // arrive instead of the whole card re-centering on every change.
-    <div className="flex min-h-[38rem] w-full items-start justify-center">
+    // Keep a stable height only while an autoplay script streams requests in.
+    <div
+      className={cn(
+        "flex w-full items-start justify-center",
+        autoplay && "min-h-[38rem]",
+      )}
+    >
       <ToolApprovalQueue
         data={state.data}
         layout={variant === "Flat" ? "flat" : "grouped"}
