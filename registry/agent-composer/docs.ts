@@ -87,7 +87,7 @@ export function Composer({ files }: { files: ComposerFile[] }) {
     },
     {
       name: "models / model / onModelChange",
-      type: "ComposerModel[] · string",
+      type: "ComposerModel[] / string / (model: string) => void",
       description:
         "Shown as the model id in the header; clicking switches to the next model.",
     },

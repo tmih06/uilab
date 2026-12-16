@@ -57,6 +57,84 @@ function isDateValue(value: PlaygroundPropValue): value is Date {
   );
 }
 
+const MAX_JSON_DEPTH = 8;
+const MAX_JSON_ENTRIES = 100;
+
+type JsonSnapshotValue =
+  | string
+  | number
+  | boolean
+  | null
+  | Array<JsonSnapshotValue>
+  | { [key: string]: JsonSnapshotValue };
+
+/**
+ * Converts demo data into bounded JSON. Registry demos often put Phosphor
+ * components or React elements inside data arrays; walking those objects with
+ * a plain `JSON.stringify` can traverse React internals and stall the page.
+ */
+function toJsonValue(
+  value: unknown,
+  depth: number,
+  seen: WeakSet<object>,
+): JsonSnapshotValue | undefined {
+  if (value === null || typeof value === "string" || typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "bigint") {
+    return Number(value);
+  }
+  if (typeof value !== "object" || value === undefined) {
+    return undefined;
+  }
+  if (seen.has(value)) {
+    return undefined;
+  }
+  // Live props already use the playground value shape; plain `object` narrowing
+  // loses that recursive type.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  if (isDateValue(value as PlaygroundPropValue)) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    return (value as Date).toISOString();
+  }
+  if (depth >= MAX_JSON_DEPTH) {
+    return "[truncated]";
+  }
+  if (Array.isArray(value)) {
+    seen.add(value);
+    const out = value
+      .slice(0, MAX_JSON_ENTRIES)
+      .map((item) => toJsonValue(item, depth + 1, seen) ?? null);
+    seen.delete(value);
+    return out;
+  }
+  const prototype = Object.getPrototypeOf(value) as unknown;
+  if ("$$typeof" in value || (prototype !== Object.prototype && prototype !== null)) {
+    return "[object]";
+  }
+  seen.add(value);
+  const out: Record<string, JsonSnapshotValue> = {};
+  for (const [key, item] of Object.entries(value).slice(0, MAX_JSON_ENTRIES)) {
+    const serialized = toJsonValue(item, depth + 1, seen);
+    if (serialized !== undefined) {
+      out[key] = serialized;
+    }
+  }
+  seen.delete(value);
+  return out;
+}
+
+function stringifyPlaygroundJson(raw: PlaygroundPropValue): string | undefined {
+  try {
+    return JSON.stringify(toJsonValue(raw, 0, new WeakSet()));
+  } catch {
+    return undefined;
+  }
+}
+
 function stripQuotes(raw: string | undefined): string {
   if (!raw) {
     return "";
@@ -94,11 +172,10 @@ export function primaryTargetForDocs(docs: ComponentDocs | undefined): string {
     return "*";
   }
   const imported = new Set<string>();
-  const importMatch = docs.usage.match(
-    /import\s*\{([^}]+)\}\s*from\s*["']@\/components\/ui\//,
-  );
-  if (importMatch) {
-    for (const part of importMatch[1].split(",")) {
+  for (const match of docs.usage.matchAll(
+    /import\s*\{([^}]*)\}\s*from\s*["']@\/components\/ui\/[a-z0-9-]+["']/g,
+  )) {
+    for (const part of match[1].split(",")) {
       const clean = part
         .replace(/^\s*type\s+/, "")
         .split(/\s+as\s+/)[0]
@@ -108,7 +185,9 @@ export function primaryTargetForDocs(docs: ComponentDocs | undefined): string {
       }
     }
   }
-  const tags = [...docs.usage.matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)].map((m) => m[1]);
+  const tags = [...docs.usage.matchAll(/(?<![A-Za-z0-9_$])<([A-Z][A-Za-z0-9]*)\b/g)].map(
+    (m) => m[1],
+  );
   if (imported.size > 0) {
     const match = tags.find((tag) => imported.has(tag));
     if (match) {
@@ -172,7 +251,10 @@ function expandPropDefs(props: ReadonlyArray<PropDef>): Array<PropDef> {
   for (const prop of props) {
     const nameParts = prop.name.split(" / ").map((p) => p.trim());
     const typeParts = prop.type.split(" / ").map((p) => p.trim());
-    if (nameParts.length > 1 && nameParts.length === typeParts.length) {
+    if (
+      nameParts.length > 1 &&
+      (typeParts.length === nameParts.length || typeParts.length === 1)
+    ) {
       const prefix = nameParts[0].includes(".") ? `${nameParts[0].split(".")[0]}.` : "";
       const defaultParts = (prop.default ?? "").split(" / ").map((p) => p.trim());
       for (let i = 0; i < nameParts.length; i += 1) {
@@ -182,8 +264,8 @@ function expandPropDefs(props: ReadonlyArray<PropDef>): Array<PropDef> {
         out.push({
           ...prop,
           name: fullName,
-          type: typeParts[i],
-          default: defaultParts[i] ?? prop.default,
+          type: typeParts[i] ?? typeParts[0],
+          default: defaultParts[i] ?? defaultParts[0] ?? prop.default,
         });
       }
       continue;
@@ -400,10 +482,158 @@ function makeScalarControl(options: {
   return null;
 }
 
+const CHANGE_CALLBACK_RE = /^on([A-Z][A-Za-z0-9]*)Change$/;
+const CONTROLLED_PROP_ALIASES = new Map([
+  ["confirmation-card", new Map([["onItemsChange", "items"]])],
+  ["link-pills", new Map([["onValueChange", "activeKey"]])],
+]);
+
+function callbackStem(callback: string): string | null {
+  const match = CHANGE_CALLBACK_RE.exec(callback);
+  if (!match) {
+    return null;
+  }
+  return match[1][0].toLowerCase() + match[1].slice(1);
+}
+
+/** Resolves the controlled prop paired with an `on<Prop>Change` callback. */
+export function controlledPropForCallback(
+  slug: string | undefined,
+  callback: string,
+  candidates: ReadonlyArray<string>,
+): string | null {
+  const aliased = slug ? CONTROLLED_PROP_ALIASES.get(slug)?.get(callback) : undefined;
+  if (aliased) {
+    return aliased;
+  }
+  const stem = callbackStem(callback);
+  if (!stem) {
+    return null;
+  }
+  if (candidates.includes(stem)) {
+    return stem;
+  }
+  // Selection and highlight props commonly carry an Id/Ids/-ed suffix while
+  // their callbacks use the shorter domain noun (`onSelectedChange`).
+  const suffixes =
+    stem === "selected"
+      ? ["Id", "Ids"]
+      : stem === "highlight"
+        ? ["ed"]
+        : stem === "version"
+          ? ["Id"]
+          : [];
+  for (const suffix of suffixes) {
+    const candidate = `${stem}${suffix}`;
+    if (candidates.includes(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function controlledPropsByTarget(
+  slug: string | undefined,
+  props: ReadonlyArray<PropDef>,
+): Map<string, Set<string>> {
+  const namesByTarget = new Map<string, Array<string>>();
+  for (const prop of props) {
+    const rawName = prop.name.trim();
+    const dot = rawName.indexOf(".");
+    const target = dot > 0 ? rawName.slice(0, dot).trim() : "*";
+    const propName = dot > 0 ? rawName.slice(dot + 1).trim() : rawName;
+    const names = namesByTarget.get(target) ?? [];
+    names.push(propName);
+    namesByTarget.set(target, names);
+  }
+
+  const out = new Map<string, Set<string>>();
+  for (const prop of props) {
+    const rawName = prop.name.trim();
+    const dot = rawName.indexOf(".");
+    const target = dot > 0 ? rawName.slice(0, dot).trim() : "*";
+    const propName = dot > 0 ? rawName.slice(dot + 1).trim() : rawName;
+    if (!CHANGE_CALLBACK_RE.test(propName)) {
+      continue;
+    }
+    const candidates = [
+      ...(namesByTarget.get(target) ?? []),
+      ...(target === "*" ? [] : (namesByTarget.get("*") ?? [])),
+    ].filter((name) => !/^on[A-Z]/.test(name) && !name.startsWith("default"));
+    const controlled = controlledPropForCallback(slug, propName, candidates);
+    if (!controlled) {
+      continue;
+    }
+    const set = out.get(target) ?? new Set<string>();
+    set.add(controlled);
+    out.set(target, set);
+  }
+  return out;
+}
+
+function isStatefulProp(
+  stateful: Map<string, Set<string>>,
+  target: string,
+  propName: string,
+): boolean {
+  return Boolean(stateful.get(target)?.has(propName) || stateful.get("*")?.has(propName));
+}
+
+function makeJsonControl(options: {
+  key: string;
+  label: string;
+  target: string;
+  propName: string;
+  rawType: string;
+  rawDefault?: string;
+  description?: string;
+  nullable: boolean;
+  isArray: boolean;
+  subKey?: string;
+  syncName?: string;
+}): Control {
+  const {
+    key,
+    label,
+    target,
+    propName,
+    rawType,
+    rawDefault,
+    description,
+    nullable,
+    isArray,
+    subKey,
+    syncName,
+  } = options;
+  return {
+    key,
+    label,
+    type: "text",
+    default: "",
+    multiline: true,
+    placeholder: "JSON",
+    description,
+    group: groupForProp(propName, target, "json"),
+    nullable,
+    prop: {
+      target,
+      name: propName,
+      subKey,
+      syncName,
+      kind: "json",
+      nullable,
+      isArray,
+      rawDefault: rawDefault ?? rawType,
+    },
+  };
+}
+
 function propDefToControls(
   prop: PropDef,
   existingKeys: Set<string>,
+  existingBindings: Set<string>,
   primaryTarget: string,
+  stateful: Map<string, Set<string>>,
 ): Array<Control> {
   let rawName = prop.name.trim();
   if (rawName.includes(" / ")) {
@@ -454,6 +684,13 @@ function propDefToControls(
       return [];
     }
   }
+  if (
+    existingBindings.has(`${target}:${propName}`) ||
+    existingBindings.has(`*:${propName}`) ||
+    (target === "*" && existingBindings.has(`${primaryTarget}:${propName}`))
+  ) {
+    return [];
+  }
 
   const scalar = makeScalarControl({
     key: baseKey,
@@ -497,6 +734,25 @@ function propDefToControls(
       if (sub) {
         existingKeys.add(subKey);
         out.push(sub);
+      } else if (
+        isStatefulProp(stateful, target, field.key) &&
+        !field.type.includes("=>")
+      ) {
+        existingKeys.add(subKey);
+        out.push(
+          makeJsonControl({
+            key: subKey,
+            label: `${humanizeName(propName)} ${field.key}`,
+            target,
+            propName,
+            subKey: field.key,
+            syncName: field.key,
+            rawType: field.type,
+            description: prop.description,
+            nullable: /\|\s*null\b/.test(field.type),
+            isArray: /\[\]|^Array</.test(field.type),
+          }),
+        );
       }
     }
     if (out.length > 0) {
@@ -505,6 +761,23 @@ function propDefToControls(
   }
 
   const isArray = /\[\]|^Array</.test(cleanType);
+  if (!prop.type.includes("=>") && isStatefulProp(stateful, target, propName)) {
+    existingKeys.add(baseKey);
+    return [
+      makeJsonControl({
+        key: baseKey,
+        label: humanizeName(propName),
+        target,
+        propName,
+        rawType: prop.type,
+        rawDefault: prop.default,
+        description: prop.description,
+        nullable,
+        isArray,
+      }),
+    ];
+  }
+
   if (!prop.type.includes("=>") && (isArray || nullable)) {
     existingKeys.add(baseKey);
     const options = isArray
@@ -544,17 +817,32 @@ function propDefToControls(
 export function resolvePlaygroundControls(
   docs: ComponentDocs | undefined,
   custom: PlaygroundModule | undefined,
+  slug?: string,
 ): ReadonlyArray<Control> {
   const customControls = custom?.controls ?? [];
   if (!docs) {
     return customControls;
   }
   const primaryTarget = primaryTargetForDocs(docs);
+  const expandedProps = expandPropDefs(docs.props);
+  const stateful = controlledPropsByTarget(slug, expandedProps);
   const existingKeys = new Set(customControls.map((control) => control.key));
+  const existingBindings = new Set(
+    customControls
+      .map((control) => control.prop)
+      .filter((binding) => binding !== undefined)
+      .map((binding) => `${binding.target}:${binding.name}`),
+  );
   const extra: Array<Control> = [];
 
-  for (const prop of expandPropDefs(docs.props)) {
-    const derived = propDefToControls(prop, existingKeys, primaryTarget);
+  for (const prop of expandedProps) {
+    const derived = propDefToControls(
+      prop,
+      existingKeys,
+      existingBindings,
+      primaryTarget,
+      stateful,
+    );
     for (const control of derived) {
       // Preserve single-tab grouping when a component has custom controls that
       // share the Properties section without a custom tab explosion.
@@ -580,6 +868,14 @@ export function encodePropValue(
   }
   if (raw === null && control.nullable) {
     return NULL_SENTINEL;
+  }
+  if (binding.kind === "json") {
+    try {
+      const encoded = stringifyPlaygroundJson(raw);
+      return encoded === undefined ? undefined : `${JSON_PREFIX}${encoded}`;
+    } catch {
+      return undefined;
+    }
   }
   switch (binding.kind) {
     case "boolean":
@@ -608,7 +904,6 @@ export function encodePropValue(
       }
       return undefined;
     case "format":
-    case "json":
       return undefined;
   }
 }
@@ -646,6 +941,45 @@ export function collectSyncCallbacks(
   return out;
 }
 
+/** Collects controlled prop bindings for `on<Prop>Change` callbacks per target. */
+export function collectSyncBindings(
+  slug: string | undefined,
+  docs: ComponentDocs | undefined,
+): Record<string, Record<string, string>> | undefined {
+  if (!docs) {
+    return undefined;
+  }
+  const props = expandPropDefs(docs.props);
+  const namesByTarget = new Map<string, Array<string>>();
+  for (const prop of props) {
+    const rawName = prop.name.trim();
+    const dot = rawName.indexOf(".");
+    const target = dot > 0 ? rawName.slice(0, dot).trim() : "*";
+    const propName = dot > 0 ? rawName.slice(dot + 1).trim() : rawName;
+    namesByTarget.set(target, [...(namesByTarget.get(target) ?? []), propName]);
+  }
+
+  const byTarget: Record<string, Record<string, string>> = {};
+  for (const prop of props) {
+    const rawName = prop.name.trim();
+    const dot = rawName.indexOf(".");
+    const target = dot > 0 ? rawName.slice(0, dot).trim() : "*";
+    const propName = dot > 0 ? rawName.slice(dot + 1).trim() : rawName;
+    if (!CHANGE_CALLBACK_RE.test(propName)) {
+      continue;
+    }
+    const candidates = [
+      ...(namesByTarget.get(target) ?? []),
+      ...(target === "*" ? [] : (namesByTarget.get("*") ?? [])),
+    ].filter((name) => !CHANGE_CALLBACK_RE.test(name) && !name.startsWith("default"));
+    const controlled = controlledPropForCallback(slug, propName, candidates);
+    if (controlled) {
+      (byTarget[target] ??= {})[propName] = controlled;
+    }
+  }
+  return Object.keys(byTarget).length > 0 ? byTarget : undefined;
+}
+
 /** Extracts serializable prop values from a live component mount or update. */
 export function extractSnapshotValues(
   target: string,
@@ -676,13 +1010,9 @@ export function extractSnapshotValues(
     }
     if (binding.subKey) {
       if (isPlainRecord(raw)) {
-        const sub = raw[binding.subKey];
-        if (
-          typeof sub === "number" ||
-          typeof sub === "boolean" ||
-          typeof sub === "string"
-        ) {
-          patch[control.key] = sub;
+        const encoded = encodePropValue(raw[binding.subKey], control);
+        if (encoded !== undefined) {
+          patch[control.key] = encoded;
         }
       }
       continue;
@@ -712,7 +1042,7 @@ export function buildPlaygroundOverrides(
       continue;
     }
     const rawVal = values[control.key];
-    if (rawVal === undefined) {
+    if (rawVal === undefined || binding.managedByDemo) {
       continue;
     }
     const targetBucket = (byTarget[binding.target] ??= {});
@@ -726,7 +1056,13 @@ export function buildPlaygroundOverrides(
       try {
         const parsed: unknown = JSON.parse(rawVal.slice(JSON_PREFIX.length));
         if (isPlaygroundPropValue(parsed)) {
-          targetBucket[binding.name] = { __pg: "json", value: parsed };
+          if (binding.subKey) {
+            const targetObjs = (objectPatches[binding.target] ??= {});
+            const obj = (targetObjs[binding.name] ??= {});
+            obj[binding.subKey] = parsed;
+          } else {
+            targetBucket[binding.name] = { __pg: "json", value: parsed };
+          }
         }
       } catch {
         // Keep previous live data while JSON draft is incomplete.
@@ -811,6 +1147,7 @@ export function buildPlaygroundOverrides(
     primaryTarget,
     byTarget,
     syncCallbacks: collectSyncCallbacks(docs),
+    syncBindings: collectSyncBindings(slug, docs),
   };
 }
 
@@ -842,7 +1179,19 @@ export function buildUniversalUsage(
       continue;
     }
     if (typeof raw === "string" && raw.startsWith(JSON_PREFIX)) {
-      attrs.push(`  ${binding.name}={${raw.slice(JSON_PREFIX.length)}}`);
+      if (binding.subKey) {
+        try {
+          const parsed: unknown = JSON.parse(raw.slice(JSON_PREFIX.length));
+          if (isPlaygroundPropValue(parsed)) {
+            const obj = (objAttrs[binding.name] ??= {});
+            obj[binding.subKey] = parsed;
+          }
+        } catch {
+          // Incomplete JSON drafts stay out of the generated snippet.
+        }
+      } else {
+        attrs.push(`  ${binding.name}={${raw.slice(JSON_PREFIX.length)}}`);
+      }
       continue;
     }
     if (binding.subKey) {

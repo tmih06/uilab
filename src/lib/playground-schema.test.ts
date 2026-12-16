@@ -9,9 +9,11 @@ import {
   controlTabs,
 } from "./playground";
 import {
+  JSON_PREFIX,
   NULL_SENTINEL,
   buildPlaygroundOverrides,
   buildUniversalUsage,
+  collectSyncBindings,
   collectSyncCallbacks,
   encodePropValue,
   extractSnapshotValues,
@@ -22,7 +24,7 @@ import {
 describe("dynamic playground schema", () => {
   test("every documented component derives valid controls without reserved tab collisions", () => {
     for (const [slug, docs] of Object.entries(componentDocs)) {
-      const controls = resolvePlaygroundControls(docs, getPlayground(slug));
+      const controls = resolvePlaygroundControls(docs, getPlayground(slug), slug);
       const keys = controls.map((control) => control.key);
       expect(new Set(keys).size, slug).toBe(keys.length);
       for (const tab of controlTabs(controls)) {
@@ -37,6 +39,84 @@ describe("dynamic playground schema", () => {
         }
       }
     }
+  });
+
+  test("every controlled change callback has a mirrorable inspector control", () => {
+    // These callbacks report server/query side effects or one hunk toggle rather
+    // than a controlled value owned by the component.
+    const eventOnly = new Set([
+      "command-palette:onQueryChange",
+      "file-changes:onHunkChange",
+      "select-field:onQueryChange",
+    ]);
+
+    for (const [slug, docs] of Object.entries(componentDocs)) {
+      const controls = resolvePlaygroundControls(docs, getPlayground(slug), slug);
+      const callbacks = collectSyncCallbacks(docs) ?? {};
+      const bindings = collectSyncBindings(slug, docs) ?? {};
+      for (const [target, names] of Object.entries(callbacks)) {
+        for (const callback of names) {
+          if (eventOnly.has(`${slug}:${callback}`)) {
+            continue;
+          }
+          const propName = bindings[target]?.[callback];
+          expect(propName, `${slug}.${callback}`).toBeDefined();
+          const mirror = controls.find((control) => {
+            const binding = control.prop;
+            if (!binding || (binding.syncName ?? binding.name) !== propName) {
+              return false;
+            }
+            return (
+              binding.target === target ||
+              binding.target === "*" ||
+              target === "*" ||
+              binding.target === primaryTargetForDocs(docs)
+            );
+          });
+          expect(mirror?.key, `${slug}.${callback} -> ${propName}`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  test("mirrors nested controlled data and object callback ids", () => {
+    const docs = componentDocs["confirmation-card"];
+    const controls = resolvePlaygroundControls(
+      docs,
+      getPlayground("confirmation-card"),
+      "confirmation-card",
+    );
+    const items = controls.find((control) => control.key === "data.items");
+    expect(items?.prop).toMatchObject({
+      name: "data",
+      subKey: "items",
+      syncName: "items",
+      kind: "json",
+    });
+
+    const snapshot = extractSnapshotValues(
+      "ConfirmationCard",
+      {
+        data: {
+          title: "Book",
+          items: [{ id: "rooms", quantity: 7 }],
+        },
+      },
+      controls,
+      "ConfirmationCard",
+      false,
+    );
+    expect(snapshot["data.items"]).toBe(`${JSON_PREFIX}[{"id":"rooms","quantity":7}]`);
+
+    const artifactDocs = componentDocs["artifact-panel"];
+    expect(collectSyncBindings("artifact-panel", artifactDocs)?.["*"]).toMatchObject({
+      onVersionChange: "versionId",
+    });
+    expect(
+      collectSyncBindings("link-pills", componentDocs["link-pills"])?.["*"],
+    ).toMatchObject({
+      onValueChange: "activeKey",
+    });
   });
 
   test("derives every testable prop from renewal-rings docs and builds overrides", () => {

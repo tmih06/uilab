@@ -482,8 +482,8 @@ export function ComponentPreview({
 
   const playground = getPlayground(slug);
   const controls = useMemo(
-    () => resolvePlaygroundControls(docs, playground),
-    [docs, playground],
+    () => resolvePlaygroundControls(docs, playground, slug),
+    [docs, playground, slug],
   );
   const primaryTarget = useMemo(() => primaryTargetForDocs(docs), [docs]);
   const router = useRouter();
@@ -555,7 +555,8 @@ export function ComponentPreview({
       const updates: PlaygroundValues = {};
       for (const control of controls) {
         const binding = control.prop;
-        if (!binding || binding.name !== propName || binding.subKey) {
+        const syncName = binding?.syncName ?? binding?.name;
+        if (!binding || syncName !== propName) {
           continue;
         }
         const matchesTarget =
@@ -1267,6 +1268,8 @@ export function ComponentPreview({
                     entrance={entrance}
                     playground={demoValues}
                     overrides={runtimeOverrides}
+                    playgroundStateValues={values}
+                    onPlaygroundValueChange={onControlChange}
                   />
                 </div>
               </div>

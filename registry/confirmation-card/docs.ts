@@ -39,7 +39,7 @@ export function ConfirmDeployState({ query }: { query: PlanQuery }) {
   props: [
     {
       name: "data",
-      type: "{ title; subtitle?; items: ConfirmationItem[]; fees?; warnings?; reference?; doneAt? } | null",
+      type: "{ title: string; subtitle?: string; items: ConfirmationItem[]; fees?: ConfirmationFee[]; warnings?: string[]; reference?: string; doneAt?: string } | null",
       required: true,
       description:
         "What the agent is about to do. Totals are computed from items × quantity plus fees. Pass null while the action parameters load.",

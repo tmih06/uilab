@@ -29,6 +29,8 @@ export type PropBinding = {
   name: string;
   /** Nested object key for inline `{ key?: ... }` props (e.g. `skeleton.count`). */
   subKey?: string;
+  /** Callback value name when the controlled state is nested inside another prop. */
+  syncName?: string;
   kind: PropBindingKind;
   /** Whether `null` is a valid type option (`| null`). */
   nullable?: boolean;
@@ -36,6 +38,8 @@ export type PropBinding = {
   isArray?: boolean;
   /** Default display string from `docs.ts`. */
   rawDefault?: string;
+  /** The demo already maps this control onto the prop, so no runtime override is needed. */
+  managedByDemo?: boolean;
 };
 
 /** A live value passed through the playground runtime to or from a component. */

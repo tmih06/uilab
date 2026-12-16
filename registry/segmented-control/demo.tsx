@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { Segmented } from "@/components/ui/segmented-control";
 import type { DemoLocale } from "@/components/docs/demo";
 import type { PlaygroundValues } from "@/lib/playground";
 import { pgBoolean, pgText } from "@/lib/playground";
+import { usePlaygroundValue } from "@/lib/playground-state";
 
 const copy: Record<
   DemoLocale,
@@ -57,17 +57,7 @@ export default function SegmentedControlDemo({
   playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
-  // The panel and clicking the demo itself both drive the selection: local
-  // state in the demo, adjusted during render when the panel value changes.
-  const [selected, setSelected] = useState(pgText(playground, "selected", "plan"));
-  const panelSelected = playground?.selected;
-  const [lastPanel, setLastPanel] = useState(panelSelected);
-  if (panelSelected !== lastPanel) {
-    setLastPanel(panelSelected);
-    if (typeof panelSelected === "string") {
-      setSelected(panelSelected);
-    }
-  }
+  const [selected, setSelected] = usePlaygroundValue<string>("selected", "plan");
   const size = pgText(playground, "size", "sm") === "md" ? "md" : "sm";
   if (variant === "Sizes") {
     return (

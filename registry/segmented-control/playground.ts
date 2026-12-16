@@ -14,6 +14,12 @@ export const controls: ReadonlyArray<Control> = [
     options: ["ask", "plan", "act"],
     default: "plan",
     variants: ["Default"],
+    prop: {
+      target: "Segmented",
+      name: "value",
+      kind: "enum",
+      managedByDemo: true,
+    },
   },
   {
     key: "size",

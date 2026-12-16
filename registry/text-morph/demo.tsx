@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/action-button";
 import { TextMorph } from "@/components/ui/text-morph";
 import type { PlaygroundValues } from "@/lib/playground";
 import { pgNumber, pgText } from "@/lib/playground";
+import { usePlaygroundValue } from "@/lib/playground-state";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
@@ -48,21 +49,14 @@ export default function TextMorphDemo({
 }) {
   const text = copy[locale];
   const [n, setN] = useState(0);
-  // The panel and the demo's own buttons both drive the values: local state
-  // for the panel's amount and text, adjusted during render when they
-  // change; without a playground the values derive from `n` as before.
-  const [amount, setAmount] = useState(pgNumber(playground, "amount", 125.2));
-  const [status, setStatus] = useState(pgText(playground, "text", "") || text.states[0]);
-  const panelAmount = playground?.amount;
-  const panelText = playground?.text;
-  const [lastPanel, setLastPanel] = useState({ panelAmount, panelText });
-  if (panelAmount !== lastPanel.panelAmount || panelText !== lastPanel.panelText) {
-    setLastPanel({ panelAmount, panelText });
-    if (typeof panelAmount === "number") {
-      setAmount(panelAmount);
-    }
-    setStatus((typeof panelText === "string" ? panelText : "") || text.states[0]);
-  }
+  const [amount, setAmount] = usePlaygroundValue(
+    "amount",
+    pgNumber(playground, "amount", 125.2),
+  );
+  const [status, setStatus] = usePlaygroundValue(
+    "text",
+    pgText(playground, "text", "") || text.states[0],
+  );
   useEffect(() => {
     if (!autoplay) {
       return;
