@@ -346,6 +346,15 @@ export const ar = {
     placeholder: "اكتب أمرًا أو ابحث…",
     empty: "لا توجد نتائج.",
   },
+  "color-picker": {
+    color: "اللون",
+    hex: "اللون الست عشري",
+    hue: "تدرج اللون",
+    saturation: "التشبع",
+    lightness: "الإضاءة",
+    presets: "ألوان جاهزة",
+    chooseColor: (color) => `استخدام ${color}`,
+  },
   "confirmation-card": {
     loading: "جارٍ تحميل الملخص",
     quantity: (item) => `الكمية: ${item}`,

@@ -17,7 +17,11 @@ import { Panel, Shell } from "@/components/ui/surface";
 import { EASE_IN_OUT, instant } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/loader";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 
 const MotionPressable = motion.create(Pressable);
 
@@ -492,7 +496,15 @@ function Breakdown({ spans, elapsedMs }: { spans: Array<TraceSpan>; elapsedMs: n
 }
 
 export function RunTrace({ data, loading = false, skeleton, ...props }: RunTraceProps) {
+  const scaffoldLabels = useLabels("run-trace", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <RunTraceLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <RunTraceSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <RunTraceLoaded {...props} data={data} />;

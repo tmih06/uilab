@@ -8,7 +8,11 @@ import { Briefcase, Target } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { circlePath, isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
@@ -137,7 +141,15 @@ export function MatchField({
   skeleton,
   ...props
 }: MatchFieldProps) {
+  const scaffoldLabels = useLabels("match-field", defaultLabels, props.labels);
   if (loading || sectors === null || items === null) {
+    if (sectors !== null && items !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <MatchFieldLoaded {...props} sectors={sectors} items={items} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <MatchFieldSkeleton
         {...props}

@@ -109,7 +109,9 @@ test.describe("on the home page", () => {
     await page.mouse.move(2, 2);
     await expect.poll(() => videoTime(player), { timeout: 5000 }).toBeGreaterThan(0);
     expect(demoRequests).toEqual([]);
-    expect(videoRequests.length).toBeLessThanOrEqual(20);
+    // Only nearby cards' videos load (12 concurrent slots plus the ahead of
+    // viewport rotation), never the whole 91-card catalog.
+    expect(new Set(videoRequests).size).toBeLessThanOrEqual(40);
 
     // Hovering prioritizes this card's baked video playback without mounting a demo.
     const box = await card.boundingBox();

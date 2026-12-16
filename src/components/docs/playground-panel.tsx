@@ -37,23 +37,11 @@ import type { ShadowPreset } from "@/lib/inspect-box";
 import { capitalise, controlTabs, visibleControls } from "@/lib/playground";
 import type { Control, PlaygroundProps, PlaygroundValues } from "@/lib/playground";
 import { JSON_PREFIX, NULL_SENTINEL } from "@/lib/playground-schema";
-import {
-  BRAND_PRESETS,
-  DEFAULT_STYLE,
-  RADIUS_MAX,
-  RADIUS_MIN,
-  STYLE_FONTS,
-  TEXT_SCALE_MAX,
-  TEXT_SCALE_MIN,
-  brandForHue,
-  brandPresetId,
-  isDefaultStyle,
-} from "@/lib/playground-style";
 import type { PlaygroundStyle } from "@/lib/playground-style";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
+import { CompactStyleControls } from "./compact-style-controls";
 import type { InspectSelection, SizePatch } from "./inspect-overlay";
-import { languageChoices } from "./preview-language";
 import type { PreviewThemeMode } from "./preview-tools";
 
 export type PlaygroundPanelProps = {
@@ -72,8 +60,9 @@ export type PlaygroundPanelProps = {
   onMotionChange: (reduced: boolean) => void;
   style: PlaygroundStyle;
   onStylePatch: (patch: Partial<PlaygroundStyle>) => void;
-  onResetStyle: () => void;
-  responsive: { radius: boolean; brand: boolean };
+  skeletonActive: boolean;
+  skeletonAvailable: boolean;
+  onSkeletonChange: (active: boolean) => void;
   selection: InspectSelection | null;
   onSizePatch: (patch: SizePatch) => void;
   onResetElement: () => void;
@@ -89,12 +78,6 @@ export type PlaygroundPanelProps = {
   previousComponent?: { name: string; onSelect: () => void };
   nextComponent?: { name: string; onSelect: () => void };
 };
-
-const themeChoices: Array<{ value: PreviewThemeMode; label: string }> = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
 
 const choices = <T extends string>(values: ReadonlyArray<T>) =>
   values.map((value) => ({ value, label: value }));
@@ -116,7 +99,7 @@ function fitsSingleRow(labels: ReadonlyArray<string>): boolean {
  * Right workbench Design Inspector:
  * Pure design controls (live generated code lives in Section 2 #usage below).
  * Shows the Selected Layer customizer at top when a layer is picked, followed by
- * Component Props, Frame & Canvas, Theme Tokens, and Environment.
+ * Component Props.
  */
 export const PlaygroundPanel = memo(function PlaygroundPanel({
   name,
@@ -134,8 +117,9 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
   onMotionChange,
   style,
   onStylePatch,
-  onResetStyle,
-  responsive,
+  skeletonActive,
+  skeletonAvailable,
+  onSkeletonChange,
   selection,
   onSizePatch,
   onResetElement,
@@ -311,7 +295,24 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
           </div>
         ) : null}
 
-        {/* 2. Component Props */}
+        {/* 2. Compact preview environment */}
+        <InspectorSection title="Environment" icon={Swatches} defaultOpen>
+          <CompactStyleControls
+            themeMode={themeMode}
+            onThemeModeChange={onThemeModeChange}
+            style={style}
+            onStylePatch={onStylePatch}
+            languageCode={languageCode}
+            onLanguageChange={onLanguageChange}
+            reduced={reduced}
+            onMotionChange={onMotionChange}
+            skeletonActive={skeletonActive}
+            skeletonAvailable={skeletonAvailable}
+            onSkeletonChange={onSkeletonChange}
+          />
+        </InspectorSection>
+
+        {/* 3. Component Props */}
         <InspectorSection
           title="Properties"
           icon={SlidersHorizontal}
@@ -380,152 +381,6 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
                   : "Pick any layer on the canvas or left panel to tweak colors, spacing, typography, and shadows."}
               </p>
             )}
-          </div>
-        </InspectorSection>
-
-        {/* 3. Theme Tokens */}
-        <InspectorSection
-          title="Theme"
-          icon={Swatches}
-          defaultOpen
-          action={
-            !isDefaultStyle(style) || themeMode !== "system" ? (
-              <button
-                type="button"
-                aria-label="Reset theme"
-                onClick={() => {
-                  onResetStyle();
-                  onThemeModeChange("system");
-                }}
-                className="rounded-full px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground transition-colors hover:bg-tint hover:text-foreground"
-              >
-                Reset
-              </button>
-            ) : undefined
-          }
-        >
-          <div className="flex flex-col gap-3.5">
-            <Setting label="Appearance">
-              <Segmented
-                label="Theme"
-                options={themeChoices}
-                value={themeMode}
-                onValueChange={(next) => onThemeModeChange(next)}
-              />
-            </Setting>
-            {!responsive.radius && !responsive.brand && (
-              <p className="px-0.5 text-xs text-muted-foreground">
-                Radius and brand don&rsquo;t change anything here — all pills, neutral
-                palette.
-              </p>
-            )}
-            <div className="flex flex-col gap-2">
-              <span className="px-0.5 text-xs text-muted-foreground">Brand</span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {BRAND_PRESETS.map((preset) => {
-                  const active = brandPresetId(style) === preset.id;
-                  const swatch = brandForHue(preset.hue).light.brand;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-label={preset.label}
-                      aria-pressed={active}
-                      onClick={() => onStylePatch({ hue: preset.hue })}
-                      className={cn(
-                        "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs transition-colors",
-                        active
-                          ? "bg-foreground text-background"
-                          : "bg-surface-raised text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{ backgroundColor: swatch }}
-                      />
-                      <span>{preset.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <Slider
-                label="Hue"
-                value={style.hue}
-                defaultValue={DEFAULT_STYLE.hue}
-                min={0}
-                max={359}
-                step={1}
-                format={(value) => `${value}°`}
-                onValueChange={(value) => onStylePatch({ hue: value })}
-              />
-              {!responsive.brand && responsive.radius && (
-                <p className="px-0.5 text-xs text-muted-foreground">
-                  Nothing here uses the brand color.
-                </p>
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <Slider
-                label="Corner radius"
-                value={style.radius}
-                defaultValue={DEFAULT_STYLE.radius}
-                min={RADIUS_MIN}
-                max={RADIUS_MAX}
-                step={2}
-                format={(value) => `${value}px`}
-                onValueChange={(value) => onStylePatch({ radius: value })}
-              />
-              {!responsive.radius && responsive.brand && (
-                <p className="px-0.5 text-xs text-muted-foreground">
-                  Buttons here are fully round — radius affects cards and panels.
-                </p>
-              )}
-            </div>
-            <Setting label="Font">
-              <Segmented
-                label="Font"
-                options={STYLE_FONTS.map((font) => ({
-                  value: font.value,
-                  label: font.label,
-                }))}
-                value={style.font}
-                onValueChange={(next) => onStylePatch({ font: next })}
-                className={COMPACT_SEGMENTED}
-              />
-            </Setting>
-            <Slider
-              label="Text scale"
-              value={style.textScale}
-              defaultValue={DEFAULT_STYLE.textScale}
-              min={TEXT_SCALE_MIN}
-              max={TEXT_SCALE_MAX}
-              step={5}
-              format={(value) => `${value}%`}
-              onValueChange={(value) => onStylePatch({ textScale: value })}
-            />
-          </div>
-        </InspectorSection>
-
-        {/* 4. Environment */}
-        <InspectorSection title="Environment" icon={Eye} defaultOpen={false}>
-          <div className="flex flex-col gap-3">
-            <Setting label="Language">
-              <Segmented
-                label="Language"
-                options={languageChoices}
-                value={languageCode}
-                onValueChange={(next, { keyboard }) => onLanguageChange(next, keyboard)}
-              />
-            </Setting>
-            <Setting label="Motion">
-              <Segmented
-                label="Motion"
-                options={choices(["System", "Reduced"] as const)}
-                value={reduced ? "Reduced" : "System"}
-                onValueChange={(next) => onMotionChange(next === "Reduced")}
-              />
-            </Setting>
           </div>
         </InspectorSection>
       </div>

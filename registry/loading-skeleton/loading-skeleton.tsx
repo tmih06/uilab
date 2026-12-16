@@ -17,6 +17,61 @@ export function SkeletonLine({ className, ...props }: React.ComponentProps<"span
   return <span aria-hidden="true" className={cn(skeleton, className)} {...props} />;
 }
 
+const skeletonizedContent = [
+  "contents pointer-events-none select-none",
+  "[&>*]:animate-pulse",
+  "motion-reduce:[&>*]:animate-none",
+  "[&>*]:grayscale",
+  "[&>*]:text-transparent!",
+  "[&_*]:text-transparent!",
+  "[&_*]:caret-transparent!",
+  "[&_*]:shadow-none!",
+  "[&_*]:bg-none!",
+  "[&_button]:bg-tint!",
+  "[&_input]:bg-tint!",
+  "[&_textarea]:bg-tint!",
+  "[&_select]:bg-tint!",
+  "[&_svg]:rounded-md!",
+  "[&_svg]:bg-tint!",
+  "[&_svg_*]:fill-transparent!",
+  "[&_svg_*]:stroke-transparent!",
+  "[&_:not(:has(*))]:rounded-sm!",
+  "[&_:not(:has(*))]:bg-tint!",
+].join(" ");
+
+/**
+ * Layout-preserving loading state for stale or representative data. The filled
+ * markup stays in the box tree, so the skeleton has exactly its footprint;
+ * skeleton tinting makes the content unreadable without moving anything. Both
+ * wrappers are display contents (the status itself is visually hidden), so the
+ * scaffold adds no box of its own and cannot change the component's size.
+ */
+export function SkeletonScaffold({
+  label = "Loading",
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  label?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <div role="status" aria-atomic="true" className="sr-only">
+        {label}
+      </div>
+      <div
+        aria-hidden="true"
+        inert
+        className={cn(skeletonizedContent, className)}
+        {...props}
+      >
+        {children}
+      </div>
+    </>
+  );
+}
+
 /** Wraps skeletons so assistive tech hears one "Loading" instead of empty blocks. */
 export function SkeletonGroup({
   label = "Loading",

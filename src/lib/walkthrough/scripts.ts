@@ -66,6 +66,13 @@ export const walkthroughs: Walkthroughs = {
     { hover: { sel: "button", text: "Copy code" } },
     { wait: 900 },
   ],
+  "color-picker": [
+    { click: { sel: "button", text: "Color:" }, popup: true },
+    { wait: 900, popup: true },
+    { click: { sel: "button", text: "Use #0f9f6e" }, popup: true },
+    { key: "Escape", popup: true },
+    { hover: { sel: "button", text: "Color:" } },
+  ],
   "command-palette": [
     { click: { sel: "button", text: "Search" }, popup: true },
     { type: { sel: "input" }, text: "new", popup: true },

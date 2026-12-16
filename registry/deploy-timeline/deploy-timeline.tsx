@@ -21,7 +21,11 @@ import {
 } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { round, useElementWidth } from "@/lib/component-utils";
@@ -353,7 +357,15 @@ export function DeployTimeline({
   skeleton,
   ...props
 }: DeployTimelineProps) {
+  const scaffoldLabels = useLabels("deploy-timeline", defaultLabels, props.labels);
   if (loading || deploys === null) {
+    if (deploys !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <DeployTimelineLoaded {...props} deploys={deploys} />
+        </SkeletonScaffold>
+      );
+    }
     return <DeployTimelineSkeleton {...props} deploys={deploys} skeleton={skeleton} />;
   }
   return <DeployTimelineLoaded {...props} deploys={deploys} />;

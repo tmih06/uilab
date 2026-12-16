@@ -5,7 +5,6 @@ import {
   expectCleanBrowser,
   gotoPage,
   mockExternalServices,
-  openPlaygroundEnvironment,
   showRightToLeft,
   switchVariant,
   watchBrowser,
@@ -133,15 +132,12 @@ test.describe("motion", () => {
     await expect(shell(page)).toBeVisible();
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
 
-    const panel = page.getByTestId("playground-controls");
-    await openPlaygroundEnvironment(page);
-    await panel.getByRole("radio", { name: "Reduced" }).click();
+    const motionToggle = page
+      .getByTestId("playground-style-controls")
+      .getByRole("switch", { name: "Reduce motion" });
+    await motionToggle.click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
-    // The panel's Theme group also has a "System"; Motion is the grouping that matters here.
-    await panel
-      .getByRole("radiogroup", { name: "Motion" })
-      .getByRole("radio", { name: "System" })
-      .click();
+    await motionToggle.click();
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
     expectCleanBrowser(watch);
   });
@@ -149,9 +145,10 @@ test.describe("motion", () => {
   test("leaving the playground undoes forced reduced motion", async ({ page }) => {
     await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
     await expect(shell(page)).toBeVisible();
-    const panel = page.getByTestId("playground-controls");
-    await openPlaygroundEnvironment(page);
-    await panel.getByRole("radio", { name: "Reduced" }).click();
+    await page
+      .getByTestId("playground-style-controls")
+      .getByRole("switch", { name: "Reduce motion" })
+      .click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
     await page
       .getByRole("navigation", { name: "Main" })
@@ -309,7 +306,11 @@ test("the language switch translates the demo and turns it right to left", async
   await showRightToLeft(page);
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
   await expect(demoArea(page).getByText("أكتوبر في لمحة")).toBeVisible();
-  await page.getByRole("radio", { name: "English" }).click();
+  await page
+    .getByTestId("playground-style-controls")
+    .getByRole("button", { name: /^Language:/ })
+    .click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
   await expect(demoArea(page).getByText("October at a glance")).toBeVisible();
   expectCleanBrowser(watch);
 });

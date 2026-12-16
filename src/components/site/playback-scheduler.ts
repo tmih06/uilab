@@ -100,7 +100,9 @@ let documentHidden =
 
 const cleanupQueue = new Set<() => void>();
 const mountQueue = new Set<() => void>();
+const urgentMountQueue = new Set<() => void>();
 let mountTimer = 0;
+let urgentTimer = 0;
 
 function drainMounts() {
   mountTimer = 0;
@@ -139,15 +141,51 @@ function scheduleDrain() {
   mountTimer = window.setTimeout(drainMounts, MOUNT_STEP_MS);
 }
 
-/** Queues an expensive card mount to run one at a time after scrolling stops. */
-export function enqueueMount(task: () => void) {
-  mountQueue.add(task);
-  scheduleDrain();
+// Urgent mounts (baked cards) are cheap — register and mount a <video> — so
+// they drain one per frame even mid-scroll, instead of queueing behind the
+// scroll-rest timer and starting seconds late. Live-demo mounts stay on the
+// slow after-rest queue above.
+function drainUrgentMounts() {
+  urgentTimer = 0;
+  if (documentHidden) {
+    return;
+  }
+  const next = urgentMountQueue.values().next().value;
+  if (!next) {
+    return;
+  }
+  urgentMountQueue.delete(next);
+  next();
+  if (urgentMountQueue.size > 0) {
+    urgentTimer = window.setTimeout(drainUrgentMounts, 16);
+  }
+}
+
+function scheduleUrgentDrain() {
+  if (urgentTimer || urgentMountQueue.size === 0 || documentHidden) {
+    return;
+  }
+  urgentTimer = window.setTimeout(drainUrgentMounts, 16);
+}
+
+/**
+ * Queues a card mount to run one at a time after scrolling stops, or — with
+ * `urgent` — one per frame even while scrolling (baked video cards).
+ */
+export function enqueueMount(task: () => void, urgent = false) {
+  if (urgent) {
+    urgentMountQueue.add(task);
+    scheduleUrgentDrain();
+  } else {
+    mountQueue.add(task);
+    scheduleDrain();
+  }
 }
 
 /** Cancels a queued mount (e.g. when a card scrolls away before mounting). */
 export function cancelMount(task: () => void) {
   mountQueue.delete(task);
+  urgentMountQueue.delete(task);
 }
 
 /** Defers offscreen React cleanup until scrolling stops so scroll frames stay zero-JS. */
@@ -202,23 +240,20 @@ let reconcileScheduled = false;
 
 function maxConcurrent() {
   if (typeof window === "undefined") {
-    return 4;
+    return 12;
   }
-  return window.innerWidth < 640 ? 2 : 4;
+  // Sized so every card in view can be playing at once (a desktop viewport
+  // shows ~12-16 cards; queued first plays were the visible start delay),
+  // while still bounding hardware decoders and offscreen pre-rolls. Baked
+  // videos decode off the main thread, so this costs scroll frames nothing.
+  return window.innerWidth < 640 ? 4 : 12;
 }
 
 function reconcile() {
   reconcileScheduled = false;
-  if (scrolling || documentHidden) {
+  if (documentHidden) {
     for (const slot of slots) {
-      if (slot.state !== "playing") {
-        continue;
-      }
-      // Hidden pauses everything; scrolling only pauses players that need
-      // the main thread (live demos). Baked videos keep their slot and run.
-      // Visibility claims are not settled while scrolling: arrivals are
-      // judged against the last rest position when scrolling settles.
-      if (documentHidden || slot.client.pauseOnScroll !== false) {
+      if (slot.state === "playing") {
         slot.state = "waiting";
         slot.client.pause();
       }
@@ -290,6 +325,26 @@ function reconcile() {
     }
   };
 
+  // While scrolling, main-thread players (live demos) pause immediately and
+  // only hardware-decoded players grant, so a card scrolled to can start
+  // mid-scroll instead of after the rest timer. Visibility claims are not
+  // settled while scrolling: arrivals are judged against the last rest
+  // position until scrolling settles.
+  if (scrolling) {
+    for (let i = playing.length - 1; i >= 0; i -= 1) {
+      const slot = playing[i];
+      if (slot.client.pauseOnScroll !== false) {
+        slot.state = "waiting";
+        slot.client.pause();
+        playing.splice(i, 1);
+        waiting.push(slot);
+      }
+    }
+  }
+  const pool = scrolling
+    ? waiting.filter((slot) => slot.client.pauseOnScroll === false)
+    : waiting;
+
   // If a hovered (or just-arrived, or otherwise visible) card is waiting and
   // all slots are busy, preempt one playing slot: any non-hovered slot for
   // a hovered card, or the farthest offscreen slot for a visible one, so a
@@ -297,14 +352,14 @@ function reconcile() {
   // fold. The waiter that earned the slot is granted it first below.
   let preemptedFor: Slot | undefined;
   if (playing.length >= limit) {
-    const hoveredWaiting = waiting.find((slot) => slot.hovered);
+    const hoveredWaiting = pool.find((slot) => slot.hovered);
     const arrivedWaiting = hoveredWaiting
       ? undefined
-      : waiting.filter((slot) => arrived.get(slot)).sort(byDistance)[0];
+      : pool.filter((slot) => arrived.get(slot)).sort(byDistance)[0];
     const visibleWaiting =
       hoveredWaiting || arrivedWaiting
         ? undefined
-        : waiting.find((slot) => visibleNow.get(slot));
+        : pool.find((slot) => visibleNow.get(slot));
     const candidate = hoveredWaiting ?? arrivedWaiting ?? visibleWaiting;
     if (candidate) {
       let victim: Slot | undefined;
@@ -330,8 +385,10 @@ function reconcile() {
     }
   }
 
-  if (playing.length >= limit || waiting.length === 0) {
-    settleVisibility();
+  if (playing.length >= limit || pool.length === 0) {
+    if (!scrolling) {
+      settleVisibility();
+    }
     return;
   }
 
@@ -350,28 +407,30 @@ function reconcile() {
     const played = slot.playedCount > 0;
     return visibleNow.get(slot) ? (played ? 4 : 2) : played ? 5 : 3;
   };
-  waiting.sort((a, b) => {
+  pool.sort((a, b) => {
     if (tier(a) !== tier(b)) {
       return tier(a) - tier(b);
     }
     return arrived.get(a) && arrived.get(b) ? byDistance(a, b) : byPlayThenDistance(a, b);
   });
 
-  let needed = Math.min(limit - playing.length, waiting.length);
+  let needed = Math.min(limit - playing.length, pool.length);
   if (preemptedFor && needed > 0) {
     preemptedFor.state = "playing";
     preemptedFor.client.play();
     granted.add(preemptedFor);
-    waiting.splice(waiting.indexOf(preemptedFor), 1);
+    pool.splice(pool.indexOf(preemptedFor), 1);
     needed -= 1;
   }
   for (let i = 0; i < needed; i++) {
-    const chosen = waiting[i];
+    const chosen = pool[i];
     chosen.state = "playing";
     chosen.client.play();
     granted.add(chosen);
   }
-  settleVisibility();
+  if (!scrolling) {
+    settleVisibility();
+  }
 }
 
 function scheduleReconcile() {
@@ -380,6 +439,11 @@ function scheduleReconcile() {
   }
   reconcileScheduled = true;
   queueMicrotask(reconcile);
+}
+
+/** Re-runs slot allocation (e.g. a baked card just entered the viewport mid-scroll). */
+export function pokePlayback() {
+  scheduleReconcile();
 }
 
 /** Registers a mounted card player with the concurrency-capped scheduler. */
@@ -468,9 +532,14 @@ function onVisibility() {
     window.clearTimeout(mountTimer);
     mountTimer = 0;
   }
+  if (documentHidden && urgentTimer) {
+    window.clearTimeout(urgentTimer);
+    urgentTimer = 0;
+  }
   reconcile();
   if (!documentHidden) {
     scheduleDrain();
+    scheduleUrgentDrain();
   }
 }
 

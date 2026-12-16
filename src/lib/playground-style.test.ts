@@ -91,6 +91,13 @@ describe("styleVars", () => {
     expect(vars["--pg-zoom"]).toBe("1.12");
   });
 
+  it("uses an exact picked brand colour in both themes", () => {
+    const vars = styleVars(style({ brand: "#8f2d56" }));
+    expect(vars["--pg-brand-light"]).toBe("#8f2d56");
+    expect(vars["--pg-brand-dark"]).toBe("#8f2d56");
+    expect(vars["--pg-brand-fg-light"]).toMatch(/^#(?:ffffff|191919)$/);
+  });
+
   it("defaults reproduce the site tokens", () => {
     const vars = styleVars(DEFAULT_STYLE);
     expect(vars["--pg-radius"]).toBe("0.5rem");
@@ -146,12 +153,14 @@ describe("parseStoredStyle", () => {
       font: "display",
       textScale: 90,
       hue: 340,
+      brand: "#0f8b8d",
     });
     expect(parseStoredStyle(stored)).toEqual({
       radius: 20,
       font: "display",
       textScale: 90,
       hue: 340,
+      brand: "#0f8b8d",
     });
   });
 
@@ -175,5 +184,6 @@ describe("presets and defaults", () => {
   it("recognizes the default style", () => {
     expect(isDefaultStyle(DEFAULT_STYLE)).toBe(true);
     expect(isDefaultStyle(style({ radius: 9 }))).toBe(false);
+    expect(isDefaultStyle(style({ brand: "#0f8b8d" }))).toBe(false);
   });
 });

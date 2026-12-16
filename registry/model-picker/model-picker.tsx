@@ -28,7 +28,11 @@ import {
   useState,
 } from "react";
 import { Kbd } from "@/components/ui/key-hint";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { useControllable } from "@/lib/component-utils";
 import { EASE_OUT, instant } from "@/lib/motion-tokens";
@@ -231,7 +235,15 @@ export function ModelPicker({
   skeleton,
   ...props
 }: ModelPickerProps) {
+  const scaffoldLabels = useLabels("model-picker", defaultLabels, props.labels);
   if (loading || models === null) {
+    if (models !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ModelPickerLoaded {...props} models={models} />
+        </SkeletonScaffold>
+      );
+    }
     return <ModelPickerSkeleton {...props} models={models} skeleton={skeleton} />;
   }
   return <ModelPickerLoaded {...props} models={models} />;

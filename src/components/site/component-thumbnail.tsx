@@ -23,6 +23,7 @@ import {
   enqueueMount,
   observeIntersection,
   observeResize,
+  pokePlayback,
   registerPlayer,
 } from "./playback-scheduler";
 import type { PlaybackHandle } from "./playback-scheduler";
@@ -76,7 +77,7 @@ const isNode = (target: EventTarget | null): target is Node =>
 /** How long the pointer rests on a card before its walkthrough lets go. */
 const HOLD = 300;
 /** How long a finished walkthrough stays on its last frame before it starts over. */
-const REST_BETWEEN = 2800;
+const REST_BETWEEN = 1600;
 
 /**
  * The preview's own demo, scaled down. Used while baking production videos and
@@ -496,7 +497,9 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
     const stopObserving = observeIntersection(target, "1200px", (intersecting) => {
       if (intersecting) {
         cancelCleanup(unmount);
-        enqueueMount(mount);
+        // Urgent: a <video> mount is cheap, so it must not queue behind the
+        // scroll-rest timer — that queue was the multi-second start delay.
+        enqueueMount(mount, true);
       } else {
         cancelMount(mount);
         // Pause and release the scheduler slot synchronously (0ms), while
@@ -513,6 +516,20 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
       cancelMount(mount);
       cancelCleanup(unmount);
     };
+  }, []);
+
+  // Entering the viewport itself pokes the scheduler, so an already-registered
+  // baked card can be granted a slot mid-scroll instead of at scroll rest.
+  useEffect(() => {
+    const card = ref.current?.closest("li") ?? ref.current;
+    if (!card) {
+      return;
+    }
+    return observeIntersection(card, "0px", (intersecting) => {
+      if (intersecting) {
+        pokePlayback();
+      }
+    });
   }, []);
 
   // Hovering a card prioritizes it in the concurrency-capped playback scheduler.

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { I18nProvider } from "@/components/ui/i18n";
 import { Skeleton } from "@/components/ui/loading-skeleton";
 import { languages } from "@/lib/locales";
@@ -36,10 +36,48 @@ export function PreviewDemo({ entrance, language, overrides, ...props }: Props) 
   }, []);
 
   const { code, messages } = language;
+  const skeletonVariant = props.variant === "Skeleton";
+  // Loading is injected as a live prop below. Keeping it out of the demo's
+  // playground values stops demos from swapping to their null-data fallback.
+  const demoPlayground = useMemo(() => {
+    if (!props.playground || props.playground.loading === undefined) {
+      return props.playground;
+    }
+    const next = { ...props.playground };
+    delete next.loading;
+    return next;
+  }, [props.playground]);
+  // Skeleton examples exercise the layout-preserving path: representative
+  // filled data with loading forced on the primary component.
+  const scopedOverrides = useMemo(() => {
+    if (!skeletonVariant) {
+      return overrides;
+    }
+    const primaryTarget =
+      overrides?.primaryTarget ??
+      props.slug
+        .split("-")
+        .map((part) => part[0].toUpperCase() + part.slice(1))
+        .join("");
+    return {
+      slug: props.slug,
+      primaryTarget,
+      syncCallbacks: overrides?.syncCallbacks,
+      onSnapshot: overrides?.onSnapshot,
+      onPropChange: overrides?.onPropChange,
+      byTarget: {
+        ...overrides?.byTarget,
+        "*": {
+          ...overrides?.byTarget?.["*"],
+          loading: { __pg: "value", value: true } as const,
+        },
+      },
+    };
+  }, [overrides, props.slug, skeletonVariant]);
 
   return (
     <I18nProvider locale={languages[code].locale} messages={messages}>
-      <PlaygroundPropsProvider value={overrides}>
+      <PlaygroundPropsProvider value={scopedOverrides}>
         <AnimatePresence initial={entrance}>
           {/* A language without demo copy of its own shows the English content.
               The fallback stands in while a slow demo chunk loads, so the stage
@@ -47,6 +85,8 @@ export function PreviewDemo({ entrance, language, overrides, ...props }: Props) 
           <Demo
             key="demo"
             {...props}
+            variant={skeletonVariant ? undefined : props.variant}
+            playground={demoPlayground}
             locale={code === "ar" ? "ar" : "en"}
             fallback={
               <div
