@@ -80,6 +80,12 @@ export const controls: ReadonlyArray<Control> = [
     default: "auto",
     group: "State",
     variants: ["Summary", "Done"],
+    prop: {
+      target: "ConfirmationCard",
+      name: "status",
+      kind: "enum",
+      managedByDemo: true,
+    },
   },
   {
     key: "loading",

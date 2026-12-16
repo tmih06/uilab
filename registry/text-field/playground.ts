@@ -8,6 +8,21 @@ const text = (values: PlaygroundValues, key: string) => {
 
 export const controls: ReadonlyArray<Control> = [
   {
+    key: "query",
+    label: "Search query",
+    type: "text",
+    default: "",
+    description: "Controlled text in the search field.",
+    group: "Content",
+    variants: ["Fields"],
+    prop: {
+      target: "SearchField",
+      name: "value",
+      kind: "string",
+      managedByDemo: true,
+    },
+  },
+  {
     key: "label",
     label: "Label",
     type: "text",

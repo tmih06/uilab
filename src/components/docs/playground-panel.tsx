@@ -968,7 +968,15 @@ function ControlField({
           </div>
         </div>
       );
-    case "text":
+    case "text": {
+      const jsonBacked = control.prop?.kind === "json";
+      const rawText = typeof value === "string" ? value : control.default;
+      const textValue =
+        jsonBacked && rawText.startsWith(JSON_PREFIX)
+          ? rawText.slice(JSON_PREFIX.length)
+          : rawText;
+      const writeText = (next: string) =>
+        onChange(jsonBacked ? `${JSON_PREFIX}${next}` : next);
       return (
         <div className="flex flex-col gap-1">
           {control.nullable && (
@@ -985,9 +993,9 @@ function ControlField({
               description={control.description}
               placeholder={isNull ? "null" : control.placeholder}
               disabled={isNull}
-              value={isNull ? "" : typeof value === "string" ? value : control.default}
+              value={isNull ? "" : textValue}
               rows={3}
-              onChange={(event) => onChange(event.target.value)}
+              onChange={(event) => writeText(event.target.value)}
             />
           ) : (
             <TextField
@@ -995,12 +1003,13 @@ function ControlField({
               description={control.description}
               placeholder={isNull ? "null" : control.placeholder}
               disabled={isNull}
-              value={isNull ? "" : typeof value === "string" ? value : control.default}
-              onChange={(event) => onChange(event.target.value)}
+              value={isNull ? "" : textValue}
+              onChange={(event) => writeText(event.target.value)}
             />
           )}
         </div>
       );
+    }
     case "number":
       return <NumberControl control={control} value={value} onChange={onChange} />;
     case "range":

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { SearchField, TextArea, TextField } from "@/components/ui/text-field";
 import type { PlaygroundValues } from "@/lib/playground";
 import { pgBoolean, pgText } from "@/lib/playground";
+import { usePlaygroundValue } from "@/lib/playground-state";
 
 const copy: Record<
   DemoLocale,
@@ -54,7 +54,7 @@ export default function TextFieldDemo({
   playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
-  const [query, setQuery] = useState(text.query);
+  const [query, setQuery] = usePlaygroundValue("query", playground ? "" : text.query);
   const label = pgText(playground, "label", "");
   const placeholder = pgText(playground, "placeholder", "");
   const description = pgText(playground, "description", "");

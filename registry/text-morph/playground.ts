@@ -12,6 +12,12 @@ export const controls: ReadonlyArray<Control> = [
     step: 0.25,
     description: "Shown in the Currency variant.",
     variants: ["Currency"],
+    prop: {
+      target: "TextMorph",
+      name: "value",
+      kind: "number",
+      managedByDemo: true,
+    },
   },
   {
     key: "text",
