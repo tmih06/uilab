@@ -133,7 +133,7 @@ test.describe("motion", () => {
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
 
     const motionToggle = page
-      .getByTestId("canvas-style-controls")
+      .getByTestId("playground-style-controls")
       .getByRole("switch", { name: "Reduce motion" });
     await motionToggle.click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
@@ -146,7 +146,7 @@ test.describe("motion", () => {
     await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
     await expect(shell(page)).toBeVisible();
     await page
-      .getByTestId("canvas-style-controls")
+      .getByTestId("playground-style-controls")
       .getByRole("switch", { name: "Reduce motion" })
       .click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
@@ -307,7 +307,7 @@ test("the language switch translates the demo and turns it right to left", async
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
   await expect(demoArea(page).getByText("أكتوبر في لمحة")).toBeVisible();
   await page
-    .getByTestId("canvas-style-controls")
+    .getByTestId("playground-style-controls")
     .getByRole("button", { name: /^Language:/ })
     .click();
   await page.getByRole("menuitemradio", { name: "English" }).click();

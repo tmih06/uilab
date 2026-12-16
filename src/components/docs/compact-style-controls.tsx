@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { languageChoices } from "./preview-language";
 import type { PreviewThemeMode } from "./preview-tools";
 
-type CanvasStyleControlsProps = {
+type CompactStyleControlsProps = {
   themeMode: PreviewThemeMode;
   onThemeModeChange: (mode: PreviewThemeMode) => void;
   style: PlaygroundStyle;
@@ -44,9 +44,12 @@ type CanvasStyleControlsProps = {
 
 type LightDarkTheme = Exclude<PreviewThemeMode, "system">;
 
-const themeMeta: Record<LightDarkTheme, { label: string; icon: Icon }> = {
-  light: { label: "Light theme", icon: Sun },
-  dark: { label: "Dark theme", icon: Moon },
+const themeMeta: Record<
+  LightDarkTheme,
+  { label: string; shortLabel: string; icon: Icon }
+> = {
+  light: { label: "Light theme", shortLabel: "Light", icon: Sun },
+  dark: { label: "Dark theme", shortLabel: "Dark", icon: Moon },
 };
 
 const subscribePageTheme = (notify: () => void) => {
@@ -81,7 +84,7 @@ function CompactMenu({
   const current = options.find((option) => option.value === value);
   return (
     <Menu
-      side="top"
+      side="bottom"
       align="end"
       open={open}
       onOpenChange={setOpen}
@@ -127,8 +130,8 @@ function CompactMenu({
   );
 }
 
-/** Compact theme and environment controls riding on the canvas beside the demo. */
-export const CanvasStyleControls = memo(function CanvasStyleControls({
+/** Compact theme and environment controls for the playground inspector. */
+export const CompactStyleControls = memo(function CompactStyleControls({
   themeMode,
   onThemeModeChange,
   style,
@@ -140,7 +143,7 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
   skeletonActive,
   skeletonAvailable,
   onSkeletonChange,
-}: CanvasStyleControlsProps) {
+}: CompactStyleControlsProps) {
   const pageTheme = useSyncExternalStore(
     subscribePageTheme,
     readPageTheme,
@@ -174,26 +177,26 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
 
   return (
     <div
-      data-canvas-controls
-      data-testid="canvas-style-controls"
+      data-testid="playground-style-controls"
+      role="group"
       aria-label="Theme and environment"
-      onPointerDown={(event) => event.stopPropagation()}
-      className="absolute end-2 bottom-16 z-30 flex w-32 flex-col gap-1.5 rounded-2xl bg-surface-raised p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.16),0_1px_2px_rgba(0,0,0,0.1)] lg:end-3.5 lg:bottom-3.5"
+      className="flex w-full flex-col gap-1.5"
     >
-      <div className="flex items-center gap-1">
+      <div className="grid grid-cols-3 gap-1.5">
         <Tooltip content={`${theme.label}; click for ${themeMeta[nextTheme].label}`}>
           <button
             type="button"
             aria-label={`${theme.label}; switch to ${themeMeta[nextTheme].label}`}
             onClick={() => onThemeModeChange(nextTheme)}
-            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-tint-faint text-muted-foreground transition-[background-color,color,scale] duration-150 ease-ui-out hover:bg-tint hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.96]"
+            className={cn(controlSurface, "justify-center px-1.5")}
           >
             <theme.icon weight="fill" className="size-3.5" aria-hidden="true" />
+            <span className="truncate">{theme.shortLabel}</span>
           </button>
         </Tooltip>
         <Tooltip content="Brand colour">
           <label
-            className="relative flex size-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14)] transition-transform active:scale-[0.96]"
+            className="relative flex h-7 cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-full px-1.5 text-xs shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14)] transition-transform active:scale-[0.96]"
             style={{ backgroundColor: brandHex, color: brandForeground }}
           >
             <input
@@ -208,6 +211,7 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
               className="pointer-events-none relative size-3.5"
               aria-hidden="true"
             />
+            <span className="pointer-events-none relative truncate">Color</span>
           </label>
         </Tooltip>
         <Tooltip
@@ -220,13 +224,14 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
             disabled={!skeletonAvailable}
             onClick={() => onSkeletonChange(!skeletonActive)}
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-full transition-[background-color,color,scale] duration-150 ease-ui-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.96] disabled:opacity-35",
+              "flex h-7 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs transition-[background-color,color,scale] duration-150 ease-ui-out focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:scale-[0.96] disabled:opacity-35",
               skeletonActive
                 ? "bg-foreground text-background"
                 : "bg-tint-faint text-muted-foreground hover:bg-tint hover:text-foreground",
             )}
           >
-            <Rows weight="bold" className="size-3.5" aria-hidden="true" />
+            <Rows weight="bold" className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">Skeleton</span>
           </button>
         </Tooltip>
       </div>
@@ -268,28 +273,30 @@ export const CanvasStyleControls = memo(function CanvasStyleControls({
         </button>
       </div>
 
-      <CompactMenu
-        label="Font"
-        icon={TextAa}
-        value={style.font}
-        options={STYLE_FONTS.map((font) => ({ value: font.value, label: font.label }))}
-        onValueChange={(value) => {
-          const font = STYLE_FONTS.find((option) => option.value === value);
-          if (font) {
-            onStylePatch({ font: font.value });
-          }
-        }}
-      />
-      <CompactMenu
-        label="Language"
-        icon={Globe}
-        value={languageCode}
-        options={languageChoices}
-        onValueChange={(next) => onLanguageChange(next, false)}
-      />
+      <div className="grid grid-cols-2 gap-1.5">
+        <CompactMenu
+          label="Font"
+          icon={TextAa}
+          value={style.font}
+          options={STYLE_FONTS.map((font) => ({ value: font.value, label: font.label }))}
+          onValueChange={(value) => {
+            const font = STYLE_FONTS.find((option) => option.value === value);
+            if (font) {
+              onStylePatch({ font: font.value });
+            }
+          }}
+        />
+        <CompactMenu
+          label="Language"
+          icon={Globe}
+          value={languageCode}
+          options={languageChoices}
+          onValueChange={(next) => onLanguageChange(next, false)}
+        />
+      </div>
 
       <div className="flex h-8 items-center justify-between gap-2 rounded-full bg-tint-faint ps-2.5 pe-1">
-        <span className="text-xs text-muted-foreground">Reduced</span>
+        <span className="text-xs text-muted-foreground">Reduced motion</span>
         <Switch
           aria-label="Reduce motion"
           checked={reduced}

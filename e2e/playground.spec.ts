@@ -54,14 +54,14 @@ test.describe("desktop canvas workbench", () => {
     expectCleanBrowser(watch);
   });
 
-  test("groups props and exposes compact language and motion controls on canvas", async ({
+  test("groups props and exposes compact environment controls in the inspector", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
     await gotoDesktop(page);
 
     const panel = inspector(page);
-    const canvasControls = page.getByTestId("canvas-style-controls");
+    const styleControls = page.getByTestId("playground-style-controls");
     await expect(panel.getByRole("button", { name: /^Properties/ })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -69,17 +69,20 @@ test.describe("desktop canvas workbench", () => {
     await expect(panel.getByRole("button", { name: /^Theme/ })).toHaveCount(0);
     await expect(
       panel.getByRole("button", { name: "Environment", exact: true }),
-    ).toHaveCount(0);
-    await expect(canvasControls).toBeVisible();
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      panel.locator('[data-testid="playground-style-controls"]'),
+    ).toBeVisible();
+    await expect(styleControls).toBeVisible();
     for (const group of ["Content", "Look", "State", "Layout"]) {
       await expect(panel.getByText(group, { exact: true })).toBeVisible();
     }
 
-    await canvasControls.getByRole("button", { name: /^Language:/ }).click();
+    await styleControls.getByRole("button", { name: /^Language:/ }).click();
     await page.getByRole("menuitemradio", { name: "العربية" }).click();
     await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
     await expect(demoArea(page)).toHaveAttribute("lang", "ar");
-    await canvasControls.getByRole("switch", { name: "Reduce motion" }).click();
+    await styleControls.getByRole("switch", { name: "Reduce motion" }).click();
     await expect(demoArea(page)).toHaveAttribute("data-motion", "reduced");
     expectCleanBrowser(watch);
   });
@@ -94,7 +97,7 @@ test.describe("desktop canvas workbench", () => {
     const firstTheme = htmlClass?.includes("dark") ? "light" : "dark";
     const secondTheme = firstTheme === "light" ? "dark" : "light";
     const themeButton = page
-      .getByTestId("canvas-style-controls")
+      .getByTestId("playground-style-controls")
       .getByRole("button", { name: /theme; switch to/i });
     await themeButton.click();
     await expect(demoArea(page)).toHaveClass(new RegExp(`\\b${firstTheme}\\b`));
@@ -114,7 +117,7 @@ test.describe("desktop canvas workbench", () => {
     await gotoDesktop(page, "model-picker");
 
     const skeletonToggle = page
-      .getByTestId("canvas-style-controls")
+      .getByTestId("playground-style-controls")
       .getByRole("button", { name: "Toggle skeleton loading" });
     await expect(skeletonToggle).toBeEnabled();
     await expect(skeletonToggle).toHaveAttribute("aria-pressed", "false");
@@ -266,6 +269,14 @@ test.describe("desktop canvas workbench", () => {
     await gotoDesktop(page);
 
     const layers = page.getByRole("complementary", { name: "Component layers" });
+    for (const sidebar of [page.getByTestId("canvas-layers-sidebar"), inspector(page)]) {
+      const transition = await sidebar.evaluate((el) => ({
+        property: getComputedStyle(el).transitionProperty,
+        duration: getComputedStyle(el).transitionDuration,
+      }));
+      expect(transition.property).toContain("width");
+      expect(transition.duration).toContain("0.24s");
+    }
     await expect(layers).toBeVisible();
     await page.getByRole("button", { name: "Hide layers panel" }).click();
     await expect(layers).toBeHidden();
@@ -305,16 +316,16 @@ test.describe("desktop canvas workbench", () => {
     const watch = watchBrowser(page);
     await gotoDesktop(page);
 
-    const canvasControls = page.getByTestId("canvas-style-controls");
-    const radius = canvasControls.getByRole("spinbutton", { name: "Corner radius" });
+    const styleControls = page.getByTestId("playground-style-controls");
+    const radius = styleControls.getByRole("spinbutton", { name: "Corner radius" });
     const radiusValue = () =>
       demoArea(page).evaluate((stage) =>
         getComputedStyle(stage).getPropertyValue("--radius").trim(),
       );
 
-    await canvasControls.getByRole("button", { name: "Increase corner radius" }).click();
+    await styleControls.getByRole("button", { name: "Increase corner radius" }).click();
     await expect(radius).toHaveValue("9");
-    await canvasControls.getByRole("button", { name: "Decrease corner radius" }).click();
+    await styleControls.getByRole("button", { name: "Decrease corner radius" }).click();
     await expect(radius).toHaveValue("8");
 
     await radius.fill("99");
@@ -326,8 +337,8 @@ test.describe("desktop canvas workbench", () => {
     await radius.fill("24");
     await expect.poll(radiusValue).toBe("1.5rem");
 
-    await canvasControls.locator("input[type='color']").fill("#ff0000");
-    await canvasControls.getByRole("button", { name: /^Font:/ }).click();
+    await styleControls.locator("input[type='color']").fill("#ff0000");
+    await styleControls.getByRole("button", { name: /^Font:/ }).click();
     await page.getByRole("menuitemradio", { name: "Serif" }).click();
     await expect(liveUsage(page)).toContainText("globals.css tokens");
     await expect(liveUsage(page)).toContainText("--radius: 1.5rem;");

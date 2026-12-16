@@ -512,7 +512,11 @@
 @layer utilities {
   @media (min-width: 1024px) {
     html[data-uilab-controls="closed"] .pg-controls-panel {
-      display: none;
+      width: 0 !important;
+      margin-inline-start: 0 !important;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
     }
   }
   /*

@@ -12,6 +12,7 @@ import {
   Minus,
   Plus,
   SlidersHorizontal,
+  Swatches,
   X,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
@@ -36,9 +37,12 @@ import type { ShadowPreset } from "@/lib/inspect-box";
 import { capitalise, controlTabs, visibleControls } from "@/lib/playground";
 import type { Control, PlaygroundProps, PlaygroundValues } from "@/lib/playground";
 import { JSON_PREFIX, NULL_SENTINEL } from "@/lib/playground-schema";
+import type { PlaygroundStyle } from "@/lib/playground-style";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
+import { CompactStyleControls } from "./compact-style-controls";
 import type { InspectSelection, SizePatch } from "./inspect-overlay";
+import type { PreviewThemeMode } from "./preview-tools";
 
 export type PlaygroundPanelProps = {
   name: string;
@@ -48,6 +52,17 @@ export type PlaygroundPanelProps = {
   variants: ReadonlyArray<string>;
   variant: string;
   onVariantChange: (next: string, keyboard: boolean) => void;
+  languageCode: string;
+  onLanguageChange: (next: string, keyboard: boolean) => void;
+  themeMode: PreviewThemeMode;
+  onThemeModeChange: (mode: PreviewThemeMode) => void;
+  reduced: boolean;
+  onMotionChange: (reduced: boolean) => void;
+  style: PlaygroundStyle;
+  onStylePatch: (patch: Partial<PlaygroundStyle>) => void;
+  skeletonActive: boolean;
+  skeletonAvailable: boolean;
+  onSkeletonChange: (active: boolean) => void;
   selection: InspectSelection | null;
   onSizePatch: (patch: SizePatch) => void;
   onResetElement: () => void;
@@ -94,6 +109,17 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
   variants,
   variant,
   onVariantChange,
+  languageCode,
+  onLanguageChange,
+  themeMode,
+  onThemeModeChange,
+  reduced,
+  onMotionChange,
+  style,
+  onStylePatch,
+  skeletonActive,
+  skeletonAvailable,
+  onSkeletonChange,
   selection,
   onSizePatch,
   onResetElement,
@@ -269,7 +295,24 @@ export const PlaygroundPanel = memo(function PlaygroundPanel({
           </div>
         ) : null}
 
-        {/* 2. Component Props */}
+        {/* 2. Compact preview environment */}
+        <InspectorSection title="Environment" icon={Swatches} defaultOpen>
+          <CompactStyleControls
+            themeMode={themeMode}
+            onThemeModeChange={onThemeModeChange}
+            style={style}
+            onStylePatch={onStylePatch}
+            languageCode={languageCode}
+            onLanguageChange={onLanguageChange}
+            reduced={reduced}
+            onMotionChange={onMotionChange}
+            skeletonActive={skeletonActive}
+            skeletonAvailable={skeletonAvailable}
+            onSkeletonChange={onSkeletonChange}
+          />
+        </InspectorSection>
+
+        {/* 3. Component Props */}
         <InspectorSection
           title="Properties"
           icon={SlidersHorizontal}

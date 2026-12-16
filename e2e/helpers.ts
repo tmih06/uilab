@@ -88,7 +88,7 @@ export async function switchVariant(page: Page, name: string, exact = false) {
 /** Switches the canvas language to Arabic, putting the stage right to left. */
 export async function showRightToLeft(page: Page) {
   await page
-    .getByTestId("canvas-style-controls")
+    .getByTestId("playground-style-controls")
     .getByRole("button", { name: /^Language:/ })
     .click();
   await page.getByRole("menuitemradio", { name: "العربية" }).click();

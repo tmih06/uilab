@@ -48,7 +48,6 @@ import {
 import type { PlaygroundStyle } from "@/lib/playground-style";
 import { cn } from "@/lib/utils";
 import { CanvasLayersPanel } from "./canvas-layers-panel";
-import { CanvasStyleControls } from "./canvas-style-controls";
 import { CanvasToolbar } from "./canvas-toolbar";
 import { FRAME_PRESETS, asElement, clampZoom } from "./canvas-types";
 import type { CanvasSurface, CanvasTool, FramePresetId } from "./canvas-types";
@@ -1086,28 +1085,35 @@ export function ComponentPreview({
     <div
       className={cn(
         shellFrame,
-        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[520px] lg:flex-row",
+        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[520px] lg:flex-row lg:gap-0",
         className,
       )}
     >
       {/* Left Sidebar: Component Switcher, Variants & Live Layer Tree (desktop lg+) */}
-      {leftOpen && (
-        <Panel className="hidden min-h-0 w-[236px] shrink-0 flex-col overflow-hidden lg:flex">
-          <CanvasLayersPanel
-            name={componentName}
-            stageRef={stage}
-            treeVersion={treeVersion}
-            selectedElement={inspect.selectedElement}
-            overriddenElements={inspect.overriddenElements}
-            hiddenElements={inspect.hiddenElements}
-            onSelectLayer={selectLayer}
-            onToggleHidden={inspect.toggleHidden}
-            onHoverLayer={inspect.setExternalHover}
-            previousComponent={previousComponent}
-            nextComponent={nextComponent}
-          />
-        </Panel>
-      )}
+      <Panel
+        data-testid="canvas-layers-sidebar"
+        aria-hidden={!leftOpen}
+        className={cn(
+          "hidden min-h-0 shrink-0 flex-col overflow-hidden lg:flex lg:transition-[width,margin-inline-end,opacity,visibility] lg:duration-[240ms] lg:ease-drawer lg:motion-reduce:transition-none",
+          leftOpen
+            ? "lg:me-1.5 lg:w-[236px]"
+            : "lg:pointer-events-none lg:invisible lg:w-0 lg:opacity-0",
+        )}
+      >
+        <CanvasLayersPanel
+          name={componentName}
+          stageRef={stage}
+          treeVersion={treeVersion}
+          selectedElement={inspect.selectedElement}
+          overriddenElements={inspect.overriddenElements}
+          hiddenElements={inspect.hiddenElements}
+          onSelectLayer={selectLayer}
+          onToggleHidden={inspect.toggleHidden}
+          onHoverLayer={inspect.setExternalHover}
+          previousComponent={previousComponent}
+          nextComponent={nextComponent}
+        />
+      </Panel>
 
       {/* Center Interactive Canvas */}
       <Panel
@@ -1296,20 +1302,6 @@ export function ComponentPreview({
         {/* Inspect overlay + rulers */}
         {inspect.node}
 
-        <CanvasStyleControls
-          themeMode={mode}
-          onThemeModeChange={setMode}
-          style={style}
-          onStylePatch={patchStyle}
-          languageCode={language.code}
-          onLanguageChange={onLanguageChange}
-          reduced={reduced}
-          onMotionChange={onMotionChange}
-          skeletonActive={skeletonActive}
-          skeletonAvailable={skeletonAvailable}
-          onSkeletonChange={onSkeletonChange}
-        />
-
         {/* Floating Bottom Toolkit Dock */}
         <CanvasToolbar
           tool={tool}
@@ -1345,8 +1337,10 @@ export function ComponentPreview({
         data-testid="playground-controls"
         data-snap={effectiveSnap}
         className={cn(
-          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset max-lg:rounded-b-none lg:w-[320px]",
-          !rightOpen && "lg:hidden",
+          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset max-lg:rounded-b-none lg:transition-[width,margin-inline-start,opacity,visibility] lg:duration-[240ms] lg:ease-drawer lg:motion-reduce:transition-none",
+          rightOpen
+            ? "lg:ms-1.5 lg:w-[320px]"
+            : "lg:pointer-events-none lg:invisible lg:w-0 lg:opacity-0",
         )}
       >
         <button
@@ -1377,6 +1371,17 @@ export function ComponentPreview({
             variants={variants}
             variant={variant}
             onVariantChange={onVariantChange}
+            languageCode={language.code}
+            onLanguageChange={onLanguageChange}
+            themeMode={mode}
+            onThemeModeChange={setMode}
+            reduced={reduced}
+            onMotionChange={onMotionChange}
+            style={style}
+            onStylePatch={patchStyle}
+            skeletonActive={skeletonActive}
+            skeletonAvailable={skeletonAvailable}
+            onSkeletonChange={onSkeletonChange}
             selection={inspect.selection}
             onSizePatch={inspect.patchSelection}
             onResetElement={inspect.resetSelection}
