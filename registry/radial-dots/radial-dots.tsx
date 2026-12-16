@@ -7,7 +7,11 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ChartPolar } from "@phosphor-icons/react";
 import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { circlePath, isKeyOf, round } from "@/lib/component-utils";
 import { EASE_OUT } from "@/lib/motion-tokens";
@@ -98,7 +102,15 @@ export function RadialDots({
   skeleton,
   ...props
 }: RadialDotsProps) {
+  const scaffoldLabels = useLabels("radial-dots", defaultLabels, props.strings);
   if (loading || labels === null || series === null || center === null) {
+    if (labels !== null && series !== null && center !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <RadialDotsLoaded {...props} labels={labels} series={series} center={center} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <RadialDotsSkeleton
         {...props}

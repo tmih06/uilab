@@ -25,7 +25,11 @@ import { enter, exit } from "@/lib/motion-tokens";
 import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 
 export type DataRow = { id: string } & Record<string, string | number | null>;
 
@@ -483,7 +487,15 @@ export function DataTable<R extends DataRow>({
   skeleton,
   ...props
 }: DataTableProps<R>) {
+  const scaffoldLabels = useLabels("data-table", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <DataTableLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <DataTableSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <DataTableLoaded {...props} data={data} />;

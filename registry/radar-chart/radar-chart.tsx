@@ -7,7 +7,11 @@ import { useLabels } from "@/components/ui/i18n";
 import { Polygon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -109,7 +113,15 @@ export function RadarChart({
   skeleton,
   ...props
 }: RadarChartProps) {
+  const scaffoldLabels = useLabels("radar-chart", defaultLabels, props.labels);
   if (loading || axes === null || series === null) {
+    if (axes !== null && series !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <RadarChartLoaded {...props} axes={axes} series={series} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <RadarChartSkeleton {...props} axes={axes} series={series} skeleton={skeleton} />
     );

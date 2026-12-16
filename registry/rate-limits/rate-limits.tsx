@@ -9,7 +9,12 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -218,7 +223,15 @@ export function RateLimits({
   skeleton,
   ...props
 }: RateLimitsProps) {
+  const scaffoldLabels = useLabels("rate-limits", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <RateLimitsLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <RateLimitsSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <RateLimitsLoaded {...props} data={data} />;

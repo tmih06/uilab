@@ -8,7 +8,11 @@ import { useLabels } from "@/components/ui/i18n";
 import { ChartBar } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { sum, useElementWidth } from "@/lib/component-utils";
@@ -129,7 +133,15 @@ export function DivergingBars({
   skeleton,
   ...props
 }: DivergingBarsProps) {
+  const scaffoldLabels = useLabels("diverging-bars", defaultLabels, props.strings);
   if (loading || labels === null || series === null) {
+    if (labels !== null && series !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <DivergingBarsLoaded {...props} labels={labels} series={series} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <DivergingBarsSkeleton
         {...props}

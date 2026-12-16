@@ -7,7 +7,11 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Rows } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { circlePath, isKeyOf, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -98,7 +102,15 @@ export function MirrorStrips({
   skeleton,
   ...props
 }: MirrorStripsProps) {
+  const scaffoldLabels = useLabels("mirror-strips", defaultLabels, props.labels);
   if (loading || columns === null || rows === null) {
+    if (columns !== null && rows !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <MirrorStripsLoaded {...props} columns={columns} rows={rows} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <MirrorStripsSkeleton
         {...props}

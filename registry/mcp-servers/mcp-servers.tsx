@@ -19,7 +19,11 @@ import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -195,7 +199,15 @@ export function McpServers({
   skeleton,
   ...props
 }: McpServersProps) {
+  const scaffoldLabels = useLabels("mcp-servers", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <McpServersLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <McpServersSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <McpServersLoaded {...props} data={data} />;

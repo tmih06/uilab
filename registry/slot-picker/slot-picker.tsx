@@ -9,7 +9,12 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Switch } from "@/components/ui/choice-controls";
-import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Segmented } from "@/components/ui/segmented-control";
 import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -142,7 +147,15 @@ export function SlotPicker({
   skeleton,
   ...props
 }: SlotPickerProps) {
+  const scaffoldLabels = useLabels("slot-picker", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <SlotPickerLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <SlotPickerSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <SlotPickerLoaded {...props} data={data} />;

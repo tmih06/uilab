@@ -7,7 +7,11 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { ChartScatter } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useMemo, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { circlePath, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -96,7 +100,19 @@ function quantile(sorted: Array<number>, q: number) {
  * the middle line, so the shape reads like a violin.
  */
 export function DotHistogram({ values, loading = false, ...props }: DotHistogramProps) {
+  const scaffoldLabels = useLabels(
+    "dot-histogram",
+    baseLabels(props.unit ?? "samples"),
+    props.labels,
+  );
   if (loading || values === null) {
+    if (values !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <DotHistogramLoaded {...props} values={values} />
+        </SkeletonScaffold>
+      );
+    }
     return <DotHistogramSkeleton {...props} values={values} />;
   }
   return <DotHistogramLoaded {...props} values={values} />;

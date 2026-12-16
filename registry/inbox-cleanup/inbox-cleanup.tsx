@@ -12,7 +12,11 @@ import { Button } from "@/components/ui/action-button";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { clamp, isKeyOf, plural } from "@/lib/component-utils";
 import { CSS_EASE_OUT, EASE_OUT, enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -412,7 +416,15 @@ export function InboxCleanup({
   skeleton,
   ...props
 }: InboxCleanupProps) {
+  const scaffoldLabels = useLabels("inbox-cleanup", defaultLabels, props.labels);
   if (loading || senders === null) {
+    if (senders !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <InboxCleanupLoaded {...props} senders={senders} />
+        </SkeletonScaffold>
+      );
+    }
     return <InboxCleanupSkeleton {...props} senders={senders} skeleton={skeleton} />;
   }
   return <InboxCleanupLoaded {...props} senders={senders} />;

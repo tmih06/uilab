@@ -10,7 +10,11 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, spring } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -267,7 +271,15 @@ export function ToolCallGraph({
   skeleton,
   ...props
 }: ToolCallGraphProps) {
+  const scaffoldLabels = useLabels("tool-call-graph", defaultLabels, props.labels);
   if (loading || tools === null) {
+    if (tools !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ToolCallGraphLoaded {...props} agent={agent} tools={tools} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <ToolCallGraphSkeleton {...props} agent={agent} tools={tools} skeleton={skeleton} />
     );

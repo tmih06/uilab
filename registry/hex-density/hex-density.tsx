@@ -7,7 +7,11 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Hexagon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { isKeyOf, round, useElementWidth } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit } from "@/lib/motion-tokens";
@@ -200,7 +204,19 @@ export function HexDensity({
   skeleton,
   ...props
 }: HexDensityProps) {
+  const scaffoldLabels = useLabels(
+    "hex-density",
+    baseLabels(props.unit ?? "points"),
+    props.labels,
+  );
   if (loading || points === null) {
+    if (points !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <HexDensityLoaded {...props} points={points} />
+        </SkeletonScaffold>
+      );
+    }
     return <HexDensitySkeleton {...props} points={points} skeleton={skeleton} />;
   }
   return <HexDensityLoaded {...props} points={points} />;

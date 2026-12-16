@@ -7,7 +7,12 @@ import { useLabels } from "@/components/ui/i18n";
 import { CaretLeft, CaretRight, MagnifyingGlass, Star } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Shell, ShellHeader } from "@/components/ui/surface";
 import { scrolling } from "@/lib/recipes";
@@ -86,7 +91,15 @@ export function ResultCarousel({
   skeleton,
   ...props
 }: ResultCarouselProps) {
+  const scaffoldLabels = useLabels("result-carousel", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ResultCarouselLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <ResultCarouselSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <ResultCarouselLoaded {...props} data={data} />;

@@ -16,7 +16,12 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -126,7 +131,15 @@ export function ConfirmationCard({
   skeleton,
   ...props
 }: ConfirmationCardProps) {
+  const scaffoldLabels = useLabels("confirmation-card", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ConfirmationCardLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <ConfirmationCardSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <ConfirmationCardLoaded {...props} data={data} />;

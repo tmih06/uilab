@@ -9,7 +9,11 @@ import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -303,7 +307,15 @@ export function RenewalRings({
   skeleton,
   ...props
 }: RenewalRingsProps) {
+  const scaffoldLabels = useLabels("renewal-rings", defaultLabels, props.labels);
   if (loading || contracts === null) {
+    if (contracts !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <RenewalRingsLoaded {...props} contracts={contracts} />
+        </SkeletonScaffold>
+      );
+    }
     return <RenewalRingsSkeleton {...props} contracts={contracts} skeleton={skeleton} />;
   }
   return <RenewalRingsLoaded {...props} contracts={contracts} />;
