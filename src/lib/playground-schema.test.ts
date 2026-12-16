@@ -119,6 +119,13 @@ describe("dynamic playground schema", () => {
     });
   });
 
+  test("uses nested object defaults for derived scalar controls", () => {
+    const controls = resolvePlaygroundControls(componentDocs["form-card"], undefined);
+    const count = controls.find((control) => control.key === "skeleton.count");
+    expect(count?.type).toBe("number");
+    expect(count?.default).toBe(3);
+  });
+
   test("derives every testable prop from renewal-rings docs and builds overrides", () => {
     const docs = componentDocs["renewal-rings"];
     const controls = resolvePlaygroundControls(docs, undefined);

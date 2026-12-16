@@ -17,6 +17,11 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { IconButton, Pressable } from "@/components/ui/action-button";
 import { Inset, Panel, Shell } from "@/components/ui/surface";
 import { enter, exit, spring as morph } from "@/lib/motion-tokens";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 const MotionPressable = motion.create(Pressable);
@@ -37,9 +42,18 @@ export type MessageVersion = {
   turnsAfter?: number;
 };
 
+export type MessageBranchesSkeletonOptions = {
+  /** Number of content line placeholders before the response length is known. */
+  count?: number;
+};
+
 export type MessageBranchesProps = {
-  /** `turnsBefore` is how many turns precede the fork, drawn as dots in the map. */
-  data: { versions: Array<MessageVersion>; turnsBefore?: number };
+  /** Pass null while the versions are loading. `turnsBefore` is how many turns precede the fork, drawn as dots in the map. */
+  data: { versions: Array<MessageVersion>; turnsBefore?: number } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: MessageBranchesSkeletonOptions;
   /** Controlled version index. */
   index?: number;
   defaultIndex?: number;
@@ -54,6 +68,8 @@ export type MessageBranchesProps = {
 };
 
 export type MessageBranchesLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   /** Default version labels by kind. */
   kinds: Record<BranchKind, string>;
   /** Screen-reader prefix before an edited prompt. */
@@ -70,6 +86,7 @@ export type MessageBranchesLabels = {
 };
 
 const defaultLabels: MessageBranchesLabels = {
+  loading: "Loading message versions",
   kinds: { original: "Original", regenerated: "Regenerated", edited: "Edited prompt" },
   editedPrompt: "Edited prompt: ",
   regenerate: "Regenerate response",
@@ -102,6 +119,73 @@ const fromKeys = (e: MouseEvent) => e.detail === 0;
 
 export function MessageBranches({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: MessageBranchesProps) {
+  const scaffoldLabels = useLabels("message-branches", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <MessageBranchesLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <MessageBranchesSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <MessageBranchesLoaded {...props} data={data} />;
+}
+
+function MessageBranchesSkeleton({
+  variant = "inline",
+  onRegenerate,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<MessageBranchesProps, "data" | "loading">) {
+  const labels = useLabels("message-branches", defaultLabels, labelOverrides);
+  const lines = skeleton?.count ?? 3;
+  const widths = ["w-11/12", "w-4/5", "w-3/5", "w-2/3"];
+
+  return (
+    <Shell className={cn("max-w-xl", className)}>
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="px-4 py-3.5">
+          <div className="flex flex-col gap-2.5">
+            {Array.from({ length: lines }, (_, i) => (
+              <Skeleton
+                key={i}
+                className={cn("h-3.5", widths[i % widths.length])}
+                style={{ animationDelay: `${i * 120}ms` }}
+              />
+            ))}
+          </div>
+        </Panel>
+        {variant === "inline" ? (
+          <div className="flex items-center gap-2 px-2 pt-1.5 pb-0.5">
+            <Skeleton className="h-7 w-24 rounded-full" />
+            <Skeleton className="h-3 w-28" />
+            {onRegenerate && <Skeleton className="ms-auto size-7 rounded-full" />}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 px-3 pt-3 pb-2">
+            <div className="flex items-center gap-1.5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="size-2 rounded-full" />
+              ))}
+            </div>
+            <Skeleton className="h-3 w-28" />
+            {onRegenerate && <Skeleton className="ms-auto size-7 rounded-full" />}
+          </div>
+        )}
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function MessageBranchesLoaded({
+  data,
   index,
   defaultIndex,
   onIndexChange,
@@ -109,7 +193,9 @@ export function MessageBranches({
   variant = "inline",
   labels: labelOverrides,
   className,
-}: MessageBranchesProps) {
+}: Omit<MessageBranchesProps, "data" | "loading" | "skeleton"> & {
+  data: { versions: Array<MessageVersion>; turnsBefore?: number };
+}) {
   const labels = useLabels("message-branches", defaultLabels, labelOverrides);
   const root = useRef<HTMLElement>(null);
   const [rtl, setRtl] = useState(false);

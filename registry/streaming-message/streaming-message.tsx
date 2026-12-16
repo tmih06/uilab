@@ -16,6 +16,11 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Fragment, createContext, useContext, useEffect, useState } from "react";
 import { Button, IconButton, Pressable } from "@/components/ui/action-button";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -30,8 +35,18 @@ export type StreamingMessageData = {
   error?: string;
 };
 
+export type StreamingMessageSkeletonOptions = {
+  /** Number of content line placeholders before the response length is known. */
+  count?: number;
+};
+
 export type StreamingMessageProps = {
-  data: StreamingMessageData;
+  /** Pass null while the first response payload is loading. */
+  data: StreamingMessageData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: StreamingMessageSkeletonOptions;
   /** Shown in the header, e.g. "Claude Opus 5.5". */
   model?: string;
   /** Hide the avatar + model row when a surrounding thread already shows the author. */
@@ -44,6 +59,8 @@ export type StreamingMessageProps = {
 };
 
 export type StreamingMessageLabels = {
+  /** Screen-reader announcement while the response is loading. */
+  loading: string;
   /** Screen-reader name of the message. */
   messageFrom: (model: string) => string;
   responding: string;
@@ -64,6 +81,7 @@ export type StreamingMessageLabels = {
 };
 
 const defaultLabels: StreamingMessageLabels = {
+  loading: "Loading response",
   messageFrom: (model) => `Message from ${model}`,
   responding: "Responding…",
   thinking: "Thinking…",
@@ -93,13 +111,71 @@ const fold = {
 
 export function StreamingMessage({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: StreamingMessageProps) {
+  const scaffoldLabels = useLabels("streaming-message", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <StreamingMessageLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <StreamingMessageSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <StreamingMessageLoaded {...props} data={data} />;
+}
+
+function StreamingMessageSkeleton({
+  model = "Assistant",
+  showHeader = true,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<StreamingMessageProps, "data" | "loading">) {
+  const labels = useLabels("streaming-message", defaultLabels, labelOverrides);
+  const lines = skeleton?.count ?? 3;
+  const widths = ["w-11/12", "w-4/5", "w-3/5", "w-2/3"];
+
+  return (
+    <SkeletonGroup
+      label={labels.loading}
+      className={cn("w-full max-w-xl text-sm", className)}
+    >
+      {showHeader && (
+        <div className="mb-2 flex items-center gap-2">
+          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="h-3.5 w-24" />
+          <span className="sr-only">{model}</span>
+        </div>
+      )}
+      <div className={cn("flex flex-col gap-3", showHeader && "ps-8")}>
+        {Array.from({ length: lines }, (_, i) => (
+          <Skeleton
+            key={i}
+            className={cn("h-3.5", widths[i % widths.length])}
+            style={{ animationDelay: `${i * 120}ms` }}
+          />
+        ))}
+      </div>
+    </SkeletonGroup>
+  );
+}
+
+function StreamingMessageLoaded({
+  data,
   model = "Assistant",
   showHeader = true,
   onCopy,
   onRetry,
   labels: labelOverrides,
   className,
-}: StreamingMessageProps) {
+}: Omit<StreamingMessageProps, "data" | "loading" | "skeleton"> & {
+  data: StreamingMessageData;
+}) {
   const labels = useLabels("streaming-message", defaultLabels, labelOverrides);
   const { content, status, reasoning, citations = [], error } = data;
   const streaming = status === "streaming";

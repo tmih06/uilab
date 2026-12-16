@@ -171,6 +171,16 @@ export default function StreamingMessageDemo({
 }) {
   // Error variant: the first attempt fails, Retry streams a clean answer.
   const [attempt, setAttempt] = useState(0);
+  if (variant === "Skeleton") {
+    return (
+      <StreamingMessage
+        data={null}
+        loading
+        skeleton={{ count: 4 }}
+        model="Claude Opus 5.5"
+      />
+    );
+  }
   if (variant === "Error" && attempt > 0) {
     return <Run key={attempt} variant="Default" locale={locale} autoplay />;
   }

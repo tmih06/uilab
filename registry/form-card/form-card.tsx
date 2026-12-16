@@ -14,6 +14,11 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { TextArea, TextField } from "@/components/ui/text-field";
 import { enter, exit } from "@/lib/motion-tokens";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 export type FormFieldOption = { value: string; label: string; description?: string };
@@ -43,8 +48,18 @@ export type FormValue = string | boolean | undefined;
 export type FormValues = Record<string, FormValue>;
 export type FormStatus = "editing" | "submitting" | "submitted";
 
+export type FormCardSkeletonOptions = {
+  /** Number of field placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type FormCardProps = {
-  data: { title: string; description?: string; fields: Array<FormField> };
+  /** Pass null while the first payload is loading. */
+  data: { title: string; description?: string; fields: Array<FormField> } | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: FormCardSkeletonOptions;
   values?: FormValues;
   defaultValues?: FormValues;
   onValuesChange?: (values: FormValues) => void;
@@ -64,6 +79,8 @@ export type FormCardProps = {
 };
 
 export type FormCardLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   required: (field: string) => string;
   invalidEmail: string;
   notANumber: string;
@@ -82,6 +99,7 @@ export type FormCardLabels = {
 };
 
 const defaultLabels: FormCardLabels = {
+  loading: "Loading form",
   required: (field) => `${field} is required`,
   invalidEmail: "Enter a valid email address",
   notANumber: "Enter a number",
@@ -139,7 +157,62 @@ function display(field: FormField, value: FormValue, labels: FormCardLabels) {
   return field.options?.find((o) => o.value === value)?.label ?? value;
 }
 
-export function FormCard({
+export function FormCard({ data, loading = false, skeleton, ...props }: FormCardProps) {
+  const scaffoldLabels = useLabels("form-card", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <FormCardLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <FormCardSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <FormCardLoaded {...props} data={data} />;
+}
+
+function FormCardSkeleton({
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<FormCardProps, "data" | "loading">) {
+  const labels = useLabels("form-card", defaultLabels, labelOverrides);
+  const count = skeleton?.count ?? 3;
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <SkeletonGroup label={labels.loading}>
+        <div className="flex items-center gap-3 px-3.5 py-2">
+          <Skeleton className="size-9 rounded-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-3.5 w-36" />
+            <Skeleton className="h-2.5 w-56" />
+          </div>
+        </div>
+        <Panel>
+          <div className="flex flex-col gap-4 p-4">
+            {Array.from({ length: count }, (_, i) => (
+              <div key={i} className="flex flex-col gap-2">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton
+                  className="h-9 w-full rounded-full"
+                  style={{ animationDelay: `${i * 90}ms` }}
+                />
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-8 w-20 rounded-full" />
+            </div>
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function FormCardLoaded({
   data,
   values: valuesProp,
   defaultValues = {},
@@ -152,7 +225,9 @@ export function FormCard({
   submitLabel = "Submit",
   labels: labelOverrides,
   className,
-}: FormCardProps) {
+}: Omit<FormCardProps, "data" | "loading" | "skeleton"> & {
+  data: { title: string; description?: string; fields: Array<FormField> };
+}) {
   const labels = useLabels("form-card", defaultLabels, labelOverrides);
   const [inner, setInner] = useState<FormValues>(defaultValues);
   const values = valuesProp ?? inner;
@@ -228,7 +303,7 @@ export function FormCard({
               >
                 <dl className="grid gap-x-4 gap-y-2.5 p-4 text-[0.8125rem] @md:grid-cols-[auto_1fr]">
                   {data.fields.map((f) => (
-                    <div key={f.name} className="contents">
+                    <div key={f.name}>
                       <dt className="text-muted-foreground">{f.label}</dt>
                       <dd className="min-w-0 truncate">
                         {display(f, values[f.name], labels)}

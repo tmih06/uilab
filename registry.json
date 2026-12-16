@@ -1106,6 +1106,7 @@
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/tooltip-hint.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -1143,6 +1144,7 @@
         "https://uilab.tmih06.com/r/text-morph.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1176,6 +1178,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1286,6 +1289,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
         "https://uilab.tmih06.com/r/recipes.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1360,6 +1364,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1435,6 +1440,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
         "https://uilab.tmih06.com/r/recipes.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -2239,6 +2245,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils",
         "https://uilab.tmih06.com/r/loader.json"
       ],
@@ -2351,6 +2358,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/progress-bar.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -2922,6 +2930,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [

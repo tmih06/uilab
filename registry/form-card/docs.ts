@@ -18,13 +18,39 @@ export function AgentForm({ call }: { call: { title: string; fields: FormField[]
       })}
     />
   );
+}
+
+// Pass null while the form definition is in flight.
+export function AgentFormState({ query }: { query: FormQuery }) {
+  return (
+    <FormCard
+      data={query.data ? toFormData(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "{ title: string; description?: string; fields: FormField[] }",
+      type: "{ title: string; description?: string; fields: FormField[] } | null",
       required: true,
-      description: "The form the agent asked for, usually straight from a tool call.",
+      description:
+        "The form the agent asked for, usually straight from a tool call. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 3 }",
+      description:
+        "Shape hints for the loading state; count is the number of field placeholders.",
     },
     {
       name: "onSubmit",
@@ -66,7 +92,7 @@ export function AgentForm({ call }: { call: { title: string; fields: FormField[]
       name: "labels",
       type: "Partial<FormCardLabels>",
       description:
-        'Your own UI strings (validation messages, Required, Edit answers…), for translating. Right-to-left works under `dir="rtl"`.',
+        'Your own UI strings (loading, validation messages, Required, Edit answers…), for translating. Right-to-left works under `dir="rtl"`.',
     },
     { name: "className", type: "string", description: "Extra classes for the shell." },
   ],

@@ -19,6 +19,11 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { IconButton, Pressable } from "@/components/ui/action-button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { enter, exit, spring } from "@/lib/motion-tokens";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 export type AttachmentStatus = "uploading" | "ready" | "failed";
@@ -40,8 +45,18 @@ export type Attachment = {
   error?: string;
 };
 
+export type AttachmentPreviewSkeletonOptions = {
+  /** Number of attachment placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type AttachmentPreviewProps = {
-  data: Array<Attachment>;
+  /** Pass null while the first payload is loading. */
+  data: Array<Attachment> | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: AttachmentPreviewSkeletonOptions;
   onRemove?: (attachment: Attachment) => void;
   onRetry?: (attachment: Attachment) => void;
   /** Called with the attachment shown in the enlarged view, or null when it closes. */
@@ -52,6 +67,8 @@ export type AttachmentPreviewProps = {
 };
 
 export type AttachmentPreviewLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   /** Screen-reader name of the list. */
   attachments: string;
   remove: (name: string) => string;
@@ -70,6 +87,7 @@ export type AttachmentPreviewLabels = {
 };
 
 const defaultLabels: AttachmentPreviewLabels = {
+  loading: "Loading attachments",
   attachments: "Attachments",
   remove: (name) => `Remove ${name}`,
   open: (name) => `Open ${name}`,
@@ -114,12 +132,65 @@ const extension = (name: string) => name.split(".").pop()?.toUpperCase() ?? "";
 
 export function AttachmentPreview({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: AttachmentPreviewProps) {
+  const scaffoldLabels = useLabels("attachment-preview", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <AttachmentPreviewLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <AttachmentPreviewSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <AttachmentPreviewLoaded {...props} data={data} />;
+}
+
+function AttachmentPreviewSkeleton({
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<AttachmentPreviewProps, "data" | "loading">) {
+  const labels = useLabels("attachment-preview", defaultLabels, labelOverrides);
+  const count = skeleton?.count ?? 3;
+
+  return (
+    <SkeletonGroup label={labels.loading} className={cn("w-full", className)}>
+      <ul className="flex flex-wrap gap-2">
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i}>
+            {i === 0 ? (
+              <Skeleton className="size-20 rounded-2xl" />
+            ) : (
+              <div className="flex h-20 w-56 items-center gap-3 rounded-2xl bg-tint px-3">
+                <Skeleton className="size-10 shrink-0 rounded-xl" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <Skeleton className="h-3 w-3/4" />
+                  <Skeleton className="h-2.5 w-1/2" style={{ animationDelay: "120ms" }} />
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </SkeletonGroup>
+  );
+}
+
+function AttachmentPreviewLoaded({
+  data,
   onRemove,
   onRetry,
   onOpen,
   labels: labelOverrides,
   className,
-}: AttachmentPreviewProps) {
+}: Omit<AttachmentPreviewProps, "data" | "loading" | "skeleton"> & {
+  data: Array<Attachment>;
+}) {
   const labels = useLabels("attachment-preview", defaultLabels, labelOverrides);
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = data.find((a) => a.id === openId && isImage(a)) ?? null;

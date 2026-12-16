@@ -151,6 +151,12 @@ export default function AgentQuestionDemo({
     { autoplay },
   );
 
+  if (variant === "Skeleton") {
+    return (
+      <AgentQuestion data={null} loading skeleton={{ count: 4 }} onDelegate={() => {}} />
+    );
+  }
+
   return (
     <AgentQuestion
       data={isMultiple ? text.multiple : text.single}

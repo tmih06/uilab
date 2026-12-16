@@ -416,8 +416,14 @@ function makeScalarControl(options: {
   }
 
   if (cleanType === "number") {
+    const nestedDefault =
+      subKey && rawDefault
+        ? new RegExp(`\\b${subKey}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)`).exec(rawDefault)?.[1]
+        : undefined;
     const parsed =
-      rawDefault !== undefined ? Number(stripQuotes(rawDefault)) : Number.NaN;
+      rawDefault !== undefined
+        ? Number(stripQuotes(nestedDefault ?? rawDefault))
+        : Number.NaN;
     const defaultNum = Number.isFinite(parsed) ? parsed : 0;
     const step = Number.isInteger(defaultNum) ? 1 : 0.1;
     return {
@@ -728,6 +734,7 @@ function propDefToControls(
         propName,
         subKey: field.key,
         rawType: field.type,
+        rawDefault: prop.default,
         description: prop.description,
         group: target === "*" ? "Data" : target,
       });

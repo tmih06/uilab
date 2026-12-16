@@ -24,14 +24,40 @@ export function ToolCalls({ parts }: { parts: ToolUsePart[] }) {
       onRetry={(call) => agent.retryToolCall(call.id)}
     />
   ));
+}
+
+// Pass null while the tool-call payload is in flight; keep the stale call and
+// set loading when refetching so the skeleton keeps the filled footprint.
+export function ToolCallState({ query }: { query: ToolCallQuery }) {
+  return (
+    <ToolCallBlock
+      data={query.data ? toToolCall(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 4 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "ToolCall",
+      type: "ToolCall | null",
       required: true,
       description:
-        "The tool call. While status is running the duration counts up on its own; pass durationMs once it settles.",
+        "The tool call. While status is running the duration counts up on its own; pass durationMs once it settles. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 4 }",
+      description:
+        "Shape hints for the loading state; count is the number of argument and result line placeholders when the block is open.",
     },
     {
       name: "defaultOpen",
@@ -48,7 +74,7 @@ export function ToolCalls({ parts }: { parts: ToolUsePart[] }) {
       name: "labels",
       type: "Partial<ToolCallBlockLabels>",
       description:
-        'Your own UI strings: status names, section titles, Retry and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; arguments and results stay left to right.',
+        'Your own UI strings: loading, status names, section titles, Retry and screen-reader text, for translating. Right-to-left works under `dir="rtl"`; arguments and results stay left to right.',
     },
     {
       name: "className",

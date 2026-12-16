@@ -8,7 +8,11 @@ import { Check, Copy, TextAlignLeft } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
 import { Panel, Shell } from "@/components/ui/surface";
 import { enter, exit } from "@/lib/motion-tokens";
@@ -25,8 +29,18 @@ export type CodeBlockData = {
   highlight?: Array<number>;
 };
 
+export type CodeBlockSkeletonOptions = {
+  /** Number of code line placeholders before the source length is known. */
+  count?: number;
+};
+
 export type CodeBlockProps = {
-  data: CodeBlockData;
+  /** Pass null while the first source payload is loading. */
+  data: CodeBlockData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: CodeBlockSkeletonOptions;
   /** Long code collapses to this many lines with a "Show all" control. */
   collapseAfter?: number;
   showLineNumbers?: boolean;
@@ -42,6 +56,8 @@ export type CodeBlockProps = {
 export type CodeBlockLabels = {
   /** Screen-reader name of a block without a filename. */
   code: string;
+  /** Announced while the skeleton shows. */
+  loading: string;
   wrap: string;
   unwrap: string;
   copy: string;
@@ -54,6 +70,7 @@ export type CodeBlockLabels = {
 
 const defaultLabels: CodeBlockLabels = {
   code: "Code",
+  loading: "Loading code",
   wrap: "Wrap lines",
   unwrap: "Disable line wrap",
   copy: "Copy code",
@@ -142,7 +159,74 @@ function tokenize(
   return out;
 }
 
-export function CodeBlock({
+export function CodeBlock({ data, loading = false, skeleton, ...props }: CodeBlockProps) {
+  const labels = useLabels("code-block", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={labels.loading}>
+          <CodeBlockLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <CodeBlockSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <CodeBlockLoaded {...props} data={data} />;
+}
+
+function CodeBlockSkeleton({
+  showLineNumbers = true,
+  bare = false,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<CodeBlockProps, "data" | "loading">) {
+  const labels = useLabels("code-block", defaultLabels, labelOverrides);
+  const lines = skeleton?.count ?? 9;
+  const widths = ["w-3/5", "w-4/5", "w-2/5", "w-11/12", "w-1/2", "w-2/3", "w-1/3"];
+
+  return (
+    <Frame bare={bare} className={className} label={labels.code}>
+      <SkeletonGroup label={labels.loading}>
+        {!bare && (
+          <div className="flex items-center gap-2 ps-3 pe-0.5 pt-0.5 pb-1.5">
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-5 w-10 rounded-full" />
+            <span className="flex-1" />
+            <Skeleton className="size-8 rounded-full" />
+            <Skeleton className="size-8 rounded-full" />
+          </div>
+        )}
+        <Panel className="relative overflow-hidden">
+          <div dir="ltr" className="py-3">
+            {Array.from({ length: lines }, (_, i) => (
+              <div key={i} className="flex h-6 items-center pr-4">
+                {showLineNumbers && (
+                  <span className="flex w-10 shrink-0 justify-end pr-3">
+                    <Skeleton
+                      className="h-3 w-4"
+                      style={{ animationDelay: `${i * 80}ms` }}
+                    />
+                  </span>
+                )}
+                <Skeleton
+                  className={cn(
+                    "h-3",
+                    widths[i % widths.length],
+                    !showLineNumbers && "ms-4",
+                  )}
+                  style={{ animationDelay: `${i * 80 + 40}ms` }}
+                />
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </SkeletonGroup>
+    </Frame>
+  );
+}
+
+function CodeBlockLoaded({
   data,
   collapseAfter = 14,
   showLineNumbers = true,
@@ -151,7 +235,7 @@ export function CodeBlock({
   bare = false,
   labels: labelOverrides,
   className,
-}: CodeBlockProps) {
+}: Omit<CodeBlockProps, "data" | "loading" | "skeleton"> & { data: CodeBlockData }) {
   const labels = useLabels("code-block", defaultLabels, labelOverrides);
   const { code, language = "text", filename, highlight = [] } = data;
   const lines = useMemo(() => code.replace(/\n$/, "").split("\n"), [code]);
