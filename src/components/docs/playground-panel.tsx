@@ -35,7 +35,7 @@ import {
 } from "@/lib/inspect-box";
 import type { ShadowPreset } from "@/lib/inspect-box";
 import { capitalise, controlTabs, visibleControls } from "@/lib/playground";
-import type { Control, PlaygroundValues } from "@/lib/playground";
+import type { Control, PlaygroundProps, PlaygroundValues } from "@/lib/playground";
 import { JSON_PREFIX, NULL_SENTINEL } from "@/lib/playground-schema";
 import {
   BRAND_PRESETS,
@@ -83,7 +83,7 @@ export type PlaygroundPanelProps = {
   onResetOverrides: () => void;
   hasPropertyOverrides?: boolean;
   onResetProperties?: () => void;
-  snapshotRaw?: Record<string, unknown>;
+  snapshotRaw?: PlaygroundProps;
   onResetAll: () => void;
   onSwitchComponent?: () => void;
   previousComponent?: { name: string; onSelect: () => void };
@@ -958,13 +958,7 @@ function Setting({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function NullToggle({
-  isNull,
-  onToggle,
-}: {
-  isNull: boolean;
-  onToggle: () => void;
-}) {
+function NullToggle({ isNull, onToggle }: { isNull: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
@@ -1207,7 +1201,8 @@ function ControlField({
         typeof value === "string" && value.startsWith(JSON_PREFIX)
           ? value.slice(JSON_PREFIX.length)
           : null;
-      const selectValue = typeof value === "string" && jsonBody === null ? value : control.default;
+      const selectValue =
+        typeof value === "string" && jsonBody === null ? value : control.default;
       const jsonText = jsonBody ?? serializeSampleJson(rawSample);
       return (
         <div className="flex flex-col gap-1.5">

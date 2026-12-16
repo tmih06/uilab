@@ -371,17 +371,21 @@ function setupLayers(geom: Geometry, panel: HTMLElement) {
     const moved = Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5;
     const clippedInfo = infoClipInset(geom.infoFrom, geom.infoTo);
     if (moved || clippedInfo) {
-      tracks.push({
-        element: infoTarget,
-        from: {
-          ...(moved ? { transform: shift(dx, dy) } : {}),
-          ...(clippedInfo ? { clipPath: clippedInfo } : {}),
-        },
-        to: {
-          ...(moved ? { transform: shift(0, 0) } : {}),
-          ...(clippedInfo ? { clipPath: FULL_INFO_CLIP } : {}),
-        },
-      });
+      const from: Keyframe = {};
+      if (moved) {
+        from.transform = shift(dx, dy);
+      }
+      if (clippedInfo) {
+        from.clipPath = clippedInfo;
+      }
+      const to: Keyframe = {};
+      if (moved) {
+        to.transform = shift(0, 0);
+      }
+      if (clippedInfo) {
+        to.clipPath = FULL_INFO_CLIP;
+      }
+      tracks.push({ element: infoTarget, from, to });
     }
     if (geom.descTarget && geom.descFrom && geom.descTo) {
       const descTarget = geom.descTarget;
@@ -709,27 +713,22 @@ export function createMorph(
           const animateInfoClip =
             clippedInfo !== undefined ||
             (infoClipCurrent !== undefined && infoClipCurrent !== FULL_INFO_CLIP);
+          const fromFrame: Keyframe = { transform: infoState.transform };
+          if (animateInfoClip && infoClipCurrent) {
+            fromFrame.clipPath = infoClipCurrent;
+          }
+          const toFrame: Keyframe = {
+            transform: shift(geom.infoFrom.left - restLeft, geom.infoFrom.top - restTop),
+          };
+          if (animateInfoClip) {
+            toFrame.clipPath = clippedInfo ?? FULL_INFO_CLIP;
+          }
           nextAnimations.push(
-            openGeom.infoTarget.animate(
-              [
-                {
-                  transform: infoState.transform,
-                  ...(animateInfoClip && infoClipCurrent
-                    ? { clipPath: infoClipCurrent }
-                    : {}),
-                },
-                {
-                  transform: shift(
-                    geom.infoFrom.left - restLeft,
-                    geom.infoFrom.top - restTop,
-                  ),
-                  ...(animateInfoClip
-                    ? { clipPath: clippedInfo ?? FULL_INFO_CLIP }
-                    : {}),
-                },
-              ],
-              { duration, easing: TURNAROUND_EASE, fill: "both" },
-            ),
+            openGeom.infoTarget.animate([fromFrame, toFrame], {
+              duration,
+              easing: TURNAROUND_EASE,
+              fill: "both",
+            }),
           );
 
           if (openGeom.descTarget && descClipCurrent && geom.descFrom && geom.descTo) {
@@ -737,10 +736,7 @@ export function createMorph(
             if (clippedDesc || descClipCurrent !== FULL_CLIP) {
               nextAnimations.push(
                 openGeom.descTarget.animate(
-                  [
-                    { clipPath: descClipCurrent },
-                    { clipPath: clippedDesc ?? FULL_CLIP },
-                  ],
+                  [{ clipPath: descClipCurrent }, { clipPath: clippedDesc ?? FULL_CLIP }],
                   { duration, easing: TURNAROUND_EASE, fill: "both" },
                 ),
               );
@@ -847,12 +843,11 @@ export function createMorph(
 
       const back = setupLayers(geom, panel);
       if (geom.roomRect && geom.mediaFrom && geom.mediaTo && geom.metrics) {
-        const { fromTransform, arrived: arrivedTransform, home } = mediaTransforms(
-          geom.metrics,
-          geom.roomRect,
-          geom.mediaFrom,
-          geom.mediaTo,
-        );
+        const {
+          fromTransform,
+          arrived: arrivedTransform,
+          home,
+        } = mediaTransforms(geom.metrics, geom.roomRect, geom.mediaFrom, geom.mediaTo);
         if (live && !copy && geom.frame) {
           // Fly the already-mounted live demo directly back into the card slot
           // without cloning or re-laying out the thumbnail DOM.

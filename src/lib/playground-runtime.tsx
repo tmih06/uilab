@@ -1,13 +1,26 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { createContext, createElement, useContext, useEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
+import type {
+  PlaygroundCallback,
+  PlaygroundFormatter,
+  PlaygroundProps,
+  PlaygroundPropValue,
+} from "./playground";
 
 export type PlaygroundPropPatch =
-  | { __pg: "value"; value: unknown }
+  | { __pg: "value"; value: PlaygroundPropValue }
   | { __pg: "data-preset"; preset: "1 item" | "empty" | "null" }
-  | { __pg: "object-merge"; patch: Record<string, unknown> }
-  | { __pg: "json"; value: unknown }
+  | { __pg: "object-merge"; patch: PlaygroundProps }
+  | { __pg: "json"; value: PlaygroundPropValue }
   | { __pg: "date"; value: string }
   | { __pg: "format"; propName: string; preset: string };
 
@@ -17,15 +30,11 @@ export type PlaygroundRuntimeContext = {
   byTarget: Record<string, Record<string, PlaygroundPropPatch>>;
   /** Callback prop names per target (`on<Prop>Change`) to mirror component interactions. */
   syncCallbacks?: Record<string, ReadonlyArray<string>>;
-  onSnapshot?: (
-    target: string,
-    props: Record<string, unknown>,
-    isMount: boolean,
-  ) => void;
+  onSnapshot?: (target: string, props: PlaygroundProps, isMount: boolean) => void;
   onPropChange?: (
     target: string,
     propName: string,
-    value: unknown,
+    value: PlaygroundPropValue,
     isControlled: boolean,
   ) => void;
 };
@@ -70,13 +79,17 @@ const SHORT_MONTH_FMT = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+type PlaygroundComponent = ComponentType<PlaygroundProps>;
+
+function isPlainObject(value: PlaygroundPropValue): value is PlaygroundProps {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isReactComponentExport(
-  value: unknown,
-): value is ComponentType<Record<string, unknown>> {
+function isPlaygroundCallback(value: PlaygroundPropValue): value is PlaygroundCallback {
+  return typeof value === "function";
+}
+
+function isReactComponentExport(value: unknown): value is PlaygroundComponent {
   if (typeof value === "function") {
     return true;
   }
@@ -86,7 +99,10 @@ function isReactComponentExport(
   return false;
 }
 
-function resolveFormatter(propName: string, preset: string): unknown {
+function resolveFormatter(
+  propName: string,
+  preset: string,
+): PlaygroundFormatter | undefined {
   if (propName === "formatDate") {
     if (preset === "iso") {
       return (d: Date) => d.toISOString().slice(0, 10);
@@ -124,9 +140,9 @@ function resolveFormatter(propName: string, preset: string): unknown {
 }
 
 function applyPatch(
-  rawValue: unknown,
+  rawValue: PlaygroundPropValue,
   patch: PlaygroundPropPatch,
-): { apply: true; value: unknown } | { apply: false } {
+): { apply: true; value: PlaygroundPropValue } | { apply: false } {
   switch (patch.__pg) {
     case "value":
     case "json":
@@ -176,10 +192,10 @@ function callbackToPropName(cbName: string): string | null {
 }
 
 function applyOverrides(
-  rawProps: Record<string, unknown>,
+  rawProps: PlaygroundProps,
   ctx: PlaygroundRuntimeContext,
   name: string,
-): Record<string, unknown> {
+): PlaygroundProps {
   const star =
     ctx.primaryTarget === name || ctx.primaryTarget === "*"
       ? ctx.byTarget["*"]
@@ -188,16 +204,13 @@ function applyOverrides(
   if (!star && !own) {
     return rawProps;
   }
-  let merged: Record<string, unknown> | undefined;
+  let merged: PlaygroundProps | undefined;
   for (const map of [star, own]) {
     if (!map) {
       continue;
     }
     for (const [propName, patch] of Object.entries(map)) {
-      const resolved = applyPatch(
-        merged ? merged[propName] : rawProps[propName],
-        patch,
-      );
+      const resolved = applyPatch(merged ? merged[propName] : rawProps[propName], patch);
       if (resolved.apply) {
         merged ??= { ...rawProps };
         merged[propName] = resolved.value;
@@ -226,18 +239,34 @@ export function PlaygroundPropsProvider({
  * dynamically inspect its live props, sync interactive callbacks, and override
  * any prop from the inspector. Never alters raw source files under `registry/`.
  */
-export function __wrapPlayground(exported: unknown, slug: string, name: string): unknown {
+function isPlaygroundPropValue(value: unknown): value is PlaygroundPropValue {
+  return (
+    value === null ||
+    value === undefined ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "symbol" ||
+    typeof value === "function" ||
+    typeof value === "object"
+  );
+}
+
+export function __wrapPlayground(
+  exported: unknown,
+  slug: string,
+  name: string,
+): PlaygroundComponent | PlaygroundPropValue {
   if (!isReactComponentExport(exported)) {
-    return exported;
+    return isPlaygroundPropValue(exported) ? exported : undefined;
   }
   const Component = exported;
   const token = `${slug}:${name}`;
 
-  function PlaygroundWrapped(rawProps: Record<string, unknown>) {
+  function PlaygroundWrapped(rawProps: PlaygroundProps) {
     const ctx = useContext(PlaygroundPropsContext);
     const ancestors = useContext(PlaygroundAncestorsContext);
-    const prevRawRef = useRef<Record<string, unknown> | null>(null);
-    const latestRef = useRef({ rawProps, ctx });
+    const prevRawRef = useRef<PlaygroundProps | null>(null);
     const nextAncestors = useMemo(() => {
       const next = new Set(ancestors);
       next.add(token);
@@ -247,7 +276,6 @@ export function __wrapPlayground(exported: unknown, slug: string, name: string):
     const active = Boolean(ctx && ctx.slug === slug && !ancestors.has(token));
 
     useEffect(() => {
-      latestRef.current = { rawProps, ctx };
       if (!active || !ctx?.onSnapshot) {
         prevRawRef.current = null;
         return;
@@ -259,7 +287,7 @@ export function __wrapPlayground(exported: unknown, slug: string, name: string):
         return;
       }
       let hasChanges = false;
-      const changed: Record<string, unknown> = {};
+      const changed: PlaygroundProps = {};
       for (const key of Object.keys(rawProps)) {
         if (!Object.is(prev[key], rawProps[key])) {
           changed[key] = rawProps[key];
@@ -276,7 +304,7 @@ export function __wrapPlayground(exported: unknown, slug: string, name: string):
       if (hasChanges) {
         ctx.onSnapshot(name, changed, false);
       }
-    });
+    }, [active, ctx, rawProps]);
 
     const syncNames: Array<string> = [];
     if (active && ctx) {
@@ -303,29 +331,25 @@ export function __wrapPlayground(exported: unknown, slug: string, name: string):
     }
     const syncKey = syncNames.join(",");
 
-    const wrappers = useMemo(() => {
-      const out: Record<string, (...args: Array<unknown>) => unknown> = {};
-      if (!syncKey) {
-        return out;
+    const wrappers: Record<string, PlaygroundCallback> = {};
+    for (const cbName of syncNames) {
+      const propName = callbackToPropName(cbName);
+      if (!propName) {
+        continue;
       }
-      for (const cbName of syncKey.split(",")) {
-        const propName = callbackToPropName(cbName);
-        if (!propName) {
-          continue;
+      wrappers[cbName] = (
+        nextVal: PlaygroundPropValue,
+        ...rest: ReadonlyArray<PlaygroundPropValue>
+      ) => {
+        const controlled = rawProps[propName] !== undefined;
+        ctx?.onPropChange?.(name, propName, nextVal, controlled);
+        const rawHandler = rawProps[cbName];
+        if (rawHandler !== undefined && isPlaygroundCallback(rawHandler)) {
+          return rawHandler(nextVal, ...rest);
         }
-        out[cbName] = (nextVal: unknown, ...rest: Array<unknown>) => {
-          const { rawProps: curRaw, ctx: curCtx } = latestRef.current;
-          const controlled = curRaw[propName] !== undefined;
-          curCtx?.onPropChange?.(name, propName, nextVal, controlled);
-          const rawHandler = curRaw[cbName];
-          if (typeof rawHandler === "function") {
-            return Reflect.apply(rawHandler, undefined, [nextVal, ...rest]);
-          }
-          return undefined;
-        };
-      }
-      return out;
-    }, [syncKey]);
+        return undefined;
+      };
+    }
 
     if (!active || !ctx) {
       return createElement(Component, rawProps);

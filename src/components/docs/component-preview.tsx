@@ -24,7 +24,12 @@ import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
 import { useRouter } from "@/lib/navigation";
 import { fallbackSnippet, parseStoredSnap, playgroundDefaults } from "@/lib/playground";
-import type { Control, PlaygroundValues, SheetSnap } from "@/lib/playground";
+import type {
+  PlaygroundProps,
+  PlaygroundPropValue,
+  PlaygroundValues,
+  SheetSnap,
+} from "@/lib/playground";
 import {
   buildPlaygroundOverrides,
   buildUniversalUsage,
@@ -517,17 +522,23 @@ export function ComponentPreview({
   const { prev: prevEntry, next: nextEntry } = getNeighbors(slug);
   const [editedValues, setEditedValues] = useState<PlaygroundValues>({});
   const [snapshotValues, setSnapshotValues] = useState<PlaygroundValues>({});
-  const [snapshotRaw, setSnapshotRaw] = useState<Record<string, unknown>>({});
+  const [snapshotRaw, setSnapshotRaw] = useState<PlaygroundProps>({});
   const mountedTargetsRef = useRef<Set<string>>(new Set());
 
   const values = useMemo(
     () => ({ ...playgroundDefaults(controls), ...snapshotValues, ...editedValues }),
     [controls, snapshotValues, editedValues],
   );
+  // Only explicit edits drive the demo; live snapshots feed the inspector so a
+  // demo's own localized or derived props are not fed back as overrides.
+  const demoValues = useMemo(
+    () => ({ ...playgroundDefaults(controls), ...editedValues }),
+    [controls, editedValues],
+  );
   const touchedKeys = useMemo(() => new Set(Object.keys(editedValues)), [editedValues]);
 
   const onSnapshot = useCallback(
-    (target: string, rawProps: Record<string, unknown>, isMount: boolean) => {
+    (target: string, rawProps: PlaygroundProps, isMount: boolean) => {
       if (isMount) {
         if (mountedTargetsRef.current.has(target)) {
           return;
@@ -557,7 +568,7 @@ export function ComponentPreview({
       if (target === primaryTarget || primaryTarget === "*") {
         setSnapshotRaw((prev) => {
           let changed = false;
-          const next: Record<string, unknown> = { ...prev };
+          const next = { ...prev };
           for (const [k, v] of Object.entries(rawProps)) {
             if (typeof v !== "function" && !Object.is(prev[k], v)) {
               next[k] = v;
@@ -572,7 +583,7 @@ export function ComponentPreview({
   );
 
   const onPropChange = useCallback(
-    (target: string, propName: string, nextVal: unknown) => {
+    (target: string, propName: string, nextVal: PlaygroundPropValue) => {
       const updates: PlaygroundValues = {};
       for (const control of controls) {
         const binding = control.prop;
@@ -1001,7 +1012,7 @@ export function ComponentPreview({
     setEditedValues({});
     setSnapshotValues({});
     setSnapshotRaw({});
-    snappedTargetsRef.current.clear();
+    mountedTargetsRef.current.clear();
     variantRef.current = variants[0];
     setVariant(variants[0]);
     resetLanguage();
@@ -1253,7 +1264,7 @@ export function ComponentPreview({
                     language={language}
                     variant={variant}
                     entrance={entrance}
-                    playground={values}
+                    playground={demoValues}
                     overrides={runtimeOverrides}
                   />
                 </div>

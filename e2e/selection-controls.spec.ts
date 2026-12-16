@@ -172,8 +172,8 @@ test.describe("selection, disclosure and input primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "disclosure");
-    const search = page.getByRole("button", { name: /Web search/ });
-    const query = page.getByRole("button", { name: /Database query/ });
+    const search = demoArea(page).getByRole("button", { name: /Web search/ });
+    const query = demoArea(page).getByRole("button", { name: /Database query/ });
 
     await expect(search).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText(/Searched “onboarding/)).toBeVisible();

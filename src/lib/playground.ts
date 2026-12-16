@@ -38,7 +38,30 @@ export type PropBinding = {
   rawDefault?: string;
 };
 
-export type Control = {
+/** A live value passed through the playground runtime to or from a component. */
+export type PlaygroundPropValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | symbol
+  | Date
+  | ReadonlyArray<PlaygroundPropValue>
+  | PlaygroundProps
+  | PlaygroundCallback
+  | PlaygroundFormatter;
+
+export type PlaygroundProps = { [key: string]: PlaygroundPropValue };
+
+export type PlaygroundCallback = (
+  value: PlaygroundPropValue,
+  ...rest: ReadonlyArray<PlaygroundPropValue>
+) => PlaygroundPropValue;
+
+export type PlaygroundFormatter = ((date: Date) => string) | ((value: number) => string);
+
+type ControlBase = {
   key: string;
   label: string;
   /**
@@ -60,12 +83,35 @@ export type Control = {
   nullable?: boolean;
   /** Set on dynamically derived `docs.ts` controls so runtime overrides apply universally. */
   prop?: PropBinding;
-} & (
-  | { type: "select" | "segmented"; options: ReadonlyArray<string>; default: string }
-  | { type: "boolean"; default: boolean }
-  | { type: "text"; default: string; multiline?: boolean; placeholder?: string }
-  | { type: "number" | "range"; default: number; min: number; max: number; step?: number }
-);
+};
+
+export type Control =
+  | (ControlBase & {
+      type: "select" | "segmented";
+      options: ReadonlyArray<string>;
+      default: string;
+    })
+  | (ControlBase & { type: "boolean"; default: boolean })
+  | (ControlBase & {
+      type: "text";
+      default: string;
+      multiline?: boolean;
+      placeholder?: string;
+    })
+  | (ControlBase & {
+      type: "number";
+      default: number;
+      min: number;
+      max: number;
+      step?: number;
+    })
+  | (ControlBase & {
+      type: "range";
+      default: number;
+      min: number;
+      max: number;
+      step?: number;
+    });
 
 export type PlaygroundValues = Record<string, string | number | boolean>;
 

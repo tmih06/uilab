@@ -81,7 +81,6 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   // themselves on mount, which goes wrong while they are still being scaled.
   const [landed, setLanded] = useState(reducedMotion);
   const landedRef = useRef(landed);
-  landedRef.current = landed;
   const morph = useRef<ReturnType<typeof createMorph> | null>(null);
   const leaving = useRef(false);
   const finished = useRef(false);
@@ -91,9 +90,13 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   const sheet = useRef<HTMLDivElement | null>(null);
   const { theme, toggle, follow } = usePreviewTheme();
   const themeRef = useRef(theme);
-  themeRef.current = theme;
   const followRef = useRef(follow);
-  followRef.current = follow;
+
+  useEffect(() => {
+    landedRef.current = landed;
+    themeRef.current = theme;
+    followRef.current = follow;
+  }, [landed, theme, follow]);
 
   // Runs after DialogPopup has entered the top layer and locked scroll, and
   // before the first paint — avoiding top-layer teardown and scroll-lock shifts.

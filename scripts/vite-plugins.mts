@@ -213,7 +213,16 @@ export function sources(): Plugin {
   };
 }
 
-type AstRecord = Record<string, unknown>;
+type AstRecord = { readonly [key: string]: AstValue };
+
+type AstValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | ReadonlyArray<AstValue>
+  | AstRecord;
 
 const isAstRecord = (value: unknown): value is AstRecord =>
   typeof value === "object" && value !== null;
@@ -313,7 +322,11 @@ export function playgroundProps(): Plugin {
         }
         const stmtType = astString(stmt, "type");
         const end = astNumber(stmt, "end");
-        if (stmtType === "ExpressionStatement" && typeof stmt.directive === "string" && end !== undefined) {
+        if (
+          stmtType === "ExpressionStatement" &&
+          typeof stmt.directive === "string" &&
+          end !== undefined
+        ) {
           insertAt = end;
           continue;
         }
@@ -341,7 +354,10 @@ export function playgroundProps(): Plugin {
             if (name) {
               names.push(name);
             }
-          } else if (declType === "VariableDeclaration" && Array.isArray(decl.declarations)) {
+          } else if (
+            declType === "VariableDeclaration" &&
+            Array.isArray(decl.declarations)
+          ) {
             for (const d of decl.declarations) {
               if (isAstRecord(d)) {
                 collectBoundNames(d.id, names);
@@ -364,7 +380,9 @@ export function playgroundProps(): Plugin {
         }
 
         const specifiers = Array.isArray(stmt.specifiers) ? stmt.specifiers : [];
-        const source = isAstRecord(stmt.source) ? astString(stmt.source, "value") : undefined;
+        const source = isAstRecord(stmt.source)
+          ? astString(stmt.source, "value")
+          : undefined;
         if (specifiers.length === 0) {
           continue;
         }

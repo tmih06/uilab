@@ -1,6 +1,12 @@
 import type { ComponentDocs, PropDef } from "@/lib/docs/types";
 import { jsxAttribute } from "@/lib/playground";
-import type { Control, PlaygroundModule, PlaygroundValues } from "@/lib/playground";
+import type {
+  Control,
+  PlaygroundModule,
+  PlaygroundProps,
+  PlaygroundPropValue,
+  PlaygroundValues,
+} from "@/lib/playground";
 import type { PlaygroundPropPatch, PlaygroundRuntimeContext } from "./playground-runtime";
 
 /** Stored in `PlaygroundValues` when a nullable prop is explicitly set to `null`. */
@@ -24,16 +30,31 @@ const DATE_FORMATS = ["auto", "short", "iso", "numeric"] as const;
 const MONTH_FORMATS = ["auto", "narrow", "short", "numeric"] as const;
 const NUMBER_FORMATS = ["auto", "compact", "currency", "percent"] as const;
 
-const IGNORED_PROPS = new Set([
-  "classname",
-  "labels",
-  "plugins",
-  "ref",
-  "...rest",
-]);
+const IGNORED_PROPS = new Set(["classname", "labels", "plugins", "ref", "...rest"]);
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+function isPlaygroundPropValue(value: unknown): value is PlaygroundPropValue {
+  return (
+    value === null ||
+    value === undefined ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "symbol" ||
+    typeof value === "function" ||
+    typeof value === "object"
+  );
+}
+
+function isPlainRecord(value: PlaygroundPropValue): value is PlaygroundProps {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isDateValue(value: PlaygroundPropValue): value is Date {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.prototype.toString.call(value) === "[object Date]"
+  );
 }
 
 function stripQuotes(raw: string | undefined): string {
@@ -152,9 +173,7 @@ function expandPropDefs(props: ReadonlyArray<PropDef>): Array<PropDef> {
     const nameParts = prop.name.split(" / ").map((p) => p.trim());
     const typeParts = prop.type.split(" / ").map((p) => p.trim());
     if (nameParts.length > 1 && nameParts.length === typeParts.length) {
-      const prefix = nameParts[0].includes(".")
-        ? `${nameParts[0].split(".")[0]}.`
-        : "";
+      const prefix = nameParts[0].includes(".") ? `${nameParts[0].split(".")[0]}.` : "";
       const defaultParts = (prop.default ?? "").split(" / ").map((p) => p.trim());
       for (let i = 0; i < nameParts.length; i += 1) {
         const rawPart = nameParts[i];
@@ -315,7 +334,8 @@ function makeScalarControl(options: {
   }
 
   if (cleanType === "number") {
-    const parsed = rawDefault !== undefined ? Number(stripQuotes(rawDefault)) : NaN;
+    const parsed =
+      rawDefault !== undefined ? Number(stripQuotes(rawDefault)) : Number.NaN;
     const defaultNum = Number.isFinite(parsed) ? parsed : 0;
     const step = Number.isInteger(defaultNum) ? 1 : 0.1;
     return {
@@ -551,7 +571,7 @@ export function resolvePlaygroundControls(
 
 /** Converts a live prop value into a serializable `PlaygroundValues` entry. */
 export function encodePropValue(
-  raw: unknown,
+  raw: PlaygroundPropValue,
   control: Control,
 ): string | number | boolean | undefined {
   const binding = control.prop;
@@ -571,14 +591,12 @@ export function encodePropValue(
     case "number":
       return typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
     case "string":
-      return typeof raw === "string" || typeof raw === "number"
-        ? String(raw)
-        : undefined;
+      return typeof raw === "string" || typeof raw === "number" ? String(raw) : undefined;
     case "date":
       if (typeof raw === "string") {
         return raw;
       }
-      if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+      if (isDateValue(raw) && !Number.isNaN(raw.getTime())) {
         return raw.toISOString().slice(0, 10);
       }
       return undefined;
@@ -631,7 +649,7 @@ export function collectSyncCallbacks(
 /** Extracts serializable prop values from a live component mount or update. */
 export function extractSnapshotValues(
   target: string,
-  rawProps: Record<string, unknown>,
+  rawProps: PlaygroundProps,
   controls: ReadonlyArray<Control>,
   primaryTarget: string,
   isMount = true,
@@ -686,7 +704,7 @@ export function buildPlaygroundOverrides(
   touched: ReadonlySet<string>,
 ): PlaygroundRuntimeContext | undefined {
   const byTarget: Record<string, Record<string, PlaygroundPropPatch>> = {};
-  const objectPatches: Record<string, Record<string, Record<string, unknown>>> = {};
+  const objectPatches: Record<string, Record<string, PlaygroundProps>> = {};
 
   for (const control of controls) {
     const binding = control.prop;
@@ -707,7 +725,9 @@ export function buildPlaygroundOverrides(
     if (typeof rawVal === "string" && rawVal.startsWith(JSON_PREFIX)) {
       try {
         const parsed: unknown = JSON.parse(rawVal.slice(JSON_PREFIX.length));
-        targetBucket[binding.name] = { __pg: "json", value: parsed };
+        if (isPlaygroundPropValue(parsed)) {
+          targetBucket[binding.name] = { __pg: "json", value: parsed };
+        }
       } catch {
         // Keep previous live data while JSON draft is incomplete.
       }
@@ -794,17 +814,19 @@ export function buildPlaygroundOverrides(
   };
 }
 
+export type PlaygroundUsage = { code: string; hasEdits: boolean };
+
 /** Builds a clean live JSX snippet for dynamically edited component props. */
 export function buildUniversalUsage(
   docs: ComponentDocs | undefined,
   controls: ReadonlyArray<Control>,
   values: PlaygroundValues,
   touched: ReadonlySet<string>,
-): { code: string; hasEdits: boolean } {
+): PlaygroundUsage {
   const primary = primaryTargetForDocs(docs);
   const tag = primary === "*" ? "Component" : primary;
   const attrs: Array<string> = [];
-  const objAttrs: Record<string, Record<string, unknown>> = {};
+  const objAttrs: Record<string, PlaygroundProps> = {};
 
   for (const control of controls) {
     const binding = control.prop;
