@@ -117,6 +117,10 @@ Every component can play itself, so a card shows it working without a click.
 
 `vp check` and `bun run test` pass, and the preview has been looked at in light and dark, at 360px and desktop width, and by keyboard, and its walkthrough has been played. `bun run test:e2e` covers desktop and mobile Chrome for behaviour changes.
 
+### Self-improvement
+
+When a fix addresses a mistake that could recur, finish with the cheapest guard that would have caught it: a mechanically recognizable pattern becomes a rule in `scripts/uilab-oxlint-plugin.mjs`, an observable contract becomes a unit or e2e test, and a judgment or browser constraint becomes a rule in this file. Write the durable invariant, not a narrative of the incident.
+
 ## Motion
 
 Motion explains a change. Every animation has a meaning, a start point, a path and an end point; name all four, or leave the change instant.
