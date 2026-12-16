@@ -5,6 +5,9 @@ import {
   expectCleanBrowser,
   gotoPage,
   mockExternalServices,
+  openPlaygroundEnvironment,
+  showRightToLeft,
+  switchVariant,
   watchBrowser,
 } from "./helpers";
 
@@ -130,9 +133,8 @@ test.describe("motion", () => {
     await expect(shell(page)).toBeVisible();
     expect(await motionSignals(page)).toEqual({ prefers: false, marked: null });
 
-    // Motion lives on the panel's Preview tab now.
     const panel = page.getByTestId("playground-controls");
-    await panel.getByRole("tab", { name: "Preview", exact: true }).click();
+    await openPlaygroundEnvironment(page);
     await panel.getByRole("radio", { name: "Reduced" }).click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
     // The panel's Theme group also has a "System"; Motion is the grouping that matters here.
@@ -148,7 +150,7 @@ test.describe("motion", () => {
     await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
     await expect(shell(page)).toBeVisible();
     const panel = page.getByTestId("playground-controls");
-    await panel.getByRole("tab", { name: "Preview", exact: true }).click();
+    await openPlaygroundEnvironment(page);
     await panel.getByRole("radio", { name: "Reduced" }).click();
     expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
     await page
@@ -159,47 +161,43 @@ test.describe("motion", () => {
     await expect.poll(async () => (await motionSignals(page)).prefers).toBe(false);
   });
 
-  test("one frame clones itself into three, and they close up again", async ({
-    page,
-  }) => {
+  test("a variant swap crossfades the same frame without clones", async ({ page }) => {
     await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
     await expect(shell(page)).toBeVisible();
     await page.waitForTimeout(700);
-    const original = await shell(page).boundingBox();
     await pauseAnimations(page);
-    const copies = page.locator("[data-morph-layer] > [data-shell]");
-    const tops = () =>
-      copies.evaluateAll((all) =>
-        all.map((copy) => Math.round(copy.getBoundingClientRect().top)),
-      );
     const panel = page.getByTestId("playground-controls");
+    const stageAnimations = () =>
+      demoArea(page).evaluate(
+        (stage) =>
+          stage.getAnimations().filter((animation) => animation.playState !== "finished")
+            .length,
+      );
 
-    await panel.getByRole("radio", { name: "Headers" }).click();
-    // Three new frames and the one they come from, all starting where it was.
-    await expect(copies).toHaveCount(4);
-    for (const top of await tops()) {
-      expect(Math.abs(top - (original?.y ?? 0))).toBeLessThan(15);
-    }
-    // They part: some go up, some go down.
-    await advanceAnimations(page, 210);
-    expect(Math.max(...(await tops())) - Math.min(...(await tops()))).toBeGreaterThan(
-      100,
-    );
-    await finishAnimations(page);
-    await expect(copies).toHaveCount(0);
+    await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
+    await switchVariant(page, "Headers");
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(3);
-    await expect(shell(page)).toBeVisible();
+    await expect(page.locator("[data-morph-layer]")).toHaveCount(0);
+    expect(await stageAnimations()).toBe(1);
 
-    // Back again, three close up into one.
-    await panel.getByRole("radio", { name: "Layers" }).click();
-    await expect(copies).toHaveCount(4);
+    await advanceAnimations(page, 80);
+    const midway = await demoArea(page).evaluate((stage) =>
+      Number(getComputedStyle(stage).opacity),
+    );
+    expect(midway).toBeGreaterThan(0);
+    expect(midway).toBeLessThan(1);
     await finishAnimations(page);
-    await expect(copies).toHaveCount(0);
-    await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
+    await expect
+      .poll(() =>
+        demoArea(page).evaluate((stage) => Number(getComputedStyle(stage).opacity)),
+      )
+      .toBe(1);
 
-    // The keyboard changes it at once.
-    await panel.getByRole("radio", { name: "Headers" }).press("ArrowLeft");
+    // Keyboard-initiated swaps are instant rather than replaying the fade.
+    await panel.getByRole("radio", { name: "Headers" }).focus();
+    await page.keyboard.press("ArrowLeft");
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
+    expect(await stageAnimations()).toBe(0);
     await expect(page.locator("[data-morph-layer]")).toHaveCount(0);
   });
 
@@ -218,11 +216,11 @@ test.describe("motion", () => {
       );
     const panel = page.getByTestId("playground-controls");
 
-    await panel.getByRole("radio", { name: "Sparklines" }).click();
+    await switchVariant(page, "Sparklines");
     await expect(demoArea(page)).toHaveAttribute("data-entrance", "off");
     await expect.poll(faintest).toBe(1);
     // Reset all replays it.
-    await panel.getByRole("button", { name: "Reset all" }).click();
+    await panel.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(demoArea(page)).not.toHaveAttribute("data-entrance", "off");
   });
 
@@ -308,8 +306,7 @@ test("the language switch translates the demo and turns it right to left", async
   const watch = watchBrowser(page);
   await gotoPage(page, "/components/stat-grid", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("fps")).toHaveText(/^\d+ fps$/);
-  const radio = page.getByRole("radio", { name: "العربية" });
-  await radio.click();
+  await showRightToLeft(page);
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
   await expect(demoArea(page).getByText("أكتوبر في لمحة")).toBeVisible();
   await page.getByRole("radio", { name: "English" }).click();

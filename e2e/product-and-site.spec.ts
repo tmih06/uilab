@@ -23,21 +23,21 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     const watch = watchBrowser(page);
     await gotoComponent(page, "toast");
 
-    await page.getByRole("button", { name: "Success" }).click();
+    await demoArea(page).getByRole("button", { name: "Success" }).click();
     await expect(
       page.locator(".tst-title", { hasText: "Link copied" }).first(),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Promise" }).click();
+    await demoArea(page).getByRole("button", { name: "Promise" }).click();
     await expect(page.locator(".tst-title", { hasText: "Saving…" })).toBeVisible();
     await expect(page.locator(".tst-title", { hasText: "Saved" })).toBeVisible({
       timeout: 3000,
     });
 
-    await page.getByRole("button", { name: "With action" }).click();
+    await demoArea(page).getByRole("button", { name: "With action" }).click();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(page.locator(".tst-title", { hasText: "Restored" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Error" }).click();
+    await demoArea(page).getByRole("button", { name: "Error" }).click();
     await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
     const before = await page.locator(".tst").count();
     expect(before).toBeGreaterThan(0);
@@ -52,17 +52,17 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     await gotoComponent(page, "toast");
     await switchVariant(page, "Behavior");
 
-    await page.getByRole("button", { name: "Held error" }).click();
-    await page.getByRole("button", { name: "Quick after held" }).click();
+    await demoArea(page).getByRole("button", { name: "Held error" }).click();
+    await demoArea(page).getByRole("button", { name: "Quick after held" }).click();
     await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
     await expect(page.locator(".tst-title", { hasText: "Link copied" })).toBeVisible();
     expect(await page.locator(".tst").count()).toBe(2);
 
-    await page.getByRole("button", { name: "Dismiss all" }).click();
+    await demoArea(page).getByRole("button", { name: "Dismiss all" }).click();
     await expect(page.locator(".tst")).toHaveCount(0);
-    await page.getByRole("radio", { name: "queue", exact: true }).click();
-    await page.getByRole("button", { name: "Held error" }).click();
-    await page.getByRole("button", { name: "Quick after held" }).click();
+    await demoArea(page).getByRole("radio", { name: "queue", exact: true }).click();
+    await demoArea(page).getByRole("button", { name: "Held error" }).click();
+    await demoArea(page).getByRole("button", { name: "Quick after held" }).click();
     await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
     await expect(page.locator(".tst-title", { hasText: "Link copied" })).toHaveCount(0);
 
@@ -83,19 +83,19 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     const output = page.locator(".uilab-toast-playground pre");
     await expect(output).toContainText("position: 'top-center'");
     await expect(output).toContainText("held: 'replace'");
-    await page.getByRole("button", { name: "Next toast" }).click();
+    await demoArea(page).getByRole("button", { name: "Next toast" }).click();
     await expect(page.locator(".tst-title", { hasText: "Changes saved" })).toBeVisible();
 
-    await page.getByRole("radio", { name: "Filled" }).click();
-    await page.getByRole("radio", { name: "Heart" }).click();
-    await page.getByRole("radio", { name: "Bouncy" }).click();
-    await page.getByRole("button", { name: "Brand" }).click();
+    await demoArea(page).getByRole("radio", { name: "Filled" }).click();
+    await demoArea(page).getByRole("radio", { name: "Heart" }).click();
+    await demoArea(page).getByRole("radio", { name: "Bouncy" }).click();
+    await demoArea(page).getByRole("button", { name: "Brand" }).click();
     await expect(output).toContainText("--tst-bg: #1e3a8a");
     await expect(output).toContainText("--tst-radius: 8px");
     await expect(output).toContainText("icons: { success:");
     await expect(output).toContainText("springs:");
 
-    await page.getByRole("button", { name: "Next toast" }).click();
+    await demoArea(page).getByRole("button", { name: "Next toast" }).click();
     await expect(page.locator(".tst-title", { hasText: "Payment failed" })).toBeVisible();
     await expect(page.locator('.tst[data-type="error"]')).toBeVisible();
     expectCleanBrowser(watch);
@@ -108,14 +108,14 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     await gotoComponent(page, "toast");
     await switchVariant(page, "Actions");
 
-    await page.getByRole("button", { name: "Two buttons" }).click();
+    await demoArea(page).getByRole("button", { name: "Two buttons" }).click();
     await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
     await page.getByRole("button", { name: "Later" }).click();
     await expect(
       page.locator(".tst-title", { hasText: "Remind me later" }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Async retry" }).click();
+    await demoArea(page).getByRole("button", { name: "Async retry" }).click();
     await page.getByRole("button", { name: "Retry", exact: true }).click();
     await expect(
       page.locator(".tst-title", { hasText: "Couldn't reach linear" }),
@@ -138,7 +138,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     await gotoComponent(page, "toast");
     await switchVariant(page, "Progress");
 
-    await page.getByRole("button", { name: "Manual progress" }).click();
+    await demoArea(page).getByRole("button", { name: "Manual progress" }).click();
     await expect(
       page.locator(".tst-title", { hasText: "Uploading photo…" }),
     ).toBeVisible();
@@ -148,7 +148,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     });
     await expect(page.locator(".tst-progress")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Promise error" }).click();
+    await demoArea(page).getByRole("button", { name: "Promise error" }).click();
     await expect(
       page.locator(".tst-title", { hasText: "Could not save: offline" }),
     ).toBeVisible({ timeout: 3000 });
@@ -159,7 +159,7 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     const watch = watchBrowser(page);
     await gotoComponent(page, "toast");
 
-    await page.getByRole("button", { name: "Success" }).click();
+    await demoArea(page).getByRole("button", { name: "Success" }).click();
     const copied = page.locator(".tst", { hasText: "Link copied" });
     await expect(copied).toBeVisible();
     await copied.hover();

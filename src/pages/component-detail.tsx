@@ -36,7 +36,7 @@ function LiveUsageCode({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-testid="live-usage" className="flex flex-col gap-4">
       {live.hasCustomUsage ? (
         <RegistryCodeBlock
           data={{ code: live.usage, language: "tsx", filename: "Live from canvas" }}
