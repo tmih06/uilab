@@ -549,12 +549,92 @@ export function resolvePlaygroundControls(
   return [...customControls, ...extra];
 }
 
-/** Extracts serializable initial prop values from a live component mount. */
+/** Converts a live prop value into a serializable `PlaygroundValues` entry. */
+export function encodePropValue(
+  raw: unknown,
+  control: Control,
+): string | number | boolean | undefined {
+  const binding = control.prop;
+  if (!binding || raw === undefined) {
+    return undefined;
+  }
+  if (raw === null && control.nullable) {
+    return NULL_SENTINEL;
+  }
+  switch (binding.kind) {
+    case "boolean":
+      return typeof raw === "boolean" ? raw : undefined;
+    case "boolean-mixed":
+      return raw === "mixed" || typeof raw === "boolean" ? String(raw) : undefined;
+    case "enum":
+      return typeof raw === "string" ? raw : undefined;
+    case "number":
+      return typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
+    case "string":
+      return typeof raw === "string" || typeof raw === "number"
+        ? String(raw)
+        : undefined;
+    case "date":
+      if (typeof raw === "string") {
+        return raw;
+      }
+      if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+        return raw.toISOString().slice(0, 10);
+      }
+      return undefined;
+    case "locale":
+      return typeof raw === "string" ? raw : undefined;
+    case "data-preset":
+      if (raw === null && binding.nullable) {
+        return "null";
+      }
+      return undefined;
+    case "format":
+    case "json":
+      return undefined;
+  }
+}
+
+/** Collects `on<Prop>Change` callback names declared in `docs.props` per target. */
+export function collectSyncCallbacks(
+  docs: ComponentDocs | undefined,
+): Record<string, ReadonlyArray<string>> | undefined {
+  if (!docs) {
+    return undefined;
+  }
+  const byTarget = new Map<string, Set<string>>();
+  for (const prop of expandPropDefs(docs.props)) {
+    const rawName = prop.name.trim();
+    const dot = rawName.indexOf(".");
+    const target = dot > 0 ? rawName.slice(0, dot).trim() : "*";
+    const propName = dot > 0 ? rawName.slice(dot + 1).trim() : rawName;
+    if (!/^on[A-Z][A-Za-z0-9]*Change$/.test(propName)) {
+      continue;
+    }
+    let set = byTarget.get(target);
+    if (!set) {
+      set = new Set();
+      byTarget.set(target, set);
+    }
+    set.add(propName);
+  }
+  if (byTarget.size === 0) {
+    return undefined;
+  }
+  const out: Record<string, ReadonlyArray<string>> = {};
+  for (const [target, set] of byTarget) {
+    out[target] = [...set];
+  }
+  return out;
+}
+
+/** Extracts serializable prop values from a live component mount or update. */
 export function extractSnapshotValues(
   target: string,
   rawProps: Record<string, unknown>,
   controls: ReadonlyArray<Control>,
   primaryTarget: string,
+  isMount = true,
 ): Partial<PlaygroundValues> {
   const patch: Partial<PlaygroundValues> = {};
   for (const control of controls) {
@@ -568,7 +648,11 @@ export function extractSnapshotValues(
     if (!matchesTarget) {
       continue;
     }
-    const raw = rawProps[binding.name];
+    let raw = rawProps[binding.name];
+    if (raw === undefined && isMount && !binding.subKey && binding.name.length > 0) {
+      const defaultKey = `default${binding.name[0].toUpperCase()}${binding.name.slice(1)}`;
+      raw = rawProps[defaultKey];
+    }
     if (raw === undefined) {
       continue;
     }
@@ -585,52 +669,9 @@ export function extractSnapshotValues(
       }
       continue;
     }
-    if (raw === null && control.nullable) {
-      patch[control.key] = NULL_SENTINEL;
-      continue;
-    }
-    switch (binding.kind) {
-      case "boolean":
-        if (typeof raw === "boolean") {
-          patch[control.key] = raw;
-        }
-        break;
-      case "boolean-mixed":
-        if (raw === "mixed" || typeof raw === "boolean") {
-          patch[control.key] = String(raw);
-        }
-        break;
-      case "enum":
-        if (typeof raw === "string") {
-          patch[control.key] = raw;
-        }
-        break;
-      case "number":
-        if (typeof raw === "number" && Number.isFinite(raw)) {
-          patch[control.key] = raw;
-        }
-        break;
-      case "string":
-        if (typeof raw === "string" || typeof raw === "number") {
-          patch[control.key] = String(raw);
-        }
-        break;
-      case "date":
-        if (typeof raw === "string") {
-          patch[control.key] = raw;
-        } else if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
-          patch[control.key] = raw.toISOString().slice(0, 10);
-        }
-        break;
-      case "locale":
-        if (typeof raw === "string") {
-          patch[control.key] = raw;
-        }
-        break;
-      case "data-preset":
-      case "format":
-      case "json":
-        break;
+    const encoded = encodePropValue(raw, control);
+    if (encoded !== undefined && !(isMount && binding.kind === "data-preset")) {
+      patch[control.key] = encoded;
     }
   }
   return patch;
@@ -745,7 +786,12 @@ export function buildPlaygroundOverrides(
   }
 
   const primaryTarget = primaryTargetForDocs(docs);
-  return { slug, primaryTarget, byTarget };
+  return {
+    slug,
+    primaryTarget,
+    byTarget,
+    syncCallbacks: collectSyncCallbacks(docs),
+  };
 }
 
 /** Builds a clean live JSX snippet for dynamically edited component props. */

@@ -103,7 +103,7 @@ export function ComponentDetailPage({ slug }: { slug: string }) {
     <>
       <JsonLd data={structured} />
       <section id="playground" aria-label="Playground" className="scroll-mt-24">
-        <ComponentPreview slug={slug} variants={entry.variants} docs={docs} />
+        <ComponentPreview key={slug} slug={slug} variants={entry.variants} docs={docs} />
       </section>
 
       <div

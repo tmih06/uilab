@@ -15,7 +15,19 @@ export type PlaygroundRuntimeContext = {
   slug: string;
   primaryTarget: string;
   byTarget: Record<string, Record<string, PlaygroundPropPatch>>;
-  onSnapshot?: (target: string, props: Record<string, unknown>) => void;
+  /** Callback prop names per target (`on<Prop>Change`) to mirror component interactions. */
+  syncCallbacks?: Record<string, ReadonlyArray<string>>;
+  onSnapshot?: (
+    target: string,
+    props: Record<string, unknown>,
+    isMount: boolean,
+  ) => void;
+  onPropChange?: (
+    target: string,
+    propName: string,
+    value: unknown,
+    isControlled: boolean,
+  ) => void;
 };
 
 const PlaygroundPropsContext = createContext<PlaygroundRuntimeContext | null>(null);
@@ -152,6 +164,17 @@ function applyPatch(
   }
 }
 
+const CHANGE_CALLBACK_RE = /^on([A-Z][A-Za-z0-9]*)Change$/;
+
+function callbackToPropName(cbName: string): string | null {
+  const match = CHANGE_CALLBACK_RE.exec(cbName);
+  if (!match) {
+    return null;
+  }
+  const stem = match[1];
+  return stem[0].toLowerCase() + stem.slice(1);
+}
+
 function applyOverrides(
   rawProps: Record<string, unknown>,
   ctx: PlaygroundRuntimeContext,
@@ -200,8 +223,8 @@ export function PlaygroundPropsProvider({
 
 /**
  * Wraps a registry component export in the site runtime so the playground can
- * dynamically inspect its initial props and override any prop from the inspector.
- * Never alters raw source files under `registry/`.
+ * dynamically inspect its live props, sync interactive callbacks, and override
+ * any prop from the inspector. Never alters raw source files under `registry/`.
  */
 export function __wrapPlayground(exported: unknown, slug: string, name: string): unknown {
   if (!isReactComponentExport(exported)) {
@@ -213,30 +236,116 @@ export function __wrapPlayground(exported: unknown, slug: string, name: string):
   function PlaygroundWrapped(rawProps: Record<string, unknown>) {
     const ctx = useContext(PlaygroundPropsContext);
     const ancestors = useContext(PlaygroundAncestorsContext);
-    const reportedRef = useRef(false);
+    const prevRawRef = useRef<Record<string, unknown> | null>(null);
+    const latestRef = useRef({ rawProps, ctx });
     const nextAncestors = useMemo(() => {
       const next = new Set(ancestors);
       next.add(token);
       return next;
     }, [ancestors]);
 
+    const active = Boolean(ctx && ctx.slug === slug && !ancestors.has(token));
+
     useEffect(() => {
-      if (!ctx || ctx.slug !== slug || !ctx.onSnapshot || reportedRef.current) {
+      latestRef.current = { rawProps, ctx };
+      if (!active || !ctx?.onSnapshot) {
+        prevRawRef.current = null;
         return;
       }
-      reportedRef.current = true;
-      ctx.onSnapshot(name, rawProps);
+      const prev = prevRawRef.current;
+      if (prev === null) {
+        prevRawRef.current = { ...rawProps };
+        ctx.onSnapshot(name, rawProps, true);
+        return;
+      }
+      let hasChanges = false;
+      const changed: Record<string, unknown> = {};
+      for (const key of Object.keys(rawProps)) {
+        if (!Object.is(prev[key], rawProps[key])) {
+          changed[key] = rawProps[key];
+          hasChanges = true;
+        }
+      }
+      for (const key of Object.keys(prev)) {
+        if (!(key in rawProps) && prev[key] !== undefined) {
+          changed[key] = undefined;
+          hasChanges = true;
+        }
+      }
+      prevRawRef.current = { ...rawProps };
+      if (hasChanges) {
+        ctx.onSnapshot(name, changed, false);
+      }
     });
 
-    if (!ctx || ctx.slug !== slug || ancestors.has(token)) {
+    const syncNames: Array<string> = [];
+    if (active && ctx) {
+      const seen = new Set<string>();
+      for (const key of Object.keys(rawProps)) {
+        if (CHANGE_CALLBACK_RE.test(key) && typeof rawProps[key] === "function") {
+          seen.add(key);
+        }
+      }
+      if (ctx.syncCallbacks) {
+        if (ctx.primaryTarget === name || ctx.primaryTarget === "*") {
+          for (const cb of ctx.syncCallbacks["*"] ?? []) {
+            seen.add(cb);
+          }
+        }
+        for (const cb of ctx.syncCallbacks[name] ?? []) {
+          seen.add(cb);
+        }
+      }
+      for (const cb of seen) {
+        syncNames.push(cb);
+      }
+      syncNames.sort();
+    }
+    const syncKey = syncNames.join(",");
+
+    const wrappers = useMemo(() => {
+      const out: Record<string, (...args: Array<unknown>) => unknown> = {};
+      if (!syncKey) {
+        return out;
+      }
+      for (const cbName of syncKey.split(",")) {
+        const propName = callbackToPropName(cbName);
+        if (!propName) {
+          continue;
+        }
+        out[cbName] = (nextVal: unknown, ...rest: Array<unknown>) => {
+          const { rawProps: curRaw, ctx: curCtx } = latestRef.current;
+          const controlled = curRaw[propName] !== undefined;
+          curCtx?.onPropChange?.(name, propName, nextVal, controlled);
+          const rawHandler = curRaw[cbName];
+          if (typeof rawHandler === "function") {
+            return Reflect.apply(rawHandler, undefined, [nextVal, ...rest]);
+          }
+          return undefined;
+        };
+      }
+      return out;
+    }, [syncKey]);
+
+    if (!active || !ctx) {
       return createElement(Component, rawProps);
     }
 
-    const mergedProps = applyOverrides(rawProps, ctx, name);
+    const overriddenProps = applyOverrides(rawProps, ctx, name);
+    if (!syncKey) {
+      return createElement(
+        PlaygroundAncestorsContext.Provider,
+        { value: nextAncestors },
+        createElement(Component, overriddenProps),
+      );
+    }
+
+    const finalProps = { ...overriddenProps, ...wrappers };
+
     return createElement(
       PlaygroundAncestorsContext.Provider,
       { value: nextAncestors },
-      createElement(Component, mergedProps),
+      createElement(Component, finalProps),
     );
   }
 

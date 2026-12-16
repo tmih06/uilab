@@ -12,6 +12,8 @@ import {
   NULL_SENTINEL,
   buildPlaygroundOverrides,
   buildUniversalUsage,
+  collectSyncCallbacks,
+  encodePropValue,
   extractSnapshotValues,
   primaryTargetForDocs,
   resolvePlaygroundControls,
@@ -120,5 +122,44 @@ describe("dynamic playground schema", () => {
     expect(usage.code).toContain("details={false}");
     expect(usage.code).toContain("selectedId={null}");
     expect(usage.code).toContain("contracts={[]}");
+  });
+
+  test("collects sync callbacks and seeds default props for voice-session", () => {
+    const docs = componentDocs["voice-session"];
+    const controls = resolvePlaygroundControls(docs, undefined);
+    const primary = primaryTargetForDocs(docs);
+    expect(primary).toBe("VoiceSession");
+
+    expect(collectSyncCallbacks(docs)?.["*"]).toEqual(
+      expect.arrayContaining(["onMutedChange", "onHeldChange", "onVoiceChange"]),
+    );
+
+    const mountSnap = extractSnapshotValues(
+      "VoiceSession",
+      { muted: false, held: false, defaultVoice: "ember", activity: "listening" },
+      controls,
+      primary,
+      true,
+    );
+    expect(mountSnap).toMatchObject({
+      muted: false,
+      held: false,
+      voice: "ember",
+      defaultVoice: "ember",
+      activity: "listening",
+    });
+
+    const liveSnap = extractSnapshotValues(
+      "VoiceSession",
+      { muted: true },
+      controls,
+      primary,
+      false,
+    );
+    expect(liveSnap).toEqual({ muted: true });
+
+    const mutedControl = controls.find((c) => c.key === "muted");
+    expect(mutedControl).toBeDefined();
+    expect(encodePropValue(true, mutedControl!)).toBe(true);
   });
 });
