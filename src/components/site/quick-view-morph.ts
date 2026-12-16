@@ -1,19 +1,22 @@
 /**
- * The card-to-preview morph. The surface and the thumbnail grow from the card's
- * shape, the card's text block slides along unchanged, and the controls fade in.
- * Only transforms, clipping and colour move, so nothing reflows. The live demo
- * is not there yet: a copy of the thumbnail travels, and hands over on arrival.
+ * The card-to-preview morph. Pure GPU compositor transforms and opacity only
+ * (zero clip-path animations, zero layout thrash): flat surface/media layers
+ * reshape from the card's exact bounds to the preview's, the thumbnail clone
+ * glides on a single flat transform, the info block slides over cleanly, and
+ * the controls fade in. The live demo mounts once the panel lands and takes
+ * over seamlessly behind the snapshot.
  *
  * Parts are matched by `data-flight` on the card and on the panel.
  */
 
-import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
+import { contentSize, fitStageScale, THUMBNAIL_STAGE } from "./thumbnail-fit";
 
-const EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
-const OPEN_MS = 440;
-/** Long enough for the component to morph back to its default on the way. */
-export const CLOSE_MS = 480;
-const HAND_OVER_MS = 180;
+// Smooth zero-velocity launch with a calm settle — no flick, snap or jitter.
+const EASE = "cubic-bezier(0.38, 0, 0.18, 1)";
+const OPEN_MS = 400;
+/** Slightly faster exit than entrance, with room for theme blends. */
+export const CLOSE_MS = 380;
+const HAND_OVER_MS = 150;
 
 type Track = {
   element: HTMLElement;
@@ -28,162 +31,217 @@ const part = (root: HTMLElement, name: string) =>
 
 const shift = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
-/** Where `element` sits inside `container`. */
-function offsetIn(element: Element, container: Element) {
-  const a = element.getBoundingClientRect();
-  const b = container.getBoundingClientRect();
-  return { x: a.left - b.left, y: a.top - b.top, width: a.width, height: a.height };
+function createBgLayer(radius: string, background: string) {
+  const el = document.createElement("div");
+  el.setAttribute("aria-hidden", "true");
+  Object.assign(el.style, {
+    position: "absolute",
+    inset: "0",
+    borderRadius: radius,
+    background,
+    pointerEvents: "none",
+    zIndex: "0",
+    transformOrigin: "0 0",
+    willChange: "transform",
+  });
+  return el;
 }
 
-/** Moves and clips a box so that it begins as the shape of another. */
-function reshape(
-  from: { width: number; height: number },
-  to: { width: number; height: number },
-  move: { x: number; y: number },
-  radius: number,
+/** Reads cached thumbnail fit metrics in O(1), falling back to measurement if absent. */
+function readThumbnailMetrics(
+  thumbnail: HTMLElement,
+  demoSize?: { width: number; height: number },
 ) {
+  const scale = Number(thumbnail.dataset.scale);
+  const cx = Number(thumbnail.dataset.cx);
+  const cy = Number(thumbnail.dataset.cy);
+  const w = Number(thumbnail.dataset.w);
+  const h = Number(thumbnail.dataset.h);
+  if (
+    scale > 0 &&
+    Number.isFinite(cx) &&
+    Number.isFinite(cy) &&
+    w > 0 &&
+    h > 0
+  ) {
+    return { scale, cx, cy, w, h };
+  }
+  const size = contentSize(thumbnail);
+  const fallbackScale =
+    (thumbnail.offsetWidth > 0
+      ? thumbnail.getBoundingClientRect().width / thumbnail.offsetWidth
+      : thumbnail.getBoundingClientRect().width / THUMBNAIL_STAGE) || 1;
   return {
-    from: {
-      transform: shift(move.x, move.y),
-      clipPath: `inset(0px ${to.width - from.width}px ${to.height - from.height}px 0px round ${radius}px)`,
-    },
-    to: {
-      transform: shift(0, 0),
-      clipPath: `inset(0px 0px 0px 0px round ${radius}px)`,
-    },
+    scale: fallbackScale,
+    cx: size.x + size.width / 2,
+    cy: size.y + size.height / 2,
+    w: demoSize && demoSize.width > 0 ? demoSize.width : size.width,
+    h: demoSize && demoSize.height > 0 ? demoSize.height : size.height,
   };
 }
 
-/** A copy of the card's thumbnail, centred on a point inside the preview. */
-function copyThumbnail(thumbnail: Element, layer: HTMLElement, x: number, y: number) {
-  const holder = document.createElement("div");
-  holder.dataset.entrance = "off";
-  Object.assign(holder.style, { position: "absolute", left: `${x}px`, top: `${y}px` });
-  holder.append(thumbnail.cloneNode(true));
-  layer.replaceChildren(holder);
-  return holder;
-}
-
-/** Everything that moves between `card` and `panel`. */
-function buildTracks(card: HTMLElement, panel: HTMLElement) {
-  const tracks: Array<Track> = [];
+/** Everything that moves between `card` and `panel` (all reads batched before writes). */
+function buildTracks(
+  card: HTMLElement,
+  panel: HTMLElement,
+  demoSize?: { width: number; height: number },
+) {
+  // --- Reads ---
   const cardRect = card.getBoundingClientRect();
   const panelRect = panel.getBoundingClientRect();
-  const surface = reshape(
-    cardRect,
-    panelRect,
-    { x: cardRect.left - panelRect.left, y: cardRect.top - panelRect.top },
-    22,
-  );
+
+  const infoSource = part(card, "info");
+  const infoTarget = part(panel, "info");
+  const infoFrom = infoSource?.getBoundingClientRect();
+  const infoTo = infoTarget?.getBoundingClientRect();
+
+  const mediaSource = part(card, "media");
+  const mediaTarget = part(panel, "media");
+  const mediaFrom = mediaSource?.getBoundingClientRect();
+  const mediaTo = mediaTarget?.getBoundingClientRect();
+
+  const thumbnail = mediaSource?.querySelector<HTMLElement>(":scope > div > div");
+  const layer = part(panel, "media-copy");
+  const frame = part(panel, "frame");
+  const roomRect = frame?.getBoundingClientRect();
+  const metrics =
+    thumbnail && layer && frame && roomRect && mediaFrom && mediaTo
+      ? readThumbnailMetrics(thumbnail, demoSize)
+      : undefined;
+
+  const chrome = [...panel.querySelectorAll<HTMLElement>('[data-flight="chrome"]')];
+  const chromeLate = [
+    ...panel.querySelectorAll<HTMLElement>('[data-flight="chrome-late"]'),
+  ];
+
+  // --- Writes ---
+  const tracks: Array<Track> = [];
+  const cleanups: Array<() => void> = [];
+
+  const shellBg = createBgLayer("1.375rem", "var(--surface)");
+  panel.prepend(shellBg);
+  panel.style.backgroundColor = "transparent";
+  panel.style.overflow = "visible";
+  cleanups.push(() => {
+    shellBg.remove();
+    panel.style.backgroundColor = "";
+    panel.style.overflow = "";
+  });
   tracks.push({
-    element: panel,
-    from: { ...surface.from, backgroundColor: getComputedStyle(card).backgroundColor },
-    to: { ...surface.to, backgroundColor: getComputedStyle(panel).backgroundColor },
+    element: shellBg,
+    from: {
+      transform: `${shift(cardRect.left - panelRect.left, cardRect.top - panelRect.top)} scale(${cardRect.width / Math.max(panelRect.width, 1)}, ${cardRect.height / Math.max(panelRect.height, 1)})`,
+    },
+    to: {
+      transform: "translate(0px, 0px) scale(1, 1)",
+    },
   });
 
-  // A part inside the panel only has to make up the difference between the layouts.
-  const relative = (name: string) => {
-    const source = part(card, name);
-    const target = part(panel, name);
-    if (!source || !target) {
-      return undefined;
+  if (infoTarget && infoFrom && infoTo) {
+    infoTarget.style.backgroundColor = "var(--surface)";
+    infoTarget.style.borderRadius = "16px";
+    infoTarget.style.willChange = "transform";
+    cleanups.push(() => {
+      infoTarget.style.backgroundColor = "";
+      infoTarget.style.borderRadius = "";
+      infoTarget.style.willChange = "";
+    });
+    const dx = infoFrom.left - infoTo.left;
+    const dy = infoFrom.top - infoTo.top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+      tracks.push({
+        element: infoTarget,
+        from: { transform: shift(dx, dy) },
+        to: { transform: shift(0, 0) },
+      });
     }
-    const start = offsetIn(source, card);
-    const end = offsetIn(target, panel);
-    return { source, target, start, end, x: start.x - end.x, y: start.y - end.y };
-  };
+  }
 
-  const info = relative("info");
-  if (info) {
-    // Solid on the way: beside a tall demo, the text travels across it.
+  if (mediaTarget && mediaFrom && mediaTo) {
+    const mediaBg = createBgLayer("1rem", "var(--surface-inset)");
+    mediaTarget.prepend(mediaBg);
+    mediaTarget.style.backgroundColor = "transparent";
+    mediaTarget.style.overflow = "visible";
+    cleanups.push(() => {
+      mediaBg.remove();
+      mediaTarget.style.backgroundColor = "";
+      mediaTarget.style.overflow = "";
+    });
     tracks.push({
-      element: info.target,
+      element: mediaBg,
       from: {
-        transform: shift(info.x, info.y),
-        backgroundColor: getComputedStyle(card).backgroundColor,
-        borderRadius: "16px",
+        transform: `${shift(mediaFrom.left - mediaTo.left, mediaFrom.top - mediaTo.top)} scale(${mediaFrom.width / Math.max(mediaTo.width, 1)}, ${mediaFrom.height / Math.max(mediaTo.height, 1)})`,
       },
       to: {
-        transform: shift(0, 0),
-        backgroundColor: getComputedStyle(panel).backgroundColor,
-        borderRadius: "16px",
+        transform: "translate(0px, 0px) scale(1, 1)",
       },
     });
-
-    // The preview shows the whole description: its extra lines unroll, and what
-    // sits below slides down from where the card had it.
-    const within = (name: string) => {
-      const source = part(card, name);
-      const target = part(panel, name);
-      return source && target
-        ? {
-            target,
-            start: offsetIn(source, info.source),
-            end: offsetIn(target, info.target),
-          }
-        : undefined;
-    };
-    const description = within("description");
-    if (description) {
-      const hidden = description.end.height - description.start.height;
-      tracks.push({
-        element: description.target,
-        from: { clipPath: `inset(0px 0px ${hidden}px 0px)` },
-        to: { clipPath: "inset(0px 0px 0px 0px)" },
-      });
-    }
-    for (const name of ["tags", "footer"]) {
-      const moved = within(name);
-      if (moved) {
-        const { target, start, end } = moved;
-        tracks.push({
-          element: target,
-          from: { transform: shift(start.x - end.x, start.y - end.y) },
-          to: { transform: shift(0, 0) },
-        });
-      }
-    }
   }
 
-  let copy: { holder: HTMLElement; arrived: string; home: string } | undefined;
-  const media = relative("media");
-  if (media) {
-    tracks.push({
-      element: media.target,
-      ...reshape(media.start, media.end, media, 16),
+  let copy: { clone: HTMLElement; arrived: string; home: string } | undefined;
+  if (thumbnail && layer && roomRect && mediaFrom && mediaTo && metrics) {
+    const stageScale =
+      fitStageScale(
+        metrics.w,
+        metrics.h,
+        Math.max(1, roomRect.width - 32),
+        Math.max(1, roomRect.height),
+      ) || 1;
+    const startX = mediaFrom.left + mediaFrom.width / 2 - mediaTo.left;
+    const startY = mediaFrom.top + mediaFrom.height / 2 - mediaTo.top;
+    const endX = roomRect.left + roomRect.width / 2 - mediaTo.left;
+    const endY = roomRect.top + roomRect.height / 2 - mediaTo.top;
+    const fromTransform = `${shift(startX - metrics.cx * metrics.scale, startY - metrics.cy * metrics.scale)} scale(${metrics.scale})`;
+    const arrived = `${shift(endX - metrics.cx * stageScale, endY - metrics.cy * stageScale)} scale(${stageScale})`;
+    // Where the live component ends up so as to lie exactly over the card thumbnail.
+    const home = `${shift(startX - endX, startY - endY)} scale(${metrics.scale / stageScale})`;
+
+    const clone = thumbnail.cloneNode(true) as HTMLElement;
+    clone.dataset.entrance = "off";
+    clone.classList.add("[&_*]:animate-none!", "[&_*]:transition-none!");
+    Object.assign(clone.style, {
+      top: "0px",
+      left: "0px",
+      transform: "",
+      transformOrigin: "0 0",
+      willChange: "transform, opacity",
     });
-    const thumbnail = media.source.querySelector<HTMLElement>(":scope > div > div");
-    const layer = part(panel, "media-copy");
-    const frame = part(panel, "frame");
-    if (thumbnail && layer && frame) {
-      const scale = thumbnail.getBoundingClientRect().width / THUMBNAIL_STAGE;
-      const room = offsetIn(frame, media.target);
-      const size = contentSize(thumbnail);
-      const fitted = Math.min(
-        1,
-        (room.width - 32) / size.width,
-        room.height / size.height,
-      );
-      const x = media.start.width / 2;
-      const y = media.start.height / 2;
-      const holder = copyThumbnail(thumbnail, layer, x, y);
-      const arrived = `${shift(room.x + room.width / 2 - x, room.y + room.height / 2 - y)} scale(${fitted / scale})`;
-      tracks.push({
-        element: holder,
-        from: { transform: `${shift(0, 0)} scale(1)` },
-        to: { transform: arrived },
-      });
-      // Where the live component ends up so as to lie exactly over the thumbnail.
-      const home = `${shift(x - room.x - room.width / 2, y - room.y - room.height / 2)} scale(${scale / fitted})`;
-      copy = { holder, arrived, home };
-    }
+    layer.replaceChildren(clone);
+
+    tracks.push({
+      element: clone,
+      from: { transform: fromTransform },
+      to: { transform: arrived },
+    });
+    copy = { clone, arrived, home };
   }
 
-  for (const element of panel.querySelectorAll<HTMLElement>('[data-flight="chrome"]')) {
-    tracks.push({ element, from: { opacity: 0 }, to: { opacity: 1 }, span: [0.4, 1] });
+  for (const element of chrome) {
+    tracks.push({
+      element,
+      from: { opacity: 0 },
+      to: { opacity: 1 },
+      span: [0.4, 1],
+    });
+  }
+  for (const element of chromeLate) {
+    tracks.push({
+      element,
+      from: { opacity: 0 },
+      to: { opacity: 1 },
+      span: [0.68, 1],
+    });
   }
 
-  return { tracks, copy };
+  return {
+    tracks,
+    copy,
+    cleanup() {
+      for (const fn of cleanups) {
+        fn();
+      }
+    },
+  };
 }
 
 function play(tracks: Array<Track>, duration: number, backwards: boolean) {
@@ -205,9 +263,13 @@ const settled = (animations: Array<Animation>) =>
   );
 
 /** Opens from `card` into `panel` right away. */
-export function createMorph(card: HTMLElement, panel: HTMLElement) {
+export function createMorph(
+  card: HTMLElement,
+  panel: HTMLElement,
+  demoSize?: { width: number; height: number },
+) {
   const demo = part(panel, "demo");
-  const opening = buildTracks(card, panel);
+  const opening = buildTracks(card, panel, demoSize);
   let animations = play(opening.tracks, OPEN_MS, false);
   let copy = opening.copy;
   let closing = false;
@@ -219,13 +281,16 @@ export function createMorph(card: HTMLElement, panel: HTMLElement) {
     if (!done || closing) {
       return false;
     }
-    // At rest the panel needs none of it; the copy holds its place for the demo.
+    // At rest the panel needs none of the flight layers; the clone holds its
+    // place until the live demo finishes mounting underneath it.
     if (copy) {
-      copy.holder.style.transform = copy.arrived;
+      copy.clone.style.transform = copy.arrived;
+      copy.clone.style.willChange = "opacity";
     }
     for (const animation of animations) {
       animation.cancel();
     }
+    opening.cleanup();
     animations = [];
     return true;
   });
@@ -234,20 +299,20 @@ export function createMorph(card: HTMLElement, panel: HTMLElement) {
     /** Resolves true once the panel has opened, false if it was closed first. */
     arrived,
 
-    /** Fades from the copy to the live demo, which has to be rendered by now. */
+    /** Dissolves the snapshot off the live demo, which is already fitted underneath. */
     handOver() {
       if (closing || !demo || !copy) {
         return;
       }
-      const { holder } = copy;
+      const { clone } = copy;
       copy = undefined;
       demo.style.opacity = "";
-      demo.animate([{ opacity: 0 }, { opacity: 1 }], HAND_OVER_MS);
-      const fade = holder.animate([{ opacity: 1 }, { opacity: 0 }], {
+      const fade = clone.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: HAND_OVER_MS,
+        easing: "ease-out",
         fill: "forwards",
       });
-      void settled([fade]).then(() => holder.remove());
+      void settled([fade]).then(() => clone.remove());
     },
 
     /**
@@ -261,21 +326,22 @@ export function createMorph(card: HTMLElement, panel: HTMLElement) {
         for (const animation of animations) {
           animation.reverse();
         }
-      } else {
-        const back = buildTracks(card, panel);
-        const frame = part(panel, "frame");
-        if (live && !copy && frame && back.copy) {
-          const { holder, home } = back.copy;
-          back.tracks.push(
-            { element: frame, from: { transform: home }, to: { transform: "none" } },
-            { element: frame, from: { opacity: 0 }, to: { opacity: 1 }, span: [0, 0.2] },
-            { element: holder, from: { opacity: 1 }, to: { opacity: 0 }, span: [0, 0.2] },
-          );
-        } else if (demo && back.copy) {
-          demo.style.opacity = "0";
-        }
-        animations = play(back.tracks, CLOSE_MS, true);
+        await settled(animations);
+        return;
       }
+      const back = buildTracks(card, panel, demoSize);
+      const frame = part(panel, "frame");
+      if (live && !copy && frame && back.copy) {
+        const { clone, home } = back.copy;
+        back.tracks.push(
+          { element: frame, from: { transform: home }, to: { transform: "none" } },
+          { element: frame, from: { opacity: 0 }, to: { opacity: 1 }, span: [0, 0.2] },
+          { element: clone, from: { opacity: 1 }, to: { opacity: 0 }, span: [0, 0.2] },
+        );
+      } else if (demo && back.copy) {
+        demo.style.opacity = "0";
+      }
+      animations = play(back.tracks, CLOSE_MS, true);
       await settled(animations);
     },
   };

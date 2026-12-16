@@ -42,7 +42,11 @@ export function PreviewDemo({ entrance, language, ...props }: Props) {
           {...props}
           locale={code === "ar" ? "ar" : "en"}
           fallback={
-            <div aria-hidden="true" className="flex w-full max-w-md flex-col gap-3">
+            <div
+              aria-hidden="true"
+              data-fallback=""
+              className="flex w-full max-w-md flex-col gap-3"
+            >
               <Skeleton className="h-4 w-2/5" />
               <Skeleton className="h-9 w-full rounded-full" />
               <Skeleton className="h-4 w-1/3" />

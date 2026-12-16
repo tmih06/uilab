@@ -370,7 +370,7 @@ export default function ToastDemo({
 
 function ToastStage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-80 w-full max-w-xl [transform:translateZ(0)] items-start justify-center pt-6">
+    <div className="relative flex min-h-72 w-full max-w-xl [transform:translateZ(0)] items-center justify-center p-6">
       {children}
     </div>
   );

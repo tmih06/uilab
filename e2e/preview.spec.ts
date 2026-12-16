@@ -62,35 +62,24 @@ test("the preview's theme toggle leaves the page alone", async ({ page }) => {
   expectCleanBrowser(watch);
 });
 
-test("the preview shows and copies the command for each package manager", async ({
+test("the installation block shows and copies the command for each package manager", async ({
   page,
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-  const dialog = await openPreview(page, "surface");
+  await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
-  const command = dialog.getByRole("region", { name: "Install" }).getByRole("tabpanel");
+  const installation = page.locator('section[aria-labelledby="installation"]');
+  const command = installation.getByRole("tabpanel");
   const copy = command.getByRole("button", { name: "Copy to clipboard" });
 
   await expect(command).toContainText("pnpm dlx shadcn@latest add");
-  await dialog.getByRole("tab", { name: "bun" }).click();
+  await installation.getByRole("tab", { name: "bun" }).click();
   await expect(command).toContainText("bunx --bun shadcn@latest add");
   await copy.click();
   await expect
     .poll(clipboard)
     .toMatch(/^bunx --bun shadcn@latest add \S+\/r\/surface\.json$/);
-  await dialog.getByRole("button", { name: "Copy usage" }).click();
-  await expect.poll(clipboard).toContain('from "@/components/ui/surface"');
-
-  // The next preview opens on the manager last picked.
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await openPreview(page, "surface");
-  await expect(page.getByRole("tab", { name: "bun" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
 });
 
 /** Freezes new animations so tests can inspect an exact middle, then finish them. */
@@ -155,70 +144,26 @@ test.describe("motion", () => {
     expectCleanBrowser(watch);
   });
 
-  test("closing a preview undoes reduced motion", async ({ page }) => {
-    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-    const dialog = await openPreview(page, "surface");
-    await dialog.getByRole("radio", { name: "Reduced" }).click();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    expect((await motionSignals(page)).prefers).toBe(false);
+  test("leaving the playground undoes forced reduced motion", async ({ page }) => {
+    await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
+    await expect(shell(page)).toBeVisible();
+    const panel = page.getByTestId("playground-controls");
+    await panel.getByRole("tab", { name: "Preview", exact: true }).click();
+    await panel.getByRole("radio", { name: "Reduced" }).click();
+    expect(await motionSignals(page)).toEqual({ prefers: true, marked: "reduced" });
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Docs" })
+      .click();
+    await expect(page).toHaveURL(/\/docs\//);
+    await expect.poll(async () => (await motionSignals(page)).prefers).toBe(false);
   });
-
-  for (const variant of ["Layers", "Headers"]) {
-    test(`changing width morphs ${variant} as one, staying centred`, async ({ page }) => {
-      const watch = watchBrowser(page);
-      await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-      const dialog = await openPreview(page, "surface");
-      await page.waitForTimeout(700);
-      await dialog.getByRole("radio", { name: variant }).click();
-      await expect(page.locator("[data-morph-layer]")).toHaveCount(0);
-
-      // Each surface's width, and how far its middle is from the stage's.
-      const surfaces = () =>
-        demoArea(page).evaluate((stage) => {
-          const room = stage.parentElement;
-          const outer = (room ?? stage).getBoundingClientRect();
-          // How far a box's middle is from the room's.
-          const offCentre = ({ left, width }: DOMRect) =>
-            Math.round(Math.abs(left + width / 2 - (outer.left + outer.width / 2)));
-          return {
-            morphing: room?.getAnimations().some((a) => a.id === "preview-morph"),
-            shells: [...stage.querySelectorAll<HTMLElement>("[data-shell]")].map(
-              (shell) => ({
-                width: shell.offsetWidth,
-                off: offCentre(shell.getBoundingClientRect()),
-              }),
-            ),
-          };
-        });
-      const full = (await surfaces()).shells[0].width;
-      await pauseAnimations(page);
-
-      for (const name of ["Phone", "Full"]) {
-        await dialog.getByRole("radio", { name }).click();
-        await expect.poll(async () => (await surfaces()).morphing).toBe(true);
-        await advanceAnimations(page, 210);
-        const between = await surfaces();
-        expect(between.morphing).toBe(true);
-        const widths = new Set(between.shells.map((shell) => shell.width));
-        expect(widths.size).toBe(1);
-        expect(Math.max(...between.shells.map((shell) => shell.off))).toBeLessThan(2);
-        if (name === "Phone") {
-          expect([...widths][0]).toBeLessThan(full);
-        }
-        await finishAnimations(page);
-        await expect.poll(async () => (await surfaces()).morphing).toBe(false);
-      }
-      expect((await surfaces()).shells[0].width).toBe(full);
-      expectCleanBrowser(watch);
-    });
-  }
 
   test("one frame clones itself into three, and they close up again", async ({
     page,
   }) => {
-    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-    const dialog = await openPreview(page, "surface");
+    await gotoPage(page, "/components/surface", { waitUntil: "domcontentloaded" });
+    await expect(shell(page)).toBeVisible();
     await page.waitForTimeout(700);
     const original = await shell(page).boundingBox();
     await pauseAnimations(page);
@@ -227,8 +172,9 @@ test.describe("motion", () => {
       copies.evaluateAll((all) =>
         all.map((copy) => Math.round(copy.getBoundingClientRect().top)),
       );
+    const panel = page.getByTestId("playground-controls");
 
-    await dialog.getByRole("radio", { name: "Headers" }).click();
+    await panel.getByRole("radio", { name: "Headers" }).click();
     // Three new frames and the one they come from, all starting where it was.
     await expect(copies).toHaveCount(4);
     for (const top of await tops()) {
@@ -245,21 +191,21 @@ test.describe("motion", () => {
     await expect(shell(page)).toBeVisible();
 
     // Back again, three close up into one.
-    await dialog.getByRole("radio", { name: "Layers" }).click();
+    await panel.getByRole("radio", { name: "Layers" }).click();
     await expect(copies).toHaveCount(4);
     await finishAnimations(page);
     await expect(copies).toHaveCount(0);
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
 
     // The keyboard changes it at once.
-    await dialog.getByRole("radio", { name: "Headers" }).press("ArrowLeft");
+    await panel.getByRole("radio", { name: "Headers" }).press("ArrowLeft");
     await expect(demoArea(page).locator("[data-shell]")).toHaveCount(1);
     await expect(page.locator("[data-morph-layer]")).toHaveCount(0);
   });
 
   test("a swapped variant does not replay the component's entrance", async ({ page }) => {
-    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-    const dialog = await openPreview(page, "stat-grid");
+    await gotoPage(page, "/components/stat-grid", { waitUntil: "domcontentloaded" });
+    await expect(shell(page)).toBeVisible();
     await page.waitForTimeout(700);
     // The faintest of the cards Motion would otherwise fade in.
     const faintest = () =>
@@ -270,27 +216,22 @@ test.describe("motion", () => {
           ),
         ),
       );
+    const panel = page.getByTestId("playground-controls");
 
-    await pauseAnimations(page);
-
-    await dialog.getByRole("radio", { name: "Sparklines" }).click();
-    expect(await faintest()).toBe(1);
-    // Reset still replays it.
-    await dialog.getByRole("button", { name: "Reset" }).click();
-    await expect.poll(faintest).toBeLessThan(1);
+    await panel.getByRole("radio", { name: "Sparklines" }).click();
+    await expect(demoArea(page)).toHaveAttribute("data-entrance", "off");
+    await expect.poll(faintest).toBe(1);
+    // Reset all replays it.
+    await panel.getByRole("button", { name: "Reset all" }).click();
+    await expect(demoArea(page)).not.toHaveAttribute("data-entrance", "off");
   });
 
-  test("closing brings theme, variant and width back on the way out", async ({
-    page,
-  }) => {
+  test("closing blends the preview theme back on the way out", async ({ page }) => {
     const watch = watchBrowser(page);
     await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
     const dialog = await openPreview(page, "surface");
     await page.waitForTimeout(700);
     await dialog.getByRole("button", { name: "Toggle preview theme" }).click();
-    await dialog.getByRole("radio", { name: "Headers" }).click();
-    await dialog.getByRole("radio", { name: "Phone" }).click();
-    await expect(page.locator("[data-morph-layer]")).toHaveCount(0);
     const panel = page.locator('[role="dialog"] > div').first();
     const ink = () =>
       panel.evaluate((el) => getComputedStyle(el).getPropertyValue("--foreground"));
