@@ -85,10 +85,11 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 
 ### Playground
 
-- Controls are scoped to the variant they edit. Component change callbacks sync user-visible values back into the controls, but transient internal component state never becomes a demo default.
+- Controls are scoped to the variant they edit. Component change callbacks sync user-visible values back into the controls, but transient internal component state never becomes a demo default. A demo's semantic local state uses `usePlaygroundValue`; a custom inspector control for a real prop declares `managedByDemo` instead of creating a parallel control.
 - Generated Usage and snippets reproduce the visible state when copied; overrides that compete with existing utilities carry Tailwind's important modifier.
 - Inspect selects painted surfaces or direct text, not transparent layout-only wrappers, invisible elements or playground chrome. Demo content stays selectable.
 - Panels and sheets fit at desktop and 360px touch sizes: their contents clip and scroll inside the panel, keep footer clearance, and persist exact snap/state values rather than lossy booleans.
+- Serialization of component or playground data is bounded and cycle-aware. Demo data can contain icons and React elements, so never deep-walk or stringify it as though it were plain JSON.
 
 ### Browser behaviour
 
@@ -110,6 +111,7 @@ Every component can play itself, so a card shows it working without a click.
 - A demo with its own sequence takes `autoplay` and plays it through `useMockRun`; `autoplay` off is the still start state the site prerenders. Anything else gets a script in `src/lib/walkthrough/scripts.ts`, keyed by slug (`slug:Variant` for one variant): hovers, clicks, keys and typing with a ghost cursor. Mark the steps that open a popup `popup: true`: the card cannot hold one, so it skips them.
 - Scripts are site code, so they never go in `registry/`. Select by role and visible text, not by class. `src/lib/walkthrough/walkthrough.test.ts` fails for a component with neither.
 - Reduced motion: cards stay still; Play still runs, with the cursor jumping rather than gliding.
+- Autoplay must not mount the whole catalog or decode every stream: resting cards use baked or static media, players are created only near the viewport and released offscreen, and opening a preview stops card playback so the preview owns the live demo.
 
 ### Done means
 
