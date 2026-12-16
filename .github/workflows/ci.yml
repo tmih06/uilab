@@ -110,10 +110,11 @@ jobs:
         run: |
           set -euo pipefail
           grep -q 'immutable' dist/_headers
-          node <<'NODE'
+          items=$(bun -e 'import { catalog } from "./src/lib/catalog.ts"; console.log(catalog.length)')
+          ITEMS="$items" node <<'NODE'
           const fs = require("node:fs");
           const path = require("node:path");
-          const items = JSON.parse(fs.readFileSync("registry.json", "utf8")).items.length;
+          const items = Number(process.env.ITEMS);
           const dir = "dist/thumbnails";
           const videos = fs.readdirSync(dir).filter((file) => file.endsWith(".mp4"));
           const posters = fs.readdirSync(dir).filter((file) => file.endsWith(".webp"));
