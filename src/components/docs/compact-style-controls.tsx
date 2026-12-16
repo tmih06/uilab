@@ -5,7 +5,6 @@ import {
   Globe,
   Minus,
   Moon,
-  Palette,
   Plus,
   Rows,
   Sun,
@@ -15,12 +14,12 @@ import type { Icon } from "@phosphor-icons/react";
 import { memo, useState, useSyncExternalStore } from "react";
 import { Menu } from "@/components/ui/action-menu";
 import { Switch } from "@/components/ui/choice-controls";
+import { ColorPicker } from "@/components/ui/color-picker";
 import { Tooltip } from "@/components/ui/tooltip-hint";
 import {
   RADIUS_MAX,
   RADIUS_MIN,
   STYLE_FONTS,
-  brandForColor,
   brandHexForStyle,
 } from "@/lib/playground-style";
 import type { PlaygroundStyle } from "@/lib/playground-style";
@@ -153,7 +152,6 @@ export const CompactStyleControls = memo(function CompactStyleControls({
   const theme = themeMeta[currentTheme];
   const nextTheme: LightDarkTheme = currentTheme === "light" ? "dark" : "light";
   const brandHex = brandHexForStyle(style);
-  const brandForeground = brandForColor(brandHex).foreground;
 
   const commitRadius = (raw: string, input?: HTMLInputElement) => {
     if (raw.trim() === "") {
@@ -194,26 +192,14 @@ export const CompactStyleControls = memo(function CompactStyleControls({
             <span className="truncate">{theme.shortLabel}</span>
           </button>
         </Tooltip>
-        <Tooltip content="Brand colour">
-          <label
-            className="relative flex h-7 cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-full px-1.5 text-xs shadow-[inset_0_0_0_1px_rgb(0_0_0/0.14)] transition-transform active:scale-[0.96]"
-            style={{ backgroundColor: brandHex, color: brandForeground }}
-          >
-            <input
-              type="color"
-              aria-label="Brand colour"
-              value={brandHex}
-              onChange={(event) => onStylePatch({ brand: event.target.value })}
-              className="absolute inset-0 size-full cursor-pointer opacity-0"
-            />
-            <Palette
-              weight="fill"
-              className="pointer-events-none relative size-3.5"
-              aria-hidden="true"
-            />
-            <span className="pointer-events-none relative truncate">Color</span>
-          </label>
-        </Tooltip>
+        <ColorPicker
+          value={brandHex}
+          onValueChange={(brand) => onStylePatch({ brand })}
+          triggerLabel="Color"
+          triggerVariant="quiet"
+          align="center"
+          className="h-7 w-full gap-1 bg-tint-faint px-1.5 text-xs text-foreground hover:bg-tint"
+        />
         <Tooltip
           content={skeletonAvailable ? "Toggle skeleton loading" : "No skeleton variant"}
         >

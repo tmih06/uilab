@@ -338,7 +338,12 @@ test.describe("desktop canvas workbench", () => {
     await radius.fill("24");
     await expect.poll(radiusValue).toBe("1.5rem");
 
-    await styleControls.locator("input[type='color']").fill("#ff0000");
+    await styleControls.getByRole("button", { name: /^Color:/ }).click();
+    const hexInput = page.getByRole("textbox", { name: "Hex color" });
+    await expect(hexInput).toBeVisible();
+    await hexInput.fill("#ff0000");
+    await hexInput.press("Enter");
+    await page.keyboard.press("Escape");
     await styleControls.getByRole("button", { name: /^Font:/ }).click();
     await page.getByRole("menuitemradio", { name: "Serif" }).click();
     await expect(liveUsage(page)).toContainText("globals.css tokens");
