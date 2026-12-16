@@ -63,6 +63,20 @@ jobs:
       - name: Setup project
         uses: ./.github/actions/setup-project
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node --print 'require("./node_modules/@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-shell-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps --only-shell chromium
+
       - name: Build
         run: bun run build
 
@@ -91,6 +105,35 @@ jobs:
             echo "::error::Expected $expected registry JSON files in dist/r, found $actual."
             exit 1
           fi
+
+      - name: Verify baked thumbnail media
+        run: |
+          set -euo pipefail
+          grep -q 'immutable' dist/_headers
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const items = JSON.parse(fs.readFileSync("registry.json", "utf8")).items.length;
+          const dir = "dist/thumbnails";
+          const videos = fs.readdirSync(dir).filter((file) => file.endsWith(".mp4"));
+          const posters = fs.readdirSync(dir).filter((file) => file.endsWith(".webp"));
+          if (videos.length !== items * 2 || posters.length !== items * 2) {
+            throw new Error(`expected ${items * 2} videos and posters, found ${videos.length}/${posters.length}`);
+          }
+          let total = 0;
+          let largest = 0;
+          for (const file of videos) {
+            const size = fs.statSync(path.join(dir, file)).size;
+            total += size;
+            largest = Math.max(largest, size);
+          }
+          if (largest > 200_000) {
+            throw new Error(`largest card video is ${largest} bytes`);
+          }
+          if (total > 8 * 1024 * 1024) {
+            throw new Error(`card videos total ${total} bytes`);
+          }
+          NODE
 
       - name: Validate Cloudflare deployment
         run: bun run cf deploy ./dist --dry-run

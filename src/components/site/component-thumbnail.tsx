@@ -12,10 +12,20 @@ import {
 import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
+import { useDarkTheme } from "@/lib/use-dark-theme";
 import { useReducedMotionPreference } from "@/lib/use-reduced-motion";
 import { isQuickViewOpen, subscribeQuickViewOpen } from "./quick-view-store";
 import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
+
+declare global {
+  interface Window {
+    __uilabThumbnails?: Record<
+      string,
+      Partial<Record<"dark" | "light", { video: string; poster: string }>>
+    >;
+  }
+}
 
 const queue = new Set<() => void>();
 let flushing = false;
@@ -87,7 +97,7 @@ const REST_BETWEEN = 2800;
  * The preview's own demo, scaled down. It runs while the card rests near the
  * viewport; prerendered markup stands in otherwise, including during a scroll.
  */
-export function ComponentThumbnail({ slug, variant }: { slug: string; variant: string }) {
+function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
@@ -313,6 +323,7 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
       aria-hidden="true"
       inert
       data-entrance="off"
+      data-walkthrough-playing={playing ? "" : undefined}
       className="pointer-events-none relative h-full w-full overflow-hidden select-none [content-visibility:auto]"
     >
       {ready && (
@@ -348,5 +359,120 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
         </div>
       )}
     </div>
+  );
+}
+
+/** The baked card playback: no component code, just a poster or a looping video. */
+function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const reduced = useReducedMotionPreference();
+  const dark = useDarkTheme();
+  const previewOpen = useSyncExternalStore(
+    subscribeQuickViewOpen,
+    isQuickViewOpen,
+    () => false,
+  );
+
+  useEffect(() => {
+    const frame = ref.current;
+    if (!frame) {
+      return;
+    }
+    const mount = () => {
+      setNear(true);
+      setUnlocked(true);
+    };
+    const unmount = () => setNear(false);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.at(-1)?.isIntersecting) {
+          queue.delete(unmount);
+          enqueue(mount);
+        } else {
+          queue.delete(mount);
+          enqueue(unmount);
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(frame);
+    return () => {
+      observer.disconnect();
+      queue.delete(mount);
+      queue.delete(unmount);
+    };
+  }, []);
+
+  const theme = dark ? "dark" : "light";
+  const media =
+    typeof window === "undefined" ? undefined : window.__uilabThumbnails?.[slug]?.[theme];
+  const poster = media?.poster ?? `/thumbnails/${slug}.${theme}.webp`;
+  const video = media?.video ?? `/thumbnails/${slug}.${theme}.mp4`;
+  const active = near && !reduced && !previewOpen && !failed;
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      inert
+      data-entrance="off"
+      className="pointer-events-none relative h-full w-full overflow-hidden select-none [content-visibility:auto]"
+    >
+      {active ? (
+        <video
+          key={theme}
+          data-baked-video=""
+          className="absolute inset-0 h-full w-full object-cover"
+          src={video}
+          poster={poster}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <img
+          key={theme}
+          data-baked-poster=""
+          className="absolute inset-0 h-full w-full object-cover"
+          src={eager || unlocked ? poster : undefined}
+          data-src={poster}
+          alt=""
+          loading={near ? "eager" : "lazy"}
+          decoding="async"
+        />
+      )}
+    </div>
+  );
+}
+
+const query = () =>
+  typeof window === "undefined"
+    ? new URLSearchParams()
+    : new URLSearchParams(window.location.search);
+
+export function ComponentThumbnail({
+  slug,
+  variant,
+  eager,
+}: {
+  slug: string;
+  variant: string;
+  eager?: boolean;
+}) {
+  const params = query();
+  // The bake harness records production pages with live demos. Development keeps
+  // them live too because its videos belong to the last production build.
+  const live =
+    params.get("bake") === slug || (import.meta.env.DEV && !params.has("baked"));
+  return live ? (
+    <LiveComponentThumbnail slug={slug} variant={variant} />
+  ) : (
+    <BakedComponentThumbnail slug={slug} eager={eager} />
   );
 }

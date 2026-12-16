@@ -77,41 +77,54 @@ test("taking over ends the walkthrough", async ({ page }) => {
   await expect(toggle).toHaveText("Play");
 });
 
+const videoTime = (video: Locator) =>
+  video.evaluate((element: HTMLVideoElement) => element.currentTime);
+
 test.describe("on the home page", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("a card plays itself and rests under the pointer", async ({ page }) => {
+  test("a card autoplays baked video without loading demos", async ({ page }) => {
+    const demoRequests: Array<string> = [];
+    page.on("request", (request) => {
+      if (/\/assets\/demo-[^/]+\.js/.test(request.url())) {
+        demoRequests.push(request.url());
+      }
+    });
     await page.goto("/", { waitUntil: "load" });
     const card = statGridCard(page);
     await settle(card);
-    await page.mouse.move(2, 2);
-    // The run starts at $47.1k and moves on without a click.
-    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const video = card.locator("[data-baked-video]");
+    await expect(video).toBeVisible({ timeout: 10_000 });
 
-    // Resting the pointer on it puts it back to the still start state, and it stays.
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(500);
+    const before = await videoTime(video);
+    await page.waitForTimeout(700);
+    expect(await videoTime(video)).not.toBe(before);
+    expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(
+      false,
+    );
+    expect(demoRequests).toEqual([]);
+
+    // Even with the pointer resting on the card, playback is just the baked asset.
+    // (Hovering may prefetch that one demo so opening its preview is fast.)
     const box = await card.boundingBox();
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await expect(card).toContainText("$47.1k", { timeout: 5000 });
-    await page.waitForTimeout(3500);
-    await expect(card).toContainText("$47.1k");
-    await expect(card).not.toContainText("$47.9k");
-
-    // Moving away lets it play again.
-    await page.mouse.move(2, 2);
-    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
+    const hovered = await videoTime(video);
+    await page.waitForTimeout(700);
+    expect(await videoTime(video)).not.toBe(hovered);
   });
 
   test("opening a preview stops the card autoplay", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const card = statGridCard(page);
     await settle(card);
-    await page.mouse.move(2, 2);
-    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
+    await expect(card.locator("[data-baked-video]")).toBeVisible({ timeout: 10_000 });
 
     await card.locator("a").click();
     const dialog = page.getByRole("dialog").first();
     await expect(dialog).toBeVisible();
+    await expect(page.locator("[data-baked-video]")).toHaveCount(0);
     const demo = dialog.getByTestId("component-demo");
     await expect(demo).toContainText("$47.1k", { timeout: 10_000 });
     await page.waitForTimeout(4000);
@@ -128,14 +141,21 @@ test.describe("on the home page", () => {
     await expect(page.getByRole("dialog").first()).toBeVisible();
   });
 
-  test("the avatar playground card plays its script", async ({ page }) => {
+  test("cards use baked assets for the current theme", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
-    const card = componentCard(page, "agent-avatar");
+    const card = statGridCard(page);
     await settle(card);
-    await page.mouse.move(2, 2);
-    await expect(card.locator("input").first()).toHaveValue(/Rivera/, {
-      timeout: 20_000,
-    });
+    const video = card.locator("[data-baked-video]");
+    await expect(video).toHaveAttribute(
+      "src",
+      /\/thumbnails\/stat-grid\.dark\.[a-f0-9]{12}\.mp4$/,
+    );
+
+    await page.getByRole("button", { name: "Toggle color theme" }).first().click();
+    await expect(video).toHaveAttribute(
+      "src",
+      /\/thumbnails\/stat-grid\.light\.[a-f0-9]{12}\.mp4$/,
+    );
   });
 
   test("stopping a quick-view script puts it back", async ({ page }) => {
@@ -167,17 +187,16 @@ test.describe("on the home page", () => {
     await page.goto("/", { waitUntil: "load" });
     const card = statGridCard(page);
     await settle(card);
-    await page.mouse.move(2, 2);
-    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
+    await expect(card.locator("[data-baked-video]")).toBeVisible({ timeout: 10_000 });
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(card).toContainText("$47.1k", { timeout: 5000 });
-    await expect(page.locator("[data-walkthrough-cursor]")).toHaveCount(0);
-    await page.waitForTimeout(3500);
-    await expect(card).not.toContainText("$47.9k");
+    await expect(card.locator("[data-baked-video]")).toHaveCount(0);
+    await expect(card.locator("[data-baked-poster]")).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(card.locator("[data-baked-video]")).toHaveCount(0);
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
+    await expect(card.locator("[data-baked-video]")).toBeVisible({ timeout: 10_000 });
   });
 });
 
@@ -185,7 +204,7 @@ test("cards stay still when the device asks for less motion", async ({ page }) =
   await page.goto("/", { waitUntil: "load" });
   const card = statGridCard(page);
   await settle(card);
-  await page.waitForTimeout(4000);
-  await expect(card).not.toContainText("$47.9k");
+  await expect(card.locator("[data-baked-poster]")).toBeVisible();
+  await expect(card.locator("[data-baked-video]")).toHaveCount(0);
   await expect(page.locator("[data-walkthrough-cursor]")).toHaveCount(0);
 });

@@ -12,9 +12,11 @@ import { openQuickView, preloadQuickView } from "./quick-view-store";
 export function ComponentCard({
   entry,
   fresh,
+  eager,
 }: {
   entry: CatalogEntry;
   fresh?: boolean;
+  eager?: boolean;
 }) {
   // Pointing at a card fetches what its preview will need.
   const preload = () => {
@@ -49,7 +51,11 @@ export function ComponentCard({
         )}
       >
         <Panel data-flight="media" className="relative aspect-[16/10] overflow-hidden">
-          <ComponentThumbnail slug={entry.slug} variant={entry.variants[0]} />
+          <ComponentThumbnail
+            slug={entry.slug}
+            variant={entry.variants[0]}
+            eager={eager}
+          />
         </Panel>
         <CardInfo entry={entry} fresh={fresh} />
       </Link>
