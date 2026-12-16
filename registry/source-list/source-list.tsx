@@ -7,7 +7,11 @@ import { Pressable } from "@/components/ui/action-button";
 import { useLabels } from "@/components/ui/i18n";
 import { ArrowUpRight, BookOpenText } from "@phosphor-icons/react";
 import { Fragment, createContext, useContext, useEffect, useRef, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Tag } from "@/components/ui/status-pill";
 import {
   IconTile,
@@ -332,7 +336,15 @@ export function SourceList({
   skeleton,
   ...props
 }: SourceListProps) {
+  const scaffoldLabels = useLabels("source-list", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <SourceListLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <SourceListSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <SourceListLoaded {...props} data={data} />;

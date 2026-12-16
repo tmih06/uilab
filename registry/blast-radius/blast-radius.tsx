@@ -8,7 +8,11 @@ import { Graph } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { round } from "@/lib/component-utils";
 import { EASE_OUT, enter, exit, instant } from "@/lib/motion-tokens";
@@ -220,7 +224,15 @@ export function BlastRadius({
   skeleton,
   ...props
 }: BlastRadiusProps) {
+  const scaffoldLabels = useLabels("blast-radius", defaultLabels, props.labels);
   if (loading || center === null || nodes === null) {
+    if (center !== null && nodes !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <BlastRadiusLoaded {...props} center={center} nodes={nodes} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <BlastRadiusSkeleton {...props} center={center} nodes={nodes} skeleton={skeleton} />
     );

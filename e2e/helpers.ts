@@ -70,7 +70,9 @@ export async function gotoComponent(page: Page, slug: string) {
  * wide lists collapse into the Example select in the inspector.
  */
 export async function switchVariant(page: Page, name: string, exact = false) {
-  const radio = page.getByRole("radio", { name, exact });
+  const radio = page
+    .getByRole("radiogroup", { name: "Example" })
+    .getByRole("radio", { name, exact });
   if ((await radio.count()) > 0) {
     await expect(async () => {
       await radio.click();

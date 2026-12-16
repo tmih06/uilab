@@ -16,7 +16,12 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IconButton, Pressable } from "@/components/ui/action-button";
 import { CodeBlock } from "@/components/ui/code-block";
-import { Skeleton, SkeletonGroup, SkeletonLine } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { SearchField } from "@/components/ui/text-field";
 import { isKeyOf } from "@/lib/component-utils";
@@ -167,7 +172,15 @@ export function JsonViewer({
   skeleton,
   ...props
 }: JsonViewerProps) {
+  const scaffoldLabels = useLabels("json-viewer", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <JsonViewerLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <JsonViewerSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <JsonViewerLoaded {...props} data={data} />;

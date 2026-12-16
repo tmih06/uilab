@@ -7,7 +7,11 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { WebhooksLogo } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -186,7 +190,15 @@ export function DeliveryHeatmap({
   skeleton,
   ...props
 }: DeliveryHeatmapProps) {
+  const scaffoldLabels = useLabels("delivery-heatmap", defaultLabels, props.strings);
   if (loading || endpoints === null || labels === null) {
+    if (endpoints !== null && labels !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <DeliveryHeatmapLoaded {...props} endpoints={endpoints} labels={labels} />
+        </SkeletonScaffold>
+      );
+    }
     return (
       <DeliveryHeatmapSkeleton
         {...props}

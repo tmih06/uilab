@@ -22,7 +22,11 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button, Pressable } from "@/components/ui/action-button";
 import { Checkbox } from "@/components/ui/choice-controls";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
 import { IconTile, Inset, Panel, Shell, ShellHeader } from "@/components/ui/surface";
@@ -199,7 +203,15 @@ export function ToolApprovalQueue({
   skeleton,
   ...props
 }: ToolApprovalQueueProps) {
+  const scaffoldLabels = useLabels("tool-approval-queue", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <ToolApprovalQueueLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <ToolApprovalQueueSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <ToolApprovalQueueLoaded {...props} data={data} />;

@@ -7,7 +7,11 @@ import { useLabels } from "@/components/ui/i18n";
 import { Timer } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { prefixSums, round, sum, useElementWidth } from "@/lib/component-utils";
 import { enter } from "@/lib/motion-tokens";
@@ -145,7 +149,15 @@ export function LapTimer({
   skeleton,
   ...props
 }: LapTimerProps) {
+  const scaffoldLabels = useLabels("lap-timer", defaultLabels, props.labels);
   if (loading || sectors === null || elapsed === null) {
+    if (sectors !== null && elapsed !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <LapTimerLoaded {...props} sectors={sectors} elapsed={elapsed} />
+        </SkeletonScaffold>
+      );
+    }
     return <LapTimerSkeleton {...props} sectors={sectors} skeleton={skeleton} />;
   }
   return <LapTimerLoaded {...props} sectors={sectors} elapsed={elapsed} />;

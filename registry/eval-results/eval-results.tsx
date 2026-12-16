@@ -10,7 +10,11 @@ import { ArrowDown, ArrowUp, Check, CircleNotch, Flask, X } from "@phosphor-icon
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { createContext, useContext, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Segmented } from "@/components/ui/segmented-control";
@@ -224,7 +228,15 @@ export function EvalResults({
   skeleton,
   ...props
 }: EvalResultsProps) {
+  const scaffoldLabels = useLabels("eval-results", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <EvalResultsLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <EvalResultsSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <EvalResultsLoaded {...props} data={data} />;

@@ -7,7 +7,11 @@ import { useLabels, useLocale } from "@/components/ui/i18n";
 import { Gauge } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { round } from "@/lib/component-utils";
@@ -74,7 +78,15 @@ const polar = (deg: number, r: number) => {
  * gap reads at a glance.
  */
 export function TickGauge({ value, loading = false, ...props }: TickGaugeProps) {
+  const scaffoldLabels = useLabels("tick-gauge", defaultLabels, props.labels);
   if (loading || value === null) {
+    if (value !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <TickGaugeLoaded {...props} value={value} />
+        </SkeletonScaffold>
+      );
+    }
     return <TickGaugeSkeleton {...props} value={value} />;
   }
   return <TickGaugeLoaded {...props} value={value} />;

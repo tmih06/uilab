@@ -10,7 +10,11 @@ import { useId } from "react";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TextMorph } from "@/components/ui/text-morph";
 import { StatusPill } from "@/components/ui/status-pill";
-import { Skeleton, SkeletonGroup } from "@/components/ui/loading-skeleton";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
 import { EASE_IN_OUT, EASE_OUT } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
@@ -74,7 +78,15 @@ const defaultLabels: StatGridLabels = {
 };
 
 export function StatGrid({ data, loading = false, skeleton, ...props }: StatGridProps) {
+  const labels = useLabels("stat-grid", defaultLabels, props.labels);
   if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={labels.loading}>
+          <StatGridLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
     return <StatGridSkeleton {...props} data={data} skeleton={skeleton} />;
   }
   return <StatGridLoaded {...props} data={data} />;
