@@ -89,7 +89,7 @@ test.describe("on the home page", () => {
 
     // Resting the pointer on it puts it back to the still start state, and it stays.
     const box = await card.boundingBox();
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + 60);
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await expect(card).toContainText("$47.1k", { timeout: 5000 });
     await page.waitForTimeout(3500);
     await expect(card).toContainText("$47.1k");
@@ -100,12 +100,43 @@ test.describe("on the home page", () => {
     await expect(card).toContainText("$47.9k", { timeout: 20_000 });
   });
 
+  test("opening a preview stops the card autoplay", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const card = statGridCard(page);
+    await settle(card);
+    await page.mouse.move(2, 2);
+    await expect(card).toContainText("$47.9k", { timeout: 20_000 });
+
+    await card.locator("a").click();
+    const dialog = page.getByRole("dialog").first();
+    await expect(dialog).toBeVisible();
+    const demo = dialog.getByTestId("component-demo");
+    await expect(demo).toContainText("$47.1k", { timeout: 10_000 });
+    await page.waitForTimeout(4000);
+    await expect(demo).toContainText("$47.1k");
+    await expect(demo).not.toContainText("$47.9k");
+    await expect(page.locator("[data-walkthrough-cursor]")).toHaveCount(0);
+  });
+
   test("the walkthroughs leave an open preview alone", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.locator('#content ul.grid > li > a[href="/components/surface"]').click();
     await expect(page.getByRole("dialog").first()).toBeVisible();
     await page.waitForTimeout(6000);
     await expect(page.getByRole("dialog").first()).toBeVisible();
+  });
+
+  test("the avatar playground card plays its script", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const card = page
+      .locator("#content ul.grid > li")
+      .filter({ has: page.locator(':scope > a[href="/components/agent-avatar"]') })
+      .first();
+    await settle(card);
+    await page.mouse.move(2, 2);
+    await expect(card.locator("input").first()).toHaveValue(/Rivera/, {
+      timeout: 20_000,
+    });
   });
 });
 

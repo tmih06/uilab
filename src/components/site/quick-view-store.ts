@@ -9,6 +9,32 @@ export const QuickViewDialog = lazyNull<{ target: QuickViewTarget }>(async () =>
   default: (await import("./quick-view-dialog")).QuickViewDialog,
 }));
 
+let quickViewOpen = false;
+const openListeners = new Set<() => void>();
+
+/** useSyncExternalStore subscription for whether a quick view is open. */
+export function subscribeQuickViewOpen(onChange: () => void) {
+  openListeners.add(onChange);
+  return () => {
+    openListeners.delete(onChange);
+  };
+}
+
+export function isQuickViewOpen() {
+  return quickViewOpen;
+}
+
+/** Opening a preview stops every card walkthrough behind it. */
+export function setQuickViewOpen(open: boolean) {
+  if (quickViewOpen === open) {
+    return;
+  }
+  quickViewOpen = open;
+  for (const listener of openListeners) {
+    listener();
+  }
+}
+
 let show: ((target: QuickViewTarget) => void) | undefined;
 
 /** Fetches the dialog ahead of a click, so the first morph does not wait for it. */

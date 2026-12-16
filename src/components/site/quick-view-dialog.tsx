@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { CardInfo } from "./card-info";
 import { FitStage } from "./fit-stage";
 import { CLOSE_MS, createMorph } from "./quick-view-morph";
+import { setQuickViewOpen } from "./quick-view-store";
 import { blendToPageTheme } from "./return-theme";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -104,12 +105,19 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     [origin],
   );
 
+  // Once the preview exists, card walkthroughs stop behind it. This is an
+  // effect so a replacing dialog marks it open after the old one's cleanup.
+  useEffect(() => {
+    setQuickViewOpen(true);
+  }, []);
+
   // Only an unmount while still open has a placeholder to clear. A closed dialog
   // stays mounted until the next one replaces it, which may own this card by then.
   useEffect(
     () => () => {
       if (!leaving.current) {
         setPlaceholder(origin, false);
+        setQuickViewOpen(false);
         setOverlayHost(null);
       }
     },
@@ -162,6 +170,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     }
     // The card has to be back before focus can return to it.
     setPlaceholder(origin, false);
+    setQuickViewOpen(false);
     // Moved out before the dialog goes, or it would be hidden along with it.
     setOverlayHost(null);
     setOpen(false);

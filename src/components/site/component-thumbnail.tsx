@@ -1,10 +1,18 @@
 "use client";
 
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { Component, useCallback, useEffect, useRef, useState } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
+import { isQuickViewOpen, subscribeQuickViewOpen } from "./quick-view-store";
 import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
 
@@ -66,6 +74,9 @@ class KeepPicture extends Component<
   }
 }
 
+const isNode = (target: EventTarget | null): target is Node =>
+  !!target && "nodeType" in target;
+
 /** How long the pointer rests on a card before its walkthrough lets go. */
 const HOLD = 300;
 /** How long a finished walkthrough stays on its last frame before it starts over. */
@@ -93,6 +104,11 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
   const cursorHost = useRef<HTMLDivElement>(null);
   const remount = useCallback(() => setCycle((n) => n + 1), []);
   const walk = useWalkthrough({ slug, variant, stage, remount, cursorHost });
+  const previewOpen = useSyncExternalStore(
+    subscribeQuickViewOpen,
+    isQuickViewOpen,
+    () => false,
+  );
 
   useEffect(() => {
     const frame = ref.current;
@@ -163,7 +179,8 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
     }
     let timer = 0;
     const rest = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") {
+      // The walkthrough's own ghost cursor dispatches untrusted pointer events.
+      if (!event.isTrusted || event.pointerType !== "mouse") {
         return;
       }
       clearTimeout(timer);
@@ -173,6 +190,16 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
       clearTimeout(timer);
       setHeld(false);
     };
+    const pointerOut = (event: PointerEvent) => {
+      if (!event.isTrusted) {
+        return;
+      }
+      const next = event.relatedTarget;
+      if (isNode(next) && card.contains(next)) {
+        return;
+      }
+      leave();
+    };
     // Keyboard focus on the card itself, not the walkthrough moving about in it.
     const focus = () => {
       const link = card.querySelector("a");
@@ -180,20 +207,22 @@ export function ComponentThumbnail({ slug, variant }: { slug: string; variant: s
         setHeld(true);
       }
     };
-    card.addEventListener("pointerenter", rest);
-    card.addEventListener("pointerleave", leave);
+    // Moving is not resting: each move starts the hold timer over. pointerout
+    // bubbles from whichever part of the card the pointer was over.
+    card.addEventListener("pointermove", rest);
+    card.addEventListener("pointerout", pointerOut);
     card.addEventListener("focusin", focus);
     card.addEventListener("focusout", leave);
     return () => {
       clearTimeout(timer);
-      card.removeEventListener("pointerenter", rest);
-      card.removeEventListener("pointerleave", leave);
+      card.removeEventListener("pointermove", rest);
+      card.removeEventListener("pointerout", pointerOut);
       card.removeEventListener("focusin", focus);
       card.removeEventListener("focusout", leave);
     };
   }, []);
 
-  const live = near && !away;
+  const live = near && !away && !previewOpen;
   const wantPlay = live && !held && !reduced;
 
   // The demo mounts with `autoplay` on, so the run only has to be started.

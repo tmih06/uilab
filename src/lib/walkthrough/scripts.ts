@@ -39,11 +39,11 @@ export const walkthroughs: Walkthroughs = {
     { hover: { sel: "button", text: "Message actions" } },
   ],
   "agent-avatar": [
-    { hover: { sel: "span", text: "IA", nth: 3 } },
-    { hover: { sel: "span", text: "AR" } },
-    { hover: { sel: "span", text: "JW" } },
-    { hover: { sel: "span", text: "MT" } },
-    { hover: { sel: "span", text: "OH" } },
+    { type: { sel: "input", nth: 0 }, text: " Rivera" },
+    { click: { sel: '[role="slider"]', nth: 0 } },
+    ...keys("ArrowRight", 5, undefined, 160),
+    ...keys("ArrowLeft", 2, undefined, 160),
+    { hover: { sel: "svg", nth: 0 } },
   ],
   breadcrumb: [
     { hover: { sel: "a", text: "Documentation" } },
@@ -479,12 +479,11 @@ export const walkthroughs: Walkthroughs = {
     { hover: { sel: "button", text: "Retry" } },
     { click: { sel: "button", text: "Retry" } },
   ],
-  "toast-stack:Actions": [
-    { click: { sel: "button", text: "Success" } },
-    { wait: 700 },
-    { click: { sel: "button", text: "Error" } },
-    { wait: 700 },
-    { click: { sel: "button", text: "With action" } },
-    { wait: 1200 },
+  "agent-avatar:Group": [
+    { hover: { sel: "span", text: "Ana Ribeiro" } },
+    { hover: { sel: "span", text: "Jonas Weber" } },
+    { hover: { sel: "span", text: "release-bot" } },
+    { hover: { sel: "span", text: "and 2 more" } },
+    { wait: 500 },
   ],
 };
