@@ -91,8 +91,9 @@ test.describe("selection, disclosure and input primitives", () => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "choice-controls");
 
-    const off = page.getByRole("switch", { name: "Off" });
-    const on = page.getByRole("switch", { name: "On" });
+    // Scoped to the demo: the playground panel beside it has switches too.
+    const off = demoArea(page).getByRole("switch", { name: "Off" });
+    const on = demoArea(page).getByRole("switch", { name: "On" });
     await expect(off).toHaveAttribute("aria-checked", "false");
     await expect(on).toHaveAttribute("aria-checked", "true");
     await off.click();
@@ -101,8 +102,8 @@ test.describe("selection, disclosure and input primitives", () => {
     await page.keyboard.press("Space");
     await expect(off).toHaveAttribute("aria-checked", "false");
 
-    const unchecked = page.getByRole("checkbox", { name: "Unchecked" });
-    const mixed = page.getByRole("checkbox", { name: "Mixed" });
+    const unchecked = demoArea(page).getByRole("checkbox", { name: "Unchecked" });
+    const mixed = demoArea(page).getByRole("checkbox", { name: "Mixed" });
     await expect(unchecked).toHaveAttribute("aria-checked", "false");
     await expect(mixed).toHaveAttribute("aria-checked", "mixed");
     await unchecked.click();
@@ -113,9 +114,9 @@ test.describe("selection, disclosure and input primitives", () => {
   test("radio group supports pointer and roving keyboard selection", async ({ page }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "choice-controls");
-    const small = page.getByRole("radio", { name: "Small" });
-    const medium = page.getByRole("radio", { name: "Medium" });
-    const large = page.getByRole("radio", { name: "Large" });
+    const small = demoArea(page).getByRole("radio", { name: "Small" });
+    const medium = demoArea(page).getByRole("radio", { name: "Medium" });
+    const large = demoArea(page).getByRole("radio", { name: "Large" });
 
     await expect(medium).toHaveAttribute("aria-checked", "true");
     await large.click();

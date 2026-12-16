@@ -37,6 +37,12 @@ export type CommandPaletteItem = {
   value: string;
   /** The text shown and matched by the search. */
   label: string;
+  /** One muted line under the label, truncated to the row width. */
+  description?: string;
+  /** Short pill at the end of the row, like `"Soon"`. */
+  badge?: string;
+  /** Marks the command the reader is already on: tinted row, stronger badge. */
+  current?: boolean;
   /** More words the search matches, like synonyms. */
   keywords?: Array<string>;
   /** Leading Phosphor icon, rendered filled. */
@@ -49,6 +55,8 @@ export type CommandPaletteItem = {
 export type CommandPaletteGroup = {
   id: string;
   label: string;
+  /** Shown next to the label, like the number of commands in the group. */
+  count?: number;
   items: Array<CommandPaletteItem>;
 };
 
@@ -83,6 +91,12 @@ export type CommandPaletteProps = {
   loop?: boolean;
   /** Focus the search field as soon as the palette mounts — for use inside a dialog. */
   autoFocus?: boolean;
+  /** Runs on every search text change, so hosts can report or pre-filter results. */
+  onQueryChange?: (query: string) => void;
+  /** Extra row between the search field and the list, like filter pills. */
+  header?: React.ReactNode;
+  /** Extra row below the list, like keyboard hints. */
+  footer?: React.ReactNode;
   /** UI strings, for translating. */
   labels?: Partial<CommandPaletteLabels>;
   className?: string;
@@ -99,12 +113,21 @@ export function CommandPalette({
   filter = "contains",
   loop = true,
   autoFocus = false,
+  onQueryChange,
+  header,
+  footer,
   labels: labelOverrides,
   className,
 }: CommandPaletteProps) {
   const labels = useLabels("command-palette", defaultLabels, labelOverrides);
   return (
-    <Command loop={loop} filter={filter} onAction={onAction} className={className}>
+    <Command
+      loop={loop}
+      filter={filter}
+      onAction={onAction}
+      onQueryChange={onQueryChange ? (query) => onQueryChange(query) : undefined}
+      className={className}
+    >
       <div className="flex items-center px-3 py-1">
         <MagnifyingGlass
           weight="fill"
@@ -121,19 +144,25 @@ export function CommandPalette({
           esc
         </Kbd>
       </div>
+      {header}
       <CommandEmpty className="px-3 py-8 text-center text-sm text-muted-foreground empty:py-0">
         {labels.empty}
       </CommandEmpty>
       <CommandList
         className={cn(
           scrolling.y,
-          "max-h-[min(60dvh,420px)] scroll-py-2 rounded-2xl bg-surface-inset p-2",
+          "max-h-[min(65dvh,480px)] scroll-py-2 rounded-2xl bg-surface-inset p-2",
         )}
       >
         {groups.map((group) => (
           <CommandGroup key={group.id}>
-            <CommandGroupLabel className="px-2.5 pt-2 pb-1 text-[0.75rem] font-medium text-muted-foreground">
-              {group.label}
+            <CommandGroupLabel className="flex items-baseline gap-1.5 px-2.5 pt-2 pb-1 text-[0.75rem] font-medium text-muted-foreground">
+              <span>{group.label}</span>
+              {group.count !== undefined && (
+                <span className="font-mono text-[0.6875rem] tabular-nums opacity-70">
+                  {group.count}
+                </span>
+              )}
             </CommandGroupLabel>
             {group.items.map((item) => (
               <CommandItem
@@ -143,7 +172,8 @@ export function CommandPalette({
                 keywords={item.keywords}
                 shortcut={item.shortcut}
                 disabled={item.disabled}
-                className={row}
+                data-current={item.current || undefined}
+                className={cn(row, item.current && "bg-tint")}
               >
                 {item.icon ? (
                   <CommandItemIcon>
@@ -158,7 +188,26 @@ export function CommandPalette({
                     <span aria-hidden="true" className="size-4 shrink-0" />
                   )
                 )}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{item.label}</span>
+                  {item.description && (
+                    <span className="block truncate text-xs font-normal text-muted-foreground">
+                      {item.description}
+                    </span>
+                  )}
+                </span>
+                {item.badge && (
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-1.5 text-[0.6875rem] leading-4 font-medium",
+                      item.current
+                        ? "bg-foreground text-background"
+                        : "bg-tint text-muted-foreground",
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                )}
                 {item.shortcut ? (
                   <CommandShortcut className="font-sans text-xs text-muted-foreground" />
                 ) : (
@@ -173,6 +222,7 @@ export function CommandPalette({
           </CommandGroup>
         ))}
       </CommandList>
+      {footer}
     </Command>
   );
 }
@@ -207,6 +257,12 @@ export type CommandDialogProps = {
   filter?: SearchFilter;
   /** Whether arrow keys wrap from the last command to the first. */
   loop?: boolean;
+  /** Runs on every search text change, so hosts can report or pre-filter results. */
+  onQueryChange?: (query: string) => void;
+  /** Extra row between the search field and the list, like filter pills. */
+  header?: React.ReactNode;
+  /** Extra row below the list, like keyboard hints. */
+  footer?: React.ReactNode;
   /** UI strings, for translating. */
   labels?: Partial<CommandDialogLabels>;
   /** Extra classes for the floating shell. */
@@ -227,6 +283,9 @@ export function CommandDialog({
   shortcut = "mod+k",
   filter,
   loop,
+  onQueryChange,
+  header,
+  footer,
   labels: labelOverrides,
   className,
 }: CommandDialogProps) {
@@ -247,7 +306,7 @@ export function CommandDialog({
       <DialogPopup
         className={cn(
           shellFrame,
-          "top-[14vh] left-1/2 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden transition-[opacity,scale] duration-[220ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
+          "top-[14vh] left-1/2 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 overflow-hidden transition-[opacity,scale] duration-[220ms] ease-ui-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:scale-100 motion-reduce:transition-none",
           className,
         )}
       >
@@ -257,6 +316,9 @@ export function CommandDialog({
           filter={filter}
           loop={loop}
           autoFocus
+          onQueryChange={onQueryChange}
+          header={header}
+          footer={footer}
           labels={labelOverrides}
           onAction={(value) => {
             const result = onAction?.(value);

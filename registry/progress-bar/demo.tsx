@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { ProgressBar, SegmentedBar } from "@/components/ui/progress-bar";
+import type { BarTone } from "@/components/ui/progress-bar";
 import type { DemoLocale } from "@/components/docs/demo";
+import type { PlaygroundValues } from "@/lib/playground";
+import { pgBoolean, pgNumber, pgText } from "@/lib/playground";
 
 /** The bars have no visible text: these are their accessible names. */
 const copy: Record<
@@ -61,29 +64,44 @@ function useTicking(autoplay: boolean) {
   return step;
 }
 
+const specimenTone = (key: string): BarTone =>
+  key === "positive" || key === "negative" || key === "warning" || key === "neutral"
+    ? key
+    : "brand";
+
+const specimenSize = (key: string): "sm" | "md" | "lg" =>
+  key === "sm" || key === "lg" ? key : "md";
+
 export default function ProgressBarDemo({
   variant,
   autoplay = true,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   autoplay?: boolean;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const step = useTicking(autoplay);
   const text = copy[locale];
+  const barSize = specimenSize(pgText(playground, "size", "md"));
 
   if (variant === "Segmented") {
     return (
       <div className="flex w-full max-w-sm flex-col gap-2">
         <SegmentedBar
           label={text.context}
+          size={barSize}
+          striped={pgBoolean(playground, "striped", false)}
           max={200_000}
           segments={[
             {
               id: "chat",
               label: text.conversation,
-              value: 52_000 + step * 9000,
+              value: playground
+                ? pgNumber(playground, "value", 52) * 1000
+                : 52_000 + step * 9000,
               color: "var(--brand)",
             },
             { id: "files", label: text.files, value: 31_400, color: "#5e5ce6" },
@@ -105,10 +123,17 @@ export default function ProgressBarDemo({
     );
   }
 
-  const value = 20 + step * 15;
+  const value = playground ? pgNumber(playground, "value", 52) : 20 + step * 15;
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
-      <ProgressBar label={text.upload} value={value} />
+      <ProgressBar
+        label={text.upload}
+        value={value}
+        tone={specimenTone(pgText(playground, "tone", "brand"))}
+        size={barSize}
+        striped={pgBoolean(playground, "striped", false)}
+        kind={pgText(playground, "kind", "progress") === "meter" ? "meter" : "progress"}
+      />
       <ProgressBar
         label={text.requests}
         kind="meter"

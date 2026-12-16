@@ -2,7 +2,11 @@
 
 import { ArrowClockwise, Check, PaperPlaneTilt, Trash, X } from "@phosphor-icons/react";
 import { Button, CopyButton, IconButton } from "@/components/ui/action-button";
+import type { ButtonVariant, ButtonSize } from "@/components/ui/action-button";
+import type { Icon } from "@phosphor-icons/react";
 import type { DemoLocale } from "@/components/docs/demo";
+import type { PlaygroundValues } from "@/lib/playground";
+import { pgBoolean, pgText } from "@/lib/playground";
 
 const copy: Record<
   DemoLocale,
@@ -65,17 +69,84 @@ const copy: Record<
 
 const installCommand = "bunx shadcn@latest add action-button";
 
+const specimenIcon = (key: string): Icon | undefined =>
+  key === "check"
+    ? Check
+    : key === "send"
+      ? PaperPlaneTilt
+      : key === "trash"
+        ? Trash
+        : key === "x"
+          ? X
+          : undefined;
+
+const specimenVariant = (key: string): ButtonVariant =>
+  key === "secondary" ||
+  key === "quiet" ||
+  key === "danger" ||
+  key === "raised" ||
+  key === "primary"
+    ? key
+    : "primary";
+
+const specimenSize = (key: string): ButtonSize =>
+  key === "xs" || key === "md" ? key : "sm";
+
 export default function ActionButtonDemo({
   variant,
   locale = "en",
+  playground,
 }: {
   variant?: string;
   locale?: DemoLocale;
+  playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
+  const fullWidth = pgBoolean(playground, "fullWidth", false);
+  const showGallery = pgBoolean(playground, "showGallery", true);
+  const iconWeight =
+    pgText(playground, "iconWeight", "fill") === "bold" ? "bold" : "fill";
+  // On the detail page a specimen row shows the playground values; card
+  // thumbnails and the quick view render the demo exactly as before.
+  const specimen = playground && (
+    <div
+      className={
+        fullWidth
+          ? "flex w-full min-w-[220px] flex-col items-stretch gap-2"
+          : "flex flex-wrap items-center justify-center gap-2"
+      }
+    >
+      <Button
+        variant={specimenVariant(pgText(playground, "variant", "primary"))}
+        size={specimenSize(pgText(playground, "size", "sm"))}
+        icon={specimenIcon(pgText(playground, "icon", "none"))}
+        iconWeight={iconWeight}
+        loading={pgBoolean(playground, "loading", false)}
+        disabled={pgBoolean(playground, "disabled", false)}
+        className={fullWidth ? "w-full" : undefined}
+      >
+        {pgText(playground, "label", "") || text.approve}
+      </Button>
+      {!fullWidth && (
+        <IconButton
+          icon={specimenIcon(pgText(playground, "icon", "none")) ?? Check}
+          iconWeight={iconWeight}
+          label={pgText(playground, "label", "") || text.approve}
+          variant={specimenVariant(pgText(playground, "variant", "primary"))}
+          size={specimenSize(pgText(playground, "size", "sm"))}
+          loading={pgBoolean(playground, "loading", false)}
+          disabled={pgBoolean(playground, "disabled", false)}
+        />
+      )}
+    </div>
+  );
+  if (playground && !showGallery) {
+    return specimen;
+  }
   if (variant === "States") {
     return (
       <div className="flex flex-col items-center gap-4">
+        {specimen}
         <div className="flex flex-wrap items-center justify-center gap-2">
           <Button variant="primary" loading>
             {text.applying}
@@ -109,6 +180,7 @@ export default function ActionButtonDemo({
   }
   return (
     <div className="flex flex-col items-center gap-4">
+      {specimen}
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button variant="primary">{text.approve}</Button>
         <Button variant="secondary">{text.deny}</Button>

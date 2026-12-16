@@ -56,8 +56,9 @@ function settled(
 
 /** Waits for the lazy demo to put something on screen, then lets it settle. */
 async function demoReady(root: HTMLElement, signal: AbortSignal) {
-  // A placeholder (`data-picture`) stands in until the lazy chunk arrives.
-  const waiting = () => !root.firstElementChild || root.querySelector("[data-picture]");
+  // A placeholder stands in until the lazy chunk arrives.
+  const waiting = () =>
+    !root.firstElementChild || root.querySelector("[data-picture], [data-fallback]");
   for (let i = 0; i < 100 && waiting() && !signal.aborted; i++) {
     await sleep(50, signal);
   }

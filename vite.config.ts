@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { redact } from "@tanstack/redact/vite";
 import { configDefaults, defineConfig, lazyPlugins } from "vite-plus";
 import type { PluginOption } from "vite-plus";
-import { staticData, thumbnails } from "./scripts/vite-plugins.mts";
+import { sources, staticData, thumbnails } from "./scripts/vite-plugins.mts";
 
 export default defineConfig({
   lint: {
@@ -23,6 +23,7 @@ export default defineConfig({
       ".next/**",
       ".cloudflare/**",
       ".swarm/**",
+      ".agents/skills/extract-taste/**",
     ],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     options: { typeAware: true, typeCheck: true },
@@ -143,7 +144,7 @@ export default defineConfig({
       stylesheet: "./src/globals.css",
       functions: ["cn", "clsx"],
     },
-    ignorePatterns: ["bun.lock", "registry.json"],
+    ignorePatterns: ["bun.lock", "registry.json", ".agents/skills/extract-taste/**"],
   },
   test: {
     exclude: [...configDefaults.exclude, ".swarm/**", "dist-server/**", "e2e/**"],
@@ -156,6 +157,7 @@ export default defineConfig({
     tailwindcss(),
     staticData(),
     thumbnails(),
+    sources(),
   ]),
   resolve: {
     alias: {

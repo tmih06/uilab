@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { contentSize, fitStageScale } from "./thumbnail-fit";
 
 /**
- * Shows its content whole inside the space it is given: at full size when there
- * is room, scaled down when there is not, never scrolled.
+ * Shows its content whole inside the space it is given: scaled up when small
+ * so it fills the preview cleanly, scaled down when too large, never scrolled.
  */
 export function FitStage({
   className,
@@ -25,21 +26,68 @@ export function FitStage({
       return;
     }
     const fit = () => {
-      // Layout sizes, which the transform below does not change.
-      const width = Math.max(inner.offsetWidth, inner.scrollWidth);
-      const scale = Math.min(
-        1,
-        outer.clientWidth / width,
-        outer.clientHeight / inner.offsetHeight,
-      );
-      // No transform at full size: it would capture fixed-position children.
-      inner.style.transform = scale < 1 ? `scale(${scale})` : "";
+      if (!outer.clientWidth || !outer.clientHeight) {
+        return;
+      }
+      // An in-tree fixed overlay (e.g. an image lightbox) needs an untransformed
+      // ancestor so `position: fixed` still sizes against the viewport.
+      if (inner.querySelector('[role="dialog"]')) {
+        inner.style.transform = "";
+        return;
+      }
+      const padX = 16;
+      const availW = Math.max(1, outer.clientWidth - padX * 2);
+      const availH = Math.max(1, outer.clientHeight);
+      const { x, y, width, height } = contentSize(inner);
+      const scale = fitStageScale(width, height, availW, availH);
+      const cx = x + width / 2;
+      const cy = y + height / 2;
+      const dx = inner.offsetWidth / 2 - cx;
+      const dy = inner.offsetHeight / 2 - cy;
+      const ox = (outer.clientWidth - inner.offsetWidth) / 2;
+      const oy = (outer.clientHeight - inner.offsetHeight) / 2;
+      const clipsAtOne =
+        ox + x < padX - 1 ||
+        ox + x + width > outer.clientWidth - padX + 1 ||
+        oy + y < -1 ||
+        oy + y + height > outer.clientHeight + 1;
+      // Leave transform off at 1:1 when already unclipped and centered.
+      if (
+        Math.abs(scale - 1) < 0.01 &&
+        !clipsAtOne &&
+        Math.abs(dx) < 2 &&
+        Math.abs(dy) < 2
+      ) {
+        inner.style.transform = "";
+      } else {
+        inner.style.transform = `translate(${dx * scale}px, ${dy * scale}px) scale(${scale})`;
+      }
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(outer);
     observer.observe(inner);
-    return () => observer.disconnect();
+    let pending = 0;
+    const schedule = () => {
+      pending ||= requestAnimationFrame(() => {
+        pending = 0;
+        fit();
+      });
+    };
+    const changes = new MutationObserver(schedule);
+    changes.observe(inner, { childList: true, subtree: true });
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) {
+        schedule();
+      }
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(pending);
+      observer.disconnect();
+      changes.disconnect();
+    };
   }, []);
 
   return (
@@ -48,7 +96,7 @@ export function FitStage({
       ref={frame}
       data-flight="frame"
       className={cn(
-        "absolute inset-x-0 top-12 bottom-3 flex items-center justify-center overflow-clip",
+        "absolute inset-x-0 top-14 bottom-11 flex items-center justify-center overflow-clip",
         frameClassName,
       )}
     >

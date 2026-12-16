@@ -1,18 +1,15 @@
 "use client";
 
-import { X } from "@phosphor-icons/react";
-import { ArrowUpRight } from "@phosphor-icons/react";
-import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { ArrowUpRight, X } from "@phosphor-icons/react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ResetButton } from "@/components/docs/component-preview";
 import { containNavigation } from "@/components/docs/contain-navigation";
-import { PreviewDemo } from "@/components/docs/preview-demo";
-import { languageChoices, usePreviewLanguage } from "@/components/docs/preview-language";
-import { choices, motions, ResetButton } from "@/components/docs/component-preview";
-import { CopySetup } from "@/components/docs/copy-setup";
 import { FpsMeter } from "@/components/docs/fps-meter";
 import { PlayButton } from "@/components/docs/play-button";
-import { morphPreview } from "@/components/docs/preview-morph";
-import { useForcedMotion, usePreviewTheme } from "@/components/docs/preview-tools";
+import { PreviewDemo } from "@/components/docs/preview-demo";
+import { english } from "@/components/docs/preview-language";
+import { usePreviewTheme } from "@/components/docs/preview-tools";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { IconButton } from "@/components/ui/action-button";
 import { ButtonLink } from "@/components/ui/link";
@@ -24,11 +21,10 @@ import {
   DialogRoot,
   DialogTitle,
 } from "@/components/ui/modal-sheet";
-import { Segmented } from "@/components/ui/segmented-control";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import type { CatalogEntry } from "@/lib/catalog";
-import { setOverlayHost } from "@/lib/overlay-host";
 import { languages } from "@/lib/locales";
+import { setOverlayHost } from "@/lib/overlay-host";
 import { cn } from "@/lib/utils";
 import { CardInfo } from "./card-info";
 import { FitStage } from "./fit-stage";
@@ -37,6 +33,8 @@ import { setQuickViewOpen } from "./quick-view-store";
 import { blendToPageTheme } from "./return-theme";
 import { ThemeToggle } from "./theme-toggle";
 
+const isNodeTarget = (value: EventTarget): value is Node => "nodeType" in value;
+
 export type QuickViewTarget = {
   entry: CatalogEntry;
   /** The card the preview grows out of and shrinks back into. */
@@ -44,8 +42,8 @@ export type QuickViewTarget = {
   fresh?: boolean;
   /** The card's text block, so the preview wraps it the same way. */
   infoSize: { width: number; height: number } | null;
-  /** The component at full size, so the preview can make room for all of it. */
-  demoHeight: number;
+  /** The component at full size, so the preview can size itself to fit it. */
+  demoSize: { width: number; height: number };
   id: number;
 };
 
@@ -54,15 +52,25 @@ function setPlaceholder(card: HTMLElement, empty: boolean) {
   card.parentElement?.toggleAttribute("data-placeholder", empty);
 }
 
+/** Tells the card's thumbnail to pause its live demo while the preview's own is mounted. */
+function setAway(card: HTMLElement, away: boolean) {
+  card.parentElement?.toggleAttribute("data-away", away);
+}
+
 /** The measurements the preview's layout classes read. */
-function sizes(demoHeight: number, infoWidth: number) {
-  const stage = `max(28rem, ${demoHeight + 96}px)`;
+function sizes(
+  demoSize: { width: number; height: number },
+  infoSize: { width: number; height: number } | null,
+) {
+  const side = Math.max(infoSize?.width ?? 0, 320);
+  // Keep every preview panel a consistent, generous size, growing taller when
+  // a demo needs more vertical room (including top chrome + bottom FPS clearance).
+  const stage = `max(28rem, ${Math.ceil(demoSize.height) + 112}px)`;
+  const beside = `max(36rem, ${Math.ceil(demoSize.height) + 84}px)`;
   const style: CSSProperties & Record<"--stage" | "--beside" | "--side", string> = {
     "--stage": stage,
-    // Less headroom than stacked: the buttons are not over the demo here.
-    "--beside": `max(36rem, ${demoHeight + 36}px)`,
-    // Wide enough for the buttons at the top of the column.
-    "--side": `${Math.max(infoWidth, 320)}px`,
+    "--beside": beside,
+    "--side": `${side}px`,
   };
   return style;
 }
@@ -70,7 +78,7 @@ function sizes(demoHeight: number, infoWidth: number) {
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
-  const { entry, origin, fresh, infoSize, demoHeight } = target;
+  const { entry, origin, fresh, infoSize, demoSize } = target;
   const [open, setOpen] = useState(true);
   const [closing, setClosing] = useState(false);
   // The live demo mounts only once the panel is at rest: demos measure
@@ -78,65 +86,81 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   const [landed, setLanded] = useState(reducedMotion);
   const morph = useRef<ReturnType<typeof createMorph> | null>(null);
   const leaving = useRef(false);
-  const sheet = useRef<HTMLElement | null>(null);
-  const playground = useRef<PlaygroundHandle>(null);
+  const finished = useRef(false);
+  const mounted = useRef(true);
+  const sheet = useRef<HTMLDivElement | null>(null);
   const { theme, toggle, follow } = usePreviewTheme();
-  const [reduced, setReduced] = useForcedMotion();
 
-  const attach = useCallback(
-    (panel: HTMLDivElement | null) => {
-      sheet.current = panel;
-      if (!panel || morph.current) {
-        return;
-      }
-      if (!reducedMotion()) {
-        // Measures the card, so it has to run before the card is hidden.
-        const created = createMorph(origin, panel);
-        morph.current = created;
-        void created.arrived.then((arrived) => {
-          if (arrived) {
-            setLanded(true);
-          }
-        });
-      }
-      setPlaceholder(origin, true);
-      setOverlayHost(panel.closest<HTMLElement>('[role="dialog"]'));
-    },
-    [origin],
-  );
+  // Runs after DialogPopup has entered the top layer and locked scroll, and
+  // before the first paint — avoiding top-layer teardown and scroll-lock shifts.
+  useLayoutEffect(() => {
+    const panel = sheet.current;
+    if (!panel || morph.current) {
+      return;
+    }
+    if (!reducedMotion()) {
+      // Measures the card, so it has to run before the card is hidden.
+      const created = createMorph(origin, panel, demoSize);
+      morph.current = created;
+      void created.arrived.then((arrived) => {
+        if (arrived) {
+          setLanded(true);
+        }
+      });
+    }
+    setPlaceholder(origin, true);
+    setOverlayHost(panel.closest<HTMLElement>('[role="dialog"]'));
+  }, [origin, demoSize]);
 
-  // Once the preview exists, card walkthroughs stop behind it. This is an
-  // effect so a replacing dialog marks it open after the old one's cleanup.
+  // Once the preview exists, card playback stops behind it.
   useEffect(() => {
     setQuickViewOpen(true);
   }, []);
 
-  // Only an unmount while still open has a placeholder to clear. A closed dialog
-  // stays mounted until the next one replaces it, which may own this card by then.
-  useEffect(
-    () => () => {
-      if (!leaving.current) {
-        setPlaceholder(origin, false);
-        setQuickViewOpen(false);
-        setOverlayHost(null);
-      }
-    },
-    [origin],
-  );
+  // Defer swapping the card's live demo until the preview mounts its own, so
+  // frame 1 of the morph never stalls on unmounting and re-measuring the card.
+  useEffect(() => {
+    if (landed && !leaving.current) {
+      setAway(origin, true);
+    }
+  }, [landed, origin]);
 
-  // The demo is lazy, so wait for it to put something on screen.
+  // Only an unmount before close has restored the card has a placeholder to clear.
+  // A closed dialog stays mounted until the next one replaces it, which may own this card by then.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (!finished.current) {
+        setPlaceholder(origin, false);
+        setAway(origin, false);
+        setQuickViewOpen(false);
+        if (!leaving.current) {
+          setOverlayHost(null);
+        }
+      }
+    };
+  }, [origin]);
+
+  // The demo is lazy, so wait for real content (not the fallback skeleton)
+  // plus one frame for FitStage to settle its scale before dissolving the copy.
   useEffect(() => {
     if (!landed) {
       return;
     }
     let frame = 0;
     let tries = 0;
+    let settled = false;
     const check = () => {
       const demo = document.querySelector('[data-testid="component-demo"]');
       tries += 1;
-      if (demo?.firstElementChild || tries > 60) {
+      const ready = !!demo?.firstElementChild && !demo.querySelector("[data-fallback]");
+      if ((ready && settled) || tries > 60) {
         morph.current?.handOver();
       } else {
+        if (ready) {
+          settled = true;
+        }
         frame = requestAnimationFrame(check);
       }
     };
@@ -144,13 +168,11 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     return () => cancelAnimationFrame(frame);
   }, [landed]);
 
-  const close = async () => {
+  const close = useCallback(async () => {
     if (leaving.current) {
       return;
     }
     leaving.current = true;
-    // First, so the way back moves as the device asks, not as the preview was set.
-    setReduced(false);
     setClosing(true);
     const panel = sheet.current;
     if (panel && origin.isConnected && !reducedMotion()) {
@@ -158,27 +180,81 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       const live = landed && !panel.querySelector(":popover-open");
       // Reads the colours before they start back, so the surfaces blend too.
       const closed = morph.current?.close(live);
-      blendToPageTheme(panel, follow, CLOSE_MS);
-      if (live) {
-        playground.current?.restore();
-      } else {
+      if (theme) {
+        blendToPageTheme(panel, follow, CLOSE_MS);
+      }
+      if (!live) {
         setLanded(false);
       }
       await closed;
     } else {
       follow();
     }
+    if (!mounted.current) {
+      return;
+    }
+    finished.current = true;
     // The card has to be back before focus can return to it.
     setPlaceholder(origin, false);
+    setAway(origin, false);
     setQuickViewOpen(false);
     // Moved out before the dialog goes, or it would be hidden along with it.
     setOverlayHost(null);
     setOpen(false);
-  };
+  }, [follow, landed, origin, theme]);
+
+  // Leave the page scrollable behind the preview: any background scroll or
+  // wheel gesture outside the panel lets the page keep scrolling and collapses
+  // the preview smoothly back into its card.
+  useEffect(() => {
+    if (!open || closing) {
+      return;
+    }
+    let startX = window.scrollX;
+    let startY = window.scrollY;
+    const onResize = () => {
+      // Resizing can reflow the page enough for the browser to fire a scroll
+      // event without a scrolling gesture; that is not a dismissal.
+      startX = window.scrollX;
+      startY = window.scrollY;
+    };
+    const onScroll = () => {
+      if (
+        Math.abs(window.scrollY - startY) > 1 ||
+        Math.abs(window.scrollX - startX) > 1
+      ) {
+        void close();
+      }
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) + Math.abs(event.deltaX) <= 2) {
+        return;
+      }
+      const dialog = sheet.current?.closest('[role="dialog"]') ?? sheet.current;
+      if (
+        dialog &&
+        event.target &&
+        isNodeTarget(event.target) &&
+        dialog.contains(event.target)
+      ) {
+        return;
+      }
+      void close();
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+    };
+  }, [open, closing, close]);
 
   return (
     <DialogRoot
       open={open}
+      modal="trap-focus"
       onOpenChange={(next) => {
         if (!next) {
           void close();
@@ -187,26 +263,29 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     >
       <DialogBackdrop
         className={cn(
-          "fixed inset-0 z-50 animate-fade-in bg-black/40 transition-opacity duration-[360ms] motion-reduce:transition-none dark:bg-black/60",
-          closing && "opacity-0",
+          "fixed inset-0 z-50 bg-black/40 transition-opacity duration-[280ms] ease-ui-out motion-reduce:transition-none dark:bg-black/60",
+          closing && "pointer-events-none opacity-0",
         )}
       />
-      <DialogPopup className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl outline-none lg:max-w-6xl">
+      <DialogPopup
+        style={sizes(demoSize, infoSize)}
+        className={cn(
+          "fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl overflow-visible outline-none lg:max-w-6xl",
+          closing && "pointer-events-none",
+        )}
+      >
         <div
-          ref={attach}
+          ref={sheet}
           className={cn(
             shellFrame,
             "relative flex max-h-[calc(100dvh-1rem)] flex-col overflow-clip text-foreground lg:h-[min(var(--beside),calc(100dvh-1rem))] lg:flex-row lg:gap-1.5",
             theme,
           )}
-          style={sizes(demoHeight, infoSize?.width ?? 0)}
         >
           <Playground
             entry={entry}
             live={landed}
-            reduced={reduced}
-            ref={playground}
-            onReducedChange={setReduced}
+            infoSize={infoSize}
             onThemeToggle={toggle}
             actions={
               <>
@@ -231,22 +310,13 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
               </>
             }
           >
-            <div
-              className="relative z-20 flex max-w-full shrink-0 flex-col"
-              style={
-                infoSize
-                  ? { width: infoSize.width, minHeight: infoSize.height }
-                  : undefined
-              }
-            >
-              <CardInfo
-                entry={entry}
-                fresh={fresh}
-                full
-                title={DialogTitle}
-                description={DialogDescription}
-              />
-            </div>
+            <CardInfo
+              entry={entry}
+              fresh={fresh}
+              full
+              title={DialogTitle}
+              description={DialogDescription}
+            />
           </Playground>
         </div>
       </DialogPopup>
@@ -254,51 +324,27 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   );
 }
 
-const widths = ["Full", "Phone"] as const;
-
-/** One setting on its own row, under its name where there is room for names. */
-function Setting({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-start gap-1">
-      {/* The radio group already carries this as its accessible name. */}
-      <span aria-hidden="true" className="text-xs text-muted-foreground max-lg:hidden">
-        {name}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-type PlaygroundHandle = {
-  /** Morphs the component back to how the card shows it. */
-  restore: () => void;
-};
-
-/** The live demo, the card's own text and the controls that tweak the demo. */
+/** The live demo and the card's own text; everything else lives on the full page. */
 function Playground({
   entry,
   live,
-  reduced,
-  ref,
-  onReducedChange,
+  infoSize,
   onThemeToggle,
   actions,
   children,
 }: {
   entry: CatalogEntry;
   live: boolean;
-  reduced: boolean;
-  ref: Ref<PlaygroundHandle>;
-  onReducedChange: (reduced: boolean) => void;
+  infoSize: { width: number; height: number } | null;
   onThemeToggle: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Link to the full page and close, at the end of the top bar. */
   actions: ReactNode;
+  /** The card's text block, shown beside the demo and long enough to read. */
   children: ReactNode;
 }) {
   const { slug, variants } = entry;
-  const [variant, setVariant] = useState(variants[0]);
-  const [width, setWidth] = useState<(typeof widths)[number]>("Full");
-  const { language, load, reset: resetLanguage } = usePreviewLanguage();
+  const variant = variants[0];
+  const language = english;
   const [run, setRun] = useState(0);
   // The demo arrives by the card's morph, so it starts without an entrance.
   const [entrance, setEntrance] = useState(false);
@@ -310,45 +356,10 @@ function Playground({
   }, []);
   const walk = useWalkthrough({ slug, variant, stage, remount });
   const reset = walk.stop;
-  // A new variant morphs from the old one instead of entering.
-  const swap = (change: () => void, keyboard: boolean) =>
-    morphPreview(
-      stage.current,
-      () => {
-        walk.forget();
-        change();
-        setEntrance(false);
-        setRun((n) => n + 1);
-      },
-      keyboard,
-    );
-
-  useImperativeHandle(ref, () => ({
-    restore() {
-      const replaced = variant !== variants[0] || language.code !== "en";
-      if (!replaced && width === "Full") {
-        return;
-      }
-      morphPreview(
-        stage.current,
-        () => {
-          setWidth("Full");
-          if (replaced) {
-            walk.forget();
-            setVariant(variants[0]);
-            resetLanguage();
-            setEntrance(false);
-            setRun((n) => n + 1);
-          }
-        },
-        false,
-      );
-    },
-  }));
 
   return (
     <>
-      <div data-flight="chrome" className="absolute top-3 right-3 z-20 flex gap-1.5">
+      <div data-flight="chrome" className="absolute top-3 right-3 z-30 flex gap-1.5">
         <PlayButton playing={walk.playing} onPlay={walk.play} onStop={walk.stop} />
         <ResetButton run={run} onReset={reset} />
         <ThemeToggle label="Toggle preview theme" onClick={onThemeToggle} />
@@ -357,34 +368,30 @@ function Playground({
       {/* Tall enough for the demo where the window allows; shrinks when it does not. */}
       <Panel
         data-flight="media"
-        className="relative h-[var(--stage)] min-h-0 overflow-clip lg:h-auto lg:min-w-0 lg:flex-1"
+        className="relative z-10 h-[var(--stage)] min-h-0 overflow-clip lg:h-auto lg:min-w-0 lg:flex-1"
       >
-        {/* Fades in with the controls: the card it grows from has no dots. */}
+        {/* Fades in late as the surface settles: the card it grows from has no dots. */}
         <div
-          data-flight="chrome"
+          data-flight="chrome-late"
           aria-hidden="true"
-          className="absolute inset-0 dot-board"
+          className="absolute inset-0 z-0 dot-board"
         />
-        <div data-flight="chrome" dir="ltr" className="absolute bottom-3 left-3 z-20">
+        <div data-flight="chrome" dir="ltr" className="absolute bottom-3 left-3 z-30">
           <FpsMeter />
         </div>
         <div
           data-flight="media-copy"
           aria-hidden="true"
           inert
-          className="pointer-events-none absolute top-0 left-0 z-10"
+          className="pointer-events-none absolute top-0 left-0 z-20"
         />
-        <div data-flight="demo" className="absolute inset-0">
-          <FitStage
-            frameClassName="lg:top-3"
-            className={width === "Phone" ? "max-w-[24rem]" : "max-w-full"}
-          >
+        <div data-flight="demo" className="absolute inset-0 z-10">
+          <FitStage frameClassName="lg:top-6" className="max-w-full">
             <div
               ref={stage}
               dir={languages[language.code].dir}
               lang={language.code}
               data-testid="component-demo"
-              data-motion={reduced ? "reduced" : undefined}
               data-entrance={entrance ? undefined : "off"}
               className="flex w-full min-w-0 justify-center"
               onClick={containNavigation}
@@ -404,73 +411,14 @@ function Playground({
         </div>
       </Panel>
       {/* Beside the demo, or under it on narrow screens. */}
-      <div className="flex shrink-0 flex-col gap-1.5 pt-1.5 sm:flex-row sm:items-start sm:justify-between lg:min-h-0 lg:w-[var(--side)] lg:flex-col lg:items-stretch lg:justify-start lg:pt-11">
-        {children}
+      <div className="flex shrink-0 flex-col pt-1.5 lg:min-h-0 lg:w-[var(--side)] lg:pt-11">
         <div
-          data-flight="chrome"
-          // Relative, so hidden absolute children scroll with the column.
-          className="relative flex w-full min-w-0 flex-col gap-2 p-1.5 sm:max-w-[22rem] sm:flex-1 lg:min-h-0 lg:max-w-none lg:gap-3 lg:overflow-y-auto lg:px-3"
+          className="relative z-20 flex max-w-full shrink-0 flex-col"
+          style={
+            infoSize ? { width: infoSize.width, minHeight: infoSize.height } : undefined
+          }
         >
-          {variants.length > 1 && (
-            <Setting name="Variant">
-              <Segmented
-                label="Variant"
-                options={choices(variants)}
-                value={variant}
-                onValueChange={(next, { keyboard }) =>
-                  swap(() => setVariant(next), keyboard)
-                }
-                // Up to five names: they wrap rather than run out of the column.
-                className="h-auto max-w-full flex-wrap rounded-[1.125rem] [&>button]:h-7"
-              />
-            </Setting>
-          )}
-          <Setting name="Language">
-            <Segmented
-              label="Language"
-              options={languageChoices}
-              value={language.code}
-              onValueChange={(next, { keyboard }) =>
-                void load(next, (change) =>
-                  morphPreview(
-                    stage.current,
-                    () => {
-                      change();
-                      setEntrance(false);
-                    },
-                    keyboard,
-                  ),
-                )
-              }
-            />
-          </Setting>
-          <Setting name="Width">
-            <Segmented
-              label="Width"
-              options={choices(widths)}
-              value={width}
-              onValueChange={(next, { keyboard }) =>
-                morphPreview(stage.current, () => setWidth(next), keyboard)
-              }
-            />
-          </Setting>
-          <Setting name="Motion">
-            <Segmented
-              label="Motion"
-              options={choices(motions)}
-              value={reduced ? "Reduced" : "System"}
-              onValueChange={(next) => {
-                onReducedChange(next === "Reduced");
-                reset();
-              }}
-            />
-          </Setting>
-          <section aria-label="Install" className="flex w-full flex-col gap-1.5 pt-2">
-            <h3 aria-hidden="true" className="text-xs text-muted-foreground">
-              Install
-            </h3>
-            <CopySetup slug={slug} />
-          </section>
+          {children}
         </div>
       </div>
     </>

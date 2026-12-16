@@ -8,8 +8,9 @@ const groups: CommandPaletteGroup[] = [
   {
     id: "actions",
     label: "Actions",
+    count: 2,
     items: [
-      { value: "new-file", label: "New file", icon: FilePlus, shortcut: "mod+n" },
+      { value: "new-file", label: "New file", description: "Blank file in the current folder", icon: FilePlus, shortcut: "mod+n" },
       { value: "copy-path", label: "Copy path", icon: Copy, keywords: ["clipboard"] },
     ],
   },
@@ -92,6 +93,18 @@ const [open, setOpen] = useState(false);
         "CommandPalette only. Focus the search field on mount — CommandDialog does this for you; leave it off inline so the palette doesn't steal focus.",
     },
     {
+      name: "header / footer",
+      type: "ReactNode",
+      description:
+        "Extra rows between the search field and the list (like filter pills), and below the list (like keyboard hints).",
+    },
+    {
+      name: "onQueryChange",
+      type: "(query: string) => void",
+      description:
+        "Runs on every search text change, so hosts can report or pre-filter results themselves.",
+    },
+    {
       name: "labels",
       type: "Partial<CommandDialogLabels>",
       description:
@@ -105,15 +118,23 @@ const [open, setOpen] = useState(false);
     },
   ],
   types: `type CommandPaletteItem = {
-  value: string;       // passed to onAction
-  label: string;       // shown and searched
-  keywords?: string[]; // extra search terms
-  icon?: Icon;         // Phosphor, rendered filled
-  shortcut?: string;   // "mod+p" — runs it while the palette is open
+  value: string;        // passed to onAction
+  label: string;        // shown and searched
+  description?: string; // one muted line under the label
+  badge?: string;       // short pill at the row end, like "Soon"
+  current?: boolean;    // the row the reader is already on
+  keywords?: string[];  // extra search terms
+  icon?: Icon;          // Phosphor, rendered filled
+  shortcut?: string;    // "mod+p" — runs it while the palette is open
   disabled?: boolean;
 };
 
-type CommandPaletteGroup = { id: string; label: string; items: CommandPaletteItem[] };
+type CommandPaletteGroup = {
+  id: string;
+  label: string;
+  count?: number; // shown next to the label
+  items: CommandPaletteItem[];
+};
 
 type CommandPaletteLabels = { input: string; placeholder: string; empty: string };
 type CommandDialogLabels = CommandPaletteLabels & { title: string };

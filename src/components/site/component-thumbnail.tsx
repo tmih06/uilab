@@ -5,6 +5,7 @@ import {
   Component,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,8 +16,11 @@ import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { useDarkTheme } from "@/lib/use-dark-theme";
 import { useReducedMotionPreference } from "@/lib/use-reduced-motion";
 import { isQuickViewOpen, subscribeQuickViewOpen } from "./quick-view-store";
-import { contentSize, THUMBNAIL_STAGE } from "./thumbnail-fit";
+import { contentSize, fitCardScale, THUMBNAIL_STAGE } from "./thumbnail-fit";
 import { loadSnapshot } from "./thumbnail-snapshot";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 declare global {
   interface Window {
@@ -176,10 +180,8 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
     if (!card) {
       return;
     }
-    const observer = new MutationObserver(() =>
-      setAway(card.hasAttribute("data-placeholder")),
-    );
-    observer.observe(card, { attributeFilter: ["data-placeholder"] });
+    const observer = new MutationObserver(() => setAway(card.hasAttribute("data-away")));
+    observer.observe(card, { attributeFilter: ["data-away"] });
     return () => observer.disconnect();
   }, []);
 
@@ -266,47 +268,59 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
 
   const ready = snapshot !== undefined;
 
-  // Fit the component inside the card both ways, then center it.
-  useEffect(() => {
+  // Fit the component whole inside the card and center on its painted bounds.
+  useIsomorphicLayoutEffect(() => {
     const frame = ref.current;
     const inner = stage.current;
     if (!frame || !inner) {
       return;
     }
     const fit = () => {
-      const { width, height } = contentSize(inner);
-      const availW = frame.clientWidth - 32;
-      const availH = frame.clientHeight - 32;
-      const widthScale = availW / width;
-      // Tall demos fit by width and crop top and bottom at a readable size
-      // rather than shrinking their text to a few pixels; small ones (a lone
-      // trigger) scale up so the card still shows what they are.
-      const scale =
-        height * widthScale > availH
-          ? Math.min(widthScale, 1)
-          : Math.min(widthScale, availH / height, 1.5);
-      inner.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      if (!frame.clientWidth || !frame.clientHeight) {
+        return;
+      }
+      const { x, y, width, height } = contentSize(inner);
+      const pad = 16;
+      const availW = Math.max(1, frame.clientWidth - pad * 2);
+      const availH = Math.max(1, frame.clientHeight - pad * 2);
+      const scale = fitCardScale(width, height, availW, availH);
+      const cx = x + width / 2;
+      const cy = y + height / 2;
+      inner.dataset.scale = String(scale);
+      inner.dataset.cx = String(cx);
+      inner.dataset.cy = String(cy);
+      inner.dataset.w = String(width);
+      inner.dataset.h = String(height);
+      inner.style.transform = `translate(${-cx * scale}px, ${-cy * scale}px) scale(${scale})`;
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(frame);
     observer.observe(inner);
-    // A demo can change width without changing the stage's size. Measuring forces
+    // A demo can change bounds without changing the stage's size. Measuring forces
     // layout, so a burst of changes is measured once, in the next frame.
     let pending = 0;
-    const changes = new MutationObserver(() => {
+    const schedule = () => {
       pending ||= requestAnimationFrame(() => {
         pending = 0;
         fit();
       });
-    });
+    };
+    const changes = new MutationObserver(schedule);
     changes.observe(inner, { childList: true, subtree: true });
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) {
+        schedule();
+      }
+    });
     return () => {
+      cancelled = true;
       cancelAnimationFrame(pending);
       observer.disconnect();
       changes.disconnect();
     };
-  }, [ready]);
+  }, [ready, near, away]);
 
   const picture = snapshot ? (
     // A picture holds still: its spinners and pulses would repaint every frame.
@@ -332,8 +346,7 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
           className="absolute top-1/2 left-1/2 flex justify-center px-4"
           style={{
             width: THUMBNAIL_STAGE,
-            transform: "translate(-50%, -50%) scale(0.5)",
-            transformOrigin: "50% 50%",
+            transformOrigin: "0 0",
           }}
         >
           {live ? (

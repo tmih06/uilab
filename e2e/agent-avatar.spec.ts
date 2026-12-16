@@ -88,17 +88,15 @@ test("the group variant stacks Winkfold avatars without browser warnings", async
   });
   expect(nestedFocusable).toBe(0);
 
-  let activeLabel = "";
-  for (let i = 0; i < 10; i += 1) {
-    await page.keyboard.press("Tab");
-    activeLabel = await page.evaluate(
-      () => document.activeElement?.getAttribute("aria-label") ?? "",
-    );
-    if (activeLabel === "i18n-agent, working") {
-      break;
-    }
-  }
-  expect(activeLabel).toBe("i18n-agent, working");
+  const trigger = demo.locator(
+    'span[data-slot="tooltip-trigger"][aria-label="i18n-agent, working"]',
+  );
+  // Programmatic focus is not focus-visible; tab away and back with the keyboard
+  // so the tooltip opens exactly as it does for a keyboard user.
+  await trigger.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(trigger).toBeFocused();
   await expect(
     page.locator('[role="tooltip"]:visible', { hasText: "i18n-agent" }).first(),
   ).toBeVisible();

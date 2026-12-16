@@ -2,6 +2,8 @@
 import { URL } from "node:url";
 import type { Plugin } from "vite-plus";
 import { catalog, getEntry } from "../src/lib/catalog.ts";
+import { highlight } from "../src/lib/highlight.ts";
+import { readRegistryFile } from "../src/lib/source.ts";
 import type { StaticData } from "../src/static-data.ts";
 
 /** The one export the dev middleware consumes from src/server-data.ts. */
@@ -145,6 +147,65 @@ export function thumbnails(): Plugin {
             res.statusCode = 500;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
             res.end("Failed to render thumbnail");
+          }
+        })();
+      });
+    },
+  };
+}
+
+/** Dev-only `/source/:slug` endpoint matching scripts/prerender.mts writeSources(). */
+export function sources(): Plugin {
+  const cache = new Map<string, Promise<string>>();
+  const load = (slug: string) => {
+    let cached = cache.get(slug);
+    if (!cached) {
+      cached = (async () => {
+        const code = await readRegistryFile(`${slug}/${slug}.tsx`);
+        const html = await highlight(code);
+        return JSON.stringify({ code, html });
+      })().catch((error: unknown) => {
+        cache.delete(slug);
+        throw error;
+      });
+      cache.set(slug, cached);
+    }
+    return cached;
+  };
+
+  return {
+    name: "uilab-sources",
+    configureServer(server) {
+      server.watcher.on("change", (file) => {
+        const own = /\/registry\/([a-z0-9-]+)\//.exec(file);
+        if (own) {
+          cache.delete(own[1]);
+        }
+      });
+
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split("?")[0];
+        const match = /^\/source\/([a-z0-9-]+)$/.exec(pathname ?? "");
+        if (!match) {
+          return next();
+        }
+        void (async () => {
+          try {
+            if (!getEntry(match[1])) {
+              res.statusCode = 404;
+              res.setHeader("Content-Type", "application/json; charset=utf-8");
+              res.end(JSON.stringify({ error: "Unknown component" }));
+              return;
+            }
+            res.statusCode = 200;
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.setHeader("Cache-Control", "no-cache");
+            res.end(await load(match[1]));
+          } catch (error) {
+            console.error(error);
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.end(JSON.stringify({ error: "Failed to load source" }));
           }
         })();
       });

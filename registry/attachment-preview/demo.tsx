@@ -124,7 +124,7 @@ export default function AttachmentPreviewDemo({
 
   return (
     <AttachmentPreview
-      className="max-w-lg"
+      className="max-w-[25.5rem]"
       data={state.files}
       onRemove={(a) => setState((s) => ({ files: s.files.filter((f) => f.id !== a.id) }))}
       onRetry={(a) =>

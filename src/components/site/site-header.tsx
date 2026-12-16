@@ -26,7 +26,7 @@ export function SiteHeader() {
             <HeaderLink href="/docs/installation">Docs</HeaderLink>
           </nav>
         </div>
-        <CommandMenu className="w-9 justify-center px-0 sm:w-72 sm:justify-start sm:pr-1.5 sm:pl-2.5 [&>span]:hidden sm:[&>span]:block" />
+        <CommandMenu className="w-9 justify-center px-0 sm:w-72 sm:justify-start sm:pr-1.5 sm:pl-2.5" />
         <div className="flex items-center justify-end gap-1.5">
           <a
             href={siteConfig.github}

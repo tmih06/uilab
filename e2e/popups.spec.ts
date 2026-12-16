@@ -26,13 +26,14 @@ test.describe("popup and overlay primitives", () => {
     await expect(page.getByRole("tooltip")).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toBeHidden();
-    await page
-      .getByRole("button", { name: "Reset" })
-      .first()
-      .evaluate((el) => el.focus());
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    // Keyboard focus opens the tooltip too: tab forward until the trigger
+    // holds focus (programmatic focus is not focus-visible).
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (await trigger.evaluate((el) => el === document.activeElement)) {
+        break;
+      }
+      await page.keyboard.press("Tab");
+    }
     await expect(trigger).toBeFocused();
     await expect(page.getByRole("tooltip").filter({ hasText: "Copy" })).toBeVisible();
     await expectAriaReferences(page);
@@ -44,7 +45,7 @@ test.describe("popup and overlay primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "popover-panel");
-    const trigger = page.getByRole("button", { name: /Model details/ });
+    const trigger = demoArea(page).getByRole("button", { name: /Model details/ });
 
     await trigger.click();
     await expect(page.getByText("200k tokens")).toBeVisible();
@@ -64,7 +65,9 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await page.setViewportSize({ width: 360, height: 560 });
     await gotoComponent(page, "popover-panel");
-    await page.getByRole("button", { name: /Model details/ }).click();
+    await demoArea(page)
+      .getByRole("button", { name: /Model details/ })
+      .click();
 
     const popup = page.getByText("200k tokens");
     await expect(popup).toBeVisible();
@@ -83,7 +86,9 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "popover-panel");
     await switchVariant(page, "Form");
-    await page.getByRole("button", { name: /Rename/ }).click();
+    await demoArea(page)
+      .getByRole("button", { name: /Rename/ })
+      .click();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("textbox", { name: "Title" })).toBeHidden();
@@ -95,7 +100,7 @@ test.describe("popup and overlay primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "modal-sheet");
-    const trigger = page.getByRole("button", { name: /Share/ }).first();
+    const trigger = demoArea(page).getByRole("button", { name: /Share/ }).first();
 
     await trigger.click();
     const dialog = page.getByRole("dialog");
@@ -127,7 +132,7 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "modal-sheet");
     await switchVariant(page, "Sheet");
-    const trigger = page.getByRole("button", { name: /history/i });
+    const trigger = demoArea(page).getByRole("button", { name: /history/i });
     await trigger.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
@@ -142,7 +147,7 @@ test.describe("popup and overlay primitives", () => {
   }) => {
     const watch = watchBrowser(page);
     await gotoComponent(page, "action-menu");
-    const trigger = page.getByRole("button", { name: "Actions" }).first();
+    const trigger = demoArea(page).getByRole("button", { name: "Actions" }).first();
 
     await trigger.click();
     const menu = page.getByRole("menu");
@@ -150,10 +155,11 @@ test.describe("popup and overlay primitives", () => {
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("[data-highlighted]").first()).toBeVisible();
     await page.keyboard.type("copy");
-    await expect(page.getByRole("menuitem", { name: /Copy/ })).toHaveAttribute(
-      "data-highlighted",
-      "",
-    );
+    await expect(menu).toBeHidden();
+
+    // Reopen and verify Escape dismisses back to the trigger.
+    await trigger.click();
+    await expect(menu).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();

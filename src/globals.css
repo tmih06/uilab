@@ -501,6 +501,279 @@
   }
 }
 
+/*
+ * Pre-hydration playground state. The inline bootstrap in index.html copies
+ * the stored collapsed-panel / selected-tab choices onto <html> before the
+ * first paint; these rules apply them until React renders the same state,
+ * so a reload never flashes the open panel or the wrong tab. The collapsed
+ * override lasts while the dataset does (the preview toggle keeps it in
+ * step); the tab/toggle rules end once the app marks itself hydrated.
+ */
+@layer utilities {
+  @media (min-width: 1024px) {
+    html[data-uilab-controls="closed"] .pg-controls-panel {
+      display: none;
+    }
+  }
+  /*
+   * The controls sit directly on the canvas, so the dot board fades out
+   * under their column at lg while the panel is open: fully clear behind
+   * the controls (23.5rem from the end edge, past their 344px column),
+   * fully dotted 31rem from the end, fading across the empty reserve
+   * between the demo and the controls. RTL flips the gradient.
+   */
+  @media (min-width: 1024px) {
+    .pg-dots-fade {
+      -webkit-mask-image: linear-gradient(
+        to right,
+        black calc(100% - 31rem),
+        transparent calc(100% - 23.5rem)
+      );
+      mask-image: linear-gradient(
+        to right,
+        black calc(100% - 31rem),
+        transparent calc(100% - 23.5rem)
+      );
+    }
+    html:dir(rtl) .pg-dots-fade {
+      -webkit-mask-image: linear-gradient(
+        to left,
+        black calc(100% - 31rem),
+        transparent calc(100% - 23.5rem)
+      );
+      mask-image: linear-gradient(
+        to left,
+        black calc(100% - 31rem),
+        transparent calc(100% - 23.5rem)
+      );
+    }
+  }
+  /*
+   * Playground style scope: the demo subtree's tokens come from --pg-*
+   * (inline vars set by the preview, or the pre-paint bootstrap on <html>).
+   * The light brand rule follows the dark one, so a preview pinned light
+   * inside a dark page still gets the light brand. Nothing outside the
+   * demo (chrome, controls, dock, details) is scoped.
+   */
+  .pg-style-scope {
+    --radius: var(--pg-radius, 0.5rem);
+    --radius-sm: max(0px, calc(var(--pg-radius, 0.5rem) - 4px));
+    --radius-md: max(0px, calc(var(--pg-radius, 0.5rem) - 2px));
+    --radius-lg: var(--pg-radius, 0.5rem);
+    --radius-xl: calc(var(--pg-radius, 0.5rem) + 4px);
+    --radius-2xl: calc(var(--pg-radius, 0.5rem) + 8px);
+    --font-sans: var(--pg-font, var(--font-sans));
+    --font-mono: var(--pg-font-mono, var(--font-mono));
+    font-family: var(--pg-font, var(--font-sans));
+    zoom: var(--pg-zoom, 1);
+    --brand: var(--pg-brand-light, var(--brand));
+    --brand-foreground: var(--pg-brand-fg-light, var(--brand-foreground));
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+  }
+  :where(.dark, .dark *):not(:where(.light, .light *)).pg-style-scope,
+  .pg-style-scope.dark {
+    --brand: var(--pg-brand-dark, var(--pg-brand-light, var(--brand)));
+    --brand-foreground: var(
+      --pg-brand-fg-dark,
+      var(--pg-brand-fg-light, var(--brand-foreground))
+    );
+  }
+  :where(.light, .light *):not(:where(.dark, .dark *)).pg-style-scope,
+  .pg-style-scope.light {
+    --brand: var(--pg-brand-light, var(--brand));
+    --brand-foreground: var(--pg-brand-fg-light, var(--brand-foreground));
+  }
+  /*
+   * Tab labels shrink to icons when the panel is the fixed 344px column
+   * (lg) or nearly full-bleed narrow (<=420px), so the tabs stay on one
+   * row — except the active tab, whose label grows in next to its icon
+   * (grid-columns transition, instant under reduced motion). Inactive
+   * labels stay in the accessibility tree and carry the tab's tooltip.
+   */
+  /*
+   * The tab primitive wraps icon+label in an inner span, and preflight
+   * makes the SVG a block, so without this the icon and label stack.
+   * Lay the playground tabs' inner row out as one flex line.
+   */
+  [data-testid="playground-controls"] [role="tab"] > span {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  @media (min-width: 1024px),
+    (max-width: 420px),
+    (max-width: 1023px) and (orientation: landscape) {
+    .pg-tab-labelwrap {
+      display: inline-block;
+      vertical-align: middle;
+      max-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition:
+        max-width 200ms ease-out,
+        opacity 150ms ease-out;
+    }
+    .pg-tab-labelwrap > .pg-tab-label {
+      white-space: nowrap;
+    }
+    [data-selected] .pg-tab-labelwrap {
+      max-width: 6.5rem;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-tab-labelwrap {
+      transition: none;
+    }
+  }
+  /* Inspect overlay rulers: 10px minor and 50px major ticks. */
+  .pg-grid-board {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--foreground) 7%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--foreground) 7%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 24px 24px;
+  }
+  .pg-checker-board {
+    background-image: conic-gradient(
+      color-mix(in oklab, var(--foreground) 5%, transparent) 90deg,
+      transparent 90deg 180deg,
+      color-mix(in oklab, var(--foreground) 5%, transparent) 180deg 270deg,
+      transparent 270deg
+    );
+    background-size: 20px 20px;
+  }
+  .pg-outlines * {
+    outline: 1px dashed color-mix(in oklab, var(--brand) 38%, transparent);
+    outline-offset: -0.5px;
+  }
+  .pg-ruler-x {
+    background-image:
+      repeating-linear-gradient(
+        to right,
+        color-mix(in oklab, var(--foreground) 32%, transparent) 0 1px,
+        transparent 1px 50px
+      ),
+      repeating-linear-gradient(
+        to right,
+        color-mix(in oklab, var(--foreground) 16%, transparent) 0 1px,
+        transparent 1px 10px
+      );
+    background-size:
+      100% 7px,
+      100% 4px;
+    background-position: bottom left;
+    background-repeat: no-repeat;
+  }
+  .pg-ruler-y {
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--foreground) 32%, transparent) 0 1px,
+        transparent 1px 50px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--foreground) 16%, transparent) 0 1px,
+        transparent 1px 10px
+      );
+    background-size:
+      7px 100%,
+      4px 100%;
+    background-position: top right;
+    background-repeat: no-repeat;
+  }
+  /*
+   * Phone bottom sheet (below lg): snap heights for the controls panel;
+   * peek shows only the drag handle and tab row. Landscape phones dock
+   * the sheet as a right side panel instead of a short bottom sheet.
+   */
+  @media (max-width: 1023px) {
+    .pg-controls-panel[data-snap="peek"] {
+      /* Handle (24px) + tab row (32px button + list padding). */
+      height: 3.75rem;
+      overflow: hidden;
+    }
+    .pg-controls-panel[data-snap="peek"] .pg-sheet-body {
+      display: none;
+    }
+    .pg-controls-panel[data-snap="half"] {
+      height: 44dvh;
+    }
+    .pg-controls-panel[data-snap="tall"] {
+      height: min(75dvh, calc(100dvh - 4.75rem - 200px));
+    }
+    html.pg-phone-route agentation-toolbar {
+      display: none;
+    }
+  }
+  /* Short phones: half grows toward 52dvh and the header row (component
+     name + Reset all) compacts, so more of the form shows while Reset
+     stays reachable; the stage always keeps ~200px. */
+  @media (max-width: 1023px) and (max-height: 719px) {
+    .pg-controls-panel[data-snap="half"] {
+      height: max(44dvh, min(52dvh, calc(100dvh - 4.75rem - 200px)));
+    }
+    .pg-sheet-name {
+      padding-top: 0.5rem;
+      padding-bottom: 0.25rem;
+    }
+    .pg-sheet-name button[aria-label="Switch component"] {
+      font-size: 0.8125rem;
+    }
+  }
+  @media (max-width: 1023px) and (orientation: landscape) {
+    .pg-controls-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: auto;
+      width: 344px;
+      height: auto;
+    }
+    .pg-controls-panel[data-snap] {
+      height: auto;
+    }
+    .pg-sheet-handle {
+      display: none;
+    }
+    .pg-canvas-panel {
+      padding-right: 344px;
+    }
+  }
+  html:not([data-uilab-hydrated]) .pg-controls-toggle {
+    visibility: hidden;
+  }
+  html[data-uilab-tab]:not([data-uilab-hydrated]) .pg-tabpanels {
+    visibility: hidden;
+  }
+}
+
+/*
+ * Playground tab panels stack in one grid cell so the panel is exactly the
+ * tallest tab's height. Inactive panels keep the `hidden` attribute (out of
+ * the tab order and accessibility tree), but must still lay out to size the
+ * cell, so they render as visibility-hidden blocks instead of none. Both
+ * preflight and the ui-sdk sheet hide [hidden] with !important, and the
+ * ui-sdk layer sits first in layer order (which important declarations
+ * reverse), so this override lives there with higher specificity.
+ */
+@layer ui-sdk {
+  html .pg-tabpanels [role="tabpanel"][hidden] {
+    display: block !important;
+    visibility: hidden;
+  }
+}
+
 /* A walkthrough pressing a control: the same dip a real press gives. */
 [data-walkthrough-press] {
   scale: 0.97;
