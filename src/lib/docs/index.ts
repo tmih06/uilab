@@ -77,6 +77,7 @@ import { docs as disclosure } from "@registry/disclosure/docs";
 import { docs as agentAvatar } from "@registry/agent-avatar/docs";
 import { docs as loadingSkeleton } from "@registry/loading-skeleton/docs";
 import { docs as rangeSlider } from "@registry/range-slider/docs";
+import { docs as colorPicker } from "@registry/color-picker/docs";
 import { docs as keyHint } from "@registry/key-hint/docs";
 import { docs as loader } from "@registry/loader/docs";
 import { docs as emptyState } from "@registry/empty-state/docs";
@@ -176,6 +177,7 @@ export const componentDocs: ComponentDocsRegistry = {
   "agent-avatar": agentAvatar,
   "loading-skeleton": loadingSkeleton,
   "range-slider": rangeSlider,
+  "color-picker": colorPicker,
   "key-hint": keyHint,
   loader,
   "empty-state": emptyState,

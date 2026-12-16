@@ -109,6 +109,7 @@ const demos: DemoRegistry = {
   "agent-avatar": lazyNull(() => import("@registry/agent-avatar/demo")),
   "loading-skeleton": lazyNull(() => import("@registry/loading-skeleton/demo")),
   "range-slider": lazyNull(() => import("@registry/range-slider/demo")),
+  "color-picker": lazyNull(() => import("@registry/color-picker/demo")),
   "key-hint": lazyNull(() => import("@registry/key-hint/demo")),
   loader: lazyNull(() => import("@registry/loader/demo")),
   "empty-state": lazyNull(() => import("@registry/empty-state/demo")),

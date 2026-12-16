@@ -48,14 +48,41 @@ test.describe("popup and overlay primitives", () => {
     const trigger = demoArea(page).getByRole("button", { name: /Model details/ });
 
     await trigger.click();
-    await expect(page.getByText("200k tokens")).toBeVisible();
+    const popup = page.getByRole("dialog", { name: "opus-5.5" });
+    await expect(popup.getByText("200k tokens")).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const box = await page.getByText("200k tokens").boundingBox();
+    const box = await popup.getByText("200k tokens").boundingBox();
     expect(box?.width).toBeGreaterThan(0);
     await page.keyboard.press("Escape");
-    await expect(page.getByText("200k tokens")).toBeHidden();
+    await expect(popup).toBeHidden();
     await expect(trigger).toBeFocused();
     await expectAriaReferences(page);
+    expectCleanBrowser(watch);
+  });
+
+  test("color picker edits hex, channels and presets in its styled panel", async ({
+    page,
+  }) => {
+    const watch = watchBrowser(page);
+    await gotoComponent(page, "color-picker");
+    const trigger = demoArea(page).getByRole("button", { name: /^Color:/ });
+
+    await trigger.click();
+    const popup = page.getByRole("dialog", { name: "Color" });
+    await expect(popup).toBeVisible();
+    const hexInput = popup.getByRole("textbox", { name: "Hex color" });
+    await hexInput.fill("#ff0000");
+    await hexInput.press("Enter");
+    await expect(trigger).toHaveAttribute("aria-label", /#ff0000/i);
+
+    await popup.getByRole("slider", { name: "Hue" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(trigger).not.toHaveAttribute("aria-label", /#ff0000/i);
+
+    await popup.getByRole("button", { name: "Use #0f9f6e" }).click();
+    await expect(trigger).toHaveAttribute("aria-label", /#0f9f6e/i);
+    await page.keyboard.press("Escape");
+    await expect(popup).toBeHidden();
     expectCleanBrowser(watch);
   });
 
@@ -69,8 +96,8 @@ test.describe("popup and overlay primitives", () => {
       .getByRole("button", { name: /Model details/ })
       .click();
 
-    const popup = page.getByText("200k tokens");
-    await expect(popup).toBeVisible();
+    const popup = page.getByRole("dialog", { name: "opus-5.5" });
+    await expect(popup.getByText("200k tokens")).toBeVisible();
     const box = await popup.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);

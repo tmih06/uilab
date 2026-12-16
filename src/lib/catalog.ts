@@ -353,6 +353,18 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
+    slug: "color-picker",
+    name: "Color Picker",
+    description:
+      "A color field with a matching popup panel — hue, saturation and lightness sliders, hex input and preset swatches.",
+    category: "foundations",
+    tags: ["reusable", "input", "overlay"],
+    variants: ["Default", "Swatch", "Custom presets"],
+    status: "ready",
+    added: "2026-12-17",
+    rtl: true,
+  },
+  {
     slug: "key-hint",
     name: "Key Hint",
     description:

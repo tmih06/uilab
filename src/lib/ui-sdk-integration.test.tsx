@@ -10,6 +10,7 @@ import {
   RadioGroup,
   Switch,
 } from "@registry/choice-controls/choice-controls.tsx";
+import { ColorPicker } from "@registry/color-picker/color-picker.tsx";
 import { Accordion, Collapsible } from "@registry/disclosure/disclosure.tsx";
 import { Dialog, Sheet } from "@registry/modal-sheet/modal-sheet.tsx";
 import { Popover } from "@registry/popover-panel/popover-panel.tsx";
@@ -43,6 +44,7 @@ function hasRegistryItems(value: unknown): value is RegistryItems {
 const migrated = [
   "action-menu",
   "choice-controls",
+  "color-picker",
   "command-palette",
   "sidebar-nav",
   "disclosure",
@@ -126,6 +128,7 @@ describe("ui-sdk integration", () => {
           Details
         </Collapsible>
         <Slider label="Range" defaultValue={[20, 80]} min={0} max={100} />
+        <ColorPicker value="#1f63e6" />
       </>
     );
     const render = () => renderToString(fixture);
@@ -140,6 +143,7 @@ describe("ui-sdk integration", () => {
     expect(html).toContain('role="checkbox"');
     expect(html).toContain('role="tablist"');
     expect(html).toContain('role="slider"');
+    expect(html).toContain("Color: #1f63e6");
   });
 
   test("open popup primitives server-render their content and relationships deterministically", () => {

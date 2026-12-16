@@ -18,6 +18,7 @@ import type {
   CommandPaletteLabels,
   SearchTriggerLabels,
 } from "@/components/ui/command-palette";
+import type { ColorPickerLabels } from "@/components/ui/color-picker";
 import type { ConfirmationCardLabels } from "@/components/ui/confirmation-card";
 import type { ContextWindowMeterLabels } from "@/components/ui/context-window-meter";
 import type { ConversationListLabels } from "@/components/ui/conversation-list";
@@ -98,6 +99,7 @@ export type AllMessages = {
   "command-palette": CommandPaletteLabels;
   "command-palette.dialog": CommandDialogLabels;
   "command-palette.trigger": SearchTriggerLabels;
+  "color-picker": ColorPickerLabels;
   "confirmation-card": ConfirmationCardLabels;
   "context-window-meter": ContextWindowMeterLabels;
   "conversation-list": ConversationListLabels;
