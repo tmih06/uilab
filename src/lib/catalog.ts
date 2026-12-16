@@ -376,6 +376,18 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
+    slug: "keystroke-tracker",
+    name: "Keystroke Tracker",
+    description:
+      "A live trail of keyboard input — letters, shortcuts and navigation keys as platform-correct key chips.",
+    category: "foundations",
+    tags: ["reusable", "input", "feedback"],
+    variants: ["Focused", "Window"],
+    status: "ready",
+    added: "2026-12-17",
+    rtl: true,
+  },
+  {
     slug: "loader",
     name: "Loader",
     description:

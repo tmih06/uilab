@@ -56,6 +56,7 @@ import { containNavigation } from "./contain-navigation";
 import { FpsMeter } from "./fps-meter";
 import { useInspectOverlay } from "./inspect-overlay";
 import { publishLivePlayground } from "./live-playground-store";
+import { PlaybackKeystrokes } from "./playback-keystrokes";
 import { PlayButton } from "./play-button";
 import { PlaygroundPanel } from "./playground-panel";
 import { getPlayground } from "./playground-registry";
@@ -1277,6 +1278,7 @@ export function ComponentPreview({
                     onPlaygroundValueChange={onControlChange}
                   />
                 </div>
+                <PlaybackKeystrokes keystrokes={walk.keystrokes} />
               </div>
 
               {/* Right-edge artboard frame resize handle (desktop) */}

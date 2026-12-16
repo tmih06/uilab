@@ -1,3 +1,7 @@
+import { comboFromKeyboardEvent } from "@/components/ui/keystroke-tracker";
+import type { Keystroke } from "@/components/ui/keystroke-tracker";
+import { isKeyOf } from "@/lib/component-utils";
+
 /**
  * Plays a short scripted walkthrough against a live demo, the way a person
  * would use it: a ghost cursor moves to each control, then hovers, presses,
@@ -25,6 +29,8 @@ type Base = {
   after?: number;
 };
 
+export type PlaybackKeystroke = Omit<Keystroke, "id">;
+
 export type Step =
   | ({ wait: number } & Base)
   | ({ hover: Target } & Base)
@@ -45,6 +51,10 @@ export type PlayerOptions = {
   card: boolean;
   /** Moves without easing, for reduced motion. */
   reduced: boolean;
+  /** Finishes with a short keyboard-only focus navigation pass. */
+  keyboardNavigation?: boolean;
+  /** Reports each synthesized key so the caller can show what was pressed. */
+  onKeystroke?: (keystroke: PlaybackKeystroke) => void;
   onDone: () => void;
 };
 
@@ -135,6 +145,180 @@ const copyControl = (el: Element) => {
 /** A dialog or popup is open somewhere on the page. */
 const openElsewhere = () => !!document.querySelector(":modal, [popover]:popover-open");
 
+const FOCUSABLE_SELECTOR = [
+  "button:not([disabled])",
+  "[href]",
+  'input:not([disabled]):not([type="hidden"])',
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])',
+  '[role="tab"]',
+  '[role="radio"]',
+  '[role="slider"]',
+  '[role="switch"]',
+  '[role="checkbox"]',
+  '[role="option"]',
+  '[role="menuitem"]',
+  '[role="menuitemradio"]',
+  '[role="menuitemcheckbox"]',
+].join(",");
+
+const keyAliases = {
+  " ": " ",
+  space: " ",
+  spacebar: " ",
+  esc: "Escape",
+  escape: "Escape",
+  enter: "Enter",
+  return: "Enter",
+  tab: "Tab",
+  backspace: "Backspace",
+  up: "ArrowUp",
+  down: "ArrowDown",
+  left: "ArrowLeft",
+  right: "ArrowRight",
+  arrowup: "ArrowUp",
+  arrowdown: "ArrowDown",
+  arrowleft: "ArrowLeft",
+  arrowright: "ArrowRight",
+  shift: "Shift",
+  ctrl: "Control",
+  control: "Control",
+  alt: "Alt",
+  option: "Alt",
+  meta: "Meta",
+  cmd: "Meta",
+  command: "Meta",
+} satisfies Record<string, string>;
+
+function keyCode(key: string) {
+  if (key === " ") {
+    return "Space";
+  }
+  if (/^[a-z]$/i.test(key)) {
+    return `Key${key.toUpperCase()}`;
+  }
+  if (/^\d$/.test(key)) {
+    return `Digit${key}`;
+  }
+  return key;
+}
+
+/** Parses `Shift+K`-style script keys into a KeyboardEvent init. */
+function parseKeySpec(spec: string) {
+  if (spec === " ") {
+    return {
+      key: " ",
+      code: "Space",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+    };
+  }
+  const parts = spec
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const primary = parts.pop() ?? spec;
+  const modifiers = new Set(parts.map((part) => part.toLowerCase()));
+  const alias = primary.toLowerCase();
+  const key = isKeyOf(alias, keyAliases) ? keyAliases[alias] : primary;
+  return {
+    key,
+    code: keyCode(key),
+    ctrlKey: modifiers.has("ctrl") || modifiers.has("control") || modifiers.has("mod"),
+    metaKey: modifiers.has("meta") || modifiers.has("cmd") || modifiers.has("command"),
+    altKey: modifiers.has("alt") || modifiers.has("option"),
+    shiftKey: modifiers.has("shift"),
+  };
+}
+
+const focusableControl = (el: Element) => el.closest<HTMLElement>(FOCUSABLE_SELECTOR);
+
+const compositeControl = (el: HTMLElement) => {
+  const role = el.getAttribute("role");
+  return (
+    role === "tab" ||
+    role === "radio" ||
+    role === "slider" ||
+    role === "option" ||
+    role === "menuitem" ||
+    role === "menuitemradio" ||
+    role === "menuitemcheckbox" ||
+    role === "treeitem" ||
+    role === "gridcell"
+  );
+};
+
+const verticalComposite = (el: HTMLElement) => {
+  const role = el.getAttribute("role");
+  return (
+    role === "option" ||
+    role === "menuitem" ||
+    role === "menuitemradio" ||
+    role === "menuitemcheckbox" ||
+    role === "treeitem" ||
+    role === "gridcell"
+  );
+};
+
+const compositeGroup = (el: HTMLElement) => {
+  const role = el.getAttribute("role");
+  if (role === "radio") {
+    return el.closest('[role="radiogroup"]');
+  }
+  if (role === "tab") {
+    return el.closest('[role="tablist"]');
+  }
+  if (role === "option") {
+    return el.closest('[role="listbox"]');
+  }
+  if (role === "menuitem" || role === "menuitemradio" || role === "menuitemcheckbox") {
+    return el.closest('[role="menu"]');
+  }
+  if (role === "treeitem") {
+    return el.closest('[role="tree"]');
+  }
+  if (role === "gridcell") {
+    return el.closest('[role="row"]');
+  }
+  return null;
+};
+
+/** The roving item an arrow key would move to, used only where inert cards cannot focus it. */
+const conceptualCompositeMove = (el: HTMLElement, keyName: string) => {
+  const role = el.getAttribute("role");
+  const group = compositeGroup(el);
+  if (!role || !group) {
+    return el;
+  }
+  const peers = Array.from(
+    group.querySelectorAll<HTMLElement>(`[role="${role}"]`),
+  ).filter(
+    (item) =>
+      item.getClientRects().length > 0 && item.getAttribute("aria-disabled") !== "true",
+  );
+  const index = peers.indexOf(el);
+  if (index < 0 || peers.length < 2) {
+    return el;
+  }
+  const horizontal = keyName === "ArrowRight" || keyName === "ArrowLeft";
+  const forward = keyName === "ArrowDown" || keyName === "ArrowRight";
+  const rtl = horizontal && !!el.closest('[dir="rtl"]');
+  const delta = forward !== rtl ? 1 : -1;
+  return peers[(index + delta + peers.length) % peers.length];
+};
+
+const isHTMLElement = (el: Element | null): el is HTMLElement =>
+  !!el && "focus" in el && "blur" in el && "tabIndex" in el;
+
+const activeHTMLElement = () => {
+  const active = document.activeElement;
+  return isHTMLElement(active) ? active : null;
+};
+
 type Point = { x: number; y: number };
 
 function centre(el: HTMLElement): Point {
@@ -192,13 +376,33 @@ export function playWalkthrough({
   cursor: cursorOption,
   card,
   reduced,
+  keyboardNavigation = true,
+  onKeystroke,
   onDone,
 }: PlayerOptions) {
   const control = new AbortController();
   const { signal } = control;
+  const initialActive = activeHTMLElement();
   let cursor: HTMLElement | null = null;
   let position: Point | null = null;
   let hovered: Element | null = null;
+  let keyboardFocused: HTMLElement | null = null;
+
+  const clearKeyboardFocus = () => {
+    keyboardFocused?.removeAttribute("data-walkthrough-focus");
+    keyboardFocused = null;
+  };
+
+  const markKeyboardFocus = (el: Element) => {
+    clearKeyboardFocus();
+    keyboardFocused = focusableControl(el);
+    keyboardFocused?.setAttribute("data-walkthrough-focus", "");
+  };
+
+  const focusKeyboard = (el: HTMLElement) => {
+    el.focus({ preventScroll: true });
+    markKeyboardFocus(el);
+  };
 
   const placeCursor = (to: Point, moving: boolean) => {
     position = to;
@@ -249,9 +453,8 @@ export function playWalkthrough({
     el.setAttribute("data-walkthrough-press", "");
     fire(el, "pointerdown", at, 1);
     fire(el, "mousedown", at, 1);
-    const focusable = el.closest<HTMLElement>(
-      'button, a[href], input, textarea, select, [tabindex]:not([tabindex="-1"]), [role="tab"], [role="option"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"], [role="slider"]',
-    );
+    clearKeyboardFocus();
+    const focusable = focusableControl(el);
     focusable?.focus({ preventScroll: true });
     await sleep(110, signal);
     fire(el, "pointerup", at);
@@ -264,20 +467,159 @@ export function playWalkthrough({
     el.removeAttribute("data-walkthrough-press");
   };
 
-  const key = (name: string, target: HTMLElement | null) => {
+  const inPlaybackScope = (el: HTMLElement) => {
+    if (root.contains(el)) {
+      return true;
+    }
+    const popup = el.closest<HTMLElement>(":modal, [popover]");
+    // A quick-view modal contains the demo but is not part of it; component
+    // popups are the only top-layer elements the keyboard pass may enter.
+    return !!popup && !popup.contains(root);
+  };
+
+  const key = (name: string, target: HTMLElement | null, mark = true) => {
     const el = target ?? document.activeElement ?? root;
-    const code = name === " " ? "Space" : name;
-    const init = { key: name, code, bubbles: true, cancelable: true, composed: true };
-    const proceed = el.dispatchEvent(new KeyboardEvent("keydown", init));
+    const init = {
+      ...parseKeySpec(name),
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    };
+    const down = new KeyboardEvent("keydown", init);
+    const proceed = el.dispatchEvent(down);
+    if (mark) {
+      const active = activeHTMLElement();
+      markKeyboardFocus(active && inPlaybackScope(active) ? active : el);
+    }
+    onKeystroke?.({
+      keys: comboFromKeyboardEvent(down),
+      key: down.key,
+      code: down.code,
+      repeat: down.repeat,
+      at: down.timeStamp,
+    });
     if (proceed) {
-      if ((name === "Enter" || name === " ") && el.matches("button, a[href]")) {
+      if ((down.key === "Enter" || down.key === " ") && el.matches("button, a[href]")) {
         // No `detail`: how a click from the keyboard arrives.
         el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      } else if (name === "Enter" && el.matches("input")) {
+      } else if (down.key === "Enter" && el.matches("input")) {
         el.closest("form")?.requestSubmit();
       }
     }
     el.dispatchEvent(new KeyboardEvent("keyup", init));
+    return proceed;
+  };
+
+  const keyboardTarget = (fallback: HTMLElement) => {
+    const active = activeHTMLElement();
+    return active && inPlaybackScope(active) ? active : fallback;
+  };
+
+  const navigationFocusables = () => {
+    const scopes: Array<ParentNode> = [root];
+    if (!card) {
+      for (const popup of document.querySelectorAll<HTMLElement>(
+        ":modal, [popover]:popover-open",
+      )) {
+        if (!root.contains(popup) && !popup.contains(root)) {
+          scopes.push(popup);
+        }
+      }
+    }
+    const items: Array<HTMLElement> = [];
+    for (const scope of scopes) {
+      for (const el of scope.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
+        if (!items.includes(el)) {
+          items.push(el);
+        }
+      }
+    }
+    return items
+      .filter(
+        (el) =>
+          el.getClientRects().length > 0 &&
+          el.tabIndex >= 0 &&
+          el.getAttribute("aria-disabled") !== "true" &&
+          !el.closest("[data-walkthrough-cursor]"),
+      )
+      .sort((a, b) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1,
+      );
+  };
+
+  /**
+   * A compact keyboard-only pass: tab into the demo, move focus, use the
+   * composite widget under focus if there is one.
+   * Browser default Tab movement does not run for synthesized events, so the
+   * same visible focus order is reproduced manually after the keydown.
+   */
+  const keyboardTour = async () => {
+    const items = navigationFocusables();
+    if (items.length === 0 || signal.aborted) {
+      return;
+    }
+    if (cursor) {
+      cursor.style.opacity = "0";
+    }
+
+    const compositeIndex = items.findIndex(compositeControl);
+    const targetIndex =
+      compositeIndex >= 0 && compositeIndex < 3
+        ? compositeIndex
+        : Math.min(items.length - 1, 1);
+    let index = -1;
+    while (index < targetIndex && !signal.aborted) {
+      const active = index >= 0 ? items[index] : keyboardTarget(root);
+      // Focus traps consume Tab themselves; synthesized keys never get browser
+      // default movement either way, so the visible demo order continues below.
+      key("Tab", active, false);
+      await sleep(reduced ? 80 : 120, signal);
+      if (signal.aborted) {
+        break;
+      }
+      index += 1;
+      focusKeyboard(items[index]);
+      await sleep(reduced ? 180 : 280, signal);
+    }
+    if (index >= 0 && !signal.aborted) {
+      const current = items[index];
+      if (compositeControl(current)) {
+        const vertical = verticalComposite(current);
+        let compositeCurrent = current;
+        const pressCompositeKey = (keyName: string) => {
+          const target = keyboardTarget(compositeCurrent);
+          key(keyName, target);
+          const active = activeHTMLElement();
+          compositeCurrent =
+            active && inPlaybackScope(active) && active !== target
+              ? active
+              : conceptualCompositeMove(target, keyName);
+          markKeyboardFocus(compositeCurrent);
+        };
+        pressCompositeKey(vertical ? "ArrowDown" : "ArrowRight");
+        await sleep(reduced ? 180 : 300, signal);
+        if (!signal.aborted) {
+          pressCompositeKey(vertical ? "ArrowUp" : "ArrowLeft");
+          await sleep(reduced ? 150 : 240, signal);
+        }
+      } else if (items.length > 1) {
+        key("Shift+Tab", current, false);
+        index = Math.max(0, index - 1);
+        focusKeyboard(items[index]);
+        await sleep(reduced ? 150 : 220, signal);
+      }
+    }
+  };
+
+  /** Programmatic focus belongs to the show, not to the person watching it. */
+  const restoreInitialFocus = () => {
+    const active = activeHTMLElement();
+    if (initialActive && initialActive !== document.body && initialActive.isConnected) {
+      initialActive.focus({ preventScroll: true });
+    } else if (active && inPlaybackScope(active)) {
+      active.blur();
+    }
+    clearKeyboardFocus();
   };
 
   const typeInto = async (el: HTMLElement, text: string) => {
@@ -339,6 +681,13 @@ export function playWalkthrough({
       false,
     );
     await sleep(60, signal);
+
+    // Card loops are cut short, so their keyboard-only pass leads the reel;
+    // full-length preview playback still finishes with it.
+    if (card && keyboardNavigation && !signal.aborted) {
+      await keyboardTour();
+      restoreInitialFocus();
+    }
 
     for (const step of steps) {
       // Pressing here would count as an outside press for whatever is open.
@@ -431,8 +780,14 @@ export function playWalkthrough({
       await sleep(step.after ?? 380, signal);
     }
 
+    if (!card && keyboardNavigation && !signal.aborted) {
+      await keyboardTour();
+    }
     if (!signal.aborted) {
       await sleep(500, signal);
+      if (!card && keyboardNavigation) {
+        restoreInitialFocus();
+      }
     }
     cleanup();
     if (!signal.aborted) {
@@ -442,6 +797,7 @@ export function playWalkthrough({
   }
 
   function cleanup() {
+    clearKeyboardFocus();
     if (hovered) {
       const at = position ?? { x: 0, y: 0 };
       fire(hovered, "pointerout", at);

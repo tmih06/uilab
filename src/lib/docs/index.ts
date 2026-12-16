@@ -79,6 +79,7 @@ import { docs as loadingSkeleton } from "@registry/loading-skeleton/docs";
 import { docs as rangeSlider } from "@registry/range-slider/docs";
 import { docs as colorPicker } from "@registry/color-picker/docs";
 import { docs as keyHint } from "@registry/key-hint/docs";
+import { docs as keystrokeTracker } from "@registry/keystroke-tracker/docs";
 import { docs as loader } from "@registry/loader/docs";
 import { docs as emptyState } from "@registry/empty-state/docs";
 import { docs as dateField } from "@registry/date-field/docs";
@@ -179,6 +180,7 @@ export const componentDocs: ComponentDocsRegistry = {
   "range-slider": rangeSlider,
   "color-picker": colorPicker,
   "key-hint": keyHint,
+  "keystroke-tracker": keystrokeTracker,
   loader,
   "empty-state": emptyState,
   "date-field": dateField,

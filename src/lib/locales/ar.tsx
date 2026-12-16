@@ -820,6 +820,15 @@ export const ar = {
     right: "السهم لليمين",
     backspace: "Backspace",
   },
+  "keystroke-tracker": {
+    title: "ضربات المفاتيح",
+    subtitle: "إدخال لوحة المفاتيح الأخير",
+    empty: "اضغط أي مفتاح",
+    captureArea: "منطقة التقاط إدخال لوحة المفاتيح",
+    clear: "مسح",
+    listening: "يستمع طالما هذه الصفحة مفتوحة",
+    focusToType: "ركّز على اللوحة واكتب",
+  },
   "lap-timer": {
     sector: (n) => `ق${n}`,
     minutes: (m) => `${m} د`,

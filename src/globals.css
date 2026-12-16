@@ -370,6 +370,12 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+
+  /* Synthetic keyboard playback cannot match :focus-visible; mark the same state. */
+  [data-walkthrough-focus] {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
 }
 
 @utility label {

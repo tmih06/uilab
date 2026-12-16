@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { playWalkthrough, sleep } from "@/lib/walkthrough/player";
+import type { PlaybackKeystroke } from "@/lib/walkthrough/player";
+import type { Keystroke } from "@/components/ui/keystroke-tracker";
 import { walkthroughs } from "@/lib/walkthrough/scripts";
 
 /** Whether the person, or the preview's Motion switch, asked for less movement. */
@@ -86,7 +88,13 @@ export function useWalkthrough({ slug, variant, stage, remount, cursorHost }: Op
   const [autoplay, setAutoplay] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [session, setSession] = useState(0);
+  const [keystrokes, setKeystrokes] = useState<ReadonlyArray<Keystroke>>([]);
+  const keystrokeId = useRef(0);
   const cancel = useRef<(() => void) | null>(null);
+  const recordKeystroke = useCallback((stroke: PlaybackKeystroke) => {
+    const id = `walkthrough-key-${++keystrokeId.current}`;
+    setKeystrokes((current) => [...current, { ...stroke, id }].slice(-4));
+  }, []);
 
   useEffect(() => {
     const root = stage.current;
@@ -103,32 +111,42 @@ export function useWalkthrough({ slug, variant, stage, remount, cursorHost }: Op
         return;
       }
       const steps = walkthroughs[`${slug}:${variant}`] ?? walkthroughs[slug] ?? [];
-      const played = new Promise<void>((resolve) => {
-        if (steps.length === 0) {
-          resolve();
-          return;
-        }
-        player = playWalkthrough({
-          root,
-          steps,
-          card: !!cursorHost,
-          reduced,
-          cursor: cursorHost
-            ? cursorHost.current
-              ? { host: cursorHost.current, layer: "inline" }
-              : null
-            : { host: document.body, layer: "top" },
-          onDone: resolve,
+      const startPlayer = (script: ReadonlyArray<(typeof steps)[number]>) =>
+        new Promise<void>((resolve) => {
+          player = playWalkthrough({
+            root,
+            steps: script,
+            card: !!cursorHost,
+            reduced,
+            keyboardNavigation: true,
+            onKeystroke: recordKeystroke,
+            // A keyboard-only pass has no ghost cursor: focus and the key trail are the show.
+            cursor:
+              script.length === 0
+                ? null
+                : cursorHost
+                  ? cursorHost.current
+                    ? { host: cursorHost.current, layer: "inline" }
+                    : null
+                  : { host: document.body, layer: "top" },
+            onDone: resolve,
+          });
         });
-      });
       if (steps.length > 0) {
-        // The script is the show; give its last move a moment to land.
-        await played;
+        // The script is the show; the player adds its keyboard-only pass.
+        await startPlayer(steps);
         await settled(root, control.signal, { quiet: 700, floor: 700, cap: 1600 });
       } else {
+        // A self-playing demo runs first; once it settles, the same keyboard
+        // navigation pass every scripted walkthrough gets plays here too.
         await settled(root, control.signal);
+        if (!control.signal.aborted) {
+          await startPlayer([]);
+          await settled(root, control.signal, { quiet: 350, floor: 350, cap: 900 });
+        }
       }
       if (!control.signal.aborted) {
+        setKeystrokes([]);
         setPlaying(false);
       }
     })();
@@ -141,10 +159,11 @@ export function useWalkthrough({ slug, variant, stage, remount, cursorHost }: Op
       cancel.current?.();
       cancel.current = null;
     };
-  }, [playing, session, slug, variant, stage, cursorHost]);
+  }, [playing, session, slug, variant, stage, cursorHost, recordKeystroke]);
 
   const play = useCallback(() => {
     cancel.current?.();
+    setKeystrokes([]);
     setAutoplay(true);
     setPlaying(true);
     setSession((n) => n + 1);
@@ -154,6 +173,7 @@ export function useWalkthrough({ slug, variant, stage, remount, cursorHost }: Op
   /** Back to the static start. */
   const stop = useCallback(() => {
     cancel.current?.();
+    setKeystrokes([]);
     setAutoplay(false);
     setPlaying(false);
     remount();
@@ -162,6 +182,7 @@ export function useWalkthrough({ slug, variant, stage, remount, cursorHost }: Op
   /** Starts a run on a demo that is mounting with `autoplay` on anyway. */
   const begin = useCallback(() => {
     cancel.current?.();
+    setKeystrokes([]);
     setAutoplay(true);
     setPlaying(true);
     setSession((n) => n + 1);
@@ -170,9 +191,10 @@ export function useWalkthrough({ slug, variant, stage, remount, cursorHost }: Op
   /** Ends a run without remounting, for a remount the caller already does. */
   const forget = useCallback(() => {
     cancel.current?.();
+    setKeystrokes([]);
     setAutoplay(false);
     setPlaying(false);
   }, []);
 
-  return { autoplay, playing, play, stop, begin, forget };
+  return { autoplay, playing, keystrokes, play, stop, begin, forget };
 }

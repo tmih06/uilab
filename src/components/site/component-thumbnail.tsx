@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { Demo } from "@/components/docs/demo";
+import { PlaybackKeystrokes } from "@/components/docs/playback-keystrokes";
 import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { useHydrated } from "@/lib/component-utils";
 import { useDarkTheme } from "@/lib/use-dark-theme";
@@ -421,6 +422,7 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
           />
         </div>
       )}
+      <PlaybackKeystrokes keystrokes={walk.keystrokes} />
     </div>
   );
 }
