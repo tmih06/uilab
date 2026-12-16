@@ -17,14 +17,6 @@ const inspector = (page: Page) => page.getByTestId("playground-controls");
 const liveUsage = (page: Page) => page.getByTestId("live-usage");
 const frame = (page: Page) => page.getByTestId("canvas-frame");
 
-async function openEnvironment(panel: Locator) {
-  const environment = panel.getByRole("button", { name: "Environment", exact: true });
-  if ((await environment.getAttribute("aria-expanded")) !== "true") {
-    await environment.click();
-  }
-  await expect(environment).toHaveAttribute("aria-expanded", "true");
-}
-
 async function selectInCanvas(page: Page, target: Locator) {
   await page.getByRole("button", { name: "Inspect & resize" }).click();
   await target.click();
@@ -62,33 +54,32 @@ test.describe("desktop canvas workbench", () => {
     expectCleanBrowser(watch);
   });
 
-  test("groups props and exposes language and motion controls in Environment", async ({
+  test("groups props and exposes compact language and motion controls on canvas", async ({
     page,
   }) => {
     const watch = watchBrowser(page);
     await gotoDesktop(page);
 
     const panel = inspector(page);
+    const canvasControls = page.getByTestId("canvas-style-controls");
     await expect(panel.getByRole("button", { name: /^Properties/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
-    await expect(panel.getByRole("button", { name: /^Theme/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(panel.getByRole("button", { name: /^Theme/ })).toHaveCount(0);
     await expect(
       panel.getByRole("button", { name: "Environment", exact: true }),
-    ).toHaveAttribute("aria-expanded", "false");
+    ).toHaveCount(0);
+    await expect(canvasControls).toBeVisible();
     for (const group of ["Content", "Look", "State", "Layout"]) {
       await expect(panel.getByText(group, { exact: true })).toBeVisible();
     }
 
-    await openEnvironment(panel);
-    await panel.getByRole("radio", { name: "العربية" }).click();
+    await canvasControls.getByRole("button", { name: /^Language:/ }).click();
+    await page.getByRole("menuitemradio", { name: "العربية" }).click();
     await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
     await expect(demoArea(page)).toHaveAttribute("lang", "ar");
-    await panel.getByRole("radio", { name: "Reduced" }).click();
+    await canvasControls.getByRole("switch", { name: "Reduce motion" }).click();
     await expect(demoArea(page)).toHaveAttribute("data-motion", "reduced");
     expectCleanBrowser(watch);
   });
@@ -100,14 +91,16 @@ test.describe("desktop canvas workbench", () => {
     await gotoDesktop(page);
 
     const htmlClass = await page.locator("html").getAttribute("class");
-    const panel = inspector(page);
-    await panel.getByRole("radio", { name: "Light" }).click();
+    const themeButton = page
+      .getByTestId("canvas-style-controls")
+      .getByRole("button", { name: /theme; switch to/i });
+    await themeButton.click();
     await expect(demoArea(page)).toHaveClass(/\blight\b/);
     await expect(page.locator("html")).toHaveClass(htmlClass ?? "");
 
-    await panel.getByRole("radio", { name: "Dark" }).click();
+    await themeButton.click();
     await expect(demoArea(page)).toHaveClass(/\bdark\b/);
-    await panel.getByRole("radio", { name: "System" }).click();
+    await themeButton.click();
     await expect(demoArea(page)).not.toHaveClass(/\blight\b|\bdark\b/);
     expectCleanBrowser(watch);
   });
@@ -286,52 +279,38 @@ test.describe("desktop canvas workbench", () => {
     const watch = watchBrowser(page);
     await gotoDesktop(page);
 
-    const panel = inspector(page);
-    const radius = panel.getByRole("slider", { name: "Corner radius" });
-    await radius.focus();
-    await radius.press("End");
-    await expect
-      .poll(() =>
-        demoArea(page).evaluate((stage) =>
-          getComputedStyle(stage).getPropertyValue("--radius").trim(),
-        ),
-      )
-      .toBe("1.5rem");
+    const canvasControls = page.getByTestId("canvas-style-controls");
+    const radius = canvasControls.getByRole("spinbutton", { name: "Corner radius" });
+    const radiusValue = () =>
+      demoArea(page).evaluate((stage) =>
+        getComputedStyle(stage).getPropertyValue("--radius").trim(),
+      );
 
-    const textScale = panel.getByRole("slider", { name: "Text scale" });
-    await textScale.focus();
-    await textScale.press("End");
-    await expect
-      .poll(() =>
-        demoArea(page).evaluate((stage) =>
-          getComputedStyle(stage).getPropertyValue("zoom"),
-        ),
-      )
-      .toBe("1.25");
-    await panel.getByRole("radio", { name: "Serif" }).click();
-    await panel.getByRole("button", { name: "Rose" }).click();
+    await radius.fill("99");
+    await expect(radius).toHaveValue("24");
+    await expect.poll(radiusValue).toBe("1.5rem");
+    await radius.fill("-8");
+    await expect(radius).toHaveValue("0");
+    await expect.poll(radiusValue).toBe("0rem");
+    await radius.fill("24");
+    await expect.poll(radiusValue).toBe("1.5rem");
+
+    await canvasControls.locator("input[type='color']").fill("#ff0000");
+    await canvasControls.getByRole("button", { name: /^Font:/ }).click();
+    await page.getByRole("menuitemradio", { name: "Serif" }).click();
     await expect(liveUsage(page)).toContainText("globals.css tokens");
     await expect(liveUsage(page)).toContainText("--radius: 1.5rem;");
-    await expect(liveUsage(page)).toContainText("font-size: 125%;");
+    await expect(liveUsage(page)).toContainText("--brand: #ff0000;");
+    await expect(liveUsage(page)).toContainText("Georgia");
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("data-uilab-hydrated", "true");
-    await expect
-      .poll(() =>
-        demoArea(page).evaluate((stage) =>
-          getComputedStyle(stage).getPropertyValue("--radius").trim(),
-        ),
-      )
-      .toBe("1.5rem");
+    await expect.poll(radiusValue).toBe("1.5rem");
+    await expect(liveUsage(page)).toContainText("--brand: #ff0000;");
 
-    await inspector(page).getByRole("button", { name: "Reset theme" }).click();
-    await expect
-      .poll(() =>
-        demoArea(page).evaluate((stage) =>
-          getComputedStyle(stage).getPropertyValue("--radius").trim(),
-        ),
-      )
-      .toBe("0.5rem");
+    await inspector(page).getByRole("button", { name: "Reset", exact: true }).click();
+    await expect.poll(radiusValue).toBe("0.5rem");
+    await expect(liveUsage(page)).not.toContainText("--brand: #ff0000;");
     expectCleanBrowser(watch);
   });
 

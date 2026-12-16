@@ -48,6 +48,7 @@ import {
 import type { PlaygroundStyle } from "@/lib/playground-style";
 import { cn } from "@/lib/utils";
 import { CanvasLayersPanel } from "./canvas-layers-panel";
+import { CanvasStyleControls } from "./canvas-style-controls";
 import { CanvasToolbar } from "./canvas-toolbar";
 import { FRAME_PRESETS, asElement, clampZoom } from "./canvas-types";
 import type { CanvasSurface, CanvasTool, FramePresetId } from "./canvas-types";
@@ -83,39 +84,6 @@ function surfaceTilePx(surface: CanvasSurface): number {
     case "blank":
       return 1;
   }
-}
-
-const normColor = (value: string) => value.replaceAll(/\s+/g, "");
-
-function scanStageResponsiveness(demo: HTMLElement) {
-  const radiusClass = /(?:^|\s)rounded-(?:sm|md|lg|xl|2xl)(?:\s|$)/;
-  const brandValue = normColor(getComputedStyle(demo).getPropertyValue("--brand"));
-  let radius = false;
-  let brand = false;
-  for (const el of demo.querySelectorAll("*")) {
-    const cls = typeof el.className === "string" ? el.className : "";
-    if (!radius && radiusClass.test(cls)) {
-      radius = true;
-    }
-    if (!brand) {
-      if (cls.includes("brand")) {
-        brand = true;
-      } else if (brandValue) {
-        const cs = getComputedStyle(el);
-        if (
-          normColor(cs.color) === brandValue ||
-          normColor(cs.backgroundColor) === brandValue ||
-          normColor(cs.fill) === brandValue
-        ) {
-          brand = true;
-        }
-      }
-    }
-    if (radius && brand) {
-      break;
-    }
-  }
-  return { radius, brand };
 }
 
 const subscribeFinePointer = (notify: () => void) => {
@@ -381,23 +349,6 @@ export function ComponentPreview({
     (patch: Partial<PlaygroundStyle>) => setStyle({ ...styleRef.current, ...patch }),
     [setStyle],
   );
-  const resetStyle = useCallback(() => setStyle({ ...DEFAULT_STYLE }), [setStyle]);
-
-  const [responsive, setResponsive] = useState({ radius: true, brand: true });
-  useEffect(() => {
-    const demo = stage.current;
-    if (!demo) {
-      return;
-    }
-    const measure = () => setResponsive(scanStageResponsiveness(demo));
-    const frame = requestAnimationFrame(measure);
-    const timer = setTimeout(measure, 700);
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
-  }, [slug, variant, language.code, run]);
-
   // Measure the artboard frame's unscaled CSS dimensions on resize only.
   useEffect(() => {
     const el = stage.current;
@@ -1319,6 +1270,17 @@ export function ComponentPreview({
         {/* Inspect overlay + rulers */}
         {inspect.node}
 
+        <CanvasStyleControls
+          themeMode={mode}
+          onThemeModeChange={setMode}
+          style={style}
+          onStylePatch={patchStyle}
+          languageCode={language.code}
+          onLanguageChange={onLanguageChange}
+          reduced={reduced}
+          onMotionChange={onMotionChange}
+        />
+
         {/* Floating Bottom Toolkit Dock */}
         <CanvasToolbar
           tool={tool}
@@ -1386,16 +1348,6 @@ export function ComponentPreview({
             variants={variants}
             variant={variant}
             onVariantChange={onVariantChange}
-            languageCode={language.code}
-            onLanguageChange={onLanguageChange}
-            themeMode={mode}
-            onThemeModeChange={setMode}
-            reduced={reduced}
-            onMotionChange={onMotionChange}
-            style={style}
-            onStylePatch={patchStyle}
-            onResetStyle={resetStyle}
-            responsive={responsive}
             selection={inspect.selection}
             onSizePatch={inspect.patchSelection}
             onResetElement={inspect.resetSelection}

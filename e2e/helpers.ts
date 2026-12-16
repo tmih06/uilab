@@ -85,21 +85,13 @@ export async function switchVariant(page: Page, name: string, exact = false) {
   await expect(example).toContainText(name);
 }
 
-/** Opens the playground inspector's Environment accordion. */
-export async function openPlaygroundEnvironment(page: Page) {
-  const inspector = page.getByTestId("playground-controls");
-  const environment = inspector.getByRole("button", { name: "Environment", exact: true });
-  if ((await environment.getAttribute("aria-expanded")) !== "true") {
-    await environment.click();
-  }
-  await expect(environment).toHaveAttribute("aria-expanded", "true");
-}
-
-/** Switches the preview's Environment language to Arabic, putting the stage right to left. */
+/** Switches the canvas language to Arabic, putting the stage right to left. */
 export async function showRightToLeft(page: Page) {
-  const inspector = page.getByTestId("playground-controls");
-  await openPlaygroundEnvironment(page);
-  await inspector.getByRole("radio", { name: "العربية" }).click();
+  await page
+    .getByTestId("canvas-style-controls")
+    .getByRole("button", { name: /^Language:/ })
+    .click();
+  await page.getByRole("menuitemradio", { name: "العربية" }).click();
   await expect(demoArea(page)).toHaveAttribute("dir", "rtl");
   await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
 }

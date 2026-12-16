@@ -849,6 +849,7 @@ export function useInspectOverlay({
       if (
         !el ||
         el.closest("[data-inspect]") ||
+        el.closest("[data-canvas-controls]") ||
         el.closest("[data-testid='canvas-toolbar']")
       ) {
         return;

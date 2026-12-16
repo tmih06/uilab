@@ -19,6 +19,8 @@ export type PlaygroundStyle = {
   textScale: number;
   /** Brand hue, 0-359. Saturation and lightness follow the site defaults. */
   hue: number;
+  /** Exact brand colour picked in the playground. Falls back to `hue` when absent. */
+  brand?: string;
 };
 
 export const DEFAULT_STYLE: PlaygroundStyle = {
@@ -184,6 +186,54 @@ export function brandForHue(hue: number) {
   };
 }
 
+export function rgbToHex([r, g, b]: [number, number, number]): string {
+  return `#${[r, g, b]
+    .map((channel) =>
+      Math.max(0, Math.min(255, Math.round(channel)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+export function hexToRgb(hex: string): [number, number, number] | null {
+  const match = hex.trim().match(/^#([\da-f]{6})$/i);
+  if (!match) {
+    return null;
+  }
+  const value = Number.parseInt(match[1], 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+/** Uses the exact picked colour, with the more readable of ink or white on top. */
+export function brandForColor(hex: string): BrandPair {
+  const rgb = hexToRgb(hex) ?? [0, 0, 0];
+  const normalized = rgbToHex(rgb);
+  const foreground = contrastOnInk(rgb) >= contrastOnWhite(rgb) ? "#191919" : "#ffffff";
+  return { brand: normalized, foreground };
+}
+
+/** Brand colors for the current style: an exact picker colour or the hue formula. */
+export function brandForStyle(style: PlaygroundStyle) {
+  if (style.brand) {
+    const exact = brandForColor(style.brand);
+    return { light: exact, dark: exact };
+  }
+  return brandForHue(style.hue);
+}
+
+/** Colour-input value for the current brand, even while it is hue-derived. */
+export function brandHexForStyle(style: PlaygroundStyle): string {
+  if (style.brand) {
+    return brandForColor(style.brand).brand;
+  }
+  const hsl = brandForHue(style.hue).light.brand.match(/^hsl\((\d+) (\d+)% (\d+)%\)$/);
+  if (!hsl) {
+    return "#000000";
+  }
+  return rgbToHex(hslToRgb(Number(hsl[1]), Number(hsl[2]) / 100, Number(hsl[3]) / 100));
+}
+
 const rem = (px: number) => `${Number((px / 16).toFixed(4))}rem`;
 
 /** Derived radii in px, following the site formulas plus 2xl (R + 8px). */
@@ -204,7 +254,7 @@ export function radiusScale(radius: number) {
  * the pre-paint bootstrap sets the same properties on <html>.
  */
 export function styleVars(style: PlaygroundStyle) {
-  const brand = brandForHue(style.hue);
+  const brand = brandForStyle(style);
   const font =
     STYLE_FONTS.find((option) => option.value === style.font) ?? STYLE_FONTS[0];
   return {
@@ -222,7 +272,7 @@ export function styleVars(style: PlaygroundStyle) {
 /** The paste-into-globals.css token block reflecting the current style. */
 export function themeTokensSnippet(style: PlaygroundStyle): string {
   const radii = radiusScale(style.radius);
-  const brand = brandForHue(style.hue);
+  const brand = brandForStyle(style);
   const font =
     STYLE_FONTS.find((option) => option.value === style.font) ?? STYLE_FONTS[0];
   // One declaration per line: the block is read and pasted from the
@@ -262,7 +312,8 @@ export function isDefaultStyle(style: PlaygroundStyle): boolean {
     style.radius === DEFAULT_STYLE.radius &&
     style.font === DEFAULT_STYLE.font &&
     style.textScale === DEFAULT_STYLE.textScale &&
-    style.hue === DEFAULT_STYLE.hue
+    style.hue === DEFAULT_STYLE.hue &&
+    style.brand === undefined
   );
 }
 
@@ -280,11 +331,13 @@ export function parseStoredStyle(raw: string | null): PlaygroundStyle {
   }
   try {
     const parsed: unknown = JSON.parse(raw);
-    const entries = new Map(
+    const entries = new Map<string, unknown>(
       typeof parsed === "object" && parsed !== null ? Object.entries(parsed) : [],
     );
     const font = STYLE_FONTS.find((option) => option.value === entries.get("font"));
-    return {
+    const brandValue = entries.get("brand");
+    const brandRgb = typeof brandValue === "string" ? hexToRgb(brandValue) : null;
+    const result: PlaygroundStyle = {
       radius: clamp(
         finiteNumber(entries.get("radius"), DEFAULT_STYLE.radius),
         RADIUS_MIN,
@@ -300,6 +353,10 @@ export function parseStoredStyle(raw: string | null): PlaygroundStyle {
         ((Math.round(finiteNumber(entries.get("hue"), DEFAULT_STYLE.hue)) % 360) + 360) %
         360,
     };
+    if (brandRgb) {
+      result.brand = rgbToHex(brandRgb);
+    }
+    return result;
   } catch {
     return { ...DEFAULT_STYLE };
   }
