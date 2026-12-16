@@ -14,6 +14,8 @@ import type { PreviewLanguage } from "./preview-language";
 type Props = {
   slug: string;
   variant: string;
+  /** Runs the demo's own sequence, where it has one. */
+  autoplay?: boolean;
   /** False when the component arrives by morph, which is its entrance. */
   entrance: boolean;
   language: PreviewLanguage;

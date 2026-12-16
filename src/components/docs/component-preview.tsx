@@ -55,12 +55,14 @@ import { containNavigation } from "./contain-navigation";
 import { FpsMeter } from "./fps-meter";
 import { useInspectOverlay } from "./inspect-overlay";
 import { publishLivePlayground } from "./live-playground-store";
+import { PlayButton } from "./play-button";
 import { PlaygroundPanel } from "./playground-panel";
 import { getPlayground } from "./playground-registry";
 import { PreviewDemo } from "./preview-demo";
 import { usePreviewLanguage } from "./preview-language";
 import { morphPreview } from "./preview-morph";
 import { useForcedMotion, usePreviewTheme } from "./preview-tools";
+import { useWalkthrough } from "./use-walkthrough";
 
 const MemoPreviewDemo = memo(PreviewDemo);
 
@@ -644,12 +646,15 @@ export function ComponentPreview({
     setEntrance(true);
     setRun((n) => n + 1);
   }, []);
+  const walk = useWalkthrough({ slug, variant, stage, remount: replay });
+  const { autoplay, playing, play, stop, forget } = walk;
 
   const swap = useCallback(
     (change: () => void, keyboard: boolean) =>
       morphPreview(
         stage.current,
         () => {
+          forget();
           mountedTargetsRef.current.clear();
           change();
           setEntrance(false);
@@ -657,7 +662,7 @@ export function ComponentPreview({
         },
         keyboard,
       ),
-    [],
+    [forget],
   );
 
   const onVariantChange = useCallback(
@@ -683,9 +688,9 @@ export function ComponentPreview({
   const onMotionChange = useCallback(
     (next: boolean) => {
       setReduced(next);
-      replay();
+      stop();
     },
-    [setReduced, replay],
+    [setReduced, stop],
   );
   const [skeletonReturnVariant, setSkeletonReturnVariant] = useState<string | null>(null);
   const skeletonAvailable = variants.includes("Skeleton");
@@ -960,7 +965,7 @@ export function ComponentPreview({
       } else if (key === "o") {
         setShowOutlines((v) => !v);
       } else if (key === "p") {
-        replay();
+        stop();
       } else if (key === "[") {
         setLeftOpen(!leftOpen);
       } else if (key === "]") {
@@ -994,7 +999,7 @@ export function ComponentPreview({
     rightOpen,
     setLeftOpen,
     setRightOpen,
-    replay,
+    stop,
     resetView,
     zoomFit,
     zoomIn,
@@ -1020,6 +1025,7 @@ export function ComponentPreview({
     commitZoom(1, { x: 0, y: 0 });
     setTool("interact");
     clearInspect();
+    forget();
     replay();
   }, [
     variants,
@@ -1029,6 +1035,7 @@ export function ComponentPreview({
     setStyle,
     commitZoom,
     clearInspect,
+    forget,
     replay,
   ]);
 
@@ -1265,6 +1272,7 @@ export function ComponentPreview({
                     language={language}
                     variant={variant}
                     entrance={entrance}
+                    autoplay={autoplay}
                     playground={demoValues}
                     overrides={runtimeOverrides}
                   />
@@ -1320,6 +1328,10 @@ export function ComponentPreview({
         {/* Inspect overlay + rulers */}
         {inspect.node}
 
+        <div dir="ltr" className="absolute end-3.5 top-3.5 z-30">
+          <PlayButton playing={playing} onPlay={play} onStop={stop} />
+        </div>
+
         {/* Floating Bottom Toolkit Dock */}
         <CanvasToolbar
           tool={tool}
@@ -1340,7 +1352,7 @@ export function ComponentPreview({
           onToggleOutlines={toggleOutlines}
           showFrameLabel={showFrameLabel}
           onToggleFrameLabel={toggleFrameLabel}
-          onReplay={replay}
+          onReplay={stop}
           leftOpen={leftOpen}
           onToggleLeft={toggleLeft}
           rightOpen={rightOpen}

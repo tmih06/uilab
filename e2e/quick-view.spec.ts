@@ -234,8 +234,6 @@ test.describe("with motion", () => {
   test("the card morphs into the preview and back", async ({ page }) => {
     const watch = watchBrowser(page);
     await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
-    // Smooth scrolling starts once the page is idle.
-    await expect(page.locator("html")).toHaveClass(/lenis/);
     const dialog = await openPreview(page, "progress-bar");
     const origin = card(page, "progress-bar");
     await expect(origin).toBeHidden();

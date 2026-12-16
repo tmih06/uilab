@@ -39,6 +39,7 @@ type ThumbnailMetrics = {
   cy: number;
   w: number;
   h: number;
+  baked?: boolean;
 };
 
 const part = (root: HTMLElement, name: string) =>
@@ -148,11 +149,22 @@ function readThumbnailMetrics(
   const cy = Number(thumbnail.dataset.cy);
   const w = Number(thumbnail.dataset.w);
   const h = Number(thumbnail.dataset.h);
+  const baked = thumbnail.dataset.media === "baked";
   if (scale > 0 && Number.isFinite(cx) && Number.isFinite(cy) && w > 0 && h > 0) {
-    return { scale, cx, cy, w, h };
+    return { scale, cx, cy, w, h, baked };
   }
   if (cached) {
     return cached;
+  }
+  if (baked) {
+    return {
+      scale: 0.6,
+      cx: 400,
+      cy: 200,
+      w: demoSize && demoSize.width > 0 ? demoSize.width : 640,
+      h: demoSize && demoSize.height > 0 ? demoSize.height : 400,
+      baked: true,
+    };
   }
   const size = contentSize(thumbnail);
   const fallbackScale =
@@ -276,6 +288,17 @@ function mediaTransforms(
   const startY = mediaFrom.top + mediaFrom.height / 2 - mediaTo.top;
   const endX = roomRect.left + roomRect.width / 2 - mediaTo.left;
   const endY = roomRect.top + roomRect.height / 2 - mediaTo.top;
+  if (metrics.baked) {
+    const halfW = mediaFrom.width / 2;
+    const halfH = mediaFrom.height / 2;
+    const cardComponentScale = metrics.scale * (mediaFrom.width / 640);
+    const arriveScale = cardComponentScale > 0 ? stageScale / cardComponentScale : 1;
+    const fromTransform = `${shift(startX - halfW, startY - halfH)} scale(1, 1)`;
+    const arrived = `${shift(endX - halfW * arriveScale, endY - halfH * arriveScale)} scale(${arriveScale}, ${arriveScale})`;
+    const closeRatio = stageScale > 0 ? cardComponentScale / stageScale : 1;
+    const home = `${shift(startX - endX, startY - endY)} scale(${closeRatio}, ${closeRatio})`;
+    return { fromTransform, arrived, home };
+  }
   const fromTransform = `${shift(startX - metrics.cx * metrics.scale, startY - metrics.cy * metrics.scale)} scale(${metrics.scale}, ${metrics.scale})`;
   const arrived = `${shift(endX - metrics.cx * stageScale, endY - metrics.cy * stageScale)} scale(${stageScale}, ${stageScale})`;
   // Where the live component ends up so as to lie exactly over the card thumbnail.
@@ -284,16 +307,22 @@ function mediaTransforms(
   return { fromTransform, arrived, home };
 }
 
-function cloneThumbnail(thumbnail: HTMLElement, layer: HTMLElement) {
+function cloneThumbnail(thumbnail: HTMLElement, layer: HTMLElement, mediaFrom?: DOMRect) {
   const cloned = thumbnail.cloneNode(true);
   if (!isHtmlElement(cloned)) {
     return undefined;
   }
+  // Drop any live <video> from the flying morph layer so the already-decoded
+  // poster <img> paints on frame 0 without flickering.
+  cloned.querySelector("[data-baked-playback]")?.remove();
   cloned.dataset.entrance = "off";
   cloned.classList.add("[&_*]:animate-none!", "[&_*]:transition-none!");
   Object.assign(cloned.style, {
     top: "0px",
     left: "0px",
+    width: thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.width}px` : "",
+    height:
+      thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.height}px` : "",
     transform: "",
     transformOrigin: "0 0",
     willChange: "transform, opacity",
@@ -539,7 +568,7 @@ export function createMorph(
       openGeom.mediaFrom,
       openGeom.mediaTo,
     );
-    const cloned = cloneThumbnail(openGeom.thumbnail, openGeom.layer);
+    const cloned = cloneThumbnail(openGeom.thumbnail, openGeom.layer, openGeom.mediaFrom);
     if (cloned) {
       layers.tracks.push({
         element: cloned,

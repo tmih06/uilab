@@ -176,14 +176,19 @@ test.describe("selection, disclosure and input primitives", () => {
     const query = demoArea(page).getByRole("button", { name: /Database query/ });
 
     await expect(search).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/Searched “onboarding/)).toBeVisible();
+    await expect(demoArea(page).getByText(/Searched “onboarding/)).toBeVisible();
     await query.click();
     await expect(query).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/SELECT country/)).toBeVisible();
+    // The full query text only exists in the expanded panel; the trigger's
+    // truncated label ("SELECT country, count…") must not match.
+    const queryText = demoArea(page).getByText(
+      /SELECT country, count\(\*\) FROM signups/,
+    );
+    await expect(queryText).toBeVisible();
     await expect(search).toHaveAttribute("aria-expanded", "false");
     await query.click();
     await expect(query).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByText(/SELECT country/)).toBeHidden();
+    await expect(queryText).toBeHidden();
     await expectAriaReferences(page);
     expectCleanBrowser(watch);
   });

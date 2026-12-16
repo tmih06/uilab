@@ -20,6 +20,12 @@ const structured = pageSchemaNodes({
 
 export function HomePage() {
   const { buildTime } = useStaticData();
+  if (
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("bake")
+  ) {
+    return <ComponentBrowser entries={entries} buildTime={buildTime} />;
+  }
   return (
     <>
       <JsonLd data={structured} />

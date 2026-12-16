@@ -133,8 +133,9 @@ export function loadDemo(slug: string) {
 export function Demo({
   slug,
   fallback,
+  autoplay = false,
   ...props
-}: { slug: string; fallback?: ReactNode } & Omit<DemoProps, "autoplay">) {
+}: { slug: string; fallback?: ReactNode } & DemoProps) {
   const Component = demos[slug];
   if (!Component) {
     return null;
@@ -143,10 +144,10 @@ export function Demo({
     const LazyComponent = Component.lazyComponent;
     return (
       <Suspense fallback={fallback}>
-        <LazyComponent {...props} autoplay={false} />
+        <LazyComponent {...props} autoplay={autoplay} />
       </Suspense>
     );
   }
-  // No scripted walkthroughs: a demo starts still and moves when it is used.
-  return <Component {...props} autoplay={false} />;
+  // A demo starts still and moves when it is used, or when a walkthrough plays it.
+  return <Component {...props} autoplay={autoplay} />;
 }

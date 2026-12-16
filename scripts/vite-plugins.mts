@@ -1,4 +1,6 @@
 /** Dev-server middleware: the prerendered pages' data and card thumbnails, rendered on demand. */
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { URL } from "node:url";
 import type { Plugin } from "vite-plus";
 import { catalog, getEntry } from "../src/lib/catalog.ts";
@@ -74,8 +76,37 @@ export function thumbnails(): Plugin {
   // drops its thumbnail, editing shared code drops them all.
   const cache = new Map<string, Promise<string>>();
 
+  const bakedDir = path.resolve("dist/thumbnails");
+  const mediaMime = new Map([
+    [".webp", "image/webp"],
+    [".mp4", "video/mp4"],
+    [".webm", "video/webm"],
+    [".json", "application/json; charset=utf-8"],
+  ]);
+
   return {
     name: "uilab-thumbnails",
+    transformIndexHtml(html, ctx) {
+      if (!ctx.server) {
+        return html;
+      }
+      const manifestPath = path.join(bakedDir, "manifest.json");
+      if (!existsSync(manifestPath)) {
+        return html;
+      }
+      try {
+        const serialized = readFileSync(manifestPath, "utf8").trim();
+        if (!serialized) {
+          return html;
+        }
+        return html.replace(
+          "</head>",
+          `<script>window.__uilabThumbnails=${serialized};</script></head>`,
+        );
+      } catch {
+        return html;
+      }
+    },
     configureServer(server) {
       const render = async (slug: string): Promise<string> => {
         const entry = getEntry(slug);
@@ -126,6 +157,40 @@ export function thumbnails(): Plugin {
 
       server.middlewares.use((req, res, next) => {
         const pathname = req.url?.split("?")[0];
+        const mediaMatch = /^\/thumbnails\/([a-z0-9.-]+\.(?:webp|mp4|webm|json))$/.exec(
+          pathname ?? "",
+        );
+        if (mediaMatch) {
+          const file = path.resolve(bakedDir, mediaMatch[1]);
+          if (file.startsWith(bakedDir) && existsSync(file) && statSync(file).isFile()) {
+            const size = statSync(file).size;
+            const ext = path.extname(file);
+            const contentType = mediaMime.get(ext) ?? "application/octet-stream";
+            const range = req.headers.range;
+            if (range) {
+              const parts = /^bytes=(\d*)-(\d*)$/.exec(range);
+              if (parts) {
+                const start = parts[1] ? Number(parts[1]) : 0;
+                const end = parts[2] ? Math.min(Number(parts[2]), size - 1) : size - 1;
+                if (start <= end && start < size) {
+                  res.statusCode = 206;
+                  res.setHeader("Content-Type", contentType);
+                  res.setHeader("Accept-Ranges", "bytes");
+                  res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+                  res.setHeader("Content-Length", String(end - start + 1));
+                  createReadStream(file, { start, end }).pipe(res);
+                  return;
+                }
+              }
+            }
+            res.statusCode = 200;
+            res.setHeader("Content-Type", contentType);
+            res.setHeader("Accept-Ranges", "bytes");
+            res.setHeader("Content-Length", String(size));
+            createReadStream(file).pipe(res);
+            return;
+          }
+        }
         const match = /^\/thumbnails\/([a-z0-9-]+)\.html$/.exec(pathname ?? "");
         if (!match) {
           return next();

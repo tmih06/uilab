@@ -6,9 +6,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ResetButton } from "@/components/docs/component-preview";
 import { containNavigation } from "@/components/docs/contain-navigation";
 import { FpsMeter } from "@/components/docs/fps-meter";
+import { PlayButton } from "@/components/docs/play-button";
 import { PreviewDemo } from "@/components/docs/preview-demo";
 import { english } from "@/components/docs/preview-language";
 import { usePreviewTheme } from "@/components/docs/preview-tools";
+import { useWalkthrough } from "@/components/docs/use-walkthrough";
 import { IconButton } from "@/components/ui/action-button";
 import { ButtonLink } from "@/components/ui/link";
 import {
@@ -27,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { CardInfo } from "./card-info";
 import { FitStage } from "./fit-stage";
 import { CLOSE_MS, createMorph } from "./quick-view-morph";
+import { setQuickViewOpen } from "./quick-view-store";
 import { blendToPageTheme } from "./return-theme";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -119,6 +122,11 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     setOverlayHost(panel.closest<HTMLElement>('[role="dialog"]'));
   }, [origin, demoSize]);
 
+  // Once the preview exists, card playback stops behind it.
+  useEffect(() => {
+    setQuickViewOpen(true);
+  }, []);
+
   // Defer swapping the card's live demo until the preview mounts its own, so
   // frame 1 of the morph never stalls on unmounting and re-measuring the card.
   useEffect(() => {
@@ -136,6 +144,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       if (!finished.current) {
         setPlaceholder(origin, false);
         setAway(origin, false);
+        setQuickViewOpen(false);
         if (!leaving.current) {
           setOverlayHost(null);
         }
@@ -177,6 +186,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     // The card has to be back before focus can return to it.
     setPlaceholder(origin, false);
     setAway(origin, false);
+    setQuickViewOpen(false);
     // Moved out before the dialog goes, or it would be hidden along with it.
     setOverlayHost(null);
     setOpen(false);
@@ -357,15 +367,19 @@ function Playground({
   const [run, setRun] = useState(0);
   // The demo arrives by the card's morph, so it starts without an entrance.
   const [entrance, setEntrance] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   // Remounting puts the demo back as it started, entrance included.
-  const reset = () => {
+  const remount = useCallback(() => {
     setEntrance(true);
     setRun((n) => n + 1);
-  };
+  }, []);
+  const walk = useWalkthrough({ slug, variant, stage, remount });
+  const reset = walk.stop;
 
   return (
     <>
       <div data-flight="chrome" className="absolute top-3 right-3 z-30 flex gap-1.5">
+        <PlayButton playing={walk.playing} onPlay={walk.play} onStop={walk.stop} />
         <ResetButton run={run} onReset={reset} />
         <ThemeToggle label="Toggle preview theme" onClick={onThemeToggle} />
         {actions}
@@ -393,6 +407,7 @@ function Playground({
         <div data-flight="demo" className="absolute inset-0 z-10">
           <FitStage frameClassName="lg:top-6" className="max-w-full">
             <div
+              ref={stage}
               dir={languages[language.code].dir}
               lang={language.code}
               data-testid="component-demo"
@@ -407,6 +422,7 @@ function Playground({
                   language={language}
                   variant={variant}
                   entrance={entrance}
+                  autoplay={walk.autoplay}
                 />
               )}
             </div>

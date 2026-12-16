@@ -70,6 +70,10 @@ the browser hydrates it with [TanStack Redact](https://tanstack.com/redact) thro
    looks from `@/lib/recipes` and motion values from `@/lib/motion-tokens`. The registry build reads each file's imports and fills in npm
    and registry dependencies on its own.
 4. Register the demo in `src/components/docs/demo.tsx` and the docs in `src/lib/docs/index.ts`.
+5. Give it a walkthrough, the short play-through the home page cards run on their own and
+   the preview's Play button starts. A demo with a sequence of its own (a stream, a deploy)
+   plays it when `autoplay` is on; anything else gets a script in
+   `src/lib/walkthrough/scripts.ts`: the clicks, keys and typing a person would use.
 
 ## Translations
 

@@ -84,9 +84,18 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 
 `registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens and easings listed in `src/lib/theme-tokens.ts`. Other utilities defined in `src/globals.css` (`animate-*`, `label`, `stagger-in`) stay in site code. A new primitive also needs its re-export in `src/components/ui/`. Other steps: README "Add a component".
 
+### Walkthrough
+
+Every component can play itself, so a card shows it working without a click.
+
+- The card on the home page plays it on a loop while it rests near the viewport, and goes back to the still start state once the pointer has rested on it for 300ms (or keyboard focus is on it). The preview and the full page have a Play button for the same run, and a person using the demo ends it.
+- A demo with its own sequence takes `autoplay` and plays it through `useMockRun`; `autoplay` off is the still start state the site prerenders. Anything else gets a script in `src/lib/walkthrough/scripts.ts`, keyed by slug (`slug:Variant` for one variant): hovers, clicks, keys and typing with a ghost cursor. Mark the steps that open a popup `popup: true`: the card cannot hold one, so it skips them.
+- Scripts are site code, so they never go in `registry/`. Select by role and visible text, not by class. `src/lib/walkthrough/walkthrough.test.ts` fails for a component with neither.
+- Reduced motion: cards stay still; Play still runs, with the cursor jumping rather than gliding.
+
 ### Done means
 
-`vp check` and `bun run test` pass, and the preview has been looked at in light and dark, at 360px and desktop width, and by keyboard. `bun run test:e2e` covers desktop and mobile Chrome for behaviour changes.
+`vp check` and `bun run test` pass, and the preview has been looked at in light and dark, at 360px and desktop width, and by keyboard, and its walkthrough has been played. `bun run test:e2e` covers desktop and mobile Chrome for behaviour changes.
 
 ## Motion
 

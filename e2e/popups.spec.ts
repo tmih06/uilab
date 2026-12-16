@@ -92,9 +92,8 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await page.setViewportSize({ width: 360, height: 560 });
     await gotoComponent(page, "popover-panel");
-    await demoArea(page)
-      .getByRole("button", { name: /Model details/ })
-      .click();
+    const trigger = demoArea(page).getByRole("button", { name: /Model details/ });
+    await trigger.click();
 
     const popup = page.getByRole("dialog", { name: "opus-5.5" });
     await expect(popup.getByText("200k tokens")).toBeVisible();
@@ -118,7 +117,7 @@ test.describe("popup and overlay primitives", () => {
       .click();
     const form = page.locator("form");
     await expect(form.getByRole("textbox", { name: "Title" })).toBeVisible();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await form.getByRole("button", { name: "Cancel" }).click();
     await expect(form.getByRole("textbox", { name: "Title" })).toBeHidden();
     expectCleanBrowser(watch);
   });
@@ -164,7 +163,7 @@ test.describe("popup and overlay primitives", () => {
     await trigger.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await page.getByRole("button", { name: /close/i }).click();
+    await dialog.getByRole("button", { name: /close/i }).click();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     expectCleanBrowser(watch);
