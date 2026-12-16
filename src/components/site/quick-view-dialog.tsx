@@ -80,16 +80,26 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
   const { entry, origin, fresh, infoSize, demoSize } = target;
   const [open, setOpen] = useState(true);
-  const [closing, setClosing] = useState(false);
   // The live demo mounts only once the panel is at rest: demos measure
   // themselves on mount, which goes wrong while they are still being scaled.
   const [landed, setLanded] = useState(reducedMotion);
+  const landedRef = useRef(landed);
   const morph = useRef<ReturnType<typeof createMorph> | null>(null);
   const leaving = useRef(false);
   const finished = useRef(false);
   const mounted = useRef(true);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
   const sheet = useRef<HTMLDivElement | null>(null);
   const { theme, toggle, follow } = usePreviewTheme();
+  const themeRef = useRef(theme);
+  const followRef = useRef(follow);
+
+  useEffect(() => {
+    landedRef.current = landed;
+    themeRef.current = theme;
+    followRef.current = follow;
+  }, [landed, theme, follow]);
 
   // Runs after DialogPopup has entered the top layer and locked scroll, and
   // before the first paint — avoiding top-layer teardown and scroll-lock shifts.
@@ -168,28 +178,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     return () => cancelAnimationFrame(frame);
   }, [landed]);
 
-  const close = useCallback(async () => {
-    if (leaving.current) {
-      return;
-    }
-    leaving.current = true;
-    setClosing(true);
-    const panel = sheet.current;
-    if (panel && origin.isConnected && !reducedMotion()) {
-      // An open popup sits in the top layer and would not travel with the demo.
-      const live = landed && !panel.querySelector(":popover-open");
-      // Reads the colours before they start back, so the surfaces blend too.
-      const closed = morph.current?.close(live);
-      if (theme) {
-        blendToPageTheme(panel, follow, CLOSE_MS);
-      }
-      if (!live) {
-        setLanded(false);
-      }
-      await closed;
-    } else {
-      follow();
-    }
+  const finish = useCallback(() => {
     if (!mounted.current) {
       return;
     }
@@ -201,13 +190,41 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
     // Moved out before the dialog goes, or it would be hidden along with it.
     setOverlayHost(null);
     setOpen(false);
-  }, [follow, landed, origin, theme]);
+  }, [origin]);
 
-  // Leave the page scrollable behind the preview: any background scroll or
-  // wheel gesture outside the panel lets the page keep scrolling and collapses
-  // the preview smoothly back into its card.
-  useEffect(() => {
-    if (!open || closing) {
+  const close = useCallback(async () => {
+    if (leaving.current) {
+      return;
+    }
+    leaving.current = true;
+    // Toggle backdrop fade and hit-testing directly on the DOM so frame 0 of
+    // collapse never triggers a React re-render of the live demo subtree.
+    backdropRef.current?.setAttribute("data-closing", "");
+    popupRef.current?.setAttribute("data-closing", "");
+    const panel = sheet.current;
+    if (panel && origin.isConnected && !reducedMotion()) {
+      // An open popup sits in the top layer and would not travel with the demo.
+      const live = landedRef.current && !panel.querySelector(":popover-open");
+      // Reads the colours before they start back, so the surfaces blend too.
+      const closed = morph.current?.close(live);
+      if (themeRef.current) {
+        blendToPageTheme(panel, followRef.current, CLOSE_MS);
+      }
+      if (!live && landedRef.current) {
+        setLanded(false);
+      }
+      await closed;
+    } else {
+      followRef.current();
+    }
+    finish();
+  }, [finish, origin]);
+
+  // Leave the page scrollable behind the preview: scrolling or wheeling outside
+  // the panel keeps scrolling the page and collapses the preview smoothly back
+  // into its card.
+  useLayoutEffect(() => {
+    if (!open) {
       return;
     }
     let startX = window.scrollX;
@@ -219,6 +236,9 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       startY = window.scrollY;
     };
     const onScroll = () => {
+      if (leaving.current) {
+        return;
+      }
       if (
         Math.abs(window.scrollY - startY) > 1 ||
         Math.abs(window.scrollX - startX) > 1
@@ -227,10 +247,13 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       }
     };
     const onWheel = (event: WheelEvent) => {
+      if (leaving.current) {
+        return;
+      }
       if (Math.abs(event.deltaY) + Math.abs(event.deltaX) <= 2) {
         return;
       }
-      const dialog = sheet.current?.closest('[role="dialog"]') ?? sheet.current;
+      const dialog = popupRef.current ?? sheet.current;
       if (
         dialog &&
         event.target &&
@@ -249,7 +272,7 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel);
     };
-  }, [open, closing, close]);
+  }, [open, close]);
 
   return (
     <DialogRoot
@@ -262,17 +285,13 @@ export function QuickViewDialog({ target }: { target: QuickViewTarget }) {
       }}
     >
       <DialogBackdrop
-        className={cn(
-          "fixed inset-0 z-50 bg-black/40 transition-opacity duration-[280ms] ease-ui-out motion-reduce:transition-none dark:bg-black/60",
-          closing && "pointer-events-none opacity-0",
-        )}
+        ref={backdropRef}
+        className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-[280ms] ease-ui-out data-closing:pointer-events-none data-closing:opacity-0 motion-reduce:transition-none dark:bg-black/60"
       />
       <DialogPopup
+        ref={popupRef}
         style={sizes(demoSize, infoSize)}
-        className={cn(
-          "fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl overflow-visible outline-none lg:max-w-6xl",
-          closing && "pointer-events-none",
-        )}
+        className="fixed inset-0 z-50 m-auto h-fit w-[calc(100vw-1rem)] max-w-4xl overflow-visible outline-none data-closing:pointer-events-none lg:max-w-6xl"
       >
         <div
           ref={sheet}

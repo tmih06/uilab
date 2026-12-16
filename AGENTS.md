@@ -127,9 +127,10 @@ When one thing becomes another (collapsed → expanded, loading → loaded, idle
 
 ### Smooth
 
+- **No snap without purpose**: everything must be smooth. Every visual transition (position, size, bounds, clipped text, shifted metadata, opacity, surface colour) must animate, clip, or cross-fade cleanly between its resting states — never leave an element overhanging, abruptly cutting off, or jumping at hand-over. Only intentional instant transitions (such as keyboard-initiated changes or reduced-motion fallbacks) may skip motion.
 - Curves and durations come from `@/lib/motion-tokens`: `enter`, `exit`, `spring`, `EASE_IN_OUT` for movement on screen. Large surfaces may run up to about 440ms.
 - Animate `transform`, `translate`, `scale`, `opacity` and `clip-path`.
-- Interruptible: a transition or spring continues from where it is when the target changes. Input is never blocked while it runs.
+- Interruptible: a transition or spring continues from where it is when the target changes (read live computed state and recover untransformed target geometry rather than snapping or reversing blindly). Input is never blocked while it runs.
 - Keyboard-initiated changes are instant.
 - Looping motion means work is in progress, and stops when the work does.
 

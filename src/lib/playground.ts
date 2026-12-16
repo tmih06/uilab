@@ -10,7 +10,58 @@
  * build ships only `<slug>.tsx`, so these files never reach an install.
  */
 
-export type Control = {
+export type PropBindingKind =
+  | "boolean"
+  | "boolean-mixed"
+  | "enum"
+  | "number"
+  | "string"
+  | "date"
+  | "locale"
+  | "format"
+  | "data-preset"
+  | "json";
+
+export type PropBinding = {
+  /** Exported component name (`"*"` for primary export, or subcomponent name). */
+  target: string;
+  /** React prop name on the target component. */
+  name: string;
+  /** Nested object key for inline `{ key?: ... }` props (e.g. `skeleton.count`). */
+  subKey?: string;
+  kind: PropBindingKind;
+  /** Whether `null` is a valid type option (`| null`). */
+  nullable?: boolean;
+  /** Whether the prop accepts an array (`[]`). */
+  isArray?: boolean;
+  /** Default display string from `docs.ts`. */
+  rawDefault?: string;
+};
+
+/** A live value passed through the playground runtime to or from a component. */
+export type PlaygroundPropValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | symbol
+  | Date
+  | ReadonlyArray<PlaygroundPropValue>
+  | PlaygroundProps
+  | PlaygroundCallback
+  | PlaygroundFormatter;
+
+export type PlaygroundProps = { [key: string]: PlaygroundPropValue };
+
+export type PlaygroundCallback = (
+  value: PlaygroundPropValue,
+  ...rest: ReadonlyArray<PlaygroundPropValue>
+) => PlaygroundPropValue;
+
+export type PlaygroundFormatter = ((date: Date) => string) | ((value: number) => string);
+
+type ControlBase = {
   key: string;
   label: string;
   /**
@@ -28,12 +79,39 @@ export type Control = {
    * leave it out) in the variants it does not apply to.
    */
   variants?: ReadonlyArray<string>;
-} & (
-  | { type: "select" | "segmented"; options: ReadonlyArray<string>; default: string }
-  | { type: "boolean"; default: boolean }
-  | { type: "text"; default: string; multiline?: boolean }
-  | { type: "number" | "range"; default: number; min: number; max: number; step?: number }
-);
+  /** Allows switching this prop directly to `null` in the inspector. */
+  nullable?: boolean;
+  /** Set on dynamically derived `docs.ts` controls so runtime overrides apply universally. */
+  prop?: PropBinding;
+};
+
+export type Control =
+  | (ControlBase & {
+      type: "select" | "segmented";
+      options: ReadonlyArray<string>;
+      default: string;
+    })
+  | (ControlBase & { type: "boolean"; default: boolean })
+  | (ControlBase & {
+      type: "text";
+      default: string;
+      multiline?: boolean;
+      placeholder?: string;
+    })
+  | (ControlBase & {
+      type: "number";
+      default: number;
+      min: number;
+      max: number;
+      step?: number;
+    })
+  | (ControlBase & {
+      type: "range";
+      default: number;
+      min: number;
+      max: number;
+      step?: number;
+    });
 
 export type PlaygroundValues = Record<string, string | number | boolean>;
 

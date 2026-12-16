@@ -5,7 +5,12 @@ import react from "@vitejs/plugin-react";
 import { redact } from "@tanstack/redact/vite";
 import { configDefaults, defineConfig, lazyPlugins } from "vite-plus";
 import type { PluginOption } from "vite-plus";
-import { sources, staticData, thumbnails } from "./scripts/vite-plugins.mts";
+import {
+  playgroundProps,
+  sources,
+  staticData,
+  thumbnails,
+} from "./scripts/vite-plugins.mts";
 
 export default defineConfig({
   lint: {
@@ -158,6 +163,7 @@ export default defineConfig({
     staticData(),
     thumbnails(),
     sources(),
+    playgroundProps(),
   ]),
   resolve: {
     alias: {

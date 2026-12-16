@@ -191,16 +191,29 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
     return () => observer.disconnect();
   }, []);
 
-  // The preview marks the card it came from. Two copies of a demo would share
-  // what is global to it, such as toasts.
+  // The preview marks the card once its live demo mounts, so two copies never
+  // share global state (such as toasts) and the opening morph never stalls on
+  // unmounting the card's live demo. Resuming goes through the scroll-rest
+  // queue so closing a preview (or scrolling away) never stalls on remounting.
   useEffect(() => {
     const card = ref.current?.closest("li");
     if (!card) {
       return;
     }
-    const observer = new MutationObserver(() => setAway(card.hasAttribute("data-away")));
+    const resume = () => setAway(false);
+    const observer = new MutationObserver(() => {
+      if (card.hasAttribute("data-away")) {
+        queue.delete(resume);
+        setAway(true);
+      } else {
+        enqueue(resume);
+      }
+    });
     observer.observe(card, { attributeFilter: ["data-away"] });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      queue.delete(resume);
+    };
   }, []);
 
   useEffect(() => {

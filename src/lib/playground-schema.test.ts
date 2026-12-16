@@ -1,0 +1,165 @@
+import { describe, expect, test } from "vite-plus/test";
+import { getPlayground } from "@/components/docs/playground-registry";
+import { componentDocs } from "@/lib/docs";
+import {
+  PREVIEW_TAB_ID,
+  SIZE_TAB_ID,
+  THEME_TAB_ID,
+  USAGE_TAB_ID,
+  controlTabs,
+} from "./playground";
+import {
+  NULL_SENTINEL,
+  buildPlaygroundOverrides,
+  buildUniversalUsage,
+  collectSyncCallbacks,
+  encodePropValue,
+  extractSnapshotValues,
+  primaryTargetForDocs,
+  resolvePlaygroundControls,
+} from "./playground-schema";
+
+describe("dynamic playground schema", () => {
+  test("every documented component derives valid controls without reserved tab collisions", () => {
+    for (const [slug, docs] of Object.entries(componentDocs)) {
+      const controls = resolvePlaygroundControls(docs, getPlayground(slug));
+      const keys = controls.map((control) => control.key);
+      expect(new Set(keys).size, slug).toBe(keys.length);
+      for (const tab of controlTabs(controls)) {
+        expect(tab.id, slug).not.toBe(PREVIEW_TAB_ID);
+        expect(tab.id, slug).not.toBe(USAGE_TAB_ID);
+        expect(tab.id, slug).not.toBe(THEME_TAB_ID);
+        expect(tab.id, slug).not.toBe(SIZE_TAB_ID);
+      }
+      for (const control of controls) {
+        if (control.type === "select" || control.type === "segmented") {
+          expect(control.options, `${slug}.${control.key}`).toContain(control.default);
+        }
+      }
+    }
+  });
+
+  test("derives every testable prop from renewal-rings docs and builds overrides", () => {
+    const docs = componentDocs["renewal-rings"];
+    const controls = resolvePlaygroundControls(docs, undefined);
+    const keys = controls.map((control) => control.key);
+
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        "contracts",
+        "loading",
+        "skeleton.count",
+        "today",
+        "horizonMonths",
+        "windowDays",
+        "noticeSoonDays",
+        "maxRings",
+        "selectedId",
+        "actions",
+        "title",
+        "subtitle",
+        "heading",
+        "details",
+        "stats",
+        "intro",
+        "formatValue",
+        "formatDate",
+        "formatMonth",
+        "locale",
+      ]),
+    );
+
+    const primary = primaryTargetForDocs(docs);
+    expect(primary).toBe("RenewalRings");
+
+    const snap = extractSnapshotValues(
+      "RenewalRings",
+      { today: "2026-11-04", maxRings: 7, selectedId: "northvale" },
+      controls,
+      primary,
+    );
+    expect(snap).toMatchObject({
+      today: "2026-11-04",
+      maxRings: 7,
+      selectedId: "northvale",
+    });
+
+    const touched = new Set(["horizonMonths", "details", "selectedId", "contracts"]);
+    const overrides = buildPlaygroundOverrides(
+      "renewal-rings",
+      docs,
+      controls,
+      {
+        horizonMonths: 18,
+        details: false,
+        selectedId: NULL_SENTINEL,
+        contracts: "empty",
+      },
+      touched,
+    );
+
+    expect(overrides?.byTarget["*"]).toEqual({
+      horizonMonths: { __pg: "value", value: 18 },
+      details: { __pg: "value", value: false },
+      selectedId: { __pg: "value", value: null },
+      contracts: { __pg: "data-preset", preset: "empty" },
+    });
+
+    const usage = buildUniversalUsage(
+      docs,
+      controls,
+      {
+        horizonMonths: 18,
+        details: false,
+        selectedId: NULL_SENTINEL,
+        contracts: "empty",
+      },
+      touched,
+    );
+    expect(usage.hasEdits).toBe(true);
+    expect(usage.code).toContain("<RenewalRings");
+    expect(usage.code).toContain("horizonMonths={18}");
+    expect(usage.code).toContain("details={false}");
+    expect(usage.code).toContain("selectedId={null}");
+    expect(usage.code).toContain("contracts={[]}");
+  });
+
+  test("collects sync callbacks and seeds default props for voice-session", () => {
+    const docs = componentDocs["voice-session"];
+    const controls = resolvePlaygroundControls(docs, undefined);
+    const primary = primaryTargetForDocs(docs);
+    expect(primary).toBe("VoiceSession");
+
+    expect(collectSyncCallbacks(docs)?.["*"]).toEqual(
+      expect.arrayContaining(["onMutedChange", "onHeldChange", "onVoiceChange"]),
+    );
+
+    const mountSnap = extractSnapshotValues(
+      "VoiceSession",
+      { muted: false, held: false, defaultVoice: "ember", activity: "listening" },
+      controls,
+      primary,
+      true,
+    );
+    expect(mountSnap).toMatchObject({
+      muted: false,
+      held: false,
+      voice: "ember",
+      defaultVoice: "ember",
+      activity: "listening",
+    });
+
+    const liveSnap = extractSnapshotValues(
+      "VoiceSession",
+      { muted: true },
+      controls,
+      primary,
+      false,
+    );
+    expect(liveSnap).toEqual({ muted: true });
+
+    const mutedControl = controls.find((c) => c.key === "muted");
+    expect(mutedControl).toBeDefined();
+    expect(encodePropValue(true, mutedControl!)).toBe(true);
+  });
+});

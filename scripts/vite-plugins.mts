@@ -212,3 +212,253 @@ export function sources(): Plugin {
     },
   };
 }
+
+type AstRecord = { readonly [key: string]: AstValue };
+
+type AstValue =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | ReadonlyArray<AstValue>
+  | AstRecord;
+
+const isAstRecord = (value: unknown): value is AstRecord =>
+  typeof value === "object" && value !== null;
+
+const astNumber = (node: AstRecord, key: string): number | undefined => {
+  const val = node[key];
+  return typeof val === "number" ? val : undefined;
+};
+
+const astString = (node: AstRecord, key: string): string | undefined => {
+  const val = node[key];
+  return typeof val === "string" ? val : undefined;
+};
+
+const isComponentName = (name: string) =>
+  /^[A-Z][A-Za-z0-9]*$/.test(name) && /[a-z]/.test(name);
+
+function collectBoundNames(pattern: unknown, out: Array<string>) {
+  if (!isAstRecord(pattern)) {
+    return;
+  }
+  const type = astString(pattern, "type");
+  if (type === "Identifier") {
+    const name = astString(pattern, "name");
+    if (name) {
+      out.push(name);
+    }
+    return;
+  }
+  if (type === "ObjectPattern" && Array.isArray(pattern.properties)) {
+    for (const prop of pattern.properties) {
+      if (isAstRecord(prop)) {
+        collectBoundNames(prop.value ?? prop.argument, out);
+      }
+    }
+    return;
+  }
+  if (type === "ArrayPattern" && Array.isArray(pattern.elements)) {
+    for (const el of pattern.elements) {
+      collectBoundNames(el, out);
+    }
+    return;
+  }
+  if ((type === "AssignmentPattern" || type === "RestElement") && pattern.left) {
+    collectBoundNames(pattern.left, out);
+  }
+}
+
+function wrapStmt(local: string, exported: string, slug: string): string {
+  const safeLocal = `__pg_export_${exported}`;
+  return `const ${safeLocal} = __wrapPlayground(${local}, ${JSON.stringify(slug)}, ${JSON.stringify(exported)});\nexport { ${safeLocal} as ${exported} };`;
+}
+
+/**
+ * Wraps registry component exports in the site bundle so any prop in `docs.ts`
+ * can be inspected and overridden dynamically from the detail canvas without
+ * modifying installable `registry/` source files on disk.
+ */
+export function playgroundProps(): Plugin {
+  return {
+    name: "uilab-playground-props",
+    enforce: "post",
+    transform(code, id) {
+      const normalized = id.replaceAll("\\", "/").split("?")[0];
+      const match = /\/registry\/([a-z0-9-]+)\/\1\.tsx$/.exec(normalized);
+      if (!match) {
+        return null;
+      }
+      const slug = match[1];
+      if (
+        slug === "recipes" ||
+        slug === "motion-tokens" ||
+        slug.startsWith("use-") ||
+        code.includes("__wrapPlayground")
+      ) {
+        return null;
+      }
+
+      let ast: unknown;
+      try {
+        ast = this.parse(code);
+      } catch {
+        return null;
+      }
+      if (!isAstRecord(ast) || !Array.isArray(ast.body)) {
+        return null;
+      }
+
+      const edits: Array<{ start: number; end: number; text: string }> = [];
+      const tail: Array<string> = [];
+      let wrappedCount = 0;
+      let insertAt = 0;
+
+      for (const stmt of ast.body) {
+        if (!isAstRecord(stmt)) {
+          continue;
+        }
+        const stmtType = astString(stmt, "type");
+        const end = astNumber(stmt, "end");
+        if (
+          stmtType === "ExpressionStatement" &&
+          typeof stmt.directive === "string" &&
+          end !== undefined
+        ) {
+          insertAt = end;
+          continue;
+        }
+        if (stmtType !== "ExportNamedDeclaration") {
+          continue;
+        }
+        const start = astNumber(stmt, "start");
+        if (start === undefined || end === undefined) {
+          continue;
+        }
+
+        const decl = isAstRecord(stmt.declaration) ? stmt.declaration : null;
+        if (decl) {
+          const declStart = astNumber(decl, "start");
+          if (declStart === undefined) {
+            continue;
+          }
+          const declType = astString(decl, "type");
+          const names: Array<string> = [];
+          if (
+            (declType === "FunctionDeclaration" || declType === "ClassDeclaration") &&
+            isAstRecord(decl.id)
+          ) {
+            const name = astString(decl.id, "name");
+            if (name) {
+              names.push(name);
+            }
+          } else if (
+            declType === "VariableDeclaration" &&
+            Array.isArray(decl.declarations)
+          ) {
+            for (const d of decl.declarations) {
+              if (isAstRecord(d)) {
+                collectBoundNames(d.id, names);
+              }
+            }
+          }
+          if (names.length === 0) {
+            continue;
+          }
+          edits.push({ start, end: declStart, text: "" });
+          for (const name of names) {
+            if (isComponentName(name)) {
+              wrappedCount += 1;
+              tail.push(wrapStmt(name, name, slug));
+            } else {
+              tail.push(`export { ${name} };`);
+            }
+          }
+          continue;
+        }
+
+        const specifiers = Array.isArray(stmt.specifiers) ? stmt.specifiers : [];
+        const source = isAstRecord(stmt.source)
+          ? astString(stmt.source, "value")
+          : undefined;
+        if (specifiers.length === 0) {
+          continue;
+        }
+
+        const parsedSpecs: Array<{ local: string; exported: string }> = [];
+        for (const spec of specifiers) {
+          if (!isAstRecord(spec)) {
+            continue;
+          }
+          const localNode = isAstRecord(spec.local) ? spec.local : null;
+          const exportedNode = isAstRecord(spec.exported) ? spec.exported : null;
+          const local = localNode
+            ? (astString(localNode, "name") ?? astString(localNode, "value"))
+            : undefined;
+          const exported = exportedNode
+            ? (astString(exportedNode, "name") ?? astString(exportedNode, "value"))
+            : undefined;
+          if (local && exported) {
+            parsedSpecs.push({ local, exported });
+          }
+        }
+        if (parsedSpecs.length === 0) {
+          continue;
+        }
+
+        if (source !== undefined) {
+          const lines: Array<string> = [];
+          for (const { local, exported } of parsedSpecs) {
+            if (isComponentName(exported)) {
+              wrappedCount += 1;
+              const tmp = `__pg_src_${exported}`;
+              lines.push(
+                `import { ${local} as ${tmp} } from ${JSON.stringify(source)};`,
+                `export const ${exported} = __wrapPlayground(${tmp}, ${JSON.stringify(slug)}, ${JSON.stringify(exported)});`,
+              );
+            } else {
+              lines.push(
+                `export { ${local === exported ? exported : `${local} as ${exported}`} } from ${JSON.stringify(source)};`,
+              );
+            }
+          }
+          edits.push({ start, end, text: lines.join("\n") });
+        } else {
+          edits.push({ start, end, text: "" });
+          for (const { local, exported } of parsedSpecs) {
+            if (isComponentName(exported)) {
+              wrappedCount += 1;
+              tail.push(wrapStmt(local, exported, slug));
+            } else {
+              tail.push(
+                `export { ${local === exported ? exported : `${local} as ${exported}`} };`,
+              );
+            }
+          }
+        }
+      }
+
+      if (wrappedCount === 0) {
+        return null;
+      }
+
+      edits.push({
+        start: insertAt,
+        end: insertAt,
+        text: `${insertAt > 0 ? "\n" : ""}import { __wrapPlayground } from "@/lib/playground-runtime";\n`,
+      });
+      edits.sort((a, b) => b.start - a.start || b.end - a.end);
+
+      let out = code;
+      for (const edit of edits) {
+        out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+      }
+      if (tail.length > 0) {
+        out = `${out}\n${tail.join("\n")}\n`;
+      }
+      return { code: out, map: null };
+    },
+  };
+}

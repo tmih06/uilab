@@ -89,9 +89,10 @@ test.describe("popup and overlay primitives", () => {
     await demoArea(page)
       .getByRole("button", { name: /Rename/ })
       .click();
-    await expect(page.getByRole("textbox", { name: "Title" })).toBeVisible();
+    const form = page.locator("form");
+    await expect(form.getByRole("textbox", { name: "Title" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("textbox", { name: "Title" })).toBeHidden();
+    await expect(form.getByRole("textbox", { name: "Title" })).toBeHidden();
     expectCleanBrowser(watch);
   });
 
