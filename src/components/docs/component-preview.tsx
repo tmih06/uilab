@@ -1,39 +1,46 @@
 "use client";
 
-import {
-  ArrowCounterClockwise,
-  CaretLeft,
-  CaretRight,
-  Crosshair,
-  DotsSixVertical,
-} from "@phosphor-icons/react";
+import { ArrowCounterClockwise, DotsSixVertical } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import { getEntry, getNeighbors } from "@/lib/catalog";
-import { useRouter } from "@/lib/navigation";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
+import { getEntry, getNeighbors } from "@/lib/catalog";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
+import { useRouter } from "@/lib/navigation";
 import { fallbackSnippet, parseStoredSnap, playgroundDefaults } from "@/lib/playground";
-import type { SheetSnap } from "@/lib/playground";
+import type { Control, SheetSnap } from "@/lib/playground";
 import {
   DEFAULT_STYLE,
+  isDefaultStyle,
   parseStoredStyle,
   styleVars,
   themeTokensSnippet,
 } from "@/lib/playground-style";
 import type { PlaygroundStyle } from "@/lib/playground-style";
-import { scrolling } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
-import { FpsMeter } from "./fps-meter";
+import { CanvasLayersPanel } from "./canvas-layers-panel";
+import { CanvasToolbar } from "./canvas-toolbar";
+import { FRAME_PRESETS, asElement, clampZoom } from "./canvas-types";
+import type { CanvasSurface, CanvasTool, FramePresetId } from "./canvas-types";
 import { containNavigation } from "./contain-navigation";
+import { FpsMeter } from "./fps-meter";
 import { useInspectOverlay } from "./inspect-overlay";
+import { publishLivePlayground } from "./live-playground-store";
 import { PlaygroundPanel } from "./playground-panel";
 import { getPlayground } from "./playground-registry";
 import { PreviewDemo } from "./preview-demo";
@@ -41,29 +48,30 @@ import { usePreviewLanguage } from "./preview-language";
 import { morphPreview } from "./preview-morph";
 import { useForcedMotion, usePreviewTheme } from "./preview-tools";
 
-const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-  event.preventDefault();
-  event.currentTarget.focus();
-  event.currentTarget.setPointerCapture(event.pointerId);
-};
-
-/** The smallest share of the demo area the stage can shrink to. */
-const MIN_STAGE = 20;
-/** Floating panel width plus its end inset and the gap before it. */
-const CONTROLS_RESERVED = 376;
-/** Stage scroll padding on each side at sm and up. */
-const STAGE_PADDING = 40;
-/** Collapse slide duration; matches duration-300 on the controls panel. */
-const SLIDE_MS = 300;
+const MemoPreviewDemo = memo(PreviewDemo);
+const EMPTY_CONTROLS: ReadonlyArray<Control> = [];
 
 const CONTROLS_KEY = "uilab:playground-controls";
+const LEFT_PANEL_KEY = "uilab:canvas-layers";
 const STYLE_KEY = "uilab:playground-style";
 
-/**
- * Whether the demo visibly responds to the radius and brand tokens:
- * a token-driven radius class somewhere in the subtree, or any brand
- * class / computed brand colour. Drives the Theme tab's honesty hints.
- */
+const MIN_FRAME_PX = 240;
+const MAX_FRAME_PX = 1440;
+
+/** Tile size for each repeating background pattern, for modulo GPU shift. */
+function surfaceTilePx(surface: CanvasSurface): number {
+  switch (surface) {
+    case "dots":
+      return 16;
+    case "grid":
+      return 24;
+    case "checker":
+      return 20;
+    case "blank":
+      return 1;
+  }
+}
+
 const normColor = (value: string) => value.replaceAll(/\s+/g, "");
 
 function scanStageResponsiveness(demo: HTMLElement) {
@@ -97,7 +105,6 @@ function scanStageResponsiveness(demo: HTMLElement) {
   return { radius, brand };
 }
 
-/** Fine-pointer detection for hover surfaces (inspect overlay). */
 const subscribeFinePointer = (notify: () => void) => {
   const query = window.matchMedia("(pointer: fine)");
   query.addEventListener("change", notify);
@@ -105,7 +112,6 @@ const subscribeFinePointer = (notify: () => void) => {
 };
 const readFinePointer = () => window.matchMedia("(pointer: fine)").matches;
 
-/** The stored style, read once after hydration. */
 const readStyleStored = () => {
   try {
     return window.localStorage.getItem(STYLE_KEY);
@@ -122,7 +128,6 @@ const subscribeStageLandscape = (notify: () => void) => {
 };
 const readStageLandscape = () => window.matchMedia(STAGE_LANDSCAPE_QUERY).matches;
 
-/** The stored panel preference, read once after hydration. */
 const neverSubscribe = () => () => {};
 const readControlsStored = () => {
   try {
@@ -131,14 +136,22 @@ const readControlsStored = () => {
     return null;
   }
 };
+const readLeftStored = () => {
+  try {
+    return window.localStorage.getItem(LEFT_PANEL_KEY);
+  } catch {
+    return null;
+  }
+};
+
+function isEditableTarget(el: Element | null): boolean {
+  return !!el?.closest("input, textarea, select, [contenteditable='true']");
+}
 
 /**
- * The component playground: an edge-to-edge dotted stage with the controls
- * sitting directly on the canvas at the right, where they can slide away.
- * The stage width is set only by the drag/keyboard separator; the preview
- * theme lives in the Preview tab. Below lg the controls become a normal
- * block under the stage. Prop controls update the demo in place; variant
- * and language keep the morph.
+ * OpenPencil-inspired interactive component canvas workbench.
+ * Pan, zoom, and frame edge resizing drive GPU transforms imperatively
+ * (zero React re-renders during drag/wheel) so interaction stays 60–120fps.
  */
 export function ComponentPreview({
   slug,
@@ -149,70 +162,100 @@ export function ComponentPreview({
   variants: Array<string>;
   className?: string;
 }) {
+  const entry = getEntry(slug);
+  const componentName = entry?.name ?? slug;
   const [variant, setVariant] = useState(variants[0]);
+  const variantRef = useRef(variant);
+  useEffect(() => {
+    variantRef.current = variant;
+  }, [variant]);
   const { language, load, reset: resetLanguage } = usePreviewLanguage();
   const [run, setRun] = useState(0);
   const [entrance, setEntrance] = useState(true);
   const stage = useRef<HTMLDivElement>(null);
-  const container = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const frameReadoutRef = useRef<HTMLSpanElement>(null);
+  const stagePanel = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const bgRef = useRef<HTMLDivElement>(null);
+  const zoomLabelRef = useRef<HTMLSpanElement>(null);
   const { theme, mode, setMode } = usePreviewTheme();
   const [reduced, setReduced] = useForcedMotion();
-  const [stageWidth, setStageWidth] = useState(100);
-  // Server and first client render agree on open; a stored closed wins after mount.
-  const storedControls = useSyncExternalStore(
-    neverSubscribe,
-    readControlsStored,
-    () => null,
-  );
-  // The demo's --pg-* vars stay out of SSR/first render so the <html>
-  // pre-paint bootstrap values apply from the first frame; once hydrated
-  // the inline vars (same values) take over seamlessly.
+
+  // Canvas state: tool mode, settled zoom, surface, frame viewport, guides.
+  const [tool, setTool] = useState<CanvasTool>("interact");
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [panning, setPanning] = useState(false);
+  const [surface, setSurface] = useState<CanvasSurface>("dots");
+  const [showRulers, setShowRulers] = useState(false);
+  const [showOutlines, setShowOutlines] = useState(false);
+  const [showFrameLabel, setShowFrameLabel] = useState(true);
+  const [framePreset, setFramePreset] = useState<FramePresetId>("auto");
+  const [customFrameWidth, setCustomFrameWidth] = useState<number | null>(null);
+  const [frameDragging, setFrameDragging] = useState(false);
+  const [frameSize, setFrameSize] = useState<{ w: number; h: number } | null>(null);
+  const [layerEditing, setLayerEditing] = useState(false);
+
+  // Imperative viewport state: pan & zoom mutate DOM transforms directly inside rAF.
+  const viewRef = useRef({ x: 0, y: 0, zoom: 1 });
+  const scaleRef = useRef(1);
+  const surfaceRef = useRef<CanvasSurface>(surface);
+  useEffect(() => {
+    surfaceRef.current = surface;
+  }, [surface]);
+
   const hydrated = useSyncExternalStore(
     neverSubscribe,
     () => true,
     () => false,
   );
-  const [controlsOverride, setControlsOverride] = useState<boolean | null>(null);
-  const controlsOpen =
-    controlsOverride ?? (storedControls !== "closed" && storedControls !== "peek");
-  // The dot fade lifts only once the slide finishes, so dots never pop
-  // back under the panel's trailing sliver mid-animation. Reduced motion
-  // has no slide, so the fade lifts at once there.
-  const [maskHeld, setMaskHeld] = useState(false);
-  const maskTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Phone snaps persist under their own name; the desktop toggle still
-  // writes the legacy open/closed values (both parse back the same way).
-  const setControlsOpen = (
-    next: boolean,
-    storedValue: string = next ? "open" : "closed",
-  ) => {
-    if (maskTimer.current) {
-      clearTimeout(maskTimer.current);
-    }
-    if (!next) {
-      setMaskHeld(true);
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      maskTimer.current = setTimeout(() => setMaskHeld(false), reduced ? 0 : SLIDE_MS);
-    }
-    try {
-      window.localStorage.setItem(CONTROLS_KEY, storedValue);
-    } catch {
-      // Blocked storage keeps the preference for this session only.
-    }
-    // Keep the pre-paint dataset (set by the index.html bootstrap) in step,
-    // so the CSS override and React state never disagree.
-    if (next) {
-      delete document.documentElement.dataset.uilabControls;
-    } else {
-      document.documentElement.dataset.uilabControls = "closed";
-    }
-    setControlsOverride(next);
-  };
+  const finePointer = useSyncExternalStore(
+    subscribeFinePointer,
+    readFinePointer,
+    () => false,
+  );
 
-  // Phone bottom sheet: below lg the controls dock as a sheet with three
-  // snaps (peek = tab row only), persisted directly under the same key as
-  // the desktop open/closed preference (legacy values parse back too).
-  // Landscape phones dock it as a right side panel instead (see globals.css).
+  // Left & Right panel visibility (persisted on desktop).
+  const storedControls = useSyncExternalStore(
+    neverSubscribe,
+    readControlsStored,
+    () => null,
+  );
+  const storedLeft = useSyncExternalStore(neverSubscribe, readLeftStored, () => null);
+  const [rightOverride, setRightOverride] = useState<boolean | null>(null);
+  const [leftOverride, setLeftOverride] = useState<boolean | null>(null);
+  const rightOpen =
+    rightOverride ?? (storedControls !== "closed" && storedControls !== "peek");
+  const leftOpen = leftOverride ?? storedLeft !== "closed";
+
+  const setRightOpen = useCallback(
+    (next: boolean, storedValue: string = next ? "open" : "closed") => {
+      try {
+        window.localStorage.setItem(CONTROLS_KEY, storedValue);
+      } catch {
+        // Blocked storage keeps preference for this session.
+      }
+      if (next) {
+        delete document.documentElement.dataset.uilabControls;
+      } else {
+        document.documentElement.dataset.uilabControls = "closed";
+      }
+      setRightOverride(next);
+    },
+    [],
+  );
+
+  const setLeftOpen = useCallback((next: boolean) => {
+    try {
+      window.localStorage.setItem(LEFT_PANEL_KEY, next ? "open" : "closed");
+    } catch {
+      // Blocked storage keeps preference for this session.
+    }
+    setLeftOverride(next);
+  }, []);
+
+  // Phone bottom sheet snaps (below lg).
   const [snapOverride, setSnapOverride] = useState<SheetSnap | null>(null);
   const snap: SheetSnap = snapOverride ?? parseStoredSnap(storedControls);
   const landscapePhone = useSyncExternalStore(
@@ -223,7 +266,7 @@ export function ComponentPreview({
   const effectiveSnap: SheetSnap = landscapePhone ? "half" : snap;
   const applySnap = (next: SheetSnap) => {
     setSnapOverride(next);
-    setControlsOpen(next !== "peek", next);
+    setRightOpen(next !== "peek", next);
   };
   const cycleSnap = () =>
     applySnap(
@@ -293,41 +336,44 @@ export function ComponentPreview({
       applySnap(effectiveSnap === "tall" ? "half" : "peek");
     }
   };
-  // The dev feedback toolbar floats bottom-right; on phones it would sit
-  // on the sheet, so the page hides its host while a playground is up.
+
   useEffect(() => {
     document.documentElement.classList.add("pg-phone-route");
     return () => document.documentElement.classList.remove("pg-phone-route");
   }, []);
 
-  // Universal token style for the demo stage; defaults match the site
-  // tokens, so a stored choice only ever tunes the demo, never the chrome.
+  // Universal token style for the demo stage.
   const storedStyle = useSyncExternalStore(neverSubscribe, readStyleStored, () => null);
   const [styleOverride, setStyleOverride] = useState<PlaygroundStyle | null>(null);
   const style = styleOverride ?? parseStoredStyle(storedStyle);
-  const setStyle = (next: PlaygroundStyle) => {
+  const setStyle = useCallback((next: PlaygroundStyle) => {
     try {
       window.localStorage.setItem(STYLE_KEY, JSON.stringify(next));
     } catch {
-      // Blocked storage keeps the preference for this session only.
+      // Blocked storage keeps preference for this session.
     }
-    // Keep the pre-paint <html> vars (bootstrap in index.html) in step.
     const rootStyle = document.documentElement.style;
     for (const [name, value] of Object.entries(styleVars(next))) {
       rootStyle.setProperty(name, value);
     }
     setStyleOverride(next);
-  };
-  const patchStyle = (patch: Partial<PlaygroundStyle>) =>
-    setStyle({ ...style, ...patch });
+  }, []);
+  const styleRef = useRef(style);
+  useEffect(() => {
+    styleRef.current = style;
+  }, [style]);
+  const patchStyle = useCallback(
+    (patch: Partial<PlaygroundStyle>) => setStyle({ ...styleRef.current, ...patch }),
+    [setStyle],
+  );
+  const resetStyle = useCallback(() => setStyle({ ...DEFAULT_STYLE }), [setStyle]);
+
   const [responsive, setResponsive] = useState({ radius: true, brand: true });
   useEffect(() => {
     const demo = stage.current;
     if (!demo) {
       return;
     }
-    // Scan once on mount and again after the demo settles (a loading
-    // skeleton can be in the subtree for the first frames).
     const measure = () => setResponsive(scanStageResponsiveness(demo));
     const frame = requestAnimationFrame(measure);
     const timer = setTimeout(measure, 700);
@@ -337,360 +383,820 @@ export function ComponentPreview({
     };
   }, [slug, variant, language.code, run]);
 
-  // Inspect & resize overlay: on by default for fine pointers at lg+,
-  // toggled beside the FPS readout or with Alt+I.
-  const stagePanel = useRef<HTMLDivElement>(null);
-  const [inspectEnabled, setInspectEnabled] = useState(true);
-  const finePointer = useSyncExternalStore(
-    subscribeFinePointer,
-    readFinePointer,
-    () => false,
-  );
+  // Measure the artboard frame's unscaled CSS dimensions on resize only.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) {
+      return;
+    }
+    const update = () => {
+      const target = customFrameWidth === null ? (el.firstElementChild ?? el) : el;
+      const rect = target.getBoundingClientRect();
+      const textZoom =
+        Number.parseFloat(getComputedStyle(el).getPropertyValue("zoom")) || 1;
+      const total = textZoom * (scaleRef.current > 0 ? scaleRef.current : 1);
+      const w = Math.round(rect.width / total);
+      const h = Math.round(rect.height / total);
+      setFrameSize((prev) =>
+        prev && Math.abs(prev.w - w) < 2 && Math.abs(prev.h - h) < 2 ? prev : { w, h },
+      );
+    };
+    const raf = requestAnimationFrame(update);
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    if (el.firstElementChild) {
+      observer.observe(el.firstElementChild);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [slug, variant, language.code, run, framePreset, customFrameWidth]);
+
+  // Inspect & resize overlay (zero-render imperative hover + outer selection hairline).
   const inspect = useInspectOverlay({
     panelRef: stagePanel,
     demoRef: stage,
-    enabled: inspectEnabled && finePointer,
+    inspectMode: tool === "select" && finePointer && !spaceHeld,
+    canvasScaleRef: scaleRef,
+    rulerZoom: zoom,
+    showRulers,
+    cleanPreview: layerEditing,
   });
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!finePointer) {
-        return;
-      }
-      if (
-        !event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.key.toLowerCase() !== "i"
-      ) {
-        return;
-      }
-      const active = document.activeElement;
-      if (active?.closest("input, textarea, select, [contenteditable='true']")) {
-        return;
-      }
-      event.preventDefault();
-      setInspectEnabled((value) => !value);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [finePointer]);
-  const { clearAll: clearInspect } = inspect;
+
+  const {
+    clearAll: clearInspect,
+    reposition: repositionInspect,
+    selectElement: selectInspectElement,
+  } = inspect;
   useEffect(() => {
     const frame = requestAnimationFrame(clearInspect);
     return () => cancelAnimationFrame(frame);
   }, [slug, clearInspect]);
-  const layoutTweaks = inspect.tweaks
-    .map((tweak) => `${tweak.path} ${tweak.classes.join(" ")}`)
-    .join("\n");
+
+  const layoutTweaks = useMemo(
+    () =>
+      inspect.tweaks
+        .map((tweak) => `${tweak.path} ${tweak.classes.join(" ")}`)
+        .join("\n"),
+    [inspect.tweaks],
+  );
+  const overrideCount = inspect.tweaks.length;
+
+  // Coalesced imperative GPU transform for canvas world + tiled background.
+  const viewRafRef = useRef(0);
+  const zoomSyncTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const paintView = useCallback(() => {
+    viewRafRef.current = 0;
+    const { x, y, zoom: z } = viewRef.current;
+    scaleRef.current = z;
+    if (worldRef.current) {
+      worldRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${z})`;
+    }
+    if (bgRef.current && surfaceRef.current !== "blank") {
+      const tile = surfaceTilePx(surfaceRef.current);
+      const ox = (((x % tile) + tile) % tile) - tile;
+      const oy = (((y % tile) + tile) % tile) - tile;
+      bgRef.current.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+    }
+    if (zoomLabelRef.current) {
+      zoomLabelRef.current.textContent = `${Math.round(z * 100)}%`;
+    }
+    repositionInspect();
+  }, [repositionInspect]);
+
+  const scheduleViewPaint = useCallback(() => {
+    if (!viewRafRef.current) {
+      viewRafRef.current = requestAnimationFrame(paintView);
+    }
+  }, [paintView]);
+
+  useEffect(
+    () => () => {
+      if (viewRafRef.current) {
+        cancelAnimationFrame(viewRafRef.current);
+      }
+      if (zoomSyncTimerRef.current) {
+        clearTimeout(zoomSyncTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const commitZoom = useCallback(
+    (nextZoom: number, nextPan?: { x: number; y: number }) => {
+      const clamped = clampZoom(nextZoom);
+      viewRef.current.zoom = clamped;
+      if (nextPan) {
+        viewRef.current.x = nextPan.x;
+        viewRef.current.y = nextPan.y;
+      }
+      scheduleViewPaint();
+      setZoom(clamped);
+    },
+    [scheduleViewPaint],
+  );
 
   const playground = getPlayground(slug);
-  const controls = playground?.controls ?? [];
+  const controls = playground?.controls ?? EMPTY_CONTROLS;
   const router = useRouter();
   const { prev: prevEntry, next: nextEntry } = getNeighbors(slug);
   const [values, setValues] = useState(() => playgroundDefaults(controls));
 
-  let snippet = fallbackSnippet(controls, values, variant);
-  if (playground?.usage) {
-    try {
-      snippet = playground.usage(values, variant);
-    } catch {
-      // A broken snippet builder falls back to the values object.
+  const snippet = useMemo(() => {
+    if (playground?.usage) {
+      try {
+        return playground.usage(values, variant);
+      } catch {
+        // A broken snippet builder falls back to the values object.
+      }
     }
-  }
+    return fallbackSnippet(controls, values, variant);
+  }, [playground, controls, values, variant]);
 
-  // Remounting puts the demo back as it started, entrance included.
-  const replay = () => {
+  const themeSnippet = useMemo(() => themeTokensSnippet(style), [style]);
+  const hasCustomUsage = Boolean(playground?.usage);
+  const isCustomTheme = !isDefaultStyle(style);
+
+  useEffect(() => {
+    publishLivePlayground({
+      slug,
+      usage: snippet,
+      hasCustomUsage,
+      themeTokens: themeSnippet,
+      isCustomTheme,
+      layoutTweaks,
+    });
+  }, [slug, snippet, hasCustomUsage, themeSnippet, isCustomTheme, layoutTweaks]);
+
+  useEffect(() => () => publishLivePlayground(undefined), []);
+
+  const replay = useCallback(() => {
     setEntrance(true);
     setRun((n) => n + 1);
-  };
-  // A new variant or language morphs from the old one instead of entering.
-  const swap = (change: () => void, keyboard: boolean) =>
-    morphPreview(
-      stage.current,
-      () => {
-        change();
-        setEntrance(false);
-        setRun((n) => n + 1);
-      },
-      keyboard,
-    );
+  }, []);
 
-  const onVariantChange = (next: string, keyboard: boolean) => {
-    if (next !== variant) {
+  const swap = useCallback(
+    (change: () => void, keyboard: boolean) =>
+      morphPreview(
+        stage.current,
+        () => {
+          change();
+          setEntrance(false);
+          setRun((n) => n + 1);
+        },
+        keyboard,
+      ),
+    [],
+  );
+
+  const onVariantChange = useCallback(
+    (next: string, keyboard: boolean) => {
+      if (next === variantRef.current) {
+        return;
+      }
+      variantRef.current = next;
       swap(() => setVariant(next), keyboard);
-    }
-  };
-  const onLanguageChange = (next: string, keyboard: boolean) => {
-    if (next !== language.code) {
-      void load(next, (change) => swap(change, keyboard));
-    }
-  };
-  const onMotionChange = (next: boolean) => {
-    setReduced(next);
-    replay();
-  };
-  /** Prop controls update the demo in place: no remount, state kept. */
-  const onControlChange = (key: string, value: string | number | boolean) =>
-    setValues((current) => ({ ...current, [key]: value }));
+    },
+    [swap],
+  );
+  const onLanguageChange = useCallback(
+    (next: string, keyboard: boolean) => {
+      if (next !== language.code) {
+        void load(next, (change) => swap(change, keyboard));
+      }
+    },
+    [language.code, load, swap],
+  );
+  const onMotionChange = useCallback(
+    (next: boolean) => {
+      setReduced(next);
+      replay();
+    },
+    [setReduced, replay],
+  );
+  const onControlChange = useCallback(
+    (key: string, value: string | number | boolean) =>
+      setValues((current) => ({ ...current, [key]: value })),
+    [],
+  );
 
-  const resetAll = () => {
-    setValues(playgroundDefaults(controls));
-    setVariant(variants[0]);
-    resetLanguage();
-    setMode("system");
-    setReduced(false);
-    setStageWidth(100);
-    setStyle({ ...DEFAULT_STYLE });
-    inspect.clearAll();
-    replay();
-  };
-
-  const clampStage = (percent: number) =>
-    Math.min(100, Math.max(MIN_STAGE, Math.round(percent)));
-
-  // The stage element's live geometry in panel pixels: how far its
-  // inline-end edge sits from the panel's, and how wide it currently is.
-  // The resize handle rides that edge instead of a frozen offset.
-  const [stageGeom, setStageGeom] = useState<{
-    insetEnd: number;
-    widthPx: number;
-  } | null>(null);
-  const [stageDragging, setStageDragging] = useState(false);
-  useEffect(() => {
+  // Zoom helpers
+  const zoomIn = useCallback(() => commitZoom(viewRef.current.zoom + 0.25), [commitZoom]);
+  const zoomOut = useCallback(
+    () => commitZoom(viewRef.current.zoom - 0.25),
+    [commitZoom],
+  );
+  const resetView = useCallback(() => commitZoom(1, { x: 0, y: 0 }), [commitZoom]);
+  const zoomFit = useCallback(() => {
     const panel = stagePanel.current;
     const demo = stage.current;
     if (!panel || !demo) {
+      resetView();
       return;
     }
-    const measure = () => {
-      const panelRect = panel.getBoundingClientRect();
-      const stageRect = demo.getBoundingClientRect();
-      const next = {
-        insetEnd: panelRect.right - stageRect.right,
-        widthPx: stageRect.width,
-      };
-      setStageGeom((prev) =>
-        prev &&
-        Math.abs(prev.insetEnd - next.insetEnd) < 0.5 &&
-        Math.abs(prev.widthPx - next.widthPx) < 0.5
-          ? prev
-          : next,
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(panel);
-    observer.observe(demo);
-    return () => observer.disconnect();
-  }, [stageWidth, controlsOpen, slug, variant, language.code, run]);
+    const panelRect = panel.getBoundingClientRect();
+    const demoRect = demo.getBoundingClientRect();
+    const curZoom = viewRef.current.zoom || 1;
+    const cssW = demoRect.width / curZoom;
+    const cssH = demoRect.height / curZoom;
+    if (cssW < 1 || cssH < 1) {
+      resetView();
+      return;
+    }
+    const availW = Math.max(200, panelRect.width - 96);
+    const availH = Math.max(200, panelRect.height - 140);
+    const fit = Math.min(availW / cssW, availH / cssH, 1.5);
+    commitZoom(fit, { x: 0, y: 0 });
+  }, [commitZoom, resetView]);
 
-  const stageFromPointer = (clientX: number) => {
+  // Ctrl/Cmd + wheel (and trackpad pinch) zooms around cursor with ZERO React re-renders.
+  useEffect(() => {
     const panel = stagePanel.current;
     if (!panel) {
       return;
     }
-    const box = panel.getBoundingClientRect();
-    const endPadding = controlsOpen ? CONTROLS_RESERVED : STAGE_PADDING;
-    const available = box.width - STAGE_PADDING * 2 - (endPadding - STAGE_PADDING);
-    if (available <= 0) {
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) {
+        return;
+      }
+      event.preventDefault();
+      const prev = viewRef.current;
+      const factor = Math.exp(-event.deltaY * 0.004);
+      const nextZoom = clampZoom(prev.zoom * factor);
+      if (nextZoom === prev.zoom) {
+        return;
+      }
+      const rect = panel.getBoundingClientRect();
+      const mx = event.clientX - (rect.left + rect.width / 2);
+      const my = event.clientY - (rect.top + rect.height / 2);
+      const ratio = nextZoom / prev.zoom;
+      viewRef.current = {
+        x: mx - (mx - prev.x) * ratio,
+        y: my - (my - prev.y) * ratio,
+        zoom: nextZoom,
+      };
+      scheduleViewPaint();
+      if (zoomSyncTimerRef.current) {
+        clearTimeout(zoomSyncTimerRef.current);
+      }
+      zoomSyncTimerRef.current = setTimeout(() => setZoom(viewRef.current.zoom), 160);
+    };
+    panel.addEventListener("wheel", onWheel, { passive: false });
+    return () => panel.removeEventListener("wheel", onWheel);
+  }, [scheduleViewPaint]);
+
+  // Panning via Hand tool, Space+drag, or middle mouse button (zero React renders during drag).
+  const panDragRef = useRef<{
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
+
+  const effectiveHand = tool === "hand" || spaceHeld;
+
+  const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const isMiddle = event.button === 1;
+    if (!isMiddle && !(effectiveHand && event.button === 0)) {
       return;
     }
-    // The stage stays centered in the content box, so its inline-end edge
-    // sits at contentLeft + available * (1 + pct/100) / 2. Inverting that
-    // puts the edge (and the handle riding it) under the cursor 1:1.
-    const contentLeft = box.left + STAGE_PADDING;
-    setStageWidth(clampStage((((clientX - contentLeft) * 2) / available - 1) * 100));
+    const el = asElement(event.target);
+    if (el?.closest("[data-testid='canvas-toolbar']")) {
+      return;
+    }
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setPanning(true);
+    if (worldRef.current) {
+      worldRef.current.style.willChange = "transform";
+    }
+    panDragRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: viewRef.current.x,
+      originY: viewRef.current.y,
+    };
   };
 
-  const dragTo = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.buttons & 1) {
-      stageFromPointer(event.clientX);
+  const onCanvasPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = panDragRef.current;
+    if (drag) {
+      viewRef.current.x = drag.originX + (event.clientX - drag.startX);
+      viewRef.current.y = drag.originY + (event.clientY - drag.startY);
+      scheduleViewPaint();
+      return;
+    }
+    inspect.onHoverMove(event);
+  };
+
+  const onCanvasPointerUp = () => {
+    if (panDragRef.current) {
+      panDragRef.current = null;
+      setPanning(false);
+      if (worldRef.current) {
+        worldRef.current.style.willChange = "";
+      }
     }
   };
 
-  const onHandleKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-      setStageWidth((width) => clampStage(width + 5));
-      event.preventDefault();
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-      setStageWidth((width) => clampStage(width - 5));
-      event.preventDefault();
-    } else if (event.key === "Home") {
-      setStageWidth(MIN_STAGE);
-      event.preventDefault();
-    } else if (event.key === "End") {
-      setStageWidth(100);
-      event.preventDefault();
+  // Frame edge drag resize: direct DOM width mutation during drag, commit on pointerup.
+  const frameDragRef = useRef<{
+    startX: number;
+    startW: number;
+    liveW: number;
+    startH: number;
+  } | null>(null);
+  const onFrameHandleDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const el = frameRef.current;
+    if (!el) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const rect = el.getBoundingClientRect();
+    const z = viewRef.current.zoom || 1;
+    const startW = Math.round(rect.width / z);
+    const startH = Math.round(rect.height / z);
+    frameDragRef.current = {
+      startX: event.clientX,
+      startW,
+      liveW: startW,
+      startH,
+    };
+    setFrameDragging(true);
+  };
+  const onFrameHandleMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = frameDragRef.current;
+    const el = frameRef.current;
+    if (!drag || !el) {
+      return;
+    }
+    const z = viewRef.current.zoom || 1;
+    const dx = (event.clientX - drag.startX) / z;
+    const next = Math.min(
+      MAX_FRAME_PX,
+      Math.max(MIN_FRAME_PX, Math.round(drag.startW + dx * 2)),
+    );
+    if (next !== drag.liveW) {
+      drag.liveW = next;
+      el.style.width = `${next}px`;
+      if (frameReadoutRef.current) {
+        frameReadoutRef.current.textContent = `${next} × ${drag.startH}`;
+      }
+      repositionInspect();
+    }
+  };
+  const onFrameHandleUp = () => {
+    const drag = frameDragRef.current;
+    frameDragRef.current = null;
+    setFrameDragging(false);
+    if (drag) {
+      setCustomFrameWidth(drag.liveW);
     }
   };
 
-  const handleStyle: CSSProperties = {
-    insetInlineEnd: stageGeom
-      ? Math.max(0, stageGeom.insetEnd - 6)
-      : controlsOpen
-        ? 370
-        : 34,
-  };
-  const pillStyle: CSSProperties = { insetInlineEnd: controlsOpen ? 374 : 16 };
-  const stageValueText = `Stage width ${stageWidth}%${
-    stageGeom ? `, ${Math.round(stageGeom.widthPx)}px` : ""
-  }`;
-  const stageReadout = stageDragging || stageWidth < 100;
+  const onFramePresetSelect = useCallback((preset: FramePresetId) => {
+    setFramePreset(preset);
+    const found = FRAME_PRESETS.find((item) => item.id === preset);
+    setCustomFrameWidth(found?.width ?? null);
+  }, []);
+
+  // Keyboard shortcuts (OpenPencil / Figma conventions).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(document.activeElement)) {
+        return;
+      }
+      if (event.code === "Space" && !event.repeat && !event.metaKey && !event.ctrlKey) {
+        if (
+          !document.activeElement?.closest("button, a, [role='tab'], [role='menuitem']")
+        ) {
+          event.preventDefault();
+          setSpaceHeld(true);
+        }
+        return;
+      }
+      if (
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        event.key.toLowerCase() === "i"
+      ) {
+        event.preventDefault();
+        setTool((current) => (current === "select" ? "interact" : "select"));
+        return;
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key === "0") {
+        event.preventDefault();
+        resetView();
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (event.shiftKey && event.code === "Digit1") {
+        event.preventDefault();
+        zoomFit();
+        return;
+      }
+      if (event.shiftKey) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === "i") {
+        setTool("interact");
+      } else if (key === "v") {
+        setTool("select");
+      } else if (key === "h") {
+        setTool("hand");
+      } else if (key === "r") {
+        setShowRulers((v) => !v);
+      } else if (key === "o") {
+        setShowOutlines((v) => !v);
+      } else if (key === "p") {
+        replay();
+      } else if (key === "[") {
+        setLeftOpen(!leftOpen);
+      } else if (key === "]") {
+        setRightOpen(!rightOpen);
+      } else if (key === "\\") {
+        const anyOpen = leftOpen || rightOpen;
+        setLeftOpen(!anyOpen);
+        setRightOpen(!anyOpen);
+      } else if (key === "=" || key === "+") {
+        zoomIn();
+      } else if (key === "-") {
+        zoomOut();
+      }
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
+        setSpaceHeld(false);
+      }
+    };
+    const onBlur = () => setSpaceHeld(false);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [
+    leftOpen,
+    rightOpen,
+    setLeftOpen,
+    setRightOpen,
+    replay,
+    resetView,
+    zoomFit,
+    zoomIn,
+    zoomOut,
+  ]);
+
+  const resetAll = useCallback(() => {
+    setValues(playgroundDefaults(controls));
+    variantRef.current = variants[0];
+    setVariant(variants[0]);
+    resetLanguage();
+    setMode("system");
+    setReduced(false);
+    setStyle({ ...DEFAULT_STYLE });
+    setFramePreset("auto");
+    setCustomFrameWidth(null);
+    setSurface("dots");
+    setShowOutlines(false);
+    commitZoom(1, { x: 0, y: 0 });
+    setTool("interact");
+    clearInspect();
+    replay();
+  }, [
+    controls,
+    variants,
+    resetLanguage,
+    setMode,
+    setReduced,
+    setStyle,
+    commitZoom,
+    clearInspect,
+    replay,
+  ]);
+
+  const toggleRulers = useCallback(() => setShowRulers((v) => !v), []);
+  const toggleOutlines = useCallback(() => setShowOutlines((v) => !v), []);
+  const toggleFrameLabel = useCallback(() => setShowFrameLabel((v) => !v), []);
+  const toggleLeft = useCallback(() => setLeftOpen(!leftOpen), [leftOpen, setLeftOpen]);
+  const toggleRight = useCallback(
+    () => setRightOpen(!rightOpen),
+    [rightOpen, setRightOpen],
+  );
+  const clearSelection = useCallback(
+    () => selectInspectElement(null),
+    [selectInspectElement],
+  );
+  const selectLayer = useCallback(
+    (el: Element | null) => {
+      selectInspectElement(el);
+      if (el && !rightOpen) {
+        setRightOpen(true);
+      }
+    },
+    [selectInspectElement, rightOpen, setRightOpen],
+  );
+
+  const previousComponent = useMemo(
+    () =>
+      prevEntry
+        ? {
+            name: prevEntry.name,
+            onSelect: () => router.push(`/components/${prevEntry.slug}`),
+          }
+        : undefined,
+    [prevEntry, router],
+  );
+  const nextComponent = useMemo(
+    () =>
+      nextEntry
+        ? {
+            name: nextEntry.name,
+            onSelect: () => router.push(`/components/${nextEntry.slug}`),
+          }
+        : undefined,
+    [nextEntry, router],
+  );
+
+  // Resolved frame width style: Auto always gives a concrete percentage basis (100% up to 896px)
+  // so `w-full max-w-*` components expand to their natural design width instead of squishing to min-content.
+  const frameStyle: CSSProperties =
+    customFrameWidth !== null
+      ? { width: `${customFrameWidth}px` }
+      : framePreset === "full"
+        ? { width: "100%", maxWidth: "1200px" }
+        : { width: "100%", maxWidth: "896px" };
+
+  const surfaceClass =
+    surface === "dots"
+      ? "dot-board"
+      : surface === "grid"
+        ? "pg-grid-board"
+        : surface === "checker"
+          ? "pg-checker-board"
+          : "";
+
+  const treeVersion = `${slug}:${variant}:${language.code}:${run}`;
+  const stageInlineStyle = useMemo(
+    () => (hydrated ? { display: "flex", ...styleVars(style) } : undefined),
+    [hydrated, style],
+  );
 
   return (
     <div
-      ref={container}
       className={cn(
         shellFrame,
-        // Below lg the section is exactly the viewport under the top bar:
-        // stage on top, bottom-sheet controls docked under it, one flush
-        // frame with no nested card chrome.
-        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[440px]",
-        theme,
+        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[520px] lg:flex-row",
         className,
       )}
     >
+      {/* Left Sidebar: Component Switcher, Variants & Live Layer Tree (desktop lg+) */}
+      {leftOpen && (
+        <Panel className="hidden min-h-0 w-[236px] shrink-0 flex-col overflow-hidden lg:flex">
+          <CanvasLayersPanel
+            name={componentName}
+            stageRef={stage}
+            treeVersion={treeVersion}
+            selectedElement={inspect.selectedElement}
+            overriddenElements={inspect.overriddenElements}
+            hiddenElements={inspect.hiddenElements}
+            onSelectLayer={selectLayer}
+            onToggleHidden={inspect.toggleHidden}
+            onHoverLayer={inspect.setExternalHover}
+            previousComponent={previousComponent}
+            nextComponent={nextComponent}
+          />
+        </Panel>
+      )}
+
+      {/* Center Interactive Canvas */}
       <Panel
         ref={stagePanel}
-        className="relative isolate flex min-h-0 flex-1 overflow-hidden max-lg:rounded-b-none"
-        onPointerMove={inspect.onHoverMove}
+        className={cn(
+          "relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden max-lg:rounded-b-none",
+          effectiveHand && (panning ? "cursor-grabbing" : "cursor-grab"),
+          tool === "select" && !effectiveHand && "cursor-crosshair",
+        )}
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={onCanvasPointerMove}
+        onPointerUp={onCanvasPointerUp}
+        onPointerCancel={onCanvasPointerUp}
         onPointerLeave={inspect.onHoverLeave}
+        onClickCapture={inspect.onStageClickCapture}
       >
-        {/* The dot board is its own layer so it can fade out under the
-            controls column (pg-dots-fade) while the panel fill stays put. */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute inset-0 dot-board",
-            (controlsOpen || maskHeld) && "pg-dots-fade",
-          )}
-        />
-        <div
-          className={cn(
-            scrolling.y,
-            "pg-stage-scroll relative flex min-h-0 min-w-0 flex-1 px-3 pt-6 pb-10 select-none lg:px-10 lg:py-16",
-            controlsOpen && "lg:pe-[376px]",
-          )}
-        >
+        {/* Oversized tiled surface shifted via GPU translate3d (zero CPU repaint on pan). */}
+        {surface !== "blank" && (
           <div
-            ref={stage}
-            dir={languages[language.code].dir}
-            lang={language.code}
-            data-testid="component-demo"
-            data-motion={reduced ? "reduced" : undefined}
-            data-entrance={entrance ? undefined : "off"}
-            style={
-              hydrated
-                ? { width: `${stageWidth}%`, ...styleVars(style) }
-                : { width: `${stageWidth}%` }
-            }
-            className="pg-style-scope m-auto flex min-w-0 justify-center select-text"
-            onClick={containNavigation}
-          >
-            <PreviewDemo
-              key={`${variant}-${language.code}-${run}`}
-              slug={slug}
-              language={language}
-              variant={variant}
-              entrance={entrance}
-              playground={values}
-            />
-          </div>
-        </div>
+            ref={bgRef}
+            aria-hidden="true"
+            className={cn("pointer-events-none absolute -inset-12", surfaceClass)}
+          />
+        )}
+
+        {/* Top-left subtle HUD: FPS meter + active mode badge */}
         <div
           dir="ltr"
-          className="absolute start-4 bottom-4 z-20 hidden items-center gap-1.5 select-none lg:flex"
+          className={cn(
+            "pointer-events-none absolute z-20 hidden items-center gap-2 select-none lg:flex",
+            showRulers ? "start-8 top-8" : "start-3.5 top-3.5",
+          )}
         >
           <FpsMeter />
-          {/* The overlay needs hover + pointer drags, so coarse pointers
-              (touch at lg) get no inert toggle. */}
-          {finePointer && (
-            <IconButton
-              icon={Crosshair}
-              label="Inspect and resize"
-              tooltip="Inspect and resize (Alt+I)"
-              aria-pressed={inspectEnabled}
-              variant={inspectEnabled ? "raised" : "quiet"}
-              onClick={() => setInspectEnabled((value) => !value)}
-            />
+          {effectiveHand && (
+            <span className="rounded-full bg-surface-raised px-2 py-0.5 font-mono text-[10px] text-muted-foreground shadow-sm">
+              Hand · drag to pan
+            </span>
+          )}
+          {tool === "select" && !effectiveHand && (
+            <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] text-brand">
+              Inspect · click layer to select
+            </span>
           )}
         </div>
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize stage"
-          aria-valuemin={MIN_STAGE}
-          aria-valuemax={100}
-          aria-valuenow={stageWidth}
-          aria-valuetext={stageValueText}
-          title="Drag to resize stage"
-          tabIndex={0}
-          style={handleStyle}
-          onPointerDown={(event) => {
-            startDrag(event);
-            setStageDragging(true);
-          }}
-          onPointerMove={dragTo}
-          onPointerUp={() => setStageDragging(false)}
-          onPointerCancel={() => setStageDragging(false)}
-          onKeyDown={onHandleKey}
-          className="pg-stage-handle group absolute inset-y-0 z-20 hidden w-5 cursor-col-resize touch-none items-center justify-center select-none focus-visible:outline-none lg:flex"
-        >
-          <span
-            aria-hidden="true"
+
+        {/* Transformed Canvas World (Pan + Zoom driven imperatively via worldRef) */}
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden p-8 pb-20">
+          <div
+            ref={worldRef}
+            style={{ transformOrigin: "center center" }}
             className={cn(
-              "pointer-events-none absolute inset-y-0 end-1.5 w-px bg-brand/60 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
-              stageReadout && "opacity-100",
-            )}
-          />
-          <span
-            aria-hidden="true"
-            data-testid="stage-width-readout"
-            className={cn(
-              "pointer-events-none absolute top-16 right-full mr-2 rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight whitespace-nowrap text-background tabular-nums opacity-0 shadow-[0_2px_8px_rgba(0,0,0,0.18)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
-              stageReadout && "opacity-100",
+              "relative m-auto flex w-full max-w-full flex-col items-center",
+              effectiveHand && "pointer-events-none select-none",
             )}
           >
-            {stageGeom
-              ? `${Math.round(stageGeom.widthPx)}px · ${stageWidth}%`
-              : `${stageWidth}%`}
-          </span>
-          <span className="flex size-6 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_2px_3px_rgba(0,0,0,0.18)]">
-            <DotsSixVertical weight="bold" className="size-3.5" aria-hidden="true" />
-          </span>
+            {/* Artboard Frame */}
+            <div
+              ref={frameRef}
+              data-testid="canvas-frame"
+              style={frameStyle}
+              className="group/frame relative flex max-w-full flex-col"
+            >
+              {/* Figma-style artboard header label */}
+              {showFrameLabel && (
+                <div
+                  dir="ltr"
+                  className="mb-2 flex items-center justify-between gap-3 px-0.5 select-none"
+                >
+                  <span
+                    className={cn(
+                      "truncate font-mono text-[11px] transition-colors",
+                      frameDragging
+                        ? "text-brand"
+                        : "text-muted-foreground/80 group-hover/frame:text-foreground",
+                    )}
+                  >
+                    {componentName}
+                    {variants.length > 1 ? ` / ${variant}` : ""}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {frameSize && (
+                      <span
+                        ref={frameReadoutRef}
+                        data-testid="stage-width-readout"
+                        className="font-mono text-[10px] text-muted-foreground/75 tabular-nums"
+                      >
+                        {frameSize.w} × {frameSize.h}
+                      </span>
+                    )}
+                    {customFrameWidth !== null && (
+                      <button
+                        type="button"
+                        onClick={() => onFramePresetSelect("auto")}
+                        className="rounded-full bg-tint px-1.5 py-px font-mono text-[10px] text-muted-foreground transition-colors hover:bg-tint-strong hover:text-foreground"
+                      >
+                        Auto
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Live component mount: artboard frame sits outside .pg-style-scope so theme tokens never alter canvas frame geometry */}
+              <div
+                className={cn(
+                  "relative flex min-w-0 justify-center rounded-2xl",
+                  (customFrameWidth !== null || frameDragging) &&
+                    "outline-1 outline-offset-4 outline-brand/45 outline-dashed",
+                )}
+              >
+                <div
+                  ref={stage}
+                  dir={languages[language.code].dir}
+                  lang={language.code}
+                  data-testid="component-demo"
+                  data-motion={reduced ? "reduced" : undefined}
+                  data-entrance={entrance ? undefined : "off"}
+                  style={stageInlineStyle}
+                  className={cn(
+                    "pg-style-scope relative flex w-full min-w-0 justify-center select-text",
+                    theme,
+                    theme && "text-foreground",
+                    showOutlines && "pg-outlines",
+                  )}
+                  onClick={containNavigation}
+                >
+                  <MemoPreviewDemo
+                    key={`${variant}-${language.code}-${run}`}
+                    slug={slug}
+                    language={language}
+                    variant={variant}
+                    entrance={entrance}
+                    playground={values}
+                  />
+                </div>
+              </div>
+
+              {/* Right-edge artboard frame resize handle (desktop) */}
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize frame width"
+                title="Drag to resize frame width"
+                tabIndex={0}
+                onPointerDown={onFrameHandleDown}
+                onPointerMove={onFrameHandleMove}
+                onPointerUp={onFrameHandleUp}
+                onPointerCancel={onFrameHandleUp}
+                onDoubleClick={() => onFramePresetSelect("auto")}
+                onKeyDown={(event) => {
+                  const base = customFrameWidth ?? frameSize?.w ?? 480;
+                  if (event.key === "ArrowRight") {
+                    event.preventDefault();
+                    setCustomFrameWidth(Math.min(MAX_FRAME_PX, base + 20));
+                  } else if (event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    setCustomFrameWidth(Math.max(MIN_FRAME_PX, base - 20));
+                  } else if (event.key === "Home") {
+                    event.preventDefault();
+                    onFramePresetSelect("auto");
+                  }
+                }}
+                className="group/handle absolute inset-y-6 -end-5 z-20 hidden w-4 cursor-ew-resize touch-none items-center justify-center opacity-0 transition-opacity select-none group-hover/frame:opacity-100 focus-visible:opacity-100 focus-visible:outline-none lg:flex"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex h-9 w-2 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_1px_4px_rgba(0,0,0,0.2)] transition-colors group-hover/handle:bg-brand group-hover/handle:text-brand-foreground",
+                    frameDragging && "bg-brand text-brand-foreground",
+                  )}
+                >
+                  <DotsSixVertical weight="bold" className="size-3" />
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* Inspect overlay + rulers */}
         {inspect.node}
+
+        {/* Floating Bottom Toolkit Dock */}
+        <CanvasToolbar
+          tool={tool}
+          onToolChange={setTool}
+          zoom={zoom}
+          zoomLabelRef={zoomLabelRef}
+          onZoomChange={commitZoom}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onZoomFit={zoomFit}
+          framePreset={framePreset}
+          onFramePresetChange={onFramePresetSelect}
+          surface={surface}
+          onSurfaceChange={setSurface}
+          showRulers={showRulers}
+          onToggleRulers={toggleRulers}
+          showOutlines={showOutlines}
+          onToggleOutlines={toggleOutlines}
+          showFrameLabel={showFrameLabel}
+          onToggleFrameLabel={toggleFrameLabel}
+          onReplay={replay}
+          leftOpen={leftOpen}
+          onToggleLeft={toggleLeft}
+          rightOpen={rightOpen}
+          onToggleRight={toggleRight}
+          spacePanning={spaceHeld}
+        />
       </Panel>
-      <Button
-        variant="raised"
-        aria-expanded={controlsOpen}
-        aria-label={controlsOpen ? "Hide controls" : "Show controls"}
-        onClick={() => setControlsOpen(!controlsOpen)}
-        style={pillStyle}
-        className="pg-controls-toggle absolute top-5 z-40 hidden select-none lg:inline-flex"
-      >
-        {controlsOpen ? (
-          <CaretRight weight="bold" className="size-3.5" aria-hidden="true" />
-        ) : (
-          <CaretLeft weight="bold" className="size-3.5" aria-hidden="true" />
-        )}
-        {controlsOpen ? "Hide controls" : "Show controls"}
-      </Button>
+
+      {/* Right Sidebar Inspector (desktop lg+: flat Panel; below lg: bottom snap sheet) */}
       <div
         ref={sheetRef}
         data-testid="playground-controls"
         data-snap={effectiveSnap}
         className={cn(
-          // Anchored top with a max height: the panel hugs the tallest tab
-          // (the tab panels stack in one grid cell) instead of stretching
-          // the full section height, and only scrolls inside a tab when the
-          // viewport is too short for even the tallest tab. Below lg it is
-          // the bottom sheet (snap heights in globals.css) on the inset
-          // step; at lg it is transparent on the canvas.
-          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset transition-[transform,visibility,height] duration-300 ease-ui-out motion-reduce:transition-none max-lg:rounded-b-none lg:absolute lg:end-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-1.5rem)] lg:w-[344px] lg:rounded-none lg:bg-transparent",
-          controlsOpen
-            ? "lg:visible lg:translate-x-0"
-            : "lg:invisible lg:translate-x-[calc(100%+2rem)] rtl:lg:-translate-x-[calc(100%+2rem)]",
+          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset max-lg:rounded-b-none lg:w-[320px]",
+          !rightOpen && "lg:hidden",
         )}
       >
         <button
@@ -712,12 +1218,9 @@ export function ComponentPreview({
         >
           <span aria-hidden="true" className="h-1 w-9 rounded-full bg-foreground/30" />
         </button>
-        {/* No card behind the controls at lg: they sit on the stage canvas
-            itself. Each control keeps its own raised fill, which reads
-            against the inset canvas in both themes (see the canvas-fill e2e). */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <PlaygroundPanel
-            name={getEntry(slug)?.name ?? slug}
+            name={componentName}
             controls={controls}
             values={values}
             onControlChange={onControlChange}
@@ -730,34 +1233,20 @@ export function ComponentPreview({
             onThemeModeChange={setMode}
             reduced={reduced}
             onMotionChange={onMotionChange}
-            snippet={snippet}
             style={style}
             onStylePatch={patchStyle}
-            onResetStyle={() => setStyle({ ...DEFAULT_STYLE })}
-            themeSnippet={themeTokensSnippet(style)}
+            onResetStyle={resetStyle}
             responsive={responsive}
             selection={inspect.selection}
             onSizePatch={inspect.patchSelection}
             onResetElement={inspect.resetSelection}
-            layoutTweaks={layoutTweaks}
+            onClearSelection={clearSelection}
+            onLayerEditingChange={setLayerEditing}
+            overrideCount={overrideCount}
             onResetOverrides={clearInspect}
             onResetAll={resetAll}
-            previousComponent={
-              prevEntry
-                ? {
-                    name: prevEntry.name,
-                    onSelect: () => router.push(`/components/${prevEntry.slug}`),
-                  }
-                : undefined
-            }
-            nextComponent={
-              nextEntry
-                ? {
-                    name: nextEntry.name,
-                    onSelect: () => router.push(`/components/${nextEntry.slug}`),
-                  }
-                : undefined
-            }
+            previousComponent={previousComponent}
+            nextComponent={nextComponent}
           />
         </div>
       </div>

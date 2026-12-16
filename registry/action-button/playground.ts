@@ -40,6 +40,21 @@ export const controls: ReadonlyArray<Control> = [
     group: "Look",
   },
   {
+    key: "iconWeight",
+    label: "Icon weight",
+    type: "segmented",
+    options: ["fill", "bold"],
+    default: "fill",
+    group: "Look",
+  },
+  {
+    key: "fullWidth",
+    label: "Full width",
+    type: "boolean",
+    default: false,
+    group: "Look",
+  },
+  {
     key: "loading",
     label: "Loading",
     type: "boolean",
@@ -52,6 +67,14 @@ export const controls: ReadonlyArray<Control> = [
     type: "boolean",
     default: false,
     group: "State",
+  },
+  {
+    key: "showGallery",
+    label: "Show reference gallery",
+    type: "boolean",
+    default: true,
+    description: "Hide to isolate the specimen on the canvas.",
+    group: "Layout",
   },
 ];
 
@@ -71,10 +94,12 @@ export const usage = (values: PlaygroundValues) => {
   const size = text(values, "size") || "sm";
   const label = text(values, "label") || "Approve";
   const icon = iconName(text(values, "icon"));
-  const iconProp = icon ? ` icon={${icon}}` : "";
+  const iconWeight = text(values, "iconWeight") === "bold" ? ' iconWeight="bold"' : "";
+  const iconProp = icon ? ` icon={${icon}}${iconWeight}` : "";
+  const fullWidth = values.fullWidth === true ? ' className="w-full"' : "";
   const loading = values.loading === true ? " loading" : "";
   const disabled = values.disabled === true ? " disabled" : "";
-  return `<Button${jsxAttribute("variant", variant)}${jsxAttribute("size", size)}${iconProp}${loading}${disabled}>
+  return `<Button${jsxAttribute("variant", variant)}${jsxAttribute("size", size)}${iconProp}${loading}${disabled}${fullWidth}>
   ${jsxChild(label)}
 </Button>`;
 };

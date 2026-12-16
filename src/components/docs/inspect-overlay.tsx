@@ -1,19 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
+import type {
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  RefObject,
+} from "react";
 import {
   RULER_CLEARANCE,
   RULER_PX,
-  bandLabelVisible,
   boxFromRects,
   crumbPlacement,
   overrideClasses,
   paddingOverride,
   resizeOverride,
 } from "@/lib/inspect-box";
-import type { BoxOverride, Edge, PaddingSide } from "@/lib/inspect-box";
+import type { BoxOverride, Edge, PaddingSide, ShadowPreset } from "@/lib/inspect-box";
 import { cn } from "@/lib/utils";
+import { asElement } from "./canvas-types";
+
+const SHADOW_CSS: Record<ShadowPreset, string> = {
+  none: "none",
+  sm: "0 1px 2px rgba(0, 0, 0, 0.08)",
+  md: "0 4px 12px rgba(0, 0, 0, 0.12)",
+  lg: "0 12px 28px rgba(0, 0, 0, 0.18)",
+};
 
 export type SizePatch = {
   width?: number;
@@ -22,21 +33,48 @@ export type SizePatch = {
   paddingRight?: number;
   paddingBottom?: number;
   paddingLeft?: number;
+  borderRadius?: number;
+  opacity?: number;
+  gap?: number;
+  backgroundColor?: string;
+  color?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  borderWidth?: number;
+  borderColor?: string;
+  shadow?: ShadowPreset;
+  hidden?: boolean;
+  text?: string;
 };
 
 export type InspectSelection = {
   element: Element;
   label: string;
   pathKey: string;
+  isTextCapable: boolean;
+  isLayoutContainer: boolean;
   width: number;
   height: number;
   padding: { top: number; right: number; bottom: number; left: number };
+  borderRadius: number;
+  opacity: number;
+  gap: number | null;
+  backgroundColor: string;
+  color: string;
+  fontSize: number;
+  fontWeight: number;
+  borderWidth: number;
+  borderColor: string;
+  shadow: ShadowPreset | "";
+  hidden: boolean;
+  editableText: string | null;
+  hasOverrides: boolean;
   ancestors: Array<{ element: Element; label: string }>;
 };
 
 type Sides = { top: number; right: number; bottom: number; left: number };
 
-type OverlayBox = {
+type DragBox = {
   x: number;
   y: number;
   w: number;
@@ -45,27 +83,59 @@ type OverlayBox = {
   cssHeight: number;
   zoom: number;
   panelHeight: number;
-  /** Whether the chip row's band above/below the box is free of other content. */
-  chipsAboveFree: boolean;
-  chipsBelowFree: boolean;
   padding: Sides;
   margin: Sides;
-  border: Sides;
-  gap: { row: number; col: number } | null;
+  activeEdge: Edge | null;
+  activeSide: PaddingSide | null;
 };
+
+const TEXT_CAPABLE_TAGS = new Set([
+  "p",
+  "span",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "label",
+  "button",
+  "a",
+  "input",
+  "textarea",
+  "select",
+  "code",
+  "pre",
+  "li",
+  "td",
+  "th",
+  "time",
+  "strong",
+  "em",
+  "small",
+  "dt",
+  "dd",
+]);
+
+function leafTextOf(el: Element): string | null {
+  if (el.children.length > 0) {
+    return null;
+  }
+  const tag = el.tagName.toLowerCase();
+  if (tag === "svg" || tag === "input" || tag === "textarea" || tag === "img") {
+    return null;
+  }
+  const text = el.textContent ?? "";
+  return text.trim().length > 0 ? text : null;
+}
 
 const px = (value: string) => {
   const n = Number.parseFloat(value);
   return Number.isFinite(n) ? n : 0;
 };
 
-function sides(cs: CSSStyleDeclaration, kind: "padding" | "margin" | "border"): Sides {
-  const get = (side: string) =>
-    px(
-      kind === "border"
-        ? cs.getPropertyValue(`border-${side}-width`)
-        : cs.getPropertyValue(`${kind}-${side}`),
-    );
+function sides(cs: CSSStyleDeclaration, kind: "padding" | "margin"): Sides {
+  const get = (side: string) => px(cs.getPropertyValue(`${kind}-${side}`));
   return {
     top: get("top"),
     right: get("right"),
@@ -82,8 +152,8 @@ function elementLabel(el: Element): string {
   if (named) {
     return named.slice(0, 18);
   }
-  const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/)[0] : "";
   const tag = el.tagName.toLowerCase();
+  const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/)[0] : "";
   return cls ? `${tag}.${cls.replaceAll(/[:[\]/]/g, "").slice(0, 16)}` : tag;
 }
 
@@ -126,7 +196,6 @@ function ancestorChain(
   return chain;
 }
 
-/** SVG shapes paint as one glyph; hovering a path should select its icon. */
 const SVG_GRAPHIC_TAGS = new Set([
   "path",
   "circle",
@@ -139,7 +208,6 @@ const SVG_GRAPHIC_TAGS = new Set([
   "use",
 ]);
 
-/** Tags that always count as a hoverable surface of their own. */
 const SURFACE_TAGS = new Set([
   "button",
   "a",
@@ -167,6 +235,8 @@ const SURFACE_TAGS = new Set([
   "hr",
 ]);
 
+const VISUAL_CLASS_RE = /(?:^|\s)(?:bg-|border(?:-|\s|$)|shadow|ring-)/;
+
 function hasDirectText(el: Element): boolean {
   for (const node of el.childNodes) {
     if (node.nodeType === 3 && node.textContent?.trim()) {
@@ -176,12 +246,6 @@ function hasDirectText(el: Element): boolean {
   return false;
 }
 
-/**
- * Layout-only wrappers (the demos' flex columns, empty stage space) paint
- * nothing of their own. Hovering them, or the gaps inside them, must not
- * select them; a wrapper only counts when it carries a visual surface or
- * direct text, or sits inside an interactive ancestor.
- */
 function isInvisibleLayoutWrapper(el: Element): boolean {
   if (SURFACE_TAGS.has(el.tagName.toLowerCase())) {
     return false;
@@ -189,39 +253,25 @@ function isInvisibleLayoutWrapper(el: Element): boolean {
   if (el.closest("button, a") || hasDirectText(el)) {
     return false;
   }
+  const cls = typeof el.className === "string" ? el.className : "";
+  if (VISUAL_CLASS_RE.test(cls)) {
+    return false;
+  }
   const cs = getComputedStyle(el);
   if (cs.backgroundColor !== "transparent" && cs.backgroundColor !== "rgba(0, 0, 0, 0)") {
     return false;
   }
-  if (cs.backgroundImage !== "none") {
+  if (cs.backgroundImage !== "none" || cs.boxShadow !== "none") {
     return false;
   }
-  if (
-    px(cs.borderTopWidth) ||
-    px(cs.borderRightWidth) ||
-    px(cs.borderBottomWidth) ||
-    px(cs.borderLeftWidth)
-  ) {
-    return false;
-  }
-  if (cs.boxShadow !== "none") {
-    return false;
-  }
-  if (cs.outlineStyle !== "none" && px(cs.outlineWidth) > 0) {
-    return false;
-  }
-  if (cs.backdropFilter !== "none") {
-    return false;
-  }
-  return true;
+  return (
+    px(cs.borderTopWidth) === 0 &&
+    px(cs.borderRightWidth) === 0 &&
+    px(cs.borderBottomWidth) === 0 &&
+    px(cs.borderLeftWidth) === 0
+  );
 }
 
-/**
- * The element a hover point should select, or null for no selection: SVG
- * shape children resolve to their icon (or the button around it), the
- * stage wrapper itself never selects, and invisible layout wrappers walk
- * up to the first ancestor with a visual surface (never past the stage).
- */
 function hoverTargetFrom(el: Element, demo: Element): Element | null {
   let target: Element = el;
   if (SVG_GRAPHIC_TAGS.has(target.tagName.toLowerCase())) {
@@ -262,76 +312,148 @@ type DragState = {
   zoom: number;
 };
 
-const EDGES: Array<{ edge: Edge; cursor: string; dx: number; dy: number }> = [
-  { edge: "nw", cursor: "nwse-resize", dx: -3, dy: -3 },
-  { edge: "n", cursor: "ns-resize", dx: 0, dy: -3 },
-  { edge: "ne", cursor: "nesw-resize", dx: 3, dy: -3 },
-  { edge: "e", cursor: "ew-resize", dx: 3, dy: 0 },
-  { edge: "se", cursor: "nwse-resize", dx: 3, dy: 3 },
-  { edge: "s", cursor: "ns-resize", dx: 0, dy: 3 },
-  { edge: "sw", cursor: "nesw-resize", dx: -3, dy: 3 },
-  { edge: "w", cursor: "ew-resize", dx: -3, dy: 0 },
+const EDGES: Array<{ edge: Edge; cursor: string; left: string; top: string }> = [
+  { edge: "nw", cursor: "nwse-resize", left: "0%", top: "0%" },
+  { edge: "n", cursor: "ns-resize", left: "50%", top: "0%" },
+  { edge: "ne", cursor: "nesw-resize", left: "100%", top: "0%" },
+  { edge: "e", cursor: "ew-resize", left: "100%", top: "50%" },
+  { edge: "se", cursor: "nwse-resize", left: "100%", top: "100%" },
+  { edge: "s", cursor: "ns-resize", left: "50%", top: "100%" },
+  { edge: "sw", cursor: "nesw-resize", left: "0%", top: "100%" },
+  { edge: "w", cursor: "ew-resize", left: "0%", top: "50%" },
 ];
 
-function edgePosition(edge: Edge, b: OverlayBox) {
-  const midX = b.x + b.w / 2;
-  const midY = b.y + b.h / 2;
-  switch (edge) {
-    case "nw":
-      return { x: b.x, y: b.y };
-    case "n":
-      return { x: midX, y: b.y };
-    case "ne":
-      return { x: b.x + b.w, y: b.y };
-    case "e":
-      return { x: b.x + b.w, y: midY };
-    case "se":
-      return { x: b.x + b.w, y: b.y + b.h };
-    case "s":
-      return { x: midX, y: b.y + b.h };
-    case "sw":
-      return { x: b.x, y: b.y + b.h };
-    case "w":
-      return { x: b.x, y: midY };
-  }
-}
-
 /**
- * Devtools-style hover overlay for the playground stage: box-model bands
- * with pixel labels, rulers, and drag handles that resize the hovered
- * element or its padding via playground-only inline overrides.
+ * Lightweight, Figma/OpenPencil-inspired element selector & box inspector:
+ * - Hover highlights run 100% imperatively via DOM refs (0 React re-renders).
+ * - Selection never fills the element with translucent blue; it uses a crisp
+ *   outer 1.5px hairline so colors/shadows/typography remain 100% readable.
+ * - Handles & spacing bands only appear in Inspect mode (V) or during edge drags.
+ * - Clean Preview mode automatically fades the selection hairline while the user
+ *   scrubs sliders or picks colors in the Right Inspector.
  */
 export function useInspectOverlay({
   panelRef,
   demoRef,
-  enabled,
+  inspectMode,
+  canvasScaleRef,
+  rulerZoom = 1,
+  showRulers = false,
+  cleanPreview = false,
 }: {
   panelRef: RefObject<Element | null>;
   demoRef: RefObject<Element | null>;
-  enabled: boolean;
+  inspectMode: boolean;
+  canvasScaleRef: RefObject<number>;
+  rulerZoom?: number;
+  showRulers?: boolean;
+  cleanPreview?: boolean;
 }) {
   const overridesRef = useRef(new Map<Element, BoxOverride>());
-  const [hoverEl, setHoverEl] = useState<Element | null>(null);
+  const originalTextRef = useRef(new Map<Element, string>());
+  const [overriddenElements, setOverriddenElements] = useState<ReadonlySet<Element>>(
+    () => new Set(),
+  );
+  const [hiddenElements, setHiddenElements] = useState<ReadonlySet<Element>>(
+    () => new Set(),
+  );
   const [pinnedEl, setPinnedEl] = useState<Element | null>(null);
-  const [box, setBox] = useState<OverlayBox | null>(null);
   const [selection, setSelection] = useState<InspectSelection | null>(null);
-  const dragRef = useRef<DragState | null>(null);
-  const measuredRef = useRef<OverlayBox | null>(null);
-  const target = pinnedEl ?? hoverEl;
-  const targetRef = useRef<Element | null>(null);
-  useEffect(() => {
-    targetRef.current = target;
-  }, [target]);
   const [tweaks, setTweaks] = useState<Array<{ path: string; classes: Array<string> }>>(
     [],
   );
-  const tweaksKeyRef = useRef("");
-  const selectionRef = useRef<InspectSelection | null>(null);
+  const [dragBox, setDragBox] = useState<DragBox | null>(null);
 
-  // Recompute the Usage-tab tweaks list from the override store; called
-  // on every change so the Size tab and Usage stay in step even when no
-  // element is hovered.
-  const syncTweaks = useCallback(() => {
+  // Imperative DOM refs for zero-render hover & selection geometry.
+  const hoverNodeRef = useRef<HTMLDivElement>(null);
+  const hoverLabelRef = useRef<HTMLSpanElement>(null);
+  const hoverElRef = useRef<Element | null>(null);
+  const selOutlineRef = useRef<HTMLDivElement>(null);
+  const selPillRef = useRef<HTMLSpanElement>(null);
+  const pinnedRef = useRef<Element | null>(null);
+  const selectionRef = useRef<InspectSelection | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const tweaksKeyRef = useRef("");
+  const tweaksTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    pinnedRef.current = pinnedEl;
+  }, [pinnedEl]);
+
+  const paintHoverBox = useCallback(
+    (el: Element | null) => {
+      const box = hoverNodeRef.current;
+      const panel = panelRef.current;
+      if (!box) {
+        return;
+      }
+      if (!el || !panel || !el.isConnected || el === pinnedRef.current) {
+        box.style.opacity = "0";
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) {
+        box.style.opacity = "0";
+        return;
+      }
+      const panelRect = panel.getBoundingClientRect();
+      box.style.transform = `translate3d(${rect.left - panelRect.left}px, ${rect.top - panelRect.top}px, 0)`;
+      box.style.width = `${rect.width}px`;
+      box.style.height = `${rect.height}px`;
+      box.style.opacity = "1";
+      if (hoverLabelRef.current) {
+        hoverLabelRef.current.textContent = elementLabel(el);
+      }
+    },
+    [panelRef],
+  );
+
+  const paintSelectionBox = useCallback(() => {
+    const el = pinnedRef.current;
+    const panel = panelRef.current;
+    const outline = selOutlineRef.current;
+    if (!outline) {
+      return;
+    }
+    if (!el || !panel || !el.isConnected) {
+      outline.style.opacity = "0";
+      outline.style.pointerEvents = "none";
+      return;
+    }
+    const ov = overridesRef.current.get(el);
+    if (ov?.hidden) {
+      outline.style.opacity = "0";
+      outline.style.pointerEvents = "none";
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) {
+      outline.style.opacity = "0";
+      outline.style.pointerEvents = "none";
+      return;
+    }
+    const panelRect = panel.getBoundingClientRect();
+    const x = rect.left - panelRect.left;
+    const y = rect.top - panelRect.top;
+    // Offset outer hairline by 2px so borders/radii remain completely crisp inside.
+    outline.style.transform = `translate3d(${x - 2}px, ${y - 2}px, 0)`;
+    outline.style.width = `${rect.width + 4}px`;
+    outline.style.height = `${rect.height + 4}px`;
+    outline.style.opacity = "1";
+
+    if (selPillRef.current) {
+      const demo = demoRef.current;
+      const cssZoom = demo
+        ? Number.parseFloat(getComputedStyle(demo).getPropertyValue("zoom")) || 1
+        : 1;
+      const scale = canvasScaleRef.current > 0 ? canvasScaleRef.current : 1;
+      const z = cssZoom * scale;
+      selPillRef.current.textContent = `${Math.round(rect.width / z)} × ${Math.round(rect.height / z)}`;
+    }
+  }, [panelRef, demoRef, canvasScaleRef]);
+
+  const flushTweaks = useCallback(() => {
     const demo = demoRef.current;
     if (!demo) {
       return;
@@ -347,8 +469,89 @@ export function useInspectOverlay({
     if (key !== tweaksKeyRef.current) {
       tweaksKeyRef.current = key;
       setTweaks(next);
+      setOverriddenElements(
+        new Set([...overridesRef.current.keys(), ...originalTextRef.current.keys()]),
+      );
+      const hiddenSet = new Set<Element>();
+      for (const [el, ov] of overridesRef.current) {
+        if (ov.hidden) {
+          hiddenSet.add(el);
+        }
+      }
+      setHiddenElements(hiddenSet);
     }
   }, [demoRef]);
+
+  const scheduleTweaks = useCallback(() => {
+    if (tweaksTimerRef.current) {
+      clearTimeout(tweaksTimerRef.current);
+    }
+    tweaksTimerRef.current = setTimeout(flushTweaks, 120);
+  }, [flushTweaks]);
+
+  const readSelectionSnapshot = useCallback(
+    (el: Element): InspectSelection | null => {
+      const demo = demoRef.current;
+      if (!demo || !el.isConnected) {
+        return null;
+      }
+      const ov = overridesRef.current.get(el);
+      const isHidden = ov?.hidden === true;
+      const rect = el.getBoundingClientRect();
+      const cssZoom =
+        Number.parseFloat(getComputedStyle(demo).getPropertyValue("zoom")) || 1;
+      const scale = canvasScaleRef.current > 0 ? canvasScaleRef.current : 1;
+      const zoom = cssZoom * scale;
+      const cs = getComputedStyle(el);
+      const padding = sides(cs, "padding");
+      const display = cs.display;
+      const rowGap = px(cs.rowGap);
+      const colGap = px(cs.columnGap);
+      const isLayoutContainer = display.includes("flex") || display.includes("grid");
+      const borderRadius = Math.round(px(cs.borderTopLeftRadius));
+      const rawOpacity = Number.parseFloat(cs.opacity);
+      const opacity = Number.isFinite(rawOpacity) ? Math.round(rawOpacity * 100) : 100;
+      const fontSize = Math.round(px(cs.fontSize)) || 13;
+      const fontWeight = Number.parseInt(cs.fontWeight, 10) || 400;
+      const borderWidth = Math.round(px(cs.borderTopWidth));
+      const chain = ancestorChain(el, demo);
+      const editableText = leafTextOf(el);
+      const tag = el.tagName.toLowerCase();
+      const isTextCapable =
+        editableText !== null || TEXT_CAPABLE_TAGS.has(tag) || hasDirectText(el);
+
+      return {
+        element: el,
+        label: elementLabel(el),
+        pathKey: chain.map((c) => c.label).join(" > "),
+        isTextCapable,
+        isLayoutContainer,
+        width: rect.width > 0 ? Math.round(rect.width / zoom) : (ov?.width ?? 0),
+        height: rect.height > 0 ? Math.round(rect.height / zoom) : (ov?.height ?? 0),
+        padding: {
+          top: Math.round(padding.top),
+          right: Math.round(padding.right),
+          bottom: Math.round(padding.bottom),
+          left: Math.round(padding.left),
+        },
+        borderRadius: ov?.borderRadius ?? borderRadius,
+        opacity: ov?.opacity ?? opacity,
+        gap: isLayoutContainer ? Math.round(Math.max(rowGap, colGap)) : null,
+        backgroundColor: ov?.backgroundColor ?? "",
+        color: ov?.color ?? "",
+        fontSize: ov?.fontSize ?? fontSize,
+        fontWeight: ov?.fontWeight ?? fontWeight,
+        borderWidth: ov?.borderWidth ?? borderWidth,
+        borderColor: ov?.borderColor ?? "",
+        shadow: ov?.shadow ?? "",
+        hidden: isHidden,
+        editableText,
+        hasOverrides: overridesRef.current.has(el) || originalTextRef.current.has(el),
+        ancestors: chain,
+      };
+    },
+    [demoRef, canvasScaleRef],
+  );
 
   const applyToElement = useCallback((el: Element, patch: BoxOverride) => {
     const style = styleOf(el);
@@ -379,248 +582,347 @@ export function useInspectOverlay({
     if (patch.marginTop !== undefined) {
       style.marginTop = `${patch.marginTop}px`;
     }
+    if (patch.borderRadius !== undefined) {
+      style.borderRadius = `${patch.borderRadius}px`;
+    }
+    if (patch.opacity !== undefined) {
+      style.opacity = `${patch.opacity / 100}`;
+    }
+    if (patch.gap !== undefined) {
+      style.gap = `${patch.gap}px`;
+    }
+    if (patch.backgroundColor !== undefined) {
+      style.backgroundColor = patch.backgroundColor;
+    }
+    if (patch.color !== undefined) {
+      style.color = patch.color;
+    }
+    if (patch.fontSize !== undefined) {
+      style.fontSize = `${patch.fontSize}px`;
+    }
+    if (patch.fontWeight !== undefined) {
+      style.fontWeight = String(patch.fontWeight);
+    }
+    if (patch.borderWidth !== undefined) {
+      style.borderWidth = `${patch.borderWidth}px`;
+      style.borderStyle = patch.borderWidth > 0 ? "solid" : "none";
+      if (patch.borderWidth > 0 && !style.borderColor) {
+        style.borderColor = "var(--border)";
+      }
+    }
+    if (patch.borderColor !== undefined) {
+      style.borderColor = patch.borderColor;
+      if (patch.borderColor && !style.borderWidth) {
+        style.borderWidth = "1px";
+        style.borderStyle = "solid";
+      }
+    }
+    if (patch.shadow !== undefined) {
+      style.boxShadow = SHADOW_CSS[patch.shadow];
+    }
+    if (patch.hidden !== undefined) {
+      style.display = patch.hidden ? "none" : "";
+    }
   }, []);
 
   const setOverride = useCallback(
-    (el: Element, patch: BoxOverride) => {
-      overridesRef.current.set(el, { ...overridesRef.current.get(el), ...patch });
+    (el: Element, patch: BoxOverride, immediate = false) => {
+      const merged: BoxOverride = { ...overridesRef.current.get(el), ...patch };
+      if (patch.hidden === false) {
+        delete merged.hidden;
+      }
+      if (patch.backgroundColor === "") {
+        delete merged.backgroundColor;
+      }
+      if (patch.color === "") {
+        delete merged.color;
+      }
+      if (patch.borderColor === "") {
+        delete merged.borderColor;
+      }
+      overridesRef.current.set(el, merged);
       applyToElement(el, patch);
-      syncTweaks();
+      if (immediate) {
+        flushTweaks();
+      } else {
+        scheduleTweaks();
+      }
     },
-    [applyToElement, syncTweaks],
+    [applyToElement, flushTweaks, scheduleTweaks],
   );
 
   const clearElementStyles = useCallback((el: Element) => {
     const style = styleOf(el);
-    if (!style) {
-      return;
+    if (style) {
+      style.width = "";
+      style.height = "";
+      style.paddingTop = "";
+      style.paddingRight = "";
+      style.paddingBottom = "";
+      style.paddingLeft = "";
+      style.marginLeft = "";
+      style.marginTop = "";
+      style.borderRadius = "";
+      style.opacity = "";
+      style.gap = "";
+      style.backgroundColor = "";
+      style.color = "";
+      style.fontSize = "";
+      style.fontWeight = "";
+      style.borderWidth = "";
+      style.borderStyle = "";
+      style.borderColor = "";
+      style.boxShadow = "";
+      style.display = "";
     }
-    style.width = "";
-    style.height = "";
-    style.paddingTop = "";
-    style.paddingRight = "";
-    style.paddingBottom = "";
-    style.paddingLeft = "";
-    style.marginLeft = "";
-    style.marginTop = "";
+    const origText = originalTextRef.current.get(el);
+    if (origText !== undefined) {
+      el.textContent = origText;
+      originalTextRef.current.delete(el);
+    }
   }, []);
 
   const clearElement = useCallback(
     (el: Element) => {
       overridesRef.current.delete(el);
       clearElementStyles(el);
-      syncTweaks();
+      flushTweaks();
+      const next = readSelectionSnapshot(el);
+      selectionRef.current = next;
+      setSelection(next);
+      requestAnimationFrame(paintSelectionBox);
     },
-    [clearElementStyles, syncTweaks],
+    [clearElementStyles, flushTweaks, readSelectionSnapshot, paintSelectionBox],
   );
 
   const clearAll = useCallback(() => {
     for (const el of overridesRef.current.keys()) {
       clearElementStyles(el);
     }
+    for (const el of originalTextRef.current.keys()) {
+      clearElementStyles(el);
+    }
     overridesRef.current.clear();
+    originalTextRef.current.clear();
     tweaksKeyRef.current = "";
     setTweaks([]);
+    setOverriddenElements(new Set());
+    setHiddenElements(new Set());
     selectionRef.current = null;
+    pinnedRef.current = null;
     setPinnedEl(null);
-    setHoverEl(null);
     setSelection(null);
-  }, [clearElementStyles]);
+    setDragBox(null);
+    paintHoverBox(null);
+    requestAnimationFrame(paintSelectionBox);
+  }, [clearElementStyles, paintHoverBox, paintSelectionBox]);
 
-  const measure = useCallback(
-    (el: Element): OverlayBox | null => {
+  const repositionRafRef = useRef(0);
+  const reposition = useCallback(() => {
+    if (repositionRafRef.current) {
+      return;
+    }
+    repositionRafRef.current = requestAnimationFrame(() => {
+      repositionRafRef.current = 0;
+      paintSelectionBox();
+      if (hoverElRef.current) {
+        paintHoverBox(hoverElRef.current);
+      }
+    });
+  }, [paintSelectionBox, paintHoverBox]);
+
+  useEffect(
+    () => () => {
+      if (repositionRafRef.current) {
+        cancelAnimationFrame(repositionRafRef.current);
+      }
+      if (tweaksTimerRef.current) {
+        clearTimeout(tweaksTimerRef.current);
+      }
+      if (syncTimerRef.current) {
+        clearTimeout(syncTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  // When pinned element changes or resizes, snapshot once and track outline via ResizeObserver.
+  useEffect(() => {
+    if (!pinnedEl) {
+      paintSelectionBox();
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      paintSelectionBox();
+      const snap = readSelectionSnapshot(pinnedEl);
+      selectionRef.current = snap;
+      setSelection(snap);
+    });
+    const observer = new ResizeObserver(reposition);
+    observer.observe(pinnedEl);
+    if (panelRef.current) {
+      observer.observe(panelRef.current);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [pinnedEl, panelRef, readSelectionSnapshot, paintSelectionBox, reposition]);
+
+  // Imperative hover hit-test (0 React renders).
+  const hoverRafRef = useRef(0);
+  const hoverPointRef = useRef<{ x: number; y: number } | null>(null);
+  const onHoverMove = useCallback(
+    (event: ReactPointerEvent) => {
+      if (!inspectMode || dragRef.current) {
+        return;
+      }
+      hoverPointRef.current = { x: event.clientX, y: event.clientY };
+      if (hoverRafRef.current) {
+        return;
+      }
+      hoverRafRef.current = requestAnimationFrame(() => {
+        hoverRafRef.current = 0;
+        const point = hoverPointRef.current;
+        if (!point) {
+          return;
+        }
+        const demo = demoRef.current;
+        const el = document.elementFromPoint(point.x, point.y);
+        if (el?.closest("[data-inspect]")) {
+          return;
+        }
+        const next = demo && el && demo.contains(el) ? hoverTargetFrom(el, demo) : null;
+        if (next !== hoverElRef.current) {
+          hoverElRef.current = next;
+          paintHoverBox(next);
+        }
+      });
+    },
+    [inspectMode, demoRef, paintHoverBox],
+  );
+
+  useEffect(
+    () => () => {
+      if (hoverRafRef.current) {
+        cancelAnimationFrame(hoverRafRef.current);
+      }
+    },
+    [],
+  );
+
+  const onHoverLeave = useCallback(() => {
+    if (hoverElRef.current) {
+      hoverElRef.current = null;
+      paintHoverBox(null);
+    }
+  }, [paintHoverBox]);
+
+  const setExternalHover = useCallback(
+    (el: Element | null) => {
+      hoverElRef.current = el;
+      paintHoverBox(el);
+    },
+    [paintHoverBox],
+  );
+
+  const selectElement = useCallback(
+    (el: Element | null) => {
+      pinnedRef.current = el;
+      setPinnedEl(el);
+      if (!el) {
+        selectionRef.current = null;
+        setSelection(null);
+      }
+      hoverElRef.current = null;
+      paintHoverBox(null);
+    },
+    [paintHoverBox],
+  );
+
+  const onStageClickCapture = useCallback(
+    (event: ReactMouseEvent) => {
+      if (!inspectMode) {
+        return;
+      }
+      const el = asElement(event.target);
+      if (
+        !el ||
+        el.closest("[data-inspect]") ||
+        el.closest("[data-testid='canvas-toolbar']")
+      ) {
+        return;
+      }
+      const demo = demoRef.current;
+      if (!demo || !demo.contains(el)) {
+        selectElement(null);
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      selectElement(hoverTargetFrom(el, demo));
+    },
+    [inspectMode, demoRef, selectElement],
+  );
+
+  useEffect(() => {
+    if (!pinnedEl) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        selectElement(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pinnedEl, selectElement]);
+
+  // Measure live DragBox only when edge-dragging in Inspect mode.
+  const measureDragBox = useCallback(
+    (
+      el: Element,
+      activeEdge: Edge | null,
+      activeSide: PaddingSide | null,
+    ): DragBox | null => {
       const panel = panelRef.current;
       const demo = demoRef.current;
       if (!panel || !demo || !el.isConnected) {
         return null;
       }
       const rect = el.getBoundingClientRect();
-      if (rect.width < 1 || rect.height < 1) {
-        return null;
-      }
-      const zoom =
-        Number.parseFloat(getComputedStyle(demo).getPropertyValue("zoom")) || 1;
       const panelRect = panel.getBoundingClientRect();
-      const core = boxFromRects(rect, panelRect, zoom);
+      const cssZoom =
+        Number.parseFloat(getComputedStyle(demo).getPropertyValue("zoom")) || 1;
+      const zoom = cssZoom * (canvasScaleRef.current > 0 ? canvasScaleRef.current : 1);
       const cs = getComputedStyle(el);
-      const rowGap = px(cs.rowGap);
-      const colGap = px(cs.columnGap);
-      const display = cs.display;
-      const margin = sides(cs, "margin");
-      // A chip band is blocked when sampled points hit demo content that
-      // is not the target, inside it, or an ancestor background (those
-      // fill the space around every element without painting over it).
-      const marginX = core.x - margin.left * zoom;
-      const marginY = core.y - margin.top * zoom;
-      const marginH = core.h + (margin.top + margin.bottom) * zoom;
-      const bandBlocked = (top: number) => {
-        const left = Math.max(RULER_PX + 6, marginX);
-        const right = Math.min(panelRect.width - 8, left + 280);
-        // Probe two lines through the 24px row: neighbour text (a field
-        // label above, helper text below) rarely covers the row centre.
-        for (const dy of [6, 18]) {
-          const midY = panelRect.top + top + dy;
-          for (let x = left + 4; x <= right; x += 16) {
-            const hit = document
-              .elementsFromPoint(panelRect.left + x, midY)
-              .find((candidate) => !candidate.closest("[data-inspect]"));
-            if (hit && demo.contains(hit) && !el.contains(hit) && !hit.contains(el)) {
-              return true;
-            }
-          }
-        }
-        return false;
-      };
       return {
-        ...core,
+        ...boxFromRects(rect, panelRect, zoom),
         panelHeight: panelRect.height,
-        chipsAboveFree: !bandBlocked(Math.max(RULER_PX + 8, marginY - 34)),
-        chipsBelowFree: !bandBlocked(marginY + marginH + 10),
         padding: sides(cs, "padding"),
-        margin,
-        border: sides(cs, "border"),
-        gap:
-          (display === "flex" || display === "grid") && (rowGap > 0 || colGap > 0)
-            ? { row: rowGap, col: colGap }
-            : null,
+        margin: sides(cs, "margin"),
+        activeEdge,
+        activeSide,
       };
     },
-    [panelRef, demoRef],
+    [panelRef, demoRef, canvasScaleRef],
   );
-
-  // Track the target every frame while one is active (scroll, zoom and
-  // drags all move it); only publish when something actually changed.
-  useEffect(() => {
-    if (!enabled || !target) {
-      measuredRef.current = null;
-      return;
-    }
-    let alive = true;
-    let raf = 0;
-    const tick = () => {
-      if (!alive) {
-        return;
-      }
-      const demo = demoRef.current;
-      const next = measure(target);
-      measuredRef.current = next;
-      setBox((prev) => {
-        if (!next) {
-          return prev ? null : prev;
-        }
-        if (
-          prev &&
-          prev.x === next.x &&
-          prev.y === next.y &&
-          prev.w === next.w &&
-          prev.h === next.h &&
-          prev.zoom === next.zoom &&
-          prev.chipsAboveFree === next.chipsAboveFree &&
-          prev.chipsBelowFree === next.chipsBelowFree
-        ) {
-          return prev;
-        }
-        return next;
-      });
-      const prevSel = selectionRef.current;
-      if (!next) {
-        if (prevSel) {
-          selectionRef.current = null;
-          setSelection(null);
-        }
-      } else {
-        const chain = demo ? ancestorChain(target, demo) : [];
-        const snap: InspectSelection = {
-          element: target,
-          label: elementLabel(target),
-          pathKey: chain.map((c) => c.label).join(" > "),
-          width: Math.round(next.cssWidth),
-          height: Math.round(next.cssHeight),
-          padding: {
-            top: Math.round(next.padding.top),
-            right: Math.round(next.padding.right),
-            bottom: Math.round(next.padding.bottom),
-            left: Math.round(next.padding.left),
-          },
-          ancestors: chain,
-        };
-        const unchanged =
-          prevSel &&
-          prevSel.element === snap.element &&
-          prevSel.width === snap.width &&
-          prevSel.height === snap.height &&
-          prevSel.padding.top === snap.padding.top &&
-          prevSel.padding.right === snap.padding.right &&
-          prevSel.padding.bottom === snap.padding.bottom &&
-          prevSel.padding.left === snap.padding.left &&
-          prevSel.pathKey === snap.pathKey;
-        if (!unchanged) {
-          selectionRef.current = snap;
-          setSelection(snap);
-        }
-      }
-      syncTweaks();
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-    };
-  }, [enabled, target, measure, demoRef, syncTweaks]);
-
-  // Hover tracking, wired onto the stage panel by the parent; overlay
-  // handles never retarget.
-  const onHoverMove = useCallback(
-    (event: ReactPointerEvent) => {
-      if (!enabled || dragRef.current) {
-        return;
-      }
-      const demo = demoRef.current;
-      const el = document.elementFromPoint(event.clientX, event.clientY);
-      if (el?.closest("[data-inspect]")) {
-        // Over a handle/zone/chip: keep the current target.
-        return;
-      }
-      if (!demo || !el || !demo.contains(el)) {
-        setHoverEl((prev) => (prev ? null : prev));
-        return;
-      }
-      const target = hoverTargetFrom(el, demo);
-      setHoverEl((prev) => (prev === target ? prev : target));
-    },
-    [enabled, demoRef],
-  );
-  const onHoverLeave = useCallback(() => {
-    setHoverEl((prev) => (prev ? null : prev));
-  }, []);
-
-  // Esc resets the active element's overrides (and unpins it).
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && targetRef.current) {
-        clearElement(targetRef.current);
-        setPinnedEl(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [enabled, clearElement]);
 
   const startDrag =
     (kind: DragState["kind"], edge: Edge | null, side: PaddingSide | null) =>
     (event: ReactPointerEvent<HTMLElement>) => {
-      const el = targetRef.current;
-      const measured = measuredRef.current;
-      if (!el || !measured) {
+      const el = pinnedRef.current;
+      if (!el) {
+        return;
+      }
+      const measured = measureDragBox(el, edge, side);
+      if (!measured) {
         return;
       }
       event.preventDefault();
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
+      setDragBox(measured);
       dragRef.current = {
         kind,
         edge,
@@ -670,54 +972,229 @@ export function useInspectOverlay({
               ? drag.startPadding.bottom
               : drag.startPadding.left;
       const delta = drag.side === "top" || drag.side === "bottom" ? dy : dx;
-      // Dragging the left band rightwards shrinks it; every other side
-      // grows in the drag direction.
       const sign = drag.side === "left" ? -1 : 1;
       setOverride(
         drag.el,
         paddingOverride(start, drag.side, sign * delta, event.shiftKey),
       );
     }
+    paintSelectionBox();
+    setDragBox(measureDragBox(drag.el, drag.edge, drag.side));
   };
 
   const endDrag = () => {
+    const drag = dragRef.current;
     dragRef.current = null;
+    setDragBox(null);
+    if (drag) {
+      flushTweaks();
+      const next = readSelectionSnapshot(drag.el);
+      selectionRef.current = next;
+      setSelection(next);
+    }
   };
 
+  /**
+   * High-speed property customization: writes inline style immediately without
+   * triggering expensive synchronous getComputedStyle/React roundtrips per slider tick.
+   */
   const patchSelection = useCallback(
     (patch: SizePatch) => {
-      const el = selectionRef.current?.element ?? targetRef.current;
-      if (el) {
-        setOverride(el, patch);
+      const el = pinnedRef.current;
+      if (!el) {
+        return;
       }
+      const { text, ...stylePatch } = patch;
+      if (text !== undefined) {
+        if (!originalTextRef.current.has(el)) {
+          originalTextRef.current.set(el, el.textContent ?? "");
+        }
+        el.textContent = text;
+        scheduleTweaks();
+      }
+      if (Object.keys(stylePatch).length > 0) {
+        const immediate =
+          stylePatch.hidden !== undefined ||
+          stylePatch.shadow !== undefined ||
+          stylePatch.backgroundColor !== undefined ||
+          stylePatch.color !== undefined ||
+          stylePatch.fontWeight !== undefined;
+        setOverride(el, stylePatch, immediate);
+      }
+      reposition();
+      // Keep selection state synchronized cleanly after burst edits settle.
+      if (syncTimerRef.current) {
+        clearTimeout(syncTimerRef.current);
+      }
+      syncTimerRef.current = setTimeout(() => {
+        if (pinnedRef.current === el) {
+          const next = readSelectionSnapshot(el);
+          selectionRef.current = next;
+          setSelection(next);
+        }
+      }, 90);
     },
-    [setOverride],
+    [setOverride, scheduleTweaks, reposition, readSelectionSnapshot],
+  );
+
+  const toggleHidden = useCallback(
+    (el: Element) => {
+      const current = overridesRef.current.get(el)?.hidden === true;
+      setOverride(el, { hidden: !current }, true);
+      if (pinnedRef.current === el) {
+        const next = readSelectionSnapshot(el);
+        selectionRef.current = next;
+        setSelection(next);
+      }
+      reposition();
+    },
+    [setOverride, readSelectionSnapshot, reposition],
   );
 
   const resetSelection = useCallback(() => {
-    const el = selectionRef.current?.element ?? targetRef.current;
+    const el = pinnedRef.current;
     if (el) {
       clearElement(el);
     }
   }, [clearElement]);
 
-  const node =
-    enabled && box && target ? (
-      <InspectBoxView
-        box={box}
-        selection={selection}
-        onPin={setPinnedEl}
-        onStartResize={(edge) => startDrag("resize", edge, null)}
-        onStartPadding={(side) => startDrag("padding", null, side)}
-        onMove={moveDrag}
-        onEnd={endDrag}
-        onResetTarget={() => targetRef.current && clearElement(targetRef.current)}
-      />
-    ) : null;
+  const rulerLabels = Array.from({ length: 17 }, (_, i) => i * 100);
+  const showHandles =
+    inspectMode && !cleanPreview && Boolean(pinnedEl) && !selection?.hidden;
+
+  const node = (
+    <div
+      data-inspect="root"
+      className="pointer-events-none absolute inset-0 z-25 select-none"
+    >
+      {/* Lightweight imperative hover outline (never covers interior content) */}
+      <div
+        ref={hoverNodeRef}
+        style={{ opacity: 0 }}
+        className="pointer-events-none absolute top-0 left-0 rounded-[2px] border border-brand/75 transition-opacity duration-75"
+      >
+        <span
+          ref={hoverLabelRef}
+          className="absolute -top-5 left-0 rounded bg-brand px-1.5 py-px font-mono text-[9px] leading-tight whitespace-nowrap text-brand-foreground"
+        />
+      </div>
+
+      {/* Crisp outer perimeter selection frame (zero interior tint/blur!) */}
+      <div
+        ref={selOutlineRef}
+        style={{ opacity: 0 }}
+        className={cn(
+          "pointer-events-none absolute top-0 left-0 rounded-[3px] border-[1.5px] border-brand transition-opacity duration-100",
+          cleanPreview && "opacity-0!",
+        )}
+      >
+        {/* Tiny outside dimension chip */}
+        <span
+          ref={selPillRef}
+          data-inspect="size-pill"
+          className="pointer-events-none absolute -top-5 left-0 rounded bg-brand px-1.5 py-px font-mono text-[9px] leading-tight whitespace-nowrap text-brand-foreground tabular-nums"
+        />
+
+        {/* Resize corner/edge handles (Inspect tool V only) */}
+        {showHandles &&
+          EDGES.map(({ edge, cursor, left, top }) => (
+            <div
+              key={edge}
+              data-inspect-handle={edge}
+              style={{ left, top, cursor, touchAction: "none" }}
+              onPointerDown={startDrag("resize", edge, null)}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onDoubleClick={resetSelection}
+              className="pointer-events-auto absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border-[1.5px] border-brand bg-background shadow-xs"
+            />
+          ))}
+
+        {/* Padding grab strips along edges (Inspect tool V only; tint appears only while dragging) */}
+        {showHandles && (
+          <>
+            <div
+              data-inspect-zone="top"
+              style={{ cursor: "ns-resize", touchAction: "none" }}
+              onPointerDown={startDrag("padding", null, "top")}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              className="pointer-events-auto absolute top-0 right-2 left-2 h-1.5"
+            />
+            <div
+              data-inspect-zone="bottom"
+              style={{ cursor: "ns-resize", touchAction: "none" }}
+              onPointerDown={startDrag("padding", null, "bottom")}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              className="pointer-events-auto absolute right-2 bottom-0 left-2 h-1.5"
+            />
+            <div
+              data-inspect-zone="left"
+              style={{ cursor: "ew-resize", touchAction: "none" }}
+              onPointerDown={startDrag("padding", null, "left")}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              className="pointer-events-auto absolute top-2 bottom-2 left-0 w-1.5"
+            />
+            <div
+              data-inspect-zone="right"
+              style={{ cursor: "ew-resize", touchAction: "none" }}
+              onPointerDown={startDrag("padding", null, "right")}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              className="pointer-events-auto absolute top-2 right-0 bottom-2 w-1.5"
+            />
+          </>
+        )}
+      </div>
+
+      {/* Live padding/margin feedback only while actively dragging an edge/padding handle */}
+      {dragBox && (
+        <ActiveDragFeedback box={dragBox} selection={selection} onPin={selectElement} />
+      )}
+
+      {/* Rulers (only when Rulers toggle is active) */}
+      {showRulers && (
+        <>
+          <div className="pg-ruler-x pointer-events-none absolute top-0 right-0 left-6 h-6 overflow-hidden border-b border-border bg-surface/90">
+            {rulerLabels.map((v) => (
+              <span
+                key={v}
+                className="absolute bottom-2.5 font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
+                style={{ left: v * rulerZoom + 4 }}
+              >
+                {v}
+              </span>
+            ))}
+          </div>
+          <div className="pg-ruler-y pointer-events-none absolute top-6 bottom-0 left-0 w-6 overflow-hidden border-r border-border bg-surface/90">
+            {rulerLabels.map((v) => (
+              <span
+                key={v}
+                className="absolute left-2 font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
+                style={{ top: v * rulerZoom + 4, writingMode: "vertical-rl" }}
+              >
+                {v}
+              </span>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute top-0 left-0 size-6 border-r border-b border-border bg-surface" />
+        </>
+      )}
+    </div>
+  );
 
   return {
     node,
-    selection: enabled ? selection : null,
+    selection,
+    selectedElement: pinnedEl,
+    overriddenElements,
+    hiddenElements,
+    selectElement,
+    toggleHidden,
+    setExternalHover,
+    reposition,
     clearAll,
     clearElement,
     patchSelection,
@@ -725,433 +1202,92 @@ export function useInspectOverlay({
     tweaks,
     onHoverMove,
     onHoverLeave,
+    onStageClickCapture,
   };
 }
 
-function labelChip(text: string, style: React.CSSProperties, tone: "brand" | "muted") {
-  return (
-    <span
-      className={cn(
-        "pointer-events-none absolute rounded-md px-1 py-px font-mono text-[9px] leading-tight tabular-nums",
-        tone === "brand"
-          ? "bg-brand text-brand-foreground"
-          : "bg-surface-raised text-muted-foreground",
-      )}
-      style={style}
-    >
-      {text}
-    </span>
-  );
-}
-
-function InspectBoxView({
+function ActiveDragFeedback({
   box,
   selection,
   onPin,
-  onStartResize,
-  onStartPadding,
-  onMove,
-  onEnd,
-  onResetTarget,
 }: {
-  box: OverlayBox;
+  box: DragBox;
   selection: InspectSelection | null;
-  onPin: (el: Element) => void;
-  onStartResize: (edge: Edge) => (event: ReactPointerEvent<HTMLElement>) => void;
-  onStartPadding: (side: PaddingSide) => (event: ReactPointerEvent<HTMLElement>) => void;
-  onMove: (event: ReactPointerEvent<HTMLElement>) => void;
-  onEnd: () => void;
-  onResetTarget: () => void;
+  onPin: (el: Element | null) => void;
 }) {
   const z = box.zoom;
-  const marginBox = {
-    x: box.x - box.margin.left * z,
-    y: box.y - box.margin.top * z,
-    w: box.w + (box.margin.left + box.margin.right) * z,
-    h: box.h + (box.margin.top + box.margin.bottom) * z,
-  };
-  const content = {
-    x: box.x + (box.border.left + box.padding.left) * z,
-    y: box.y + (box.border.top + box.padding.top) * z,
-    w: Math.max(
-      0,
-      box.w -
-        (box.border.left + box.border.right + box.padding.left + box.padding.right) * z,
-    ),
-    h: Math.max(
-      0,
-      box.h -
-        (box.border.top + box.border.bottom + box.padding.top + box.padding.bottom) * z,
-    ),
-  };
-  // The breadcrumb bar and the size pill sit 10px clear of the box and
-  // only on free sides (see crumbPlacement); when no side is clean they
-  // park together in one HUD bar clear of the rulers.
   const placement = crumbPlacement({
-    boxY: marginBox.y,
-    boxH: marginBox.h,
+    boxY: box.y,
+    boxH: box.h,
     panelHeight: box.panelHeight,
-    aboveFree: box.chipsAboveFree,
-    belowFree: box.chipsBelowFree,
+    aboveFree: box.y >= RULER_PX + 38,
+    belowFree: box.y + box.h <= box.panelHeight - 76,
   });
-  const { crumbTop, pillTop } = placement;
-  const ancestors = selection?.ancestors ?? [];
-  const crumbs =
-    ancestors.length > 4
-      ? [
-          ancestors[0],
-          { element: ancestors[0].element, label: "…" },
-          ...ancestors.slice(-2),
-        ]
-      : ancestors;
-  // One calm row of walk-up buttons with quiet separators: the current
-  // element reads strongest, ancestors sit back. Used inline and in the HUD.
-  const renderCrumbs = () =>
-    crumbs.map((crumb, i) => (
-      <span key={`${crumb.label}-${i}`} className="flex items-center gap-0.5">
-        {i > 0 && (
-          <span
-            aria-hidden="true"
-            className="text-[10px] leading-none text-muted-foreground/50"
-          >
-            /
-          </span>
-        )}
-        <button
-          type="button"
-          tabIndex={-1}
-          className={cn(
-            "max-w-36 truncate rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-tight transition-colors hover:bg-tint hover:text-foreground",
-            i === crumbs.length - 1 ? "text-foreground" : "text-muted-foreground",
-          )}
-          onClick={() => onPin(crumb.element)}
-        >
-          {crumb.label}
-        </button>
-      </span>
-    ));
-  const sizeText = `${Math.round(box.cssWidth)} × ${Math.round(box.cssHeight)}`;
-
-  const rulerLabels = Array.from({ length: 17 }, (_, i) => i * 100);
-
-  const padLabel = (side: PaddingSide) => {
-    const value = box.padding[side];
-    if (value <= 0) {
-      return null;
-    }
-    // No text chip inside cramped bands: it would cover the element's
-    // own content (see bandLabelVisible). The band stays shaded.
-    if (
-      !bandLabelVisible({
-        thicknessVisual: value * z,
-        contentW: content.w,
-        contentH: content.h,
-      })
-    ) {
-      return null;
-    }
-    const label = `${Math.round(value)}px`;
-    switch (side) {
-      case "top":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.w / 2,
-            top: box.y + box.border.top * z + 1,
-            transform: "translateX(-50%)",
-          },
-          "brand",
-        );
-      case "bottom":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.w / 2,
-            top: box.y + box.h - box.border.bottom * z - 1,
-            transform: "translate(-50%, -100%)",
-          },
-          "brand",
-        );
-      case "left":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.border.left * z + 1,
-            top: box.y + box.h / 2,
-            transform: "translateY(-50%)",
-          },
-          "brand",
-        );
-      case "right":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.w - box.border.right * z - 1,
-            top: box.y + box.h / 2,
-            transform: "translate(-100%, -50%)",
-          },
-          "brand",
-        );
-    }
-  };
-
-  const marginLabel = (side: PaddingSide) => {
-    const value = box.margin[side];
-    if (value <= 0) {
-      return null;
-    }
-    if (
-      !bandLabelVisible({
-        thicknessVisual: value * z,
-        contentW: content.w,
-        contentH: content.h,
-      })
-    ) {
-      return null;
-    }
-    const label = `${Math.round(value)}px`;
-    switch (side) {
-      case "top":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.w / 2,
-            top: box.y - box.margin.top * z + 1,
-            transform: "translateX(-50%)",
-          },
-          "muted",
-        );
-      case "bottom":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.w / 2,
-            top: box.y + box.h + box.margin.bottom * z - 1,
-            transform: "translate(-50%, -100%)",
-          },
-          "muted",
-        );
-      case "left":
-        return labelChip(
-          label,
-          {
-            left: box.x - box.margin.left * z + 1,
-            top: box.y + box.h / 2,
-            transform: "translateY(-50%)",
-          },
-          "muted",
-        );
-      case "right":
-        return labelChip(
-          label,
-          {
-            left: box.x + box.w + box.margin.right * z - 1,
-            top: box.y + box.h / 2,
-            transform: "translate(-100%, -50%)",
-          },
-          "muted",
-        );
-    }
-  };
-
-  const paddingZone = (side: PaddingSide) => {
-    const t = Math.max(8, box.padding.top * z);
-    const r = Math.max(8, box.padding.right * z);
-    const b = Math.max(8, box.padding.bottom * z);
-    const l = Math.max(8, box.padding.left * z);
-    const base: React.CSSProperties = {
-      position: "absolute",
-      touchAction: "none",
-    };
-    const cursor = side === "top" || side === "bottom" ? "ns-resize" : "ew-resize";
-    const style: React.CSSProperties =
-      side === "top"
-        ? { ...base, left: box.x, top: box.y, width: box.w, height: t, cursor }
-        : side === "bottom"
-          ? {
-              ...base,
-              left: box.x,
-              top: box.y + box.h - b,
-              width: box.w,
-              height: b,
-              cursor,
-            }
-          : side === "left"
-            ? { ...base, left: box.x, top: box.y, width: l, height: box.h, cursor }
-            : {
-                ...base,
-                left: box.x + box.w - r,
-                top: box.y,
-                width: r,
-                height: box.h,
-                cursor,
-              };
-    if (box.padding[side] <= 0) {
-      return null;
-    }
-    return (
-      <div
-        key={side}
-        data-inspect-zone={side}
-        className="pointer-events-auto absolute"
-        style={style}
-        onPointerDown={onStartPadding(side)}
-        onPointerMove={onMove}
-        onPointerUp={onEnd}
-        onDoubleClick={onResetTarget}
-      />
-    );
-  };
+  const label = box.activeSide
+    ? `pad ${box.activeSide} ${Math.round(box.padding[box.activeSide])}px`
+    : `${Math.round(box.cssWidth)} × ${Math.round(box.cssHeight)}`;
 
   return (
-    <div
-      data-inspect="root"
-      className="pointer-events-none absolute inset-0 z-30 select-none"
-    >
-      {/* Rulers: 24px thick, numbers clear of the ticks at the edge. */}
-      <div className="pg-ruler-x pointer-events-none absolute top-0 right-0 left-6 h-6 overflow-hidden border-b border-border bg-surface/90">
-        {rulerLabels.map((v) => (
-          <span
-            key={v}
-            className="absolute bottom-2.5 font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
-            style={{ left: v * z + 4 }}
-          >
-            {v}
-          </span>
-        ))}
+    <>
+      {box.activeSide && (
         <div
-          className="absolute bottom-0 h-[3px] bg-brand"
-          style={{ left: Math.max(0, box.x - RULER_PX), width: box.w }}
+          className="pointer-events-none absolute bg-brand/15"
+          style={
+            box.activeSide === "top"
+              ? { left: box.x, top: box.y, width: box.w, height: box.padding.top * z }
+              : box.activeSide === "bottom"
+                ? {
+                    left: box.x,
+                    top: box.y + box.h - box.padding.bottom * z,
+                    width: box.w,
+                    height: box.padding.bottom * z,
+                  }
+                : box.activeSide === "left"
+                  ? {
+                      left: box.x,
+                      top: box.y,
+                      width: box.padding.left * z,
+                      height: box.h,
+                    }
+                  : {
+                      left: box.x + box.w - box.padding.right * z,
+                      top: box.y,
+                      width: box.padding.right * z,
+                      height: box.h,
+                    }
+          }
         />
-      </div>
-      <div className="pg-ruler-y pointer-events-none absolute top-6 bottom-0 left-0 w-6 overflow-hidden border-r border-border bg-surface/90">
-        {rulerLabels.map((v) => (
-          <span
-            key={v}
-            className="absolute left-2 font-mono text-[9px] leading-none text-muted-foreground tabular-nums"
-            style={{ top: v * z + 4, writingMode: "vertical-rl" }}
-          >
-            {v}
-          </span>
-        ))}
-        <div
-          className="absolute left-0 w-[3px] bg-brand"
-          style={{ top: Math.max(0, box.y - RULER_PX), height: box.h }}
-        />
-      </div>
-      <div className="pointer-events-none absolute top-0 left-0 size-6 border-r border-b border-border bg-surface" />
-
-      {/* Box model bands */}
-      <div
-        className="pointer-events-none absolute border border-dashed border-brand/50"
+      )}
+      <span
+        className="pointer-events-none absolute rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight text-background tabular-nums"
         style={{
-          left: marginBox.x,
-          top: marginBox.y,
-          width: marginBox.w,
-          height: marginBox.h,
+          left: box.x + box.w / 2,
+          top: placement.pillTop ?? Math.max(RULER_CLEARANCE, box.y + box.h + 8),
+          transform: "translateX(-50%)",
         }}
-      />
-      <div
-        className="pointer-events-none absolute bg-brand/15"
-        style={{ left: box.x, top: box.y, width: box.w, height: box.h }}
-      />
-      <div
-        className="pointer-events-none absolute border border-brand"
-        style={{ left: content.x, top: content.y, width: content.w, height: content.h }}
-      />
-      {padLabel("top")}
-      {padLabel("right")}
-      {padLabel("bottom")}
-      {padLabel("left")}
-      {marginLabel("top")}
-      {marginLabel("right")}
-      {marginLabel("bottom")}
-      {marginLabel("left")}
-      {box.gap && content.w >= 160 && content.h >= 56 && (
-        <span
-          className="pointer-events-none absolute rounded-md bg-foreground px-1 py-px font-mono text-[9px] leading-tight text-background tabular-nums"
-          style={{ left: content.x + 3, top: content.y + 3 }}
-        >
-          gap {Math.round(box.gap.row)}×{Math.round(box.gap.col)}
-        </span>
-      )}
-
-      {/* Size readout + breadcrumb walk-up. Inline they keep clear rows
-          around the box on free sides only; when no side is clean both
-          park together in one calm HUD bar clear of the rulers, instead
-          of the pill straddling a neighbouring label. */}
-      {placement.mode === "hud" && placement.hudTop !== null ? (
+      >
+        {label}
+      </span>
+      {selection && selection.ancestors.length > 1 && (
         <div
-          data-inspect="hud"
-          className="pointer-events-auto absolute flex max-w-[calc(100%-4rem)] items-center gap-1 overflow-hidden rounded-full border border-border bg-surface-raised/95 py-1 pr-2.5 pl-2 shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
-          style={{ left: RULER_PX + RULER_CLEARANCE, top: placement.hudTop }}
+          className="pointer-events-none absolute flex items-center gap-1 rounded-full bg-surface-raised px-2 py-0.5 font-mono text-[10px] text-muted-foreground shadow-sm"
+          style={{
+            left: Math.max(RULER_PX + RULER_CLEARANCE, box.x),
+            top: placement.crumbTop,
+          }}
         >
-          {ancestors.length > 1 && renderCrumbs()}
-          {ancestors.length > 1 && (
-            <span aria-hidden="true" className="mx-1 h-3 w-px shrink-0 bg-border" />
-          )}
-          <span
-            data-inspect="size-pill"
-            className="shrink-0 rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight text-background tabular-nums"
-          >
-            {sizeText}
-          </span>
-        </div>
-      ) : (
-        <>
-          <span
-            data-inspect="size-pill"
-            className="pointer-events-none absolute rounded-full bg-foreground px-2 py-0.5 font-mono text-[10px] leading-tight text-background tabular-nums"
-            style={{
-              left: box.x + box.w / 2,
-              top: pillTop,
-              transform: "translateX(-50%)",
-            }}
-          >
-            {sizeText}
-          </span>
-          {ancestors.length > 1 && (
-            <div
-              data-inspect="crumbs"
-              className="pointer-events-auto absolute flex max-w-[70%] items-center gap-0.5 overflow-hidden rounded-full border border-border bg-surface-raised/95 px-1.5 py-0.5 shadow-[0_2px_8px_rgba(0,0,0,0.12)]"
-              style={{
-                left: Math.max(RULER_PX + RULER_CLEARANCE, marginBox.x),
-                top: crumbTop,
-              }}
+          {selection.ancestors.slice(-3).map((crumb, i) => (
+            <button
+              key={`${crumb.label}-${i}`}
+              type="button"
+              onClick={() => onPin(crumb.element)}
+              className="truncate"
             >
-              {renderCrumbs()}
-            </div>
-          )}
-        </>
+              {crumb.label}
+            </button>
+          ))}
+        </div>
       )}
-
-      {/* Padding grab zones */}
-      {paddingZone("top")}
-      {paddingZone("right")}
-      {paddingZone("bottom")}
-      {paddingZone("left")}
-
-      {/* Resize handles */}
-      {EDGES.map(({ edge, cursor, dx, dy }) => {
-        const pos = edgePosition(edge, box);
-        return (
-          <div
-            key={edge}
-            data-inspect-handle={edge}
-            className="pointer-events-auto absolute size-2 rounded-[3px] border border-surface-inset bg-brand"
-            style={{
-              left: pos.x + dx - 4,
-              top: pos.y + dy - 4,
-              cursor,
-              touchAction: "none",
-            }}
-            onPointerDown={onStartResize(edge)}
-            onPointerMove={onMove}
-            onPointerUp={onEnd}
-            onDoubleClick={onResetTarget}
-          />
-        );
-      })}
-    </div>
+    </>
   );
 }
