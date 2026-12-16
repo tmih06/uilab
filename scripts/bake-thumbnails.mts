@@ -19,7 +19,6 @@ import {
 import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { chromium } from "@playwright/test";
 import type { Browser } from "@playwright/test";
 import { catalog } from "../src/lib/catalog.ts";
 
@@ -31,6 +30,16 @@ const viewport = { width: 640, height: 400 };
 const maxRecordingMs = Number(process.env.BAKE_MAX_MS ?? 4000);
 const themes = ["dark", "light"] as const;
 type Theme = (typeof themes)[number];
+
+// Workers Builds caches Bun's global cache between builds. Keep the large
+// browser/ffmpeg/binaries there too so only a cache-missing first build downloads them.
+const workersCache =
+  process.env.WORKERS_CI === "1"
+    ? path.join(os.homedir(), ".bun", "install", "cache")
+    : undefined;
+if (workersCache && !process.env.PLAYWRIGHT_BROWSERS_PATH) {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = path.join(workersCache, "ms-playwright");
+}
 
 const mime = new Map([
   [".html", "text/html; charset=utf-8"],
@@ -349,6 +358,18 @@ async function ensureFfmpeg() {
   if (!system.error && system.status === 0) {
     return;
   }
+
+  const cached = workersCache
+    ? path.join(workersCache, "ffmpeg-static", "ffmpeg")
+    : undefined;
+  if (cached && existsSync(cached)) {
+    const existing = spawnSync(cached, ["-version"], { encoding: "utf8" });
+    if (!existing.error && existing.status === 0) {
+      ffmpegBin = cached;
+      return;
+    }
+  }
+
   const { default: staticPath } = await import("ffmpeg-static");
   if (!staticPath) {
     throw new Error(
@@ -373,30 +394,150 @@ async function ensureFfmpeg() {
     throw new Error("ffmpeg is required to bake thumbnails");
   }
   ffmpegBin = staticPath;
+
+  if (cached) {
+    await mkdir(path.dirname(cached), { recursive: true });
+    await copyFile(staticPath, cached);
+    ffmpegBin = cached;
+  }
 }
 
 await ensureFfmpeg();
+
+// Set PLAYWRIGHT_BROWSERS_PATH before this import: Playwright reads it while loading.
+const { chromium } = await import("@playwright/test");
+
+function aptResult(command: string, args: Array<string>, cwd: string) {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8" });
+  if (result.error || result.status !== 0) {
+    throw new Error(result.stderr || result.stdout || `${command} failed`);
+  }
+}
+
+/**
+ * Downloads Chromium's few missing Ubuntu libraries without root and extracts
+ * them into the Workers build cache. Subsequent builds reuse both the package
+ * lists-independent prefix and the browser itself.
+ */
+async function installBrowserLibraries() {
+  const root = workersCache ?? path.join(os.homedir(), ".cache");
+  const prefix = path.join(root, "uilab-chromium-deps-v1");
+  const complete = path.join(prefix, ".complete");
+  const libraryPath = [
+    path.join(prefix, "usr", "lib", "x86_64-linux-gnu"),
+    path.join(prefix, "lib", "x86_64-linux-gnu"),
+  ].join(":");
+  const env = {
+    ...process.env,
+    LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH
+      ? `${libraryPath}:${process.env.LD_LIBRARY_PATH}`
+      : libraryPath,
+  };
+  if (existsSync(complete)) {
+    return env;
+  }
+
+  const scratch = await mkdtemp(path.join(os.tmpdir(), "uilab-browser-deps-"));
+  try {
+    const lists = path.join(scratch, "lists");
+    const cache = path.join(scratch, "cache");
+    const debs = path.join(scratch, "debs");
+    await mkdir(path.join(lists, "partial"), { recursive: true });
+    await mkdir(path.join(cache, "archives", "partial"), { recursive: true });
+    await mkdir(debs, { recursive: true });
+    const aptConfig = ["-o", `Dir::State::Lists=${lists}`, "-o", `Dir::Cache=${cache}`];
+    aptResult("apt-get", [...aptConfig, "update", "-qq"], scratch);
+
+    const packages = [
+      ["libgbm1"],
+      ["libxcomposite1"],
+      ["libxdamage1"],
+      ["libxfixes3"],
+      ["libxrandr2"],
+      ["libasound2t64", "libasound2"],
+      ["libatk1.0-0t64", "libatk1.0-0"],
+      ["libatk-bridge2.0-0t64", "libatk-bridge2.0-0"],
+      ["libatspi2.0-0t64", "libatspi2.0-0"],
+      ["libxkbcommon0"],
+      ["libxi6"],
+    ];
+    console.log("downloading Chromium system libraries for thumbnail baking");
+    for (const candidates of packages) {
+      let installed = false;
+      let lastError: unknown;
+      for (const name of candidates) {
+        try {
+          aptResult("apt-get", [...aptConfig, "download", name], debs);
+          installed = true;
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      if (!installed) {
+        throw new Error(`failed to download ${candidates[0]}`, { cause: lastError });
+      }
+    }
+
+    await rm(prefix, { recursive: true, force: true });
+    await mkdir(prefix, { recursive: true });
+    for (const file of await readdir(debs)) {
+      if (file.endsWith(".deb")) {
+        aptResult("dpkg-deb", ["-x", path.join(debs, file), prefix], scratch);
+      }
+    }
+    await writeFile(complete, "ok\n");
+    return env;
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
+const executableMissing = (error: unknown) =>
+  error instanceof Error && error.message.includes("Executable doesn't exist");
+const librariesMissing = (error: unknown) =>
+  error instanceof Error &&
+  (error.message.includes("error while loading shared libraries") ||
+    error.message.includes("Failed to launch"));
 
 async function launchChromium() {
   try {
     return await chromium.launch({ headless: true });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!message.includes("Executable doesn't exist")) {
+    if (!executableMissing(error)) {
+      if (!librariesMissing(error)) {
+        throw error;
+      }
+    } else {
+      console.log("installing Playwright Chromium for thumbnail baking");
+      const install = spawnSync(
+        "bunx",
+        ["playwright", "install", "--only-shell", "chromium"],
+        {
+          stdio: "inherit",
+        },
+      );
+      if (install.error || install.status !== 0) {
+        throw new Error("failed to install Playwright Chromium", { cause: error });
+      }
+    }
+  }
+
+  try {
+    return await chromium.launch({ headless: true });
+  } catch (error) {
+    if (!librariesMissing(error)) {
       throw error;
     }
-    console.log("installing Playwright Chromium for thumbnail baking");
-    const install = spawnSync(
-      "bunx",
-      ["playwright", "install", "--only-shell", "chromium"],
-      {
-        stdio: "inherit",
-      },
-    );
-    if (install.error || install.status !== 0) {
-      throw new Error("failed to install Playwright Chromium", { cause: error });
-    }
-    return chromium.launch({ headless: true });
+  }
+
+  const env = await installBrowserLibraries();
+  try {
+    return await chromium.launch({ headless: true, env });
+  } catch (error) {
+    throw new Error("failed to launch Chromium for thumbnail baking", {
+      cause: error,
+    });
   }
 }
 

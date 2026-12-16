@@ -85,9 +85,13 @@ test.describe("on the home page", () => {
 
   test("a card autoplays baked video without loading demos", async ({ page }) => {
     const demoRequests: Array<string> = [];
+    const posterRequests: Array<string> = [];
     page.on("request", (request) => {
       if (/\/assets\/demo-[^/]+\.js/.test(request.url())) {
         demoRequests.push(request.url());
+      }
+      if (/\/thumbnails\/.+\.webp/.test(request.url())) {
+        posterRequests.push(request.url());
       }
     });
     await page.goto("/", { waitUntil: "load" });
@@ -105,6 +109,7 @@ test.describe("on the home page", () => {
       false,
     );
     expect(demoRequests).toEqual([]);
+    expect(posterRequests.length).toBeLessThanOrEqual(30);
 
     // Even with the pointer resting on the card, playback is just the baked asset.
     // (Hovering may prefetch that one demo so opening its preview is fast.)
