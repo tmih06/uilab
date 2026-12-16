@@ -66,7 +66,11 @@ test.describe("toast, command palette, site chrome and embedded controls", () =>
     await expect(page.locator(".tst-title", { hasText: "Couldn't send" })).toBeVisible();
     await expect(page.locator(".tst-title", { hasText: "Link copied" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Dismiss notification" }).click();
+    // Scope to the toast itself: the demo also renders its own dismiss buttons.
+    await page
+      .locator(".tst")
+      .getByRole("button", { name: "Dismiss notification" })
+      .click();
     await expect(page.locator(".tst-title", { hasText: "Link copied" })).toBeVisible({
       timeout: 3000,
     });

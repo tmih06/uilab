@@ -104,6 +104,7 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
   const handleRef = useRef<PlaybackHandle | null>(null);
   const remount = useCallback(() => setCycle((n) => n + 1), []);
   const walk = useWalkthrough({ slug, variant, stage, remount, cursorHost });
+  const { begin, forget, playing, play } = walk;
   const previewOpen = useSyncExternalStore(
     subscribeQuickViewOpen,
     isQuickViewOpen,
@@ -236,32 +237,32 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
       setScheduled(false);
       return;
     }
+    // The scheduler granting or pausing a slot is the external event that
+    // starts (fresh demo, then its walkthrough) or stops a run, so the
+    // callbacks do it directly rather than an effect reacting to `scheduled`.
     const handle = registerPlayer({
       element: frame,
-      play: () => setScheduled(true),
-      pause: () => setScheduled(false),
+      play: () => {
+        setScheduled(true);
+        remount();
+        begin();
+      },
+      pause: () => {
+        setScheduled(false);
+        forget();
+      },
     });
     handleRef.current = handle;
     return () => {
       handle.unregister();
       handleRef.current = null;
       setScheduled(false);
+      forget();
     };
-  }, [eligible]);
+  }, [eligible, remount, begin, forget]);
 
   const wantPlay = eligible && scheduled;
   const mountDemo = bakeControlled ? live : wantPlay;
-  const { begin, forget, playing, play } = walk;
-
-  // Start a fresh run each time the scheduler grants this card a play slot.
-  useEffect(() => {
-    if (wantPlay) {
-      remount();
-      begin();
-    } else if (!bakeControlled) {
-      forget();
-    }
-  }, [wantPlay, bakeControlled, remount, begin, forget]);
 
   // The baking harness starts the walkthrough itself, after the recorder is ready.
   useEffect(() => {
@@ -341,8 +342,7 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
     let changes: MutationObserver | undefined;
     if (
       mountDemo &&
-      (!inner.firstElementChild ||
-        inner.querySelector("[data-picture], [data-fallback]"))
+      (!inner.firstElementChild || inner.querySelector("[data-picture], [data-fallback]"))
     ) {
       changes = new MutationObserver(() => {
         if (
@@ -386,7 +386,7 @@ function LiveComponentThumbnail({ slug, variant }: { slug: string; variant: stri
       inert
       data-entrance="off"
       data-walkthrough-playing={playing ? "" : undefined}
-      className="pointer-events-none relative h-full w-full overflow-hidden select-none [contain:layout_style_paint]"
+      className="pointer-events-none relative h-full w-full overflow-hidden [contain:layout_style_paint] select-none"
     >
       {ready && (
         <div
@@ -438,6 +438,10 @@ const useHydrated = () =>
  * The baked card preview: a single crisp WebP <img> poster for instant first
  * paint, scrolling, and reduced motion, paired with a hardware-decoded <video>
  * that runs completely off the main thread when granted a playback slot.
+ * Cards register well ahead of the viewport, the scheduler grants ahead
+ * cards a first play before visible ones loop, and a granted baked video
+ * keeps playing through scroll — so playback is already under way, not
+ * just starting, when the scroll reaches the card.
  */
 function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -449,7 +453,9 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
   const hydrated = useHydrated();
   const [near, setNear] = useState(false);
   const [videoMounted, setVideoMounted] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
+  // Source of the video that last fired `playing`; keyed by src so a theme
+  // switch reads as not-ready (poster shows) until the new source plays.
+  const [readySrc, setReadySrc] = useState<string | null>(null);
   const [videoFailed, setVideoFailed] = useState(false);
   const reduced = useReducedMotionPreference();
   const dark = useDarkTheme();
@@ -475,13 +481,19 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
     if (!frame) {
       return;
     }
+    // Observe the card, not the frame: content-visibility hides what is
+    // inside an offscreen card from observers, whatever their margin. The
+    // 1200px margin (the live thumbnail's picture-ahead distance) registers
+    // the card before the scroll arrives, so the scheduler can grant it a
+    // first play ahead of the viewport (see playback-scheduler tiers).
+    const target = frame.closest("li") ?? frame;
     const mount = () => setNear(true);
     const unmount = () => {
       setNear(false);
       setVideoMounted(false);
-      setVideoReady(false);
+      setReadySrc(null);
     };
-    const stopObserving = observeIntersection(frame, "0px", (intersecting) => {
+    const stopObserving = observeIntersection(target, "1200px", (intersecting) => {
       if (intersecting) {
         cancelCleanup(unmount);
         enqueueMount(mount);
@@ -541,11 +553,19 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
       endedRef.current = false;
       videoRef.current?.pause();
       setVideoMounted(false);
-      setVideoReady(false);
+      setReadySrc(null);
       return;
     }
+    const pauseVideo = () => {
+      playingRef.current = false;
+      videoRef.current?.pause();
+    };
     const handle = registerPlayer({
       element: frame,
+      // Hardware decoding runs off the main thread: keep playing through
+      // scroll so a pre-roll granted ahead of the viewport is still moving
+      // when the scroll reaches it.
+      pauseOnScroll: false,
       play() {
         playingRef.current = true;
         const video = videoRef.current;
@@ -559,18 +579,14 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
         }
         void video.play().catch(() => undefined);
       },
-      pause() {
-        playingRef.current = false;
-        videoRef.current?.pause();
-      },
+      pause: pauseVideo,
     });
     handleRef.current = handle;
     if (hoveredRef.current) {
       handle.setHovered(true);
     }
     return () => {
-      playingRef.current = false;
-      videoRef.current?.pause();
+      pauseVideo();
       handle.unregister();
       handleRef.current = null;
     };
@@ -578,11 +594,11 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
 
   // Start playback once the <video> mounts or switches theme source.
   const videoSrc = themeMedia?.video;
+  const videoReady = !!videoSrc && readySrc === videoSrc;
   useEffect(() => {
     if (!videoMounted || !videoSrc) {
       return;
     }
-    setVideoReady(false);
     endedRef.current = false;
     const video = videoRef.current;
     if (!video) {
@@ -599,7 +615,7 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
       aria-hidden="true"
       inert
       data-entrance="off"
-      className="pointer-events-none relative h-full w-full overflow-hidden select-none [contain:layout_style_paint]"
+      className="pointer-events-none relative h-full w-full overflow-hidden [contain:layout_style_paint] select-none"
     >
       <div
         data-media="baked"
@@ -641,7 +657,7 @@ function BakedComponentThumbnail({ slug, eager }: { slug: string; eager?: boolea
               disablePictureInPicture
               disableRemotePlayback
               onPlaying={() => {
-                setVideoReady(true);
+                setReadySrc(themeMedia.video);
               }}
               onEnded={() => {
                 endedRef.current = true;
@@ -678,8 +694,7 @@ export function ComponentThumbnail({
   const params = query();
   // The bake harness records production pages with live demos. Development keeps
   // live demos unless baked media is present or `?baked` is requested.
-  const hasManifest =
-    typeof window !== "undefined" && !!window.__uilabThumbnails?.[slug];
+  const hasManifest = typeof window !== "undefined" && !!window.__uilabThumbnails?.[slug];
   const live =
     params.get("bake") === slug ||
     (import.meta.env.DEV && !params.has("baked") && !hasManifest);

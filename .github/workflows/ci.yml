@@ -77,10 +77,10 @@ jobs:
       - name: Cache baked card videos
         uses: actions/cache@v6
         with:
-          path: ~/.cache/uilab-video-v1
-          key: ${{ runner.os }}-uilab-video-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ~/.cache/uilab-video-v2
+          key: ${{ runner.os }}-uilab-video-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-uilab-video-v1-
+            ${{ runner.os }}-uilab-video-v2-
 
       - name: Install Chromium
         run: bunx playwright install --with-deps --only-shell chromium
@@ -182,10 +182,10 @@ jobs:
       - name: Cache baked card videos
         uses: actions/cache@v6
         with:
-          path: ~/.cache/uilab-video-v1
-          key: ${{ runner.os }}-uilab-video-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ~/.cache/uilab-video-v2
+          key: ${{ runner.os }}-uilab-video-v2-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ${{ runner.os }}-uilab-video-v1-
+            ${{ runner.os }}-uilab-video-v2-
 
       - name: Install Chromium
         run: bunx playwright install --with-deps --only-shell chromium

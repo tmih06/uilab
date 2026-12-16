@@ -3,10 +3,14 @@
  *
  * Keeps the home grid inside the frame budget by:
  * - sharing one IntersectionObserver per rootMargin and one ResizeObserver,
- * - pausing all active card playback immediately when scrolling or hidden,
+ * - pausing live-demo playback immediately when scrolling (hardware-decoded
+ *   baked videos keep playing through scroll, off the main thread),
  * - running offscreen removals immediately instead of waiting for scroll rest,
  * - staggering expensive mounts after scroll settles, and
- * - capping simultaneously playing cards with round-robin baton passing.
+ * - capping simultaneously playing cards with round-robin baton passing:
+ *   every nearby card gets a first play (visible ones first, then cards
+ *   mounted ahead of the viewport) before any card loops, so pre-roll
+ *   cards are already playing when the scroll reaches them.
  */
 
 type IntersectionCallback = (intersecting: boolean) => void;
@@ -163,6 +167,13 @@ export type PlaybackClient = {
   play: () => void;
   /** Pauses playback in place while keeping the rendered frame visible. */
   pause: () => void;
+  /**
+   * Keep playing through page scroll. For hardware-decoded players (baked
+   * card videos) decoding costs the main thread nothing, and a card that was
+   * granted a slot ahead of the viewport should still be moving when the
+   * scroll reaches it. Live DOM demos opt out so scroll frames stay JS-free.
+   */
+  pauseOnScroll?: boolean;
 };
 
 export type PlaybackHandle = {
@@ -181,6 +192,8 @@ type Slot = {
   playedCount: number;
   restTimer: number;
   order: number;
+  /** In the viewport at the last settled reconcile; a false-to-true flip is an arrival. */
+  lastVisible: boolean;
 };
 
 const slots = new Set<Slot>();
@@ -194,16 +207,18 @@ function maxConcurrent() {
   return window.innerWidth < 640 ? 2 : 4;
 }
 
-function distanceToCenter(element: HTMLElement, centerY: number) {
-  const rect = element.getBoundingClientRect();
-  return Math.abs(rect.top + rect.height / 2 - centerY);
-}
-
 function reconcile() {
   reconcileScheduled = false;
   if (scrolling || documentHidden) {
     for (const slot of slots) {
-      if (slot.state === "playing") {
+      if (slot.state !== "playing") {
+        continue;
+      }
+      // Hidden pauses everything; scrolling only pauses players that need
+      // the main thread (live demos). Baked videos keep their slot and run.
+      // Visibility claims are not settled while scrolling: arrivals are
+      // judged against the last rest position when scrolling settles.
+      if (documentHidden || slot.client.pauseOnScroll !== false) {
         slot.state = "waiting";
         slot.client.pause();
       }
@@ -212,60 +227,151 @@ function reconcile() {
   }
 
   const limit = maxConcurrent();
+  const centerY = typeof window !== "undefined" ? window.innerHeight / 2 : 400;
   const playing: Array<Slot> = [];
   const waiting: Array<Slot> = [];
+  // One rect read per slot: visibility now, plus distance for ordering.
+  const visibleNow = new Map<Slot, boolean>();
+  const distances = new Map<Slot, number>();
   for (const slot of slots) {
+    const rect = slot.client.element.getBoundingClientRect();
+    visibleNow.set(
+      slot,
+      typeof window !== "undefined" && rect.bottom > 0 && rect.top < window.innerHeight,
+    );
+    distances.set(slot, Math.abs(rect.top + rect.height / 2 - centerY));
     if (slot.state === "playing") {
       playing.push(slot);
     } else if (slot.state === "waiting") {
       waiting.push(slot);
     }
   }
+  // Waiting and resting cards that entered the viewport since the last
+  // settled reconcile.
+  const arrived = new Map<Slot, boolean>();
+  for (const slot of slots) {
+    if (slot.state !== "playing") {
+      arrived.set(slot, visibleNow.get(slot) === true && !slot.lastVisible);
+    }
+  }
+  // An arrived card that is resting between loops wakes immediately (the
+  // hover path already does this) instead of sitting on its last frame
+  // while the person is looking at it.
+  for (const slot of slots) {
+    if (slot.state === "resting" && arrived.get(slot)) {
+      window.clearTimeout(slot.restTimer);
+      slot.restTimer = 0;
+      slot.state = "waiting";
+      waiting.push(slot);
+    }
+  }
+  const byPlayThenDistance = (a: Slot, b: Slot) => {
+    if (a.playedCount !== b.playedCount) {
+      return a.playedCount - b.playedCount;
+    }
+    const distDiff = (distances.get(a) ?? 0) - (distances.get(b) ?? 0);
+    return Math.abs(distDiff) > 4 ? distDiff : a.order - b.order;
+  };
+  // Among cards that just arrived, the one nearest the viewport centre is
+  // the one being looked at, so it jumps the queue ahead of first plays.
+  const byDistance = (a: Slot, b: Slot) => {
+    const distDiff = (distances.get(a) ?? 0) - (distances.get(b) ?? 0);
+    return Math.abs(distDiff) > 4 ? distDiff : a.order - b.order;
+  };
+  const granted = new Set<Slot>();
+  const settleVisibility = () => {
+    for (const slot of slots) {
+      // An arrived waiter that has not been granted yet keeps its claim
+      // until it actually gets a slot.
+      if (slot.state === "waiting" && arrived.get(slot) && !granted.has(slot)) {
+        continue;
+      }
+      slot.lastVisible = visibleNow.get(slot) ?? slot.lastVisible;
+    }
+  };
 
-  // If a hovered card is waiting and all slots are busy, preempt one non-hovered slot.
+  // If a hovered (or just-arrived, or otherwise visible) card is waiting and
+  // all slots are busy, preempt one playing slot: any non-hovered slot for
+  // a hovered card, or the farthest offscreen slot for a visible one, so a
+  // card the person is looking at never waits on a clip playing below the
+  // fold. The waiter that earned the slot is granted it first below.
+  let preemptedFor: Slot | undefined;
   if (playing.length >= limit) {
     const hoveredWaiting = waiting.find((slot) => slot.hovered);
-    if (hoveredWaiting) {
-      const victim = playing.find((slot) => !slot.hovered);
+    const arrivedWaiting = hoveredWaiting
+      ? undefined
+      : waiting.filter((slot) => arrived.get(slot)).sort(byDistance)[0];
+    const visibleWaiting =
+      hoveredWaiting || arrivedWaiting
+        ? undefined
+        : waiting.find((slot) => visibleNow.get(slot));
+    const candidate = hoveredWaiting ?? arrivedWaiting ?? visibleWaiting;
+    if (candidate) {
+      let victim: Slot | undefined;
+      if (hoveredWaiting) {
+        victim = playing.find((slot) => !slot.hovered);
+      } else {
+        for (const slot of playing) {
+          if (slot.hovered || visibleNow.get(slot)) {
+            continue;
+          }
+          if (!victim || (distances.get(slot) ?? 0) > (distances.get(victim) ?? 0)) {
+            victim = slot;
+          }
+        }
+      }
       if (victim) {
         victim.state = "waiting";
         victim.client.pause();
         playing.splice(playing.indexOf(victim), 1);
         waiting.push(victim);
+        preemptedFor = candidate;
       }
     }
   }
 
   if (playing.length >= limit || waiting.length === 0) {
+    settleVisibility();
     return;
   }
 
-  const centerY = typeof window !== "undefined" ? window.innerHeight / 2 : 400;
-  const distances = new Map<Slot, number>();
-  for (const slot of waiting) {
-    distances.set(slot, distanceToCenter(slot.client.element, centerY));
-  }
-
+  // Priority tiers: hovered, just-arrived, first plays (visible before
+  // ahead of the viewport), then replays (visible before ahead). An ahead
+  // card therefore gets a first play before any visible card loops — it is
+  // already under way when the scroll reaches it — while a card that has
+  // just entered the viewport outranks every ahead card, played or not.
+  const tier = (slot: Slot) => {
+    if (slot.hovered) {
+      return 0;
+    }
+    if (arrived.get(slot)) {
+      return 1;
+    }
+    const played = slot.playedCount > 0;
+    return visibleNow.get(slot) ? (played ? 4 : 2) : played ? 5 : 3;
+  };
   waiting.sort((a, b) => {
-    if (a.hovered !== b.hovered) {
-      return a.hovered ? -1 : 1;
+    if (tier(a) !== tier(b)) {
+      return tier(a) - tier(b);
     }
-    if (a.playedCount !== b.playedCount) {
-      return a.playedCount - b.playedCount;
-    }
-    const distDiff = (distances.get(a) ?? 0) - (distances.get(b) ?? 0);
-    if (Math.abs(distDiff) > 4) {
-      return distDiff;
-    }
-    return a.order - b.order;
+    return arrived.get(a) && arrived.get(b) ? byDistance(a, b) : byPlayThenDistance(a, b);
   });
 
-  const needed = Math.min(limit - playing.length, waiting.length);
+  let needed = Math.min(limit - playing.length, waiting.length);
+  if (preemptedFor && needed > 0) {
+    preemptedFor.state = "playing";
+    preemptedFor.client.play();
+    granted.add(preemptedFor);
+    waiting.splice(waiting.indexOf(preemptedFor), 1);
+    needed -= 1;
+  }
   for (let i = 0; i < needed; i++) {
     const chosen = waiting[i];
     chosen.state = "playing";
     chosen.client.play();
+    granted.add(chosen);
   }
+  settleVisibility();
 }
 
 function scheduleReconcile() {
@@ -285,6 +391,7 @@ export function registerPlayer(client: PlaybackClient): PlaybackHandle {
     playedCount: 0,
     restTimer: 0,
     order: nextOrder++,
+    lastVisible: false,
   };
   slots.add(slot);
   scheduleReconcile();
@@ -335,6 +442,38 @@ export function registerPlayer(client: PlaybackClient): PlaybackHandle {
   };
 }
 
+function onScroll() {
+  if (!scrolling) {
+    scrolling = true;
+    if (mountTimer) {
+      window.clearTimeout(mountTimer);
+      mountTimer = 0;
+    }
+    // Pause main-thread players immediately so scrolling runs on a quiet
+    // main thread. Baked videos keep playing off-thread (see reconcile).
+    reconcile();
+  }
+  window.clearTimeout(restTimer);
+  restTimer = window.setTimeout(() => {
+    restTimer = 0;
+    scrolling = false;
+    reconcile();
+    scheduleDrain();
+  }, SCROLL_REST_MS);
+}
+
+function onVisibility() {
+  documentHidden = document.visibilityState === "hidden";
+  if (documentHidden && mountTimer) {
+    window.clearTimeout(mountTimer);
+    mountTimer = 0;
+  }
+  reconcile();
+  if (!documentHidden) {
+    scheduleDrain();
+  }
+}
+
 let listenersAttached = false;
 
 function ensureGlobalListeners() {
@@ -342,37 +481,6 @@ function ensureGlobalListeners() {
     return;
   }
   listenersAttached = true;
-
-  const onScroll = () => {
-    if (!scrolling) {
-      scrolling = true;
-      if (mountTimer) {
-        window.clearTimeout(mountTimer);
-        mountTimer = 0;
-      }
-      // Pause active replayers immediately so scrolling runs on a quiet main thread.
-      reconcile();
-    }
-    window.clearTimeout(restTimer);
-    restTimer = window.setTimeout(() => {
-      restTimer = 0;
-      scrolling = false;
-      reconcile();
-      scheduleDrain();
-    }, SCROLL_REST_MS);
-  };
-
-  const onVisibility = () => {
-    documentHidden = document.visibilityState === "hidden";
-    if (documentHidden && mountTimer) {
-      window.clearTimeout(mountTimer);
-      mountTimer = 0;
-    }
-    reconcile();
-    if (!documentHidden) {
-      scheduleDrain();
-    }
-  };
 
   // Bubble-phase scroll on window fires only for page scroll, not inner demo containers.
   window.addEventListener("scroll", onScroll, { passive: true });

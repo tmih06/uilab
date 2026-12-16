@@ -6,18 +6,10 @@
  * the GPU completely off the main thread — zero iframes, zero rrweb, and zero
  * raw component HTML in the catalog grid.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, statSync } from "node:fs";
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -133,7 +125,7 @@ function bufferHash(data: Buffer) {
   return createHash("sha256").update(data).digest("hex").slice(0, 12);
 }
 
-const CACHE_VERSION = "uilab-video-v1";
+const CACHE_VERSION = "uilab-video-v2";
 const repoRoot = path.resolve(".");
 const playbackCache = path.join(
   workersCache ?? path.join(os.homedir(), ".cache"),
@@ -292,7 +284,8 @@ const runtimePackageFingerprint = JSON.stringify({
   tailwindcss: packageJson.devDependencies.tailwindcss,
 });
 
-const ignoredComponentFile = /(?:^|\/)(?:docs\.ts|playground\.ts|[^/]+\.test\.[cm]?[jt]sx?)$/;
+const ignoredComponentFile =
+  /(?:^|\/)(?:docs\.ts|playground\.ts|[^/]+\.test\.[cm]?[jt]sx?)$/;
 const scriptsFile = path.resolve("src/lib/walkthrough/scripts.ts");
 const demoBarrelFile = path.resolve("src/components/docs/demo.tsx");
 
@@ -737,72 +730,95 @@ async function encodeFramesToVideo(
 ) {
   const scratch = await mkdtemp(path.join(os.tmpdir(), "uilab-video-"));
   try {
-    const all: Array<{ file: string; durationSec: number }> = [];
-    const firstFile = path.join(scratch, "frame-0000.jpg");
-    await writeFile(firstFile, firstFrame);
-
-    if (frames.length === 0) {
-      all.push({ file: firstFile, durationSec: 1.5 });
-    } else {
-      const leadSec = Math.min(0.4, Math.max(1 / outputFps, frames[0].atMs / 1000));
-      all.push({ file: firstFile, durationSec: leadSec });
-      await Promise.all(
-        frames.map((frame, index) =>
-          writeFile(
-            path.join(scratch, `frame-${String(index + 1).padStart(4, "0")}.jpg`),
-            frame.data,
-          ),
-        ),
-      );
-      for (let i = 0; i < frames.length; i += 1) {
-        const file = path.join(scratch, `frame-${String(i + 1).padStart(4, "0")}.jpg`);
-        const nextAt = frames[i + 1]?.atMs;
-        const rawSec = nextAt !== undefined ? (nextAt - frames[i].atMs) / 1000 : 0.3;
-        const durationSec = Math.min(1.5, Math.max(1 / 60, rawSec));
-        all.push({ file, durationSec });
+    // Resample the variable-rate screencast onto a constant outputFps grid:
+    // each output frame shows the capture active at its timestamp. Gaps over
+    // 1.5s are capped, matching the old per-frame duration clamp, so long
+    // walkthrough waits do not bloat the loop.
+    const samples: Array<{ data: Buffer; atSec: number }> = [
+      { data: firstFrame, atSec: 0 },
+    ];
+    let totalSec = 1.5;
+    if (frames.length > 0) {
+      let atSec = Math.min(0.4, Math.max(1 / outputFps, frames[0].atMs / 1000));
+      samples.push({ data: frames[0].data, atSec });
+      for (let i = 1; i < frames.length; i += 1) {
+        const gap = (frames[i].atMs - frames[i - 1].atMs) / 1000;
+        atSec += Math.min(1.5, Math.max(1 / 60, gap));
+        samples.push({ data: frames[i].data, atSec });
       }
+      totalSec = atSec + 0.3;
+    }
+    const totalFrames = Math.max(1, Math.ceil(totalSec * outputFps));
+    const output: Array<Buffer> = [];
+    let sampleIndex = 0;
+    for (let index = 0; index < totalFrames; index += 1) {
+      const atSec = index / outputFps;
+      while (
+        sampleIndex + 1 < samples.length &&
+        samples[sampleIndex + 1].atSec <= atSec
+      ) {
+        sampleIndex += 1;
+      }
+      output.push(samples[sampleIndex].data);
     }
 
-    const lines: Array<string> = [];
-    for (const item of all) {
-      lines.push(`file '${item.file.replaceAll("'", String.raw`'\''`)}'`);
-      lines.push(`duration ${item.durationSec.toFixed(4)}`);
-    }
-    // Concat demuxer requires repeating the last file without a duration line.
-    const last = all.at(-1);
-    if (last) {
-      lines.push(`file '${last.file.replaceAll("'", String.raw`'\''`)}'`);
-    }
-    const listPath = path.join(scratch, "frames.txt");
-    await writeFile(listPath, `${lines.join("\n")}\n`);
-
+    // Pipe MJPEG frames instead of the concat demuxer: Playwright's bundled
+    // ffmpeg (the only encoder on CI) enables just the image2pipe demuxer,
+    // the mjpeg decoder and the scale filter — no concat, no image2 sequence.
     const outputPath = path.join(scratch, `out.${encoder.ext}`);
-    const encode = spawnSync(
-      encoder.bin,
-      [
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        listPath,
-        "-an",
-        "-r",
-        String(outputFps),
-        "-vf",
-        "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-        ...encoder.args,
-        outputPath,
-      ],
-      { encoding: "utf8" },
-    );
-    if (encode.error || encode.status !== 0) {
-      throw new Error(encode.stderr || encode.stdout || "ffmpeg video encoding failed");
-    }
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(
+        encoder.bin,
+        [
+          "-y",
+          "-hide_banner",
+          "-loglevel",
+          "error",
+          "-f",
+          "image2pipe",
+          "-vcodec",
+          "mjpeg",
+          "-framerate",
+          String(outputFps),
+          "-i",
+          "pipe:0",
+          "-an",
+          "-vf",
+          "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+          ...encoder.args,
+          outputPath,
+        ],
+        { stdio: ["pipe", "ignore", "pipe"] },
+      );
+      const stderr: Array<Buffer> = [];
+      child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+      child.once("error", reject);
+      child.once("close", (code) => {
+        if (code === 0) {
+          resolve();
+        } else {
+          reject(
+            new Error(
+              Buffer.concat(stderr).toString("utf8") || "ffmpeg video encoding failed",
+            ),
+          );
+        }
+      });
+      child.stdin.once("error", () => undefined);
+      void (async () => {
+        for (const frame of output) {
+          if (child.stdin.destroyed || child.exitCode !== null) {
+            return;
+          }
+          if (!child.stdin.write(frame)) {
+            await new Promise<void>((done) => {
+              child.stdin.once("drain", done);
+            });
+          }
+        }
+        child.stdin.end();
+      })().catch(() => undefined);
+    });
     return await readFile(outputPath);
   } finally {
     await rm(scratch, { recursive: true, force: true });

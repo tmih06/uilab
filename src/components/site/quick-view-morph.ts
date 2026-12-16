@@ -307,11 +307,7 @@ function mediaTransforms(
   return { fromTransform, arrived, home };
 }
 
-function cloneThumbnail(
-  thumbnail: HTMLElement,
-  layer: HTMLElement,
-  mediaFrom?: DOMRect,
-) {
+function cloneThumbnail(thumbnail: HTMLElement, layer: HTMLElement, mediaFrom?: DOMRect) {
   const cloned = thumbnail.cloneNode(true);
   if (!isHtmlElement(cloned)) {
     return undefined;
@@ -324,8 +320,7 @@ function cloneThumbnail(
   Object.assign(cloned.style, {
     top: "0px",
     left: "0px",
-    width:
-      thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.width}px` : "",
+    width: thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.width}px` : "",
     height:
       thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.height}px` : "",
     transform: "",

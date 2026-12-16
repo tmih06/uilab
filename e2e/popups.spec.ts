@@ -48,12 +48,15 @@ test.describe("popup and overlay primitives", () => {
     const trigger = demoArea(page).getByRole("button", { name: /Model details/ });
 
     await trigger.click();
-    await expect(page.getByText("200k tokens")).toBeVisible();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const box = await page.getByText("200k tokens").boundingBox();
+    // Scope to the popup the trigger controls: the page chrome also shows
+    // "200k tokens" text, which would trip strict mode.
+    const popup = page.locator(`#${await trigger.getAttribute("aria-controls")}`);
+    await expect(popup.getByText("200k tokens")).toBeVisible();
+    const box = await popup.boundingBox();
     expect(box?.width).toBeGreaterThan(0);
     await page.keyboard.press("Escape");
-    await expect(page.getByText("200k tokens")).toBeHidden();
+    await expect(popup).toBeHidden();
     await expect(trigger).toBeFocused();
     await expectAriaReferences(page);
     expectCleanBrowser(watch);
@@ -65,12 +68,12 @@ test.describe("popup and overlay primitives", () => {
     const watch = watchBrowser(page);
     await page.setViewportSize({ width: 360, height: 560 });
     await gotoComponent(page, "popover-panel");
-    await demoArea(page)
-      .getByRole("button", { name: /Model details/ })
-      .click();
+    const trigger = demoArea(page).getByRole("button", { name: /Model details/ });
+    await trigger.click();
 
-    const popup = page.getByText("200k tokens");
-    await expect(popup).toBeVisible();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const popup = page.locator(`#${await trigger.getAttribute("aria-controls")}`);
+    await expect(popup.getByText("200k tokens")).toBeVisible();
     const box = await popup.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -91,7 +94,7 @@ test.describe("popup and overlay primitives", () => {
       .click();
     const form = page.locator("form");
     await expect(form.getByRole("textbox", { name: "Title" })).toBeVisible();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await form.getByRole("button", { name: "Cancel" }).click();
     await expect(form.getByRole("textbox", { name: "Title" })).toBeHidden();
     expectCleanBrowser(watch);
   });
@@ -137,7 +140,7 @@ test.describe("popup and overlay primitives", () => {
     await trigger.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await page.getByRole("button", { name: /close/i }).click();
+    await dialog.getByRole("button", { name: /close/i }).click();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     expectCleanBrowser(watch);

@@ -115,9 +115,32 @@ test.describe("on the home page", () => {
     const box = await card.boundingBox();
     await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
     const beforeHover = await videoTime(player);
+    await expect.poll(() => videoTime(player), { timeout: 5000 }).not.toBe(beforeHover);
+  });
+
+  test("a card below the fold plays before it is scrolled to", async ({ page }) => {
+    // A narrow viewport shows few cards, so the first-play rotation reaches
+    // cards registered ahead of the viewport while still below the fold:
+    // by the time a scroll arrives, their playback is already under way.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/", { waitUntil: "load" });
     await expect
-      .poll(() => videoTime(player), { timeout: 5000 })
-      .not.toBe(beforeHover);
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const viewportHeight = window.innerHeight;
+            return [
+              ...document.querySelectorAll<HTMLVideoElement>(
+                "[data-baked-playback] video",
+              ),
+            ].some((video) => {
+              const rect = video.getBoundingClientRect();
+              return rect.top >= viewportHeight && !video.paused && video.currentTime > 0;
+            });
+          }),
+        { timeout: 20_000 },
+      )
+      .toBe(true);
   });
 
   test("opening a preview stops the card autoplay", async ({ page }) => {
