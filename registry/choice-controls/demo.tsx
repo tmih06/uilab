@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Checkbox, Radio, RadioGroup, Switch } from "@/components/ui/choice-controls";
 import { Panel, Shell } from "@/components/ui/surface";
 import type { PlaygroundValues } from "@/lib/playground";
-import { pgBoolean, pgText } from "@/lib/playground";
+import { pgBoolean } from "@/lib/playground";
+import { usePlaygroundValue } from "@/lib/playground-state";
 
 const copy: Record<
   DemoLocale,
@@ -88,34 +88,17 @@ export default function ChoiceControlsDemo({
   playground?: PlaygroundValues;
 }) {
   const text = copy[locale];
-  // The panel and clicking the demo itself both drive these: local state,
-  // adjusted during render when a panel value changes. Without a playground
-  // the fallbacks keep the demo exactly as it was.
-  const [switchOn, setSwitchOn] = useState(pgBoolean(playground, "switchChecked", true));
-  const [checkbox, setCheckbox] = useState<boolean | "mixed">(
-    checkboxFromState(pgText(playground, "checkboxState", "checked")),
+  const [switchOn, setSwitchOn] = usePlaygroundValue<boolean>("switchChecked", true);
+  const [checkbox, setCheckbox] = usePlaygroundValue<boolean | "mixed">(
+    "checkboxState",
+    true,
+    {
+      read: (raw, fallback) =>
+        typeof raw === "string" ? checkboxFromState(raw) : fallback,
+      write: (value) => (value === "mixed" ? "mixed" : value ? "checked" : "unchecked"),
+    },
   );
-  const [radio, setRadio] = useState(pgText(playground, "radioValue", "medium"));
-  const panelSwitch = playground?.switchChecked;
-  const panelCheckbox = playground?.checkboxState;
-  const panelRadio = playground?.radioValue;
-  const [lastPanel, setLastPanel] = useState({ panelSwitch, panelCheckbox, panelRadio });
-  if (
-    panelSwitch !== lastPanel.panelSwitch ||
-    panelCheckbox !== lastPanel.panelCheckbox ||
-    panelRadio !== lastPanel.panelRadio
-  ) {
-    setLastPanel({ panelSwitch, panelCheckbox, panelRadio });
-    if (typeof panelSwitch === "boolean") {
-      setSwitchOn(panelSwitch);
-    }
-    if (typeof panelCheckbox === "string") {
-      setCheckbox(checkboxFromState(panelCheckbox));
-    }
-    if (typeof panelRadio === "string") {
-      setRadio(panelRadio);
-    }
-  }
+  const [radio, setRadio] = usePlaygroundValue<string>("radioValue", "medium");
 
   if (variant === "With labels") {
     return (

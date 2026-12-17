@@ -8,6 +8,7 @@ import { filterSearch, matchesFilter, parseFilter } from "@/lib/catalog-filter";
 import { LinkPills } from "@/components/ui/link-pills";
 import { cn } from "@/lib/utils";
 import { ComponentCard } from "./component-card";
+import { ComponentThumbnail } from "./component-thumbnail";
 import { useGridMotion, useMorph } from "./filter-motion";
 import { QuickViewHost } from "./quick-view";
 
@@ -61,6 +62,16 @@ export function ComponentBrowser({
   const shown = matches.filter(Boolean).length;
   const grid = useGridMotion(matches, shouldAnimate);
   const categoryRows = useMorph(filter.reuse ?? "", grid, shouldAnimate);
+  const bake = new URLSearchParams(search).get("bake");
+  const bakeEntry = bake ? entries.find((entry) => entry.slug === bake) : undefined;
+
+  if (bakeEntry) {
+    return (
+      <div data-bake-stage="" className="fixed inset-0 z-[100] bg-surface-inset">
+        <ComponentThumbnail slug={bakeEntry.slug} variant={bakeEntry.variants[0]} />
+      </div>
+    );
+  }
 
   const select = (reuse?: ReuseTagId, category?: CatalogFilter["category"]) => {
     setFilter({ reuse, category });
@@ -153,11 +164,12 @@ export function ComponentBrowser({
         ref={grid}
         className={cn("grid grid-cols-1 content-start gap-4", gridClassName)}
       >
-        {entries.map((entry) => (
+        {entries.map((entry, index) => (
           <ComponentCard
             key={entry.slug}
             entry={entry}
             fresh={buildTime ? isNew(entry, buildTime) : false}
+            eager={index < 8}
           />
         ))}
       </ul>

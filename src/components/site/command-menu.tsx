@@ -10,6 +10,7 @@ import type {
 } from "@/components/ui/command-palette";
 import { docsPages, entriesByCategory, getTag } from "@/lib/catalog";
 import { matchesCommandQuery } from "@/lib/command-search";
+import { scheduleIdle } from "@/lib/component-utils";
 import { OPEN_COMMAND_MENU_EVENT } from "@/lib/command-menu-event";
 import { lazyNull } from "@/lib/lazy";
 import { usePathname, useRouter } from "@/lib/navigation";
@@ -83,15 +84,7 @@ export function CommandMenu({ className }: { className?: string }) {
   };
 
   // Warm the dialog chunk after mount so the first open never stalls.
-  // Safari has no requestIdleCallback, so fall back to a timer there.
-  useEffect(() => {
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(preload, { timeout: 2000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(preload, 200);
-    return () => clearTimeout(id);
-  }, []);
+  useEffect(() => scheduleIdle(preload), []);
 
   const applyOpen = useCallback((next: boolean) => {
     if (!next) {

@@ -14,14 +14,39 @@ export function ComposerAttachments({ files, setFiles }: {
       onRetry={(file) => upload(file.id)}
     />
   );
+}
+
+// Pass null while the attachment metadata is in flight.
+export function AttachmentsState({ query }: { query: AttachmentsQuery }) {
+  return (
+    <AttachmentPreview
+      data={query.data ? toAttachments(query.data) : null}
+      loading={query.isRefetching}
+      skeleton={{ count: 3 }}
+    />
+  );
 }`,
   props: [
     {
       name: "data",
-      type: "Attachment[]",
+      type: "Attachment[] | null",
       required: true,
       description:
-        "Files in display order. Images with a src render as thumbnails that open an enlarged view; everything else renders as a file tile.",
+        "Files in display order. Images with a src render as thumbnails that open an enlarged view; everything else renders as a file tile. Pass null while the first payload loads.",
+    },
+    {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Force the layout-preserving skeleton while refetching, even when stale data is available.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      default: "{ count: 3 }",
+      description:
+        "Shape hints for the loading state; count is the number of attachment placeholders.",
     },
     {
       name: "onRemove",

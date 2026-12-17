@@ -4,7 +4,6 @@ import "@fontsource/orbitron/700.css";
 import "./globals.css";
 
 import { createRoot, hydrateRoot } from "@tanstack/redact/dom-client";
-import { startSmoothScroll } from "@/lib/smooth-scroll";
 import { App } from "@/app";
 import { matchRoute, routeElement } from "@/routes";
 import { emptyStaticData } from "@/static-data";
@@ -76,4 +75,3 @@ async function start() {
 }
 
 await start();
-startSmoothScroll();

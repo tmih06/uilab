@@ -92,6 +92,18 @@ export default function TerminalOutputDemo({
     { autoplay },
   );
 
+  if (variant === "Skeleton") {
+    return (
+      <TerminalOutput
+        data={null}
+        loading
+        skeleton={{ count: 7 }}
+        maxHeight={240}
+        onStop={() => {}}
+      />
+    );
+  }
+
   return (
     <TerminalOutput
       data={state}

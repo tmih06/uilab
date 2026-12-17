@@ -30,6 +30,8 @@ export type PlaygroundRuntimeContext = {
   byTarget: Record<string, Record<string, PlaygroundPropPatch>>;
   /** Callback prop names per target (`on<Prop>Change`) to mirror component interactions. */
   syncCallbacks?: Record<string, ReadonlyArray<string>>;
+  /** Callback-to-controlled-prop names per target when they differ by convention. */
+  syncBindings?: Record<string, Record<string, string>>;
   onSnapshot?: (target: string, props: PlaygroundProps, isMount: boolean) => void;
   onPropChange?: (
     target: string,
@@ -182,13 +184,36 @@ function applyPatch(
 
 const CHANGE_CALLBACK_RE = /^on([A-Z][A-Za-z0-9]*)Change$/;
 
-function callbackToPropName(cbName: string): string | null {
+function callbackToPropName(
+  cbName: string,
+  bindings: Record<string, string> | undefined,
+): string | null {
+  const bound = bindings?.[cbName];
+  if (bound) {
+    return bound;
+  }
   const match = CHANGE_CALLBACK_RE.exec(cbName);
   if (!match) {
     return null;
   }
   const stem = match[1];
   return stem[0].toLowerCase() + stem.slice(1);
+}
+
+function adaptSyncValue(
+  slug: string,
+  cbName: string,
+  value: PlaygroundPropValue,
+): PlaygroundPropValue {
+  if (
+    slug === "artifact-panel" &&
+    cbName === "onVersionChange" &&
+    isPlainObject(value) &&
+    typeof value.id === "string"
+  ) {
+    return value.id;
+  }
+  return value;
 }
 
 function applyOverrides(
@@ -331,9 +356,13 @@ export function __wrapPlayground(
     }
     const syncKey = syncNames.join(",");
 
+    const bindings = {
+      ...ctx?.syncBindings?.["*"],
+      ...ctx?.syncBindings?.[name],
+    };
     const wrappers: Record<string, PlaygroundCallback> = {};
     for (const cbName of syncNames) {
-      const propName = callbackToPropName(cbName);
+      const propName = callbackToPropName(cbName, bindings);
       if (!propName) {
         continue;
       }
@@ -342,7 +371,12 @@ export function __wrapPlayground(
         ...rest: ReadonlyArray<PlaygroundPropValue>
       ) => {
         const controlled = rawProps[propName] !== undefined;
-        ctx?.onPropChange?.(name, propName, nextVal, controlled);
+        ctx?.onPropChange?.(
+          name,
+          propName,
+          adaptSyncValue(ctx?.slug ?? "", cbName, nextVal),
+          controlled,
+        );
         const rawHandler = rawProps[cbName];
         if (rawHandler !== undefined && isPlaygroundCallback(rawHandler)) {
           return rawHandler(nextVal, ...rest);

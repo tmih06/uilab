@@ -95,6 +95,10 @@ export default function ToolCallBlockDemo({
       s.map((c) => (c.id === call.id ? { ...c, status: "success", durationMs: 540 } : c)),
     );
 
+  if (variant === "Skeleton") {
+    return <ToolCallBlock data={null} loading skeleton={{ count: 4 }} defaultOpen />;
+  }
+
   if (!chat) {
     return <ToolCallBlock key={state[0].id} data={state[0]} defaultOpen />;
   }

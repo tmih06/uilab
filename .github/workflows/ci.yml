@@ -63,6 +63,28 @@ jobs:
       - name: Setup project
         uses: ./.github/actions/setup-project
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(node --print 'require("./node_modules/@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-shell-${{ steps.playwright-version.outputs.version }}
+
+      - name: Cache baked card videos
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uilab-video-v2
+          key: ${{ runner.os }}-uilab-video-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-uilab-video-v2-
+
+      - name: Install Chromium
+        run: bunx playwright install --with-deps --only-shell chromium
+
       - name: Build
         run: bun run build
 
@@ -92,6 +114,44 @@ jobs:
             exit 1
           fi
 
+      - name: Verify baked thumbnail media
+        run: |
+          set -euo pipefail
+          grep -q 'immutable' dist/_headers
+          items=$(bun -e 'import { catalog } from "./src/lib/catalog.ts"; console.log(catalog.length)')
+          ITEMS="$items" node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const items = Number(process.env.ITEMS);
+          const manifest = JSON.parse(fs.readFileSync("dist/thumbnails/manifest.json", "utf8"));
+          const entries = Object.entries(manifest);
+          if (entries.length !== items) {
+            throw new Error(`expected ${items} baked thumbnails, found ${entries.length}`);
+          }
+          let posterTotal = 0;
+          let videoTotal = 0;
+          let largestVideo = 0;
+          for (const [slug, entry] of entries) {
+            for (const theme of ["dark", "light"]) {
+              const posterPath = path.join("dist", entry[theme].poster.replace(/^\/+/, ""));
+              const videoPath = path.join("dist", entry[theme].video.replace(/^\/+/, ""));
+              const posterSize = fs.statSync(posterPath).size;
+              const videoSize = fs.statSync(videoPath).size;
+              if (posterSize === 0 || videoSize === 0) {
+                throw new Error(`empty baked media for ${slug} (${theme})`);
+              }
+              posterTotal += posterSize;
+              videoTotal += videoSize;
+              largestVideo = Math.max(largestVideo, videoSize);
+            }
+          }
+          if (largestVideo > 1.5 * 1024 * 1024 || posterTotal + videoTotal > 35 * 1024 * 1024) {
+            throw new Error(
+              `baked thumbnail media is too large: largest=${largestVideo}, total=${posterTotal + videoTotal} bytes`,
+            );
+          }
+          NODE
+
       - name: Validate Cloudflare deployment
         run: bun run cf deploy ./dist --dry-run
 
@@ -118,6 +178,14 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-shell-${{ steps.playwright-version.outputs.version }}
+
+      - name: Cache baked card videos
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uilab-video-v2
+          key: ${{ runner.os }}-uilab-video-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-uilab-video-v2-
 
       - name: Install Chromium
         run: bunx playwright install --with-deps --only-shell chromium

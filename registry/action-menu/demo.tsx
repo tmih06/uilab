@@ -10,11 +10,11 @@ import {
   Share,
   Trash,
 } from "@phosphor-icons/react";
-import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/action-button";
 import { ContextMenu, Menu } from "@/components/ui/action-menu";
 import type { MenuGroup } from "@/components/ui/action-menu";
 import type { DemoLocale } from "@/components/docs/demo";
+import { usePlaygroundValue } from "@/lib/playground-state";
 
 const copy: Record<
   DemoLocale,
@@ -73,8 +73,8 @@ const copy: Record<
 };
 
 function useGroups(text: (typeof copy)[DemoLocale]): Array<MenuGroup> {
-  const [reasoning, setReasoning] = useState(true);
-  const [model, setModel] = useState("opus");
+  const [reasoning, setReasoning] = usePlaygroundValue<boolean>("reasoning", true);
+  const [model, setModel] = usePlaygroundValue<string>("model", "opus");
   return [
     {
       items: [

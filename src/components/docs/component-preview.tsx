@@ -19,6 +19,7 @@ import type {
 import { Button } from "@/components/ui/action-button";
 import { Panel, shellFrame } from "@/components/ui/surface";
 import { getEntry, getNeighbors } from "@/lib/catalog";
+import { useHydrated } from "@/lib/component-utils";
 import type { ComponentDocs } from "@/lib/docs/types";
 import { languages } from "@/lib/locales";
 import { EASE_OUT } from "@/lib/motion-tokens";
@@ -55,12 +56,14 @@ import { containNavigation } from "./contain-navigation";
 import { FpsMeter } from "./fps-meter";
 import { useInspectOverlay } from "./inspect-overlay";
 import { publishLivePlayground } from "./live-playground-store";
+import { PlayButton } from "./play-button";
 import { PlaygroundPanel } from "./playground-panel";
 import { getPlayground } from "./playground-registry";
 import { PreviewDemo } from "./preview-demo";
 import { usePreviewLanguage } from "./preview-language";
 import { morphPreview } from "./preview-morph";
 import { useForcedMotion, usePreviewTheme } from "./preview-tools";
+import { useWalkthrough } from "./use-walkthrough";
 
 const MemoPreviewDemo = memo(PreviewDemo);
 
@@ -85,8 +88,6 @@ function surfaceTilePx(surface: CanvasSurface): number {
   }
 }
 
-const normColor = (value: string) => value.replaceAll(/\s+/g, "");
-
 /** First descendant with a real box, looking through display-contents wrappers. */
 function firstLayoutBox(root: Element): Element | null {
   for (const child of Array.from(root.children)) {
@@ -102,37 +103,6 @@ function firstLayoutBox(root: Element): Element | null {
     }
   }
   return null;
-}
-
-function scanStageResponsiveness(demo: HTMLElement) {
-  const radiusClass = /(?:^|\s)rounded-(?:sm|md|lg|xl|2xl)(?:\s|$)/;
-  const brandValue = normColor(getComputedStyle(demo).getPropertyValue("--brand"));
-  let radius = false;
-  let brand = false;
-  for (const el of demo.querySelectorAll("*")) {
-    const cls = typeof el.className === "string" ? el.className : "";
-    if (!radius && radiusClass.test(cls)) {
-      radius = true;
-    }
-    if (!brand) {
-      if (cls.includes("brand")) {
-        brand = true;
-      } else if (brandValue) {
-        const cs = getComputedStyle(el);
-        if (
-          normColor(cs.color) === brandValue ||
-          normColor(cs.backgroundColor) === brandValue ||
-          normColor(cs.fill) === brandValue
-        ) {
-          brand = true;
-        }
-      }
-    }
-    if (radius && brand) {
-      break;
-    }
-  }
-  return { radius, brand };
 }
 
 const subscribeFinePointer = (notify: () => void) => {
@@ -237,11 +207,7 @@ export function ComponentPreview({
     surfaceRef.current = surface;
   }, [surface]);
 
-  const hydrated = useSyncExternalStore(
-    neverSubscribe,
-    () => true,
-    () => false,
-  );
+  const hydrated = useHydrated();
   const finePointer = useSyncExternalStore(
     subscribeFinePointer,
     readFinePointer,
@@ -398,23 +364,6 @@ export function ComponentPreview({
     (patch: Partial<PlaygroundStyle>) => setStyle({ ...styleRef.current, ...patch }),
     [setStyle],
   );
-  const resetStyle = useCallback(() => setStyle({ ...DEFAULT_STYLE }), [setStyle]);
-
-  const [responsive, setResponsive] = useState({ radius: true, brand: true });
-  useEffect(() => {
-    const demo = stage.current;
-    if (!demo) {
-      return;
-    }
-    const measure = () => setResponsive(scanStageResponsiveness(demo));
-    const frame = requestAnimationFrame(measure);
-    const timer = setTimeout(measure, 700);
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
-  }, [slug, variant, language.code, run]);
-
   // Measure the artboard frame's unscaled CSS dimensions on resize only.
   useEffect(() => {
     const el = stage.current;
@@ -532,8 +481,8 @@ export function ComponentPreview({
 
   const playground = getPlayground(slug);
   const controls = useMemo(
-    () => resolvePlaygroundControls(docs, playground),
-    [docs, playground],
+    () => resolvePlaygroundControls(docs, playground, slug),
+    [docs, playground, slug],
   );
   const primaryTarget = useMemo(() => primaryTargetForDocs(docs), [docs]);
   const router = useRouter();
@@ -605,7 +554,8 @@ export function ComponentPreview({
       const updates: PlaygroundValues = {};
       for (const control of controls) {
         const binding = control.prop;
-        if (!binding || binding.name !== propName || binding.subKey) {
+        const syncName = binding?.syncName ?? binding?.name;
+        if (!binding || syncName !== propName) {
           continue;
         }
         const matchesTarget =
@@ -694,12 +644,15 @@ export function ComponentPreview({
     setEntrance(true);
     setRun((n) => n + 1);
   }, []);
+  const walk = useWalkthrough({ slug, variant, stage, remount: replay });
+  const { autoplay, playing, play, stop, forget } = walk;
 
   const swap = useCallback(
     (change: () => void, keyboard: boolean) =>
       morphPreview(
         stage.current,
         () => {
+          forget();
           mountedTargetsRef.current.clear();
           change();
           setEntrance(false);
@@ -707,7 +660,7 @@ export function ComponentPreview({
         },
         keyboard,
       ),
-    [],
+    [forget],
   );
 
   const onVariantChange = useCallback(
@@ -733,9 +686,34 @@ export function ComponentPreview({
   const onMotionChange = useCallback(
     (next: boolean) => {
       setReduced(next);
-      replay();
+      stop();
     },
-    [setReduced, replay],
+    [setReduced, stop],
+  );
+  const [skeletonReturnVariant, setSkeletonReturnVariant] = useState<string | null>(null);
+  const skeletonAvailable = variants.includes("Skeleton");
+  const skeletonActive = variant === "Skeleton";
+  const onSkeletonChange = useCallback(
+    (next: boolean) => {
+      if (!skeletonAvailable) {
+        return;
+      }
+      if (next) {
+        if (!skeletonActive) {
+          setSkeletonReturnVariant(variantRef.current);
+          onVariantChange("Skeleton", false);
+        }
+        return;
+      }
+      if (skeletonActive) {
+        const restore =
+          skeletonReturnVariant && skeletonReturnVariant !== "Skeleton"
+            ? skeletonReturnVariant
+            : variants[0];
+        onVariantChange(restore, false);
+      }
+    },
+    [onVariantChange, skeletonActive, skeletonAvailable, skeletonReturnVariant, variants],
   );
   const onControlChange = useCallback(
     (key: string, value: string | number | boolean) =>
@@ -985,7 +963,7 @@ export function ComponentPreview({
       } else if (key === "o") {
         setShowOutlines((v) => !v);
       } else if (key === "p") {
-        replay();
+        stop();
       } else if (key === "[") {
         setLeftOpen(!leftOpen);
       } else if (key === "]") {
@@ -1019,7 +997,7 @@ export function ComponentPreview({
     rightOpen,
     setLeftOpen,
     setRightOpen,
-    replay,
+    stop,
     resetView,
     zoomFit,
     zoomIn,
@@ -1031,6 +1009,7 @@ export function ComponentPreview({
     setSnapshotValues({});
     setSnapshotRaw({});
     mountedTargetsRef.current.clear();
+    setSkeletonReturnVariant(null);
     variantRef.current = variants[0];
     setVariant(variants[0]);
     resetLanguage();
@@ -1044,6 +1023,7 @@ export function ComponentPreview({
     commitZoom(1, { x: 0, y: 0 });
     setTool("interact");
     clearInspect();
+    forget();
     replay();
   }, [
     variants,
@@ -1053,6 +1033,7 @@ export function ComponentPreview({
     setStyle,
     commitZoom,
     clearInspect,
+    forget,
     replay,
   ]);
 
@@ -1127,28 +1108,35 @@ export function ComponentPreview({
     <div
       className={cn(
         shellFrame,
-        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[520px] lg:flex-row",
+        "relative flex h-[calc(100dvh-4.75rem)] flex-col gap-1.5 text-foreground max-lg:overflow-hidden max-lg:bg-transparent max-lg:p-0 lg:min-h-[520px] lg:flex-row lg:gap-0",
         className,
       )}
     >
       {/* Left Sidebar: Component Switcher, Variants & Live Layer Tree (desktop lg+) */}
-      {leftOpen && (
-        <Panel className="hidden min-h-0 w-[236px] shrink-0 flex-col overflow-hidden lg:flex">
-          <CanvasLayersPanel
-            name={componentName}
-            stageRef={stage}
-            treeVersion={treeVersion}
-            selectedElement={inspect.selectedElement}
-            overriddenElements={inspect.overriddenElements}
-            hiddenElements={inspect.hiddenElements}
-            onSelectLayer={selectLayer}
-            onToggleHidden={inspect.toggleHidden}
-            onHoverLayer={inspect.setExternalHover}
-            previousComponent={previousComponent}
-            nextComponent={nextComponent}
-          />
-        </Panel>
-      )}
+      <Panel
+        data-testid="canvas-layers-sidebar"
+        aria-hidden={!leftOpen}
+        className={cn(
+          "hidden min-h-0 shrink-0 flex-col overflow-hidden lg:flex lg:transition-[width,margin-inline-end,opacity,visibility] lg:duration-[240ms] lg:ease-drawer lg:motion-reduce:transition-none",
+          leftOpen
+            ? "lg:me-1.5 lg:w-[236px]"
+            : "lg:pointer-events-none lg:invisible lg:w-0 lg:opacity-0",
+        )}
+      >
+        <CanvasLayersPanel
+          name={componentName}
+          stageRef={stage}
+          treeVersion={treeVersion}
+          selectedElement={inspect.selectedElement}
+          overriddenElements={inspect.overriddenElements}
+          hiddenElements={inspect.hiddenElements}
+          onSelectLayer={selectLayer}
+          onToggleHidden={inspect.toggleHidden}
+          onHoverLayer={inspect.setExternalHover}
+          previousComponent={previousComponent}
+          nextComponent={nextComponent}
+        />
+      </Panel>
 
       {/* Center Interactive Canvas */}
       <Panel
@@ -1282,8 +1270,11 @@ export function ComponentPreview({
                     language={language}
                     variant={variant}
                     entrance={entrance}
+                    autoplay={autoplay}
                     playground={demoValues}
                     overrides={runtimeOverrides}
+                    playgroundStateValues={values}
+                    onPlaygroundValueChange={onControlChange}
                   />
                 </div>
               </div>
@@ -1337,6 +1328,10 @@ export function ComponentPreview({
         {/* Inspect overlay + rulers */}
         {inspect.node}
 
+        <div dir="ltr" className="absolute end-3.5 top-3.5 z-30">
+          <PlayButton playing={playing} onPlay={play} onStop={stop} />
+        </div>
+
         {/* Floating Bottom Toolkit Dock */}
         <CanvasToolbar
           tool={tool}
@@ -1357,7 +1352,7 @@ export function ComponentPreview({
           onToggleOutlines={toggleOutlines}
           showFrameLabel={showFrameLabel}
           onToggleFrameLabel={toggleFrameLabel}
-          onReplay={replay}
+          onReplay={stop}
           leftOpen={leftOpen}
           onToggleLeft={toggleLeft}
           rightOpen={rightOpen}
@@ -1372,8 +1367,10 @@ export function ComponentPreview({
         data-testid="playground-controls"
         data-snap={effectiveSnap}
         className={cn(
-          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset max-lg:rounded-b-none lg:w-[320px]",
-          !rightOpen && "lg:hidden",
+          "pg-controls-panel flex min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface-inset max-lg:rounded-b-none lg:transition-[width,margin-inline-start,opacity,visibility] lg:duration-[240ms] lg:ease-drawer lg:motion-reduce:transition-none",
+          rightOpen
+            ? "lg:ms-1.5 lg:w-[320px]"
+            : "lg:pointer-events-none lg:invisible lg:w-0 lg:opacity-0",
         )}
       >
         <button
@@ -1412,8 +1409,9 @@ export function ComponentPreview({
             onMotionChange={onMotionChange}
             style={style}
             onStylePatch={patchStyle}
-            onResetStyle={resetStyle}
-            responsive={responsive}
+            skeletonActive={skeletonActive}
+            skeletonAvailable={skeletonAvailable}
+            onSkeletonChange={onSkeletonChange}
             selection={inspect.selection}
             onSizePatch={inspect.patchSelection}
             onResetElement={inspect.resetSelection}

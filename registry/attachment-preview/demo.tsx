@@ -122,6 +122,17 @@ export default function AttachmentPreviewDemo({
     { autoplay },
   );
 
+  if (variant === "Skeleton") {
+    return (
+      <AttachmentPreview
+        className="max-w-[25.5rem]"
+        data={null}
+        loading
+        skeleton={{ count: 3 }}
+      />
+    );
+  }
+
   return (
     <AttachmentPreview
       className="max-w-[25.5rem]"

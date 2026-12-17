@@ -816,6 +816,41 @@
       ]
     },
     {
+      "name": "color-picker",
+      "type": "registry:ui",
+      "title": "Color Picker",
+      "description": "A color field with a matching popup panel — hue, saturation and lightness sliders, hex input and preset swatches.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "input",
+          "overlay"
+        ]
+      },
+      "dependencies": [
+        "@ui-sdk/core@0.1.0-beta.18",
+        "@ui-sdk/react@0.1.0-beta.18"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/i18n.json",
+        "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/field.json",
+        "https://uilab.tmih06.com/r/popover-panel.json",
+        "https://uilab.tmih06.com/r/motion-tokens.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/color-picker/color-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "key-hint",
       "type": "registry:ui",
       "title": "Key Hint",
@@ -1071,6 +1106,7 @@
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/tooltip-hint.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
         "utils"
@@ -1108,6 +1144,7 @@
         "https://uilab.tmih06.com/r/text-morph.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1141,6 +1178,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1251,6 +1289,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
         "https://uilab.tmih06.com/r/recipes.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1325,6 +1364,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -1400,6 +1440,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
         "https://uilab.tmih06.com/r/recipes.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -2204,6 +2245,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils",
         "https://uilab.tmih06.com/r/loader.json"
       ],
@@ -2316,6 +2358,7 @@
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/progress-bar.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [
@@ -2887,6 +2930,7 @@
         "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/text-field.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "utils"
       ],
       "files": [

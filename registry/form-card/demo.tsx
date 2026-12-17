@@ -182,6 +182,10 @@ export default function FormCardDemo({
     autoplay,
   });
 
+  if (variant === "Skeleton") {
+    return <FormCard data={null} loading skeleton={{ count: 4 }} />;
+  }
+
   return (
     <FormCard
       data={{

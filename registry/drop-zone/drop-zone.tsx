@@ -3,7 +3,7 @@
 // Copyright (c) 2026 tmih06
 "use client";
 
-import { useLabels } from "@/components/ui/i18n";
+import { mergeLabels, useLabels } from "@/components/ui/i18n";
 import { FileArrowUp, WarningCircle } from "@phosphor-icons/react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useId, useRef, useState } from "react";
@@ -74,7 +74,7 @@ export function checkFiles(
   rules: FileRules,
   labelOverrides?: Partial<DropZoneLabels>,
 ) {
-  const labels = { ...defaultLabels, ...labelOverrides };
+  const labels = mergeLabels(defaultLabels, labelOverrides);
   const accepted: Array<File> = [];
   const rejected: Array<RejectedFile> = [];
   const limit = rules.multiple === false ? 1 : (rules.maxFiles ?? Infinity);

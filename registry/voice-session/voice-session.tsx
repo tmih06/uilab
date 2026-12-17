@@ -726,7 +726,7 @@ function VoiceSelect({
           className="size-3.5 shrink-0 text-brand"
         />
         <span className="min-w-0 truncate">
-          <SelectValue>selected?.label ?? value</SelectValue>
+          <SelectValue>{selected?.label ?? value}</SelectValue>
         </span>
         <CaretDown
           weight="bold"

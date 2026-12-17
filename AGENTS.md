@@ -7,7 +7,7 @@ src/                the site. `@/` means `src/`, `@registry/` means `registry/`.
   components/site/  site chrome and the card grid     components/docs/  preview, code and install blocks
   lib/              site code, plus the `@/lib/utils`, `recipes` and `motion-tokens` install paths
   pages/            routes                             globals.css       theme tokens
-scripts/            registry build, prerender, headers, dev-server plugins
+scripts/            registry build, prerender, headers, dev-server and oxlint plugins
 e2e/                Playwright
 ```
 
@@ -30,7 +30,7 @@ Every component follows these rules. Older ones may drift; bring the lines you t
 
 ### Translations
 
-- Read strings with `useLabels("<slug>", defaultLabels, labels)` and the locale with `useLocale(locale)` from `@/components/ui/i18n`; never merge defaults by hand. A second set of strings in one component is `"<slug>.<part>"`.
+- Read strings with `useLabels("<slug>", defaultLabels, labels)` and the locale with `useLocale(locale)` from `@/components/ui/i18n`; never merge defaults by hand. A pure helper that cannot read the provider uses `mergeLabels`. A second set of strings in one component is `"<slug>.<part>"`.
 - A new or changed string goes into `src/lib/locales/messages.ts` and every file beside it; the type check lists what is missing.
 - Demos do not pass `labels` or `locale`: the preview's provider does. Their own content is `copy` by `DemoLocale`.
 - A new language is `src/lib/locales/<code>.tsx` (`satisfies AllMessages`) and one entry in `src/lib/locales/index.ts`.
@@ -49,15 +49,15 @@ Build from what `@/components/ui/*` already has before writing markup: `surface`
 ### Type, colour, icons
 
 - Sizes: `text-[0.9375rem]` titles, `text-[0.8125rem]` body and controls, `text-xs` meta, `text-[0.6875rem]` the smallest. `font-medium` is the emphasis weight. Changing numbers use `tabular-nums` or `TextMorph`.
-- Colour comes from tokens (`src/globals.css`): `brand`, `positive`, `negative`, `warning` and the surfaces. Anything that can stand on its own has a solid fill (`solid` in recipes), so nothing shows through it. See-through tints (`tint`) are only for things inside a surface: inset, icon tile, hover and selection. Literal colours are for data series only, and must read in light and dark.
+- Colour comes from tokens (`src/globals.css`): `brand`, `positive`, `negative`, `warning` and the surfaces. Anything that can stand on its own has a solid fill (`solid` in recipes), so nothing shows through it. See-through tints (`tint`) are only for things inside a surface: inset, icon tile, hover and selection. Literal colours are for data series only, and must read in light and dark. A user-selectable accent or hue derives its foreground from measured contrast; never assume white or black passes AA.
 - Control heights are `h-8` and `h-9`.
-- Icons are Phosphor: `fill` by default, `bold` for line glyphs (check, x, arrows, carets).
+- Icons are Phosphor: `fill` by default, `bold` for line glyphs (check, x, arrows, carets). `strokeWidth` is inert on Phosphor glyphs; choose the weight instead.
 
 ### Responsive
 
-- Components respond to their container, not the viewport: `@sm:`, `@md:`, `@max-sm:`. `Shell` is already an `@container`; a component without one declares its own. Viewport breakpoints are for site chrome.
-- Fluid width with a cap (`max-w-sm`, `md`, `xl` or `2xl`), `min-w-0` on flex children, no horizontal page scroll at 360px.
-- Everything revealed on hover is also reachable by touch and keyboard.
+- Components respond to their container, not the viewport: `@sm:`, `@md:`, `@max-sm:`. `Shell` is already an `@container`; a component without one declares its own. Viewport breakpoints are for site chrome. A container variant is inert without a container ancestor, so pair it with the viewport variant when the behaviour must also hold in uncontainerized site chrome.
+- Fluid width with a cap (`max-w-sm`, `md`, `xl` or `2xl`), `min-w-0` on flex children, no horizontal page scroll at 360px. Narrow layouts wrap actions, truncate text with room for it, or scroll inside the component rather than pushing the page sideways.
+- Everything revealed on hover is also reachable by touch and keyboard. Do not show a hover-only tool on a coarse pointer when its behaviour cannot enable there. Interactive targets are at least 24px even when their visible glyph is smaller.
 - Use `dvh` for viewport heights and logical properties (`ps`, `pe`, `start`, `end`) for direction. Charts whose geometry is deliberately left-to-right are the exception.
 
 ### ui-sdk
@@ -71,22 +71,55 @@ Interactive behaviour (focus, keyboard, dismissal, ARIA) comes from `@ui-sdk/rea
 
 ### Performance
 
-- Prefer CSS (transitions, container queries) to JavaScript animation and measurement. Frame loops and observers run only while needed and clean up.
+- Prefer CSS (transitions, container queries) to JavaScript animation and measurement. Frame loops and observers run only while needed, batch forced measurement to at most once per frame, and clean up.
+- Keep expensive mounting, chunk loading and demo startup out of the scroll path: schedule them when visible or idle. Idle work uses `scheduleIdle` from `@/lib/component-utils`, which feature-detects `requestIdleCallback` and supplies the Safari fallback.
+- During drags and frame-by-frame transitions, write transforms or transient visual data attributes directly to the element instead of re-rendering a heavy subtree every frame; sync React state when the gesture settles.
 - A component needs no dependency beyond React, Motion, Phosphor, ui-sdk and `cn` unless it earns one.
 
 ### Easy to use
 
 - Works from its data props alone, with sensible defaults. Stateful props come as `value`/`defaultValue`/`onValueChange` (or `open`/`onOpenChange`). `className` merges through `cn`.
+- State fills (invalid, open, selected or current) never override or blend away keyboard focus; the focus treatment stays visible in every state.
 - Strings are overridable through a `labels` prop; number and date formats take `locale`. See Translations.
 - Data-backed components cover loading and empty states. A `Skeleton` variant is last in the switcher and has a `loading` prop; the registry build enforces this.
+
+### Playground
+
+- Controls are scoped to the variant they edit. Component change callbacks sync user-visible values back into the controls, but transient internal component state never becomes a demo default. A demo's semantic local state uses `usePlaygroundValue`; a custom inspector control for a real prop declares `managedByDemo` instead of creating a parallel control.
+- Generated Usage and snippets reproduce the visible state when copied; overrides that compete with existing utilities carry Tailwind's important modifier.
+- Inspect selects painted surfaces or direct text, not transparent layout-only wrappers, invisible elements or playground chrome. Demo content stays selectable.
+- Panels and sheets fit at desktop and 360px touch sizes: their contents clip and scroll inside the panel, keep footer clearance, and persist exact snap/state values rather than lossy booleans.
+- Serialization of component or playground data is bounded and cycle-aware. Demo data can contain icons and React elements, so never deep-walk or stringify it as though it were plain JSON.
+
+### Browser behaviour
+
+- Persisted UI preferences must not flash or mismatch prerendered HTML: server and first client render use the same default, stored values apply through a pre-paint bootstrap plus `useSyncExternalStore`, and parsers keep legacy stored values valid.
+- `getBoundingClientRect()` includes transforms. When measuring inside a scaled stage, divide out the scale or use offset geometry; name the coordinate space a measurement is in.
+- An invisible control is inert: an `opacity-0` or visibility-hidden hit target takes `pointer-events-none` until hover, focus or touch makes it visible. When responsive CSS hides a control's visible label, the control still needs an accessible name.
+- Generated snippets and copied examples escape interpolated data as code, not as text; test that the copied result pastes and renders the same state.
+- Search and filter keywords stay item-specific; shared category names belong to category controls rather than being copied onto every item.
 
 ### Installable
 
 `registry/<slug>/` is installed into other projects, so it may rely only on Tailwind defaults, shadcn tokens and the tokens and easings listed in `src/lib/theme-tokens.ts`. Other utilities defined in `src/globals.css` (`animate-*`, `label`, `stagger-in`) stay in site code. A new primitive also needs its re-export in `src/components/ui/`. Other steps: README "Add a component".
 
+### Walkthrough
+
+Every component can play itself, so a card shows it working without a click.
+
+- The card on the home page plays it on a loop while it rests near the viewport, and goes back to the still start state once the pointer has rested on it for 300ms (or keyboard focus is on it). The preview and the full page have a Play button for the same run, and a person using the demo ends it.
+- A demo with its own sequence takes `autoplay` and plays it through `useMockRun`; `autoplay` off is the still start state the site prerenders. Anything else gets a script in `src/lib/walkthrough/scripts.ts`, keyed by slug (`slug:Variant` for one variant): hovers, clicks, keys and typing with a ghost cursor. Mark the steps that open a popup `popup: true`: the card cannot hold one, so it skips them.
+- Scripts are site code, so they never go in `registry/`. Select by role and visible text, not by class. `src/lib/walkthrough/walkthrough.test.ts` fails for a component with neither.
+- Reduced motion: cards stay still; Play still runs, with the cursor jumping rather than gliding.
+- Autoplay must not mount the whole catalog or decode every stream: resting cards use baked or static media, players are created only near the viewport and released offscreen, and opening a preview stops card playback so the preview owns the live demo.
+
 ### Done means
 
-`vp check` and `bun run test` pass, and the preview has been looked at in light and dark, at 360px and desktop width, and by keyboard. `bun run test:e2e` covers desktop and mobile Chrome for behaviour changes.
+`vp check` and `bun run test` pass, and the preview has been looked at in light and dark, at 360px and desktop width, and by keyboard, and its walkthrough has been played. `bun run test:e2e` covers desktop and mobile Chrome for behaviour changes.
+
+### Self-improvement
+
+When a fix addresses a mistake that could recur, finish with the cheapest guard that would have caught it: a mechanically recognizable pattern becomes a rule in `scripts/uilab-oxlint-plugin.mjs`, an observable contract becomes a unit or e2e test, and a judgment or browser constraint becomes a rule in this file. Write the durable invariant, not a narrative of the incident.
 
 ## Motion
 
@@ -120,7 +153,7 @@ When one thing becomes another (collapsed → expanded, loading → loaded, idle
 
 - **No snap without purpose**: everything must be smooth. Every visual transition (position, size, bounds, clipped text, shifted metadata, opacity, surface colour) must animate, clip, or cross-fade cleanly between its resting states — never leave an element overhanging, abruptly cutting off, or jumping at hand-over. Only intentional instant transitions (such as keyboard-initiated changes or reduced-motion fallbacks) may skip motion.
 - Curves and durations come from `@/lib/motion-tokens`: `enter`, `exit`, `spring`, `EASE_IN_OUT` for movement on screen. Large surfaces may run up to about 440ms.
-- Animate `transform`, `translate`, `scale`, `opacity` and `clip-path`.
+- Animate `transform`, `translate`, `scale` and `opacity` by default. Use `clip-path` only when clipping is the meaning of the change; large surface morphs stay compositor-only rather than animating width, height, position or clipping every frame. Never write `transition: all` / `transition-all`; name the exact properties.
 - Interruptible: a transition or spring continues from where it is when the target changes (read live computed state and recover untransformed target geometry rather than snapping or reversing blindly). Input is never blocked while it runs.
 - Keyboard-initiated changes are instant.
 - Looping motion means work is in progress, and stops when the work does.
@@ -156,4 +189,5 @@ Cloudflare auto-deploys the site on every commit — each pushed commit goes liv
 
 - This project uses Vite+ (`vp`). `bun run dev`/`build`/`lint`/`format`/`test` forward to `vp dev`/`vp build`/`vp lint`/`vp fmt`/`vp test`; `vp check` runs format + lint + typecheck in one pass. Tests are Vitest (`vite-plus/test`), not bun:test.
 - Lint and format configuration live in the `lint`/`fmt` blocks of `vite.config.ts` — there is no `oxlint.config.ts` or `.oxfmtrc.json`. `vp lint` ignores those standalone files. The `@typescript-eslint/await-thenable` override at the top of the lint rules exists because the oxlint version bundled in vite-plus rejects the options `@cloudflare/oxlint-config` passes to that rule; remove it only if a future vite-plus accepts them.
+- Project-specific lint rules live in `scripts/uilab-oxlint-plugin.mjs` and are registered in `vite.config.ts`. When a fixed mistake is mechanically recognizable, add a rule there instead of only documenting it.
 - `redact()` from `@tanstack/redact/vite` is typed as returning `any`; the cast in the `lazyPlugins` callback and its oxlint-disable comment are deliberate.

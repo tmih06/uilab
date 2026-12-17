@@ -111,6 +111,18 @@ export default function AgentStatusDemo({
   }
   const { state, setState } = useMockRun<State>(start, script(text), { autoplay });
 
+  if (variant === "Skeleton") {
+    return (
+      <AgentStatus
+        data={null}
+        loading
+        skeleton={{ count: 2 }}
+        maxSteps={3}
+        onStop={() => {}}
+      />
+    );
+  }
+
   return (
     <AgentStatus
       data={{ ...state, startedAt }}

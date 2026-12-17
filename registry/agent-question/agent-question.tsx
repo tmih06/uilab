@@ -20,6 +20,11 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { IconTile, Shell } from "@/components/ui/surface";
 import { enter, exit as leave } from "@/lib/motion-tokens";
 import { bareInput } from "@/lib/recipes";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { cn } from "@/lib/utils";
 
 export type QuestionOption = {
@@ -47,8 +52,18 @@ export type QuestionAnswer = {
   other?: string;
 };
 
+export type AgentQuestionSkeletonOptions = {
+  /** Number of option card placeholders before the real cardinality is known. */
+  count?: number;
+};
+
 export type AgentQuestionProps = {
-  data: AgentQuestionData;
+  /** Pass null while the first payload is loading. */
+  data: AgentQuestionData | null;
+  /** Force the skeleton while refetching, even when stale data is available. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: AgentQuestionSkeletonOptions;
   /** Controls the state; leave unset to let the card track it. */
   status?: "pending" | "answered" | "delegated";
   answer?: QuestionAnswer;
@@ -69,6 +84,8 @@ export type AgentQuestionProps = {
 };
 
 export type AgentQuestionLabels = {
+  /** Screen-reader announcement while the payload is loading. */
+  loading: string;
   asks: (agent: string) => string;
   /** Word before the suggested option's name. */
   suggests: string;
@@ -95,6 +112,7 @@ export type AgentQuestionLabels = {
 };
 
 const defaultLabels: AgentQuestionLabels = {
+  loading: "Loading question",
   asks: (agent) => `${agent} asks`,
   suggests: "Suggests",
   suggested: "Suggested",
@@ -121,6 +139,70 @@ const morph = { type: "spring", duration: 0.35, bounce: 0 } as const;
 
 export function AgentQuestion({
   data,
+  loading = false,
+  skeleton,
+  ...props
+}: AgentQuestionProps) {
+  const scaffoldLabels = useLabels("agent-question", defaultLabels, props.labels);
+  if (loading || data === null) {
+    if (data !== null) {
+      return (
+        <SkeletonScaffold label={scaffoldLabels.loading}>
+          <AgentQuestionLoaded {...props} data={data} />
+        </SkeletonScaffold>
+      );
+    }
+    return <AgentQuestionSkeleton {...props} skeleton={skeleton} />;
+  }
+  return <AgentQuestionLoaded {...props} data={data} />;
+}
+
+function AgentQuestionSkeleton({
+  onDelegate,
+  skeleton,
+  labels: labelOverrides,
+  className,
+}: Omit<AgentQuestionProps, "data" | "loading">) {
+  const labels = useLabels("agent-question", defaultLabels, labelOverrides);
+  const count = skeleton?.count ?? 4;
+
+  return (
+    <Shell className={cn("max-w-xl", className)}>
+      <SkeletonGroup label={labels.loading}>
+        <div className="flex items-center gap-3 ps-1.5 pe-2 pt-1.5 pb-3">
+          <Skeleton className="size-9 rounded-xl" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-2.5 w-20" />
+            <Skeleton className="h-3.5 w-4/5" />
+          </div>
+        </div>
+        <div className="px-3.5 pb-3">
+          <Skeleton className="h-3 w-3/5" />
+        </div>
+        <div className="grid grid-cols-1 gap-1.5 @md:grid-cols-2">
+          {Array.from({ length: count }, (_, i) => (
+            <div
+              key={i}
+              className="flex min-h-20 flex-col justify-center gap-2 rounded-xl bg-surface-inset p-3"
+            >
+              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton
+                className="h-2.5 w-1/2"
+                style={{ animationDelay: `${i * 90}ms` }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="flex min-h-12 items-center gap-3 px-2 pt-1.5">
+          {onDelegate && <Skeleton className="h-8 w-32 rounded-full" />}
+        </div>
+      </SkeletonGroup>
+    </Shell>
+  );
+}
+
+function AgentQuestionLoaded({
+  data,
   status: statusProp,
   answer: answerProp,
   onSubmit,
@@ -132,7 +214,9 @@ export function AgentQuestion({
   agent = "Agent",
   labels: labelOverrides,
   className,
-}: AgentQuestionProps) {
+}: Omit<AgentQuestionProps, "data" | "loading" | "skeleton"> & {
+  data: AgentQuestionData;
+}) {
   const labels = useLabels("agent-question", defaultLabels, labelOverrides);
   const [own, setOwn] = useState<{
     status: "pending" | "answered" | "delegated";

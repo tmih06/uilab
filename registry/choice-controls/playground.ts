@@ -1,7 +1,18 @@
 import type { Control, PlaygroundValues } from "@/lib/playground";
 
 export const controls: ReadonlyArray<Control> = [
-  { key: "switchChecked", label: "Switch on", type: "boolean", default: false },
+  {
+    key: "switchChecked",
+    label: "Switch on",
+    type: "boolean",
+    default: false,
+    prop: {
+      target: "Switch",
+      name: "checked",
+      kind: "boolean",
+      managedByDemo: true,
+    },
+  },
   { key: "switchDisabled", label: "Switch disabled", type: "boolean", default: false },
   {
     key: "checkboxState",
@@ -9,6 +20,12 @@ export const controls: ReadonlyArray<Control> = [
     type: "select",
     options: ["unchecked", "checked", "mixed"],
     default: "unchecked",
+    prop: {
+      target: "Checkbox",
+      name: "checked",
+      kind: "boolean-mixed",
+      managedByDemo: true,
+    },
   },
   {
     key: "radioValue",
@@ -16,6 +33,12 @@ export const controls: ReadonlyArray<Control> = [
     type: "segmented",
     options: ["low", "medium", "high"],
     default: "medium",
+    prop: {
+      target: "RadioGroup",
+      name: "value",
+      kind: "enum",
+      managedByDemo: true,
+    },
   },
 ];
 

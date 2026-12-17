@@ -9,6 +9,32 @@ export const QuickViewDialog = lazyNull<{ target: QuickViewTarget }>(async () =>
   default: (await import("./quick-view-dialog")).QuickViewDialog,
 }));
 
+let quickViewOpen = false;
+const openListeners = new Set<() => void>();
+
+/** useSyncExternalStore subscription for whether a quick view is open. */
+export function subscribeQuickViewOpen(onChange: () => void) {
+  openListeners.add(onChange);
+  return () => {
+    openListeners.delete(onChange);
+  };
+}
+
+export function isQuickViewOpen() {
+  return quickViewOpen;
+}
+
+/** Opening a preview stops every card walkthrough behind it. */
+export function setQuickViewOpen(open: boolean) {
+  if (quickViewOpen === open) {
+    return;
+  }
+  quickViewOpen = open;
+  for (const listener of openListeners) {
+    listener();
+  }
+}
+
 let show: ((target: QuickViewTarget) => void) | undefined;
 
 /** Fetches the dialog ahead of a click, so the first morph does not wait for it. */
@@ -55,14 +81,20 @@ async function demoSize(card: HTMLElement, slug: string) {
     }
   }
   const drawn = card.querySelector<HTMLElement>('[data-flight="media"] > div > div');
-  if (drawn?.hasChildNodes()) {
+  if (drawn) {
     const w = Number(drawn.dataset.w);
     const h = Number(drawn.dataset.h);
     if (w > 0 && h > 0) {
       return { width: w, height: h };
     }
-    const { width, height } = contentSize(drawn);
-    return { width, height };
+    if (drawn.dataset.media !== "baked" && drawn.hasChildNodes()) {
+      const { width, height } = contentSize(drawn);
+      return { width, height };
+    }
+  }
+  const baked = window.__uilabThumbnails?.[slug];
+  if (baked && baked.w > 0 && baked.h > 0) {
+    return { width: baked.w, height: baked.h };
   }
   // Clicked before the card drew its thumbnail: lay the same markup out unseen.
   return (await measureOffscreen(slug, THUMBNAIL_STAGE)) ?? { width: 0, height: 0 };
