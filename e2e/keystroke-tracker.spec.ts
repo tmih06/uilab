@@ -14,9 +14,10 @@ function visibleChipOverlap(page: Page) {
     const chips = [...document.querySelectorAll("[data-keystroke-overlay] kbd")].map(
       (chip) => {
         const box = chip.getBoundingClientRect();
-        const animated = chip.parentElement?.parentElement;
+        const animated = chip.closest("[data-keystroke-chip]");
         return {
           box,
+          exiting: animated ? getComputedStyle(animated).position === "absolute" : false,
           opacity: animated ? Number(getComputedStyle(animated).opacity) : 1,
         };
       },
@@ -26,7 +27,7 @@ function visibleChipOverlap(page: Page) {
       for (let j = i + 1; j < chips.length; j += 1) {
         const a = chips[i];
         const b = chips[j];
-        if (a.opacity <= 0.1 || b.opacity <= 0.1) {
+        if (a.exiting || b.exiting || a.opacity <= 0.1 || b.opacity <= 0.1) {
           continue;
         }
         const horizontal =
@@ -97,6 +98,80 @@ test("rapid key eviction keeps visible chips separated", async ({ page }) => {
 
   expect(worstOverlap).toBeLessThanOrEqual(1);
   await expect(overlay.locator("kbd").last()).toHaveText("Z");
+  expectCleanBrowser(watch);
+});
+
+test("the oldest key exits while entering keys bounce", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await gotoComponent(page, "keystroke-tracker");
+  const overlay = demoArea(page).locator("[data-keystroke-overlay]").first();
+  const chips = overlay.locator("[data-keystroke-chip]");
+
+  const maxEnterScale = await page.evaluate(async () => {
+    const started = performance.now();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true }));
+    return await new Promise<number>((resolve) => {
+      let max = 0;
+      const sample = () => {
+        const chip = [
+          ...document.querySelectorAll(
+            '[data-testid="component-demo"] [data-keystroke-chip]',
+          ),
+        ].at(-1);
+        const transform = chip ? getComputedStyle(chip).transform : "";
+        const matrix = transform.match(/^matrix\(([^,]+)/);
+        if (matrix) {
+          max = Math.max(max, Number(matrix[1]));
+        }
+        if (performance.now() - started < 320) {
+          requestAnimationFrame(sample);
+        } else {
+          resolve(max);
+        }
+      };
+      requestAnimationFrame(sample);
+    });
+  });
+  expect(maxEnterScale).toBeGreaterThan(1.01);
+
+  await page.keyboard.press("2");
+  await expect(chips).toHaveCount(4);
+
+  const exitProbe = await page.evaluate(async () => {
+    const started = performance.now();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true }));
+    return await new Promise<{
+      sawRetainedOldest: boolean;
+      oldestPositions: Array<string>;
+    }>((resolve) => {
+      let sawRetainedOldest = false;
+      const oldestPositions: Array<string> = [];
+      const sample = () => {
+        const nodes = [
+          ...document.querySelectorAll(
+            '[data-testid="component-demo"] [data-keystroke-chip]',
+          ),
+        ];
+        const oldest = nodes.find((node) => node.textContent?.includes("Ctrl"));
+        if (nodes.length > 4 && oldest) {
+          sawRetainedOldest = true;
+          oldestPositions.push(getComputedStyle(oldest).position);
+        }
+        if (performance.now() - started < 300) {
+          requestAnimationFrame(sample);
+        } else {
+          resolve({ sawRetainedOldest, oldestPositions });
+        }
+      };
+      requestAnimationFrame(sample);
+    });
+  });
+
+  expect(exitProbe.sawRetainedOldest).toBe(true);
+  expect(exitProbe.oldestPositions).toContain("absolute");
+  await expect(chips).toHaveCount(4);
+  await expect(chips.first()).not.toContainText("Ctrl");
   expectCleanBrowser(watch);
 });
 

@@ -4,7 +4,7 @@
 "use client";
 
 import { useLabels } from "@/components/ui/i18n";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { isKeyOf } from "@/lib/component-utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyCombo } from "@/components/ui/key-hint";
@@ -13,7 +13,7 @@ import {
   SkeletonGroup,
   SkeletonScaffold,
 } from "@/components/ui/loading-skeleton";
-import { enter } from "@/lib/motion-tokens";
+import { enter, exit } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 /** One observed key press, stored as combo notation (`ctrl+shift+k`). */
@@ -35,6 +35,8 @@ export type KeystrokeTrackerLabels = {
 const defaultLabels: KeystrokeTrackerLabels = {
   loading: "Loading keystroke tracker",
 };
+
+const keyPop = { type: "spring", duration: 0.36, bounce: 0.5 } as const;
 
 const modifierNames = {
   ctrl: true,
@@ -115,20 +117,28 @@ export function KeystrokeTrail({
           className,
         )}
       >
-        {keystrokes.map((stroke) => (
-          <motion.span
-            key={stroke.id}
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.92 }}
-            animate={
-              reduce
-                ? { opacity: 1, transition: enter }
-                : { opacity: 1, y: 0, scale: 1, transition: enter }
-            }
-            className="inline-flex"
-          >
-            <KeyCombo keys={stroke.keys} size={size} />
-          </motion.span>
-        ))}
+        <AnimatePresence initial={false} mode="popLayout">
+          {keystrokes.map((stroke) => (
+            <motion.span
+              key={stroke.id}
+              data-keystroke-chip=""
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.75 }}
+              animate={
+                reduce
+                  ? { opacity: 1, transition: enter }
+                  : { opacity: 1, y: 0, scale: 1, transition: keyPop }
+              }
+              exit={
+                reduce
+                  ? { opacity: 0, transition: exit }
+                  : { opacity: 0, y: -10, scale: 0.88, transition: exit }
+              }
+              className="inline-flex"
+            >
+              <KeyCombo keys={stroke.keys} size={size} />
+            </motion.span>
+          ))}
+        </AnimatePresence>
       </span>
     </MotionConfig>
   );
