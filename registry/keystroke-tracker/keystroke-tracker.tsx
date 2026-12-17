@@ -176,7 +176,7 @@ export function KeystrokeTrail({
           transitionTimingFunction: CSS_EASE_IN_OUT,
         }}
         className={cn(
-          "inline-flex flex-wrap items-center gap-1.5 [&_kbd]:bg-tint-strong [&_kbd]:text-foreground",
+          "inline-flex flex-wrap items-center gap-1.5 [&_kbd]:bg-black/70 [&_kbd]:text-white",
           className,
         )}
       >
@@ -317,9 +317,11 @@ export function KeystrokeTracker({
   const overlay = (
     <span
       data-keystroke-overlay=""
+      data-position={position}
       dir="ltr"
       className={cn(
         "pointer-events-none inline-flex max-w-full items-center select-none",
+        positions[position],
         disabled && "opacity-50",
         className,
       )}
@@ -367,9 +369,11 @@ function KeystrokeTrackerSkeleton({
     <SkeletonGroup
       label={label}
       data-keystroke-overlay=""
+      data-position={position}
       dir="ltr"
       className={cn(
         "pointer-events-none inline-flex max-w-full items-center gap-1.5 select-none",
+        positions[position],
         className,
       )}
     >

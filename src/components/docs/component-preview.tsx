@@ -915,7 +915,13 @@ export function ComponentPreview({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const active = document.activeElement;
-      if (isEditableTarget(active) || active?.closest('[data-testid="component-demo"]')) {
+      // A window-captured keystroke demo needs every letter for its overlay;
+      // driving it must not also steer the canvas.
+      if (
+        isEditableTarget(active) ||
+        active?.closest('[data-testid="component-demo"]') ||
+        document.querySelector('[data-testid="component-demo"] [data-keystroke-overlay]')
+      ) {
         return;
       }
       if (event.code === "Space" && !event.repeat && !event.metaKey && !event.ctrlKey) {

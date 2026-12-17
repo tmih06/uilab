@@ -63,8 +63,14 @@ test("tracks window keyboard input as a transparent key-only overlay", async ({
 
   await page.keyboard.press("a");
   await expect(overlay.locator("kbd").last()).toHaveText("A");
+  await page.keyboard.press("h");
+  await expect(overlay.locator("kbd").last()).toHaveText("H");
+  await expect(page.getByRole("button", { name: "Interact" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.keyboard.press("Shift+A");
-  await expect(overlay.getByText("Shift", { exact: true })).toBeVisible();
+  await expect(overlay.locator("kbd").filter({ hasText: "Shift" }).first()).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(overlay.locator("kbd").last()).toHaveText("↵");
 
@@ -91,6 +97,20 @@ test("rapid key eviction keeps visible chips separated", async ({ page }) => {
 
   expect(worstOverlap).toBeLessThanOrEqual(1);
   await expect(overlay.locator("kbd").last()).toHaveText("Z");
+  expectCleanBrowser(watch);
+});
+
+test("the position control pins the overlay to the viewport", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await gotoComponent(page, "keystroke-tracker");
+
+  await page.getByRole("combobox").click();
+  await page.getByRole("option", { name: "Bottom-end" }).click();
+
+  const overlay = demoArea(page).locator("[data-keystroke-overlay]").first();
+  await expect(overlay).toHaveAttribute("data-position", "bottom-end");
+  await expect(overlay).toHaveCSS("position", "fixed");
+  await expect(overlay).toHaveCSS("bottom", "16px");
   expectCleanBrowser(watch);
 });
 
