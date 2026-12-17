@@ -175,6 +175,42 @@
       ]
     },
     {
+      "name": "design-board",
+      "type": "registry:ui",
+      "title": "Design Board",
+      "description": "A Figma-like infinite canvas for arranging full project artboards composed from registry components.",
+      "categories": [
+        "foundations"
+      ],
+      "meta": {
+        "tags": [
+          "reusable",
+          "layout"
+        ]
+      },
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "https://uilab.tmih06.com/r/theme.json",
+        "https://uilab.tmih06.com/r/i18n.json",
+        "https://uilab.tmih06.com/r/action-button.json",
+        "https://uilab.tmih06.com/r/empty-state.json",
+        "https://uilab.tmih06.com/r/field.json",
+        "https://uilab.tmih06.com/r/list-row.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
+        "https://uilab.tmih06.com/r/surface.json",
+        "https://uilab.tmih06.com/r/recipes.json",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/design-board/design-board.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "field",
       "type": "registry:ui",
       "title": "Field",

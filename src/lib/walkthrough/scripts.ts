@@ -52,6 +52,17 @@ export const walkthroughs: Walkthroughs = {
     { click: { sel: "a", text: "Components", nth: 2 } },
     { wait: 600 },
   ],
+  "design-board": [
+    { click: { sel: "button", text: "Select Dashboard / Overview" } },
+    ...keys("ArrowRight", 4, undefined, 140),
+    ...keys("ArrowDown", 2, undefined, 160),
+    { click: { sel: '[role="separator"]', text: "Resize Dashboard / Overview" } },
+    ...keys("ArrowLeft", 2, undefined, 160),
+    { click: { sel: "button", text: "Select System / Foundations" } },
+    { click: { sel: "button", text: "Zoom in" } },
+    { click: { sel: "button", text: "Fit board to view" } },
+    { wait: 700 },
+  ],
   "choice-controls": [
     { click: { sel: '[role="switch"]', text: "Off" } },
     { click: { sel: '[role="checkbox"]', text: "Unchecked" } },

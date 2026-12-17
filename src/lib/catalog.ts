@@ -120,6 +120,17 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
+    slug: "design-board",
+    name: "Design Board",
+    description:
+      "A Figma-like infinite canvas for arranging full project artboards composed from registry components.",
+    category: "foundations",
+    tags: ["reusable", "layout"],
+    variants: ["Dashboard", "Empty", "Skeleton"],
+    status: "ready",
+    added: "2026-12-17",
+  },
+  {
     slug: "field",
     name: "Field",
     description:
