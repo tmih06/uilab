@@ -882,7 +882,7 @@
       "name": "keystroke-tracker",
       "type": "registry:ui",
       "title": "Keystroke Tracker",
-      "description": "A live trail of keyboard input — letters, shortcuts and navigation keys as platform-correct key chips.",
+      "description": "A minimal transparent overlay that pops up the keys pressed while watching or driving an interface.",
       "categories": [
         "foundations"
       ],
@@ -894,19 +894,15 @@
         ]
       },
       "dependencies": [
-        "@phosphor-icons/react",
         "motion"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
         "https://uilab.tmih06.com/r/i18n.json",
         "https://uilab.tmih06.com/r/component-utils.json",
-        "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/key-hint.json",
         "https://uilab.tmih06.com/r/loading-skeleton.json",
-        "https://uilab.tmih06.com/r/surface.json",
         "https://uilab.tmih06.com/r/motion-tokens.json",
-        "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],
       "files": [

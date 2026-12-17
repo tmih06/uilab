@@ -11,7 +11,7 @@ import {
 
 function visibleChipOverlap(page: Page) {
   return page.evaluate(() => {
-    const chips = [...document.querySelectorAll("[data-keystroke-capture] kbd")].map(
+    const chips = [...document.querySelectorAll("[data-keystroke-overlay] kbd")].map(
       (chip) => {
         const box = chip.getBoundingClientRect();
         const animated = chip.parentElement?.parentElement;
@@ -46,49 +46,38 @@ test.beforeEach(async ({ page }) => {
   await mockExternalServices(page);
 });
 
-test("tracks keyboard input and exposes a visible keyboard focus ring", async ({
+test("tracks window keyboard input as a transparent key-only overlay", async ({
   page,
 }) => {
   const watch = watchBrowser(page);
   await gotoComponent(page, "keystroke-tracker");
-  const pad = demoArea(page).locator("[data-keystroke-capture]").first();
+  const demo = demoArea(page);
+  const overlay = demo.locator("[data-keystroke-overlay]").first();
 
-  for (
-    let i = 0;
-    i < 100 && !(await pad.evaluate((el) => document.activeElement === el));
-    i++
-  ) {
-    await page.keyboard.press("Tab");
-  }
-  await expect(pad).toBeFocused();
-  await expect(pad).toHaveCSS("outline-style", "solid");
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator("kbd")).toHaveCount(3);
+  await expect(overlay).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(overlay).toHaveCSS("box-shadow", "none");
+  await expect(demo.getByText("Keystrokes", { exact: true })).toHaveCount(0);
+  await expect(demo.getByRole("button", { name: "Clear" })).toHaveCount(0);
 
   await page.keyboard.press("a");
+  await expect(overlay.locator("kbd").last()).toHaveText("A");
   await page.keyboard.press("Shift+A");
+  await expect(overlay.getByText("Shift", { exact: true })).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(pad.locator("kbd").first()).toHaveText("A");
-  await expect(pad.locator("kbd").nth(1)).toHaveText("Shift");
-  await expect(pad.locator("kbd").nth(2)).toHaveText("Shift");
-  await expect(pad.locator("kbd").nth(3)).toHaveText("A");
-  await expect(pad.locator("kbd").nth(4)).toHaveText("↵");
+  await expect(overlay.locator("kbd").last()).toHaveText("↵");
 
-  await page.keyboard.press("h");
-  await expect(pad.locator("kbd").last()).toHaveText("H");
-  await expect(page.getByRole("button", { name: "Interact" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
   expectCleanBrowser(watch);
 });
 
 test("rapid key eviction keeps visible chips separated", async ({ page }) => {
   const watch = watchBrowser(page);
   await gotoComponent(page, "keystroke-tracker");
-  const pad = demoArea(page).locator("[data-keystroke-capture]").first();
-  await pad.click();
+  const overlay = demoArea(page).locator("[data-keystroke-overlay]").first();
 
   let worstOverlap = 0;
-  for (const key of "abcdefghij") {
+  for (const key of "abcdefgxyz") {
     await page.keyboard.press(key);
     for (let sample = 0; sample < 3; sample += 1) {
       worstOverlap = Math.max(worstOverlap, await visibleChipOverlap(page));
@@ -101,20 +90,23 @@ test("rapid key eviction keeps visible chips separated", async ({ page }) => {
   }
 
   expect(worstOverlap).toBeLessThanOrEqual(1);
-  await expect(pad.locator("kbd").last()).toHaveText("J");
+  await expect(overlay.locator("kbd").last()).toHaveText("Z");
   expectCleanBrowser(watch);
 });
 
-test("the skeleton variant announces loading without a capture pad", async ({ page }) => {
+test("the skeleton variant preserves the transparent overlay shape", async ({ page }) => {
   const watch = watchBrowser(page);
   await gotoComponent(page, "keystroke-tracker");
   await switchVariant(page, "Skeleton");
 
   const demo = demoArea(page);
+  const overlay = demo.locator("[data-keystroke-overlay]").first();
   const status = demo.getByRole("status");
   await expect(status).toHaveCount(1);
   await expect(status).toContainText("Loading keystroke tracker");
+  await expect(overlay).toHaveCount(1);
+  await expect(overlay).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(demo.locator("[data-keystroke-capture]")).toHaveCount(0);
-  await expect(demo.locator(".animate-pulse").first()).toBeVisible();
+  await expect(overlay).toHaveCSS("filter", "grayscale(1)");
   expectCleanBrowser(watch);
 });

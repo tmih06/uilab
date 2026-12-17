@@ -821,13 +821,6 @@ export const ar = {
     backspace: "Backspace",
   },
   "keystroke-tracker": {
-    title: "ضربات المفاتيح",
-    subtitle: "إدخال لوحة المفاتيح الأخير",
-    empty: "اضغط أي مفتاح",
-    captureArea: "منطقة التقاط إدخال لوحة المفاتيح",
-    clear: "مسح",
-    listening: "يستمع طالما هذه الصفحة مفتوحة",
-    focusToType: "ركّز على اللوحة واكتب",
     loading: "جارٍ تحميل متتبّع ضربات المفاتيح",
   },
   "lap-timer": {

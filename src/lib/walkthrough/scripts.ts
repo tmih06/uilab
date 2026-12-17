@@ -135,11 +135,11 @@ export const walkthroughs: Walkthroughs = {
   ],
   "keystroke-tracker:Skeleton": [{ wait: 700 }],
   "keystroke-tracker": [
-    { key: "k", target: { sel: "[data-keystroke-capture]" } },
-    { key: "Shift+K", target: { sel: "[data-keystroke-capture]" } },
-    { key: "Enter", target: { sel: "[data-keystroke-capture]" } },
-    { key: "Tab", target: { sel: "[data-keystroke-capture]" } },
-    { key: "Escape", target: { sel: "[data-keystroke-capture]" } },
+    { key: "k" },
+    { key: "Shift+K" },
+    { key: "Enter" },
+    { key: "ArrowDown" },
+    { key: "Escape" },
     { wait: 500 },
   ],
   "link-pills": [

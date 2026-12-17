@@ -4,16 +4,9 @@ export const docs: ComponentDocs = {
   usage: `import { KeystrokeTracker } from "@/components/ui/keystroke-tracker";
 
 <KeystrokeTracker />
-<KeystrokeTracker capture="window" maxKeys={10} />
-<KeystrokeTracker loading />`,
+<KeystrokeTracker position="bottom-center" maxKeys={3} />
+<KeystrokeTracker position="inline" className="absolute end-3 bottom-3" />`,
   props: [
-    {
-      name: "capture",
-      type: '"self" | "window"',
-      default: '"self"',
-      description:
-        "Where keys are observed: while the pad has focus, or anywhere on the page. Window capture is observational and does not intercept input.",
-    },
     {
       name: "value / defaultValue / onValueChange",
       type: "ReadonlyArray<Keystroke>",
@@ -23,20 +16,28 @@ export const docs: ComponentDocs = {
     {
       name: "onKey",
       type: "(keystroke, event) => void",
-      description: "Called for every observed key before the visible history updates.",
+      description:
+        "Called for every observed non-modifier key before the visible history updates. Modifier presses are folded into the chord they modify.",
     },
     {
       name: "maxKeys",
       type: "number",
-      default: "8",
-      description: "How many recent keys remain visible.",
+      default: "4",
+      description: "How many recent key presses remain visible.",
+    },
+    {
+      name: "position",
+      type: '"bottom-end" | "bottom-center" | "bottom-start" | "inline"',
+      default: '"bottom-end"',
+      description:
+        "Pins the transparent overlay to a viewport corner or edge, or keeps it in normal layout for a container to position.",
     },
     {
       name: "loading",
       type: "boolean",
       default: "false",
       description:
-        "Shows loading placeholders; when stale keys are present they keep their footprint behind skeleton tinting.",
+        "Shows transparent key placeholders; when stale keys are present they keep their exact footprint behind skeleton tinting.",
     },
     {
       name: "skeleton",
@@ -47,12 +48,18 @@ export const docs: ComponentDocs = {
       name: "disabled",
       type: "boolean",
       default: "false",
-      description: "Stops listening and removes the pad from keyboard focus.",
+      description: "Stops listening and dims any visible keys.",
     },
     {
       name: "labels",
       type: "Partial<KeystrokeTrackerLabels>",
-      description: "Visible and screen-reader strings, for translating.",
+      description: "Screen-reader strings, for translating.",
+    },
+    {
+      name: "className",
+      type: "string",
+      description:
+        'Extra classes for the overlay. Use with position="inline" when a container positions it.',
     },
   ],
   types: `type Keystroke = {

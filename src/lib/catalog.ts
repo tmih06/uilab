@@ -379,10 +379,10 @@ export const catalog: Array<CatalogEntry> = [
     slug: "keystroke-tracker",
     name: "Keystroke Tracker",
     description:
-      "A live trail of keyboard input — letters, shortcuts and navigation keys as platform-correct key chips.",
+      "A minimal transparent overlay that pops up the keys pressed while watching or driving an interface.",
     category: "foundations",
     tags: ["reusable", "input", "feedback"],
-    variants: ["Focused", "Window", "Skeleton"],
+    variants: ["Overlay", "Skeleton"],
     status: "ready",
     added: "2026-12-17",
     rtl: true,
