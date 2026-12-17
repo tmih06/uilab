@@ -165,6 +165,7 @@ export function ComponentPreview({
   className?: string;
 }) {
   const entry = getEntry(slug);
+  const canvasWorkspace = entry?.canvasWorkspace === true;
   const componentName = entry?.name ?? slug;
   const [variant, setVariant] = useState(variants[0]);
   const variantRef = useRef(variant);
@@ -764,7 +765,7 @@ export function ComponentPreview({
   // Ctrl/Cmd + wheel (and trackpad pinch) zooms around cursor with ZERO React re-renders.
   useEffect(() => {
     const panel = stagePanel.current;
-    if (!panel) {
+    if (!panel || canvasWorkspace) {
       return;
     }
     const onWheel = (event: WheelEvent) => {
@@ -795,7 +796,7 @@ export function ComponentPreview({
     };
     panel.addEventListener("wheel", onWheel, { passive: false });
     return () => panel.removeEventListener("wheel", onWheel);
-  }, [scheduleViewPaint]);
+  }, [canvasWorkspace, scheduleViewPaint]);
 
   // Panning via Hand tool, Space+drag, or middle mouse button (zero React renders during drag).
   const panDragRef = useRef<{
@@ -805,9 +806,12 @@ export function ComponentPreview({
     originY: number;
   } | null>(null);
 
-  const effectiveHand = tool === "hand" || spaceHeld;
+  const effectiveHand = !canvasWorkspace && (tool === "hand" || spaceHeld);
 
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (canvasWorkspace) {
+      return;
+    }
     const isMiddle = event.button === 1;
     if (!isMiddle && !(effectiveHand && event.button === 0)) {
       return;
@@ -920,6 +924,9 @@ export function ComponentPreview({
       if (isEditableTarget(document.activeElement)) {
         return;
       }
+      if (canvasWorkspace) {
+        return;
+      }
       if (event.code === "Space" && !event.repeat && !event.metaKey && !event.ctrlKey) {
         if (
           !document.activeElement?.closest("button, a, [role='tab'], [role='menuitem']")
@@ -997,6 +1004,7 @@ export function ComponentPreview({
       window.removeEventListener("blur", onBlur);
     };
   }, [
+    canvasWorkspace,
     leftOpen,
     rightOpen,
     setLeftOpen,
@@ -1086,8 +1094,9 @@ export function ComponentPreview({
 
   // Resolved frame width style: Auto always gives a concrete percentage basis (100% up to 896px)
   // so `w-full max-w-*` components expand to their natural design width instead of squishing to min-content.
-  const frameStyle: CSSProperties =
-    customFrameWidth !== null
+  const frameStyle: CSSProperties = canvasWorkspace
+    ? { width: "100%", maxWidth: "none" }
+    : customFrameWidth !== null
       ? { width: `${customFrameWidth}px` }
       : framePreset === "full"
         ? { width: "100%", maxWidth: "1200px" }
@@ -1117,30 +1126,32 @@ export function ComponentPreview({
       )}
     >
       {/* Left Sidebar: Component Switcher, Variants & Live Layer Tree (desktop lg+) */}
-      <Panel
-        data-testid="canvas-layers-sidebar"
-        aria-hidden={!leftOpen}
-        className={cn(
-          "hidden min-h-0 shrink-0 flex-col overflow-hidden lg:flex lg:transition-[width,margin-inline-end,opacity,visibility] lg:duration-[240ms] lg:ease-drawer lg:motion-reduce:transition-none",
-          leftOpen
-            ? "lg:me-1.5 lg:w-[236px]"
-            : "lg:pointer-events-none lg:invisible lg:w-0 lg:opacity-0",
-        )}
-      >
-        <CanvasLayersPanel
-          name={componentName}
-          stageRef={stage}
-          treeVersion={treeVersion}
-          selectedElement={inspect.selectedElement}
-          overriddenElements={inspect.overriddenElements}
-          hiddenElements={inspect.hiddenElements}
-          onSelectLayer={selectLayer}
-          onToggleHidden={inspect.toggleHidden}
-          onHoverLayer={inspect.setExternalHover}
-          previousComponent={previousComponent}
-          nextComponent={nextComponent}
-        />
-      </Panel>
+      {!canvasWorkspace && (
+        <Panel
+          data-testid="canvas-layers-sidebar"
+          aria-hidden={!leftOpen}
+          className={cn(
+            "hidden min-h-0 shrink-0 flex-col overflow-hidden lg:flex lg:transition-[width,margin-inline-end,opacity,visibility] lg:duration-[240ms] lg:ease-drawer lg:motion-reduce:transition-none",
+            leftOpen
+              ? "lg:me-1.5 lg:w-[236px]"
+              : "lg:pointer-events-none lg:invisible lg:w-0 lg:opacity-0",
+          )}
+        >
+          <CanvasLayersPanel
+            name={componentName}
+            stageRef={stage}
+            treeVersion={treeVersion}
+            selectedElement={inspect.selectedElement}
+            overriddenElements={inspect.overriddenElements}
+            hiddenElements={inspect.hiddenElements}
+            onSelectLayer={selectLayer}
+            onToggleHidden={inspect.toggleHidden}
+            onHoverLayer={inspect.setExternalHover}
+            previousComponent={previousComponent}
+            nextComponent={nextComponent}
+          />
+        </Panel>
+      )}
 
       {/* Center Interactive Canvas */}
       <Panel
@@ -1155,10 +1166,10 @@ export function ComponentPreview({
         onPointerUp={onCanvasPointerUp}
         onPointerCancel={onCanvasPointerUp}
         onPointerLeave={inspect.onHoverLeave}
-        onClickCapture={inspect.onStageClickCapture}
+        onClickCapture={canvasWorkspace ? undefined : inspect.onStageClickCapture}
       >
         {/* Oversized tiled surface shifted via GPU translate3d (zero CPU repaint on pan). */}
-        {surface !== "blank" && (
+        {surface !== "blank" && !canvasWorkspace && (
           <div
             ref={bgRef}
             aria-hidden="true"
@@ -1171,6 +1182,7 @@ export function ComponentPreview({
           dir="ltr"
           className={cn(
             "pointer-events-none absolute z-20 hidden items-center gap-2 select-none lg:flex",
+            canvasWorkspace && "lg:hidden",
             showRulers ? "start-8 top-8" : "start-3.5 top-3.5",
           )}
         >
@@ -1188,7 +1200,12 @@ export function ComponentPreview({
         </div>
 
         {/* Transformed Canvas World (Pan + Zoom driven imperatively via worldRef) */}
-        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden p-8 pb-20">
+        <div
+          className={cn(
+            "relative flex min-h-0 min-w-0 flex-1 overflow-hidden",
+            canvasWorkspace ? "p-0" : "p-8 pb-20",
+          )}
+        >
           <div
             ref={worldRef}
             style={{ transformOrigin: "center center" }}
@@ -1205,7 +1222,7 @@ export function ComponentPreview({
               className="group/frame relative flex flex-col"
             >
               {/* Figma-style artboard header label */}
-              {showFrameLabel && (
+              {showFrameLabel && !canvasWorkspace && (
                 <div
                   dir="ltr"
                   className="mb-2 flex items-center justify-between gap-3 px-0.5 select-none"
@@ -1284,47 +1301,51 @@ export function ComponentPreview({
               </div>
 
               {/* Right-edge artboard frame resize handle (desktop) */}
-              <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-label="Resize frame width"
-                title="Drag to resize frame width"
-                tabIndex={0}
-                onPointerDown={onFrameHandleDown}
-                onPointerMove={onFrameHandleMove}
-                onPointerUp={onFrameHandleUp}
-                onPointerCancel={onFrameHandleUp}
-                onDoubleClick={() => onFramePresetSelect("auto")}
-                onKeyDown={(event) => {
-                  const zoom = scaleRef.current > 0 ? scaleRef.current : 1;
-                  const base =
-                    customFrameWidth ??
-                    (frameRef.current
-                      ? Math.round(frameRef.current.getBoundingClientRect().width / zoom)
-                      : (frameSize?.w ?? 480));
-                  if (event.key === "ArrowRight") {
-                    event.preventDefault();
-                    setCustomFrameWidth(Math.min(MAX_FRAME_PX, base + 20));
-                  } else if (event.key === "ArrowLeft") {
-                    event.preventDefault();
-                    setCustomFrameWidth(Math.max(MIN_FRAME_PX, base - 20));
-                  } else if (event.key === "Home") {
-                    event.preventDefault();
-                    onFramePresetSelect("auto");
-                  }
-                }}
-                className="group/handle absolute inset-y-6 -end-5 z-20 hidden w-4 cursor-ew-resize touch-none items-center justify-center opacity-0 transition-opacity select-none group-hover/frame:opacity-100 focus-visible:opacity-100 focus-visible:outline-none lg:flex"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "flex h-9 w-2 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_1px_4px_rgba(0,0,0,0.2)] transition-colors group-hover/handle:bg-brand group-hover/handle:text-brand-foreground",
-                    frameDragging && "bg-brand text-brand-foreground",
-                  )}
+              {!canvasWorkspace && (
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize frame width"
+                  title="Drag to resize frame width"
+                  tabIndex={0}
+                  onPointerDown={onFrameHandleDown}
+                  onPointerMove={onFrameHandleMove}
+                  onPointerUp={onFrameHandleUp}
+                  onPointerCancel={onFrameHandleUp}
+                  onDoubleClick={() => onFramePresetSelect("auto")}
+                  onKeyDown={(event) => {
+                    const zoom = scaleRef.current > 0 ? scaleRef.current : 1;
+                    const base =
+                      customFrameWidth ??
+                      (frameRef.current
+                        ? Math.round(
+                            frameRef.current.getBoundingClientRect().width / zoom,
+                          )
+                        : (frameSize?.w ?? 480));
+                    if (event.key === "ArrowRight") {
+                      event.preventDefault();
+                      setCustomFrameWidth(Math.min(MAX_FRAME_PX, base + 20));
+                    } else if (event.key === "ArrowLeft") {
+                      event.preventDefault();
+                      setCustomFrameWidth(Math.max(MIN_FRAME_PX, base - 20));
+                    } else if (event.key === "Home") {
+                      event.preventDefault();
+                      onFramePresetSelect("auto");
+                    }
+                  }}
+                  className="group/handle absolute inset-y-6 -end-5 z-20 hidden w-4 cursor-ew-resize touch-none items-center justify-center opacity-0 transition-opacity select-none group-hover/frame:opacity-100 focus-visible:opacity-100 focus-visible:outline-none lg:flex"
                 >
-                  <DotsSixVertical weight="bold" className="size-3" />
-                </span>
-              </div>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex h-9 w-2 items-center justify-center rounded-full bg-surface-raised text-muted-foreground shadow-[0_1px_4px_rgba(0,0,0,0.2)] transition-colors group-hover/handle:bg-brand group-hover/handle:text-brand-foreground",
+                      frameDragging && "bg-brand text-brand-foreground",
+                    )}
+                  >
+                    <DotsSixVertical weight="bold" className="size-3" />
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1337,32 +1358,34 @@ export function ComponentPreview({
         </div>
 
         {/* Floating Bottom Toolkit Dock */}
-        <CanvasToolbar
-          tool={tool}
-          onToolChange={setTool}
-          zoom={zoom}
-          zoomLabelRef={zoomLabelRef}
-          onZoomChange={commitZoom}
-          onZoomIn={zoomIn}
-          onZoomOut={zoomOut}
-          onZoomFit={zoomFit}
-          framePreset={framePreset}
-          onFramePresetChange={onFramePresetSelect}
-          surface={surface}
-          onSurfaceChange={setSurface}
-          showRulers={showRulers}
-          onToggleRulers={toggleRulers}
-          showOutlines={showOutlines}
-          onToggleOutlines={toggleOutlines}
-          showFrameLabel={showFrameLabel}
-          onToggleFrameLabel={toggleFrameLabel}
-          onReplay={stop}
-          leftOpen={leftOpen}
-          onToggleLeft={toggleLeft}
-          rightOpen={rightOpen}
-          onToggleRight={toggleRight}
-          spacePanning={spaceHeld}
-        />
+        {!canvasWorkspace && (
+          <CanvasToolbar
+            tool={tool}
+            onToolChange={setTool}
+            zoom={zoom}
+            zoomLabelRef={zoomLabelRef}
+            onZoomChange={commitZoom}
+            onZoomIn={zoomIn}
+            onZoomOut={zoomOut}
+            onZoomFit={zoomFit}
+            framePreset={framePreset}
+            onFramePresetChange={onFramePresetSelect}
+            surface={surface}
+            onSurfaceChange={setSurface}
+            showRulers={showRulers}
+            onToggleRulers={toggleRulers}
+            showOutlines={showOutlines}
+            onToggleOutlines={toggleOutlines}
+            showFrameLabel={showFrameLabel}
+            onToggleFrameLabel={toggleFrameLabel}
+            onReplay={stop}
+            leftOpen={leftOpen}
+            onToggleLeft={toggleLeft}
+            rightOpen={rightOpen}
+            onToggleRight={toggleRight}
+            spacePanning={spaceHeld}
+          />
+        )}
       </Panel>
 
       {/* Right Sidebar Inspector (desktop lg+: flat Panel; below lg: bottom snap sheet) */}

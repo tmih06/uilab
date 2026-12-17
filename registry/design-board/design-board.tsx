@@ -4,13 +4,20 @@
 "use client";
 
 import { useLabels } from "@/components/ui/i18n";
-import { ArrowsOutSimple, GridFour, Minus, Plus } from "@phosphor-icons/react";
+import {
+  ArrowsOutSimple,
+  FrameCorners,
+  GridFour,
+  List,
+  Minus,
+  Plus,
+} from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import { Button, IconButton } from "@/components/ui/action-button";
+import { Button, IconButton, Pressable } from "@/components/ui/action-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { fieldClasses } from "@/components/ui/field";
 import { ListRow } from "@/components/ui/list-row";
@@ -75,7 +82,7 @@ const defaultLabels: DesignBoardLabels = {
   loading: "Loading design board",
   canvas: "Design board canvas",
   instructions:
-    "Select an artboard, then use arrow keys to move it. Hold Shift for larger steps. Use the resize handle arrow keys to change its width.",
+    "Select an artboard, then use arrow keys to move it. Hold Shift for larger steps. Scroll to pan, hold Space and drag to pan, and use plus, minus, zero, or Shift+1 for zoom.",
   layers: "Layers",
   inspector: "Inspector",
   emptyTitle: "No artboards yet",
@@ -213,7 +220,7 @@ function BoardCanvas({
     <div className={cn("@container w-full", entrance, className)}>
       <div
         className={cn(
-          "relative h-60 w-full overflow-hidden @sm:h-[min(40rem,68dvh)]",
+          "relative h-[calc(100dvh-11rem)] min-h-60 w-full overflow-hidden bg-surface @sm:h-[calc(100dvh-6rem)] @sm:min-h-[32rem]",
           innerClassName,
         )}
       >
@@ -305,6 +312,9 @@ function DesignBoardLoaded({
     defaultSelectedId,
   );
   const [panning, setPanning] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [compactLayersOpen, setCompactLayersOpen] = useState(false);
+  const pointerInsideRef = useRef(false);
   const selectedId = selectedIdProp !== undefined ? selectedIdProp : innerSelectedId;
 
   const boardFrames = useMemo(
@@ -333,6 +343,21 @@ function DesignBoardLoaded({
     }
     if (zoomLabelRef.current) {
       zoomLabelRef.current.textContent = `${Math.round(next.zoom * 100)}%`;
+    }
+    for (const node of frameRefs.current.values()) {
+      const label = node.querySelector<HTMLElement>("[data-frame-label]");
+      if (label) {
+        label.style.transform = `scale(${1 / next.zoom})`;
+      }
+      const artboard = node.querySelector<HTMLElement>("[data-board-artboard]");
+      if (artboard) {
+        const selected = artboard.hasAttribute("data-selected");
+        artboard.style.outlineWidth = `${(selected ? 2 : 1) / next.zoom}px`;
+      }
+      const handle = node.querySelector<HTMLElement>("[data-resize-handle]");
+      if (handle) {
+        handle.style.transform = `scale(${1 / next.zoom})`;
+      }
     }
   }, []);
 
@@ -393,7 +418,7 @@ function DesignBoardLoaded({
       const width = Math.max(maxX - minX, 1);
       const height = Math.max(maxY - minY, 1);
       const paddingX = 36;
-      const paddingTop = 64;
+      const paddingTop = 36;
       const paddingBottom = 36;
       const widthZoom = (viewport.clientWidth - paddingX * 2) / width;
       const heightZoom = (viewport.clientHeight - paddingTop - paddingBottom) / height;
@@ -435,26 +460,65 @@ function DesignBoardLoaded({
   }, []);
 
   useEffect(() => {
+    applyCamera(cameraRef.current);
+  }, [applyCamera, boardFrames, selectedId]);
+
+  useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) {
       return;
     }
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      event.stopPropagation();
       if (event.ctrlKey || event.metaKey) {
-        zoomAt(event.deltaY < 0 ? 1.09 : 0.92, event.clientX, event.clientY);
+        zoomAt(Math.exp(-event.deltaY * 0.0018), event.clientX, event.clientY);
         return;
       }
       const camera = cameraRef.current;
+      const deltaX = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
+      const deltaY = event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
       applyCamera({
         ...camera,
-        x: camera.x - event.deltaX,
-        y: camera.y - event.deltaY,
+        x: camera.x - deltaX,
+        y: camera.y - deltaY,
       });
     };
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => viewport.removeEventListener("wheel", onWheel);
   }, [applyCamera, zoomAt]);
+
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null) =>
+      target !== null &&
+      isElement(target) &&
+      Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.code !== "Space" ||
+        !pointerInsideRef.current ||
+        isEditable(event.target)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setSpaceHeld(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
+        setSpaceHeld(false);
+      }
+    };
+    const onBlur = () => setSpaceHeld(false);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
 
   const selectFrame = useCallback(
     (id: string | null) => {
@@ -464,6 +528,14 @@ function DesignBoardLoaded({
       onSelectedIdChange?.(id);
     },
     [onSelectedIdChange, selectedIdProp],
+  );
+
+  const chooseLayerFrame = useCallback(
+    (id: string) => {
+      selectFrame(id);
+      setCompactLayersOpen(false);
+    },
+    [selectFrame],
   );
 
   const showGuides = useCallback((x?: number, y?: number) => {
@@ -683,13 +755,47 @@ function DesignBoardLoaded({
     moveFrame(frame.id, move[0], move[1]);
   };
 
+  const onViewportKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = isElement(event.target) ? event.target : null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) {
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      selectFrame(null);
+    } else if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomAt(1.18);
+    } else if (event.key === "-") {
+      event.preventDefault();
+      zoomAt(0.85);
+    } else if (event.key === "0") {
+      event.preventDefault();
+      zoomAt(1 / cameraRef.current.zoom);
+    } else if ((event.key === "1" && event.shiftKey) || event.key === "!") {
+      event.preventDefault();
+      fitView();
+    } else {
+      return;
+    }
+    event.stopPropagation();
+  };
+
   const onCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const target = isElement(event.target) ? event.target : null;
-    if (event.button !== 0 || target?.closest("[data-board-frame]")) {
+    if (
+      (event.button !== 0 && event.button !== 1) ||
+      target?.closest("[data-board-frame]")
+    ) {
       return;
     }
     event.preventDefault();
+    event.stopPropagation();
     selectFrame(null);
+    const wantsPan = event.button === 1 || spaceHeld || event.pointerType !== "mouse";
+    if (!wantsPan) {
+      return;
+    }
     setPanning(true);
     panRef.current = {
       pointerId: event.pointerId,
@@ -702,6 +808,8 @@ function DesignBoardLoaded({
   };
 
   const onCanvasPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pointerInsideRef.current = true;
+    event.stopPropagation();
     const pan = panRef.current;
     if (!pan || pan.pointerId !== event.pointerId) {
       return;
@@ -715,6 +823,7 @@ function DesignBoardLoaded({
   };
 
   const onCanvasPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.stopPropagation();
     if (panRef.current?.pointerId !== event.pointerId) {
       return;
     }
@@ -748,9 +857,16 @@ function DesignBoardLoaded({
         aria-label={labels.canvas}
         aria-describedby={instructionsId}
         className={cn(
-          "absolute inset-0 touch-none overflow-hidden",
-          panning ? "cursor-grabbing" : "cursor-grab",
+          "absolute inset-0 touch-none overflow-hidden @2xl:start-48 @2xl:end-56",
+          panning ? "cursor-grabbing" : spaceHeld ? "cursor-grab" : "cursor-default",
         )}
+        onKeyDown={onViewportKeyDown}
+        onPointerEnter={() => {
+          pointerInsideRef.current = true;
+        }}
+        onPointerLeave={() => {
+          pointerInsideRef.current = false;
+        }}
         onPointerDown={onCanvasPointerDown}
         onPointerMove={onCanvasPointerMove}
         onPointerUp={onCanvasPointerUp}
@@ -794,30 +910,36 @@ function DesignBoardLoaded({
                 onPointerUp={(event) => endFrameDrag(event, frame.id)}
                 onPointerCancel={(event) => endFrameDrag(event, frame.id)}
               >
-                <ListRow
+                <Pressable
+                  data-frame-label=""
                   data-frame-drag=""
-                  current={selected}
+                  press={false}
+                  aria-current={selected ? "true" : undefined}
                   aria-label={labels.selectFrame(frame.title)}
                   aria-describedby={instructionsId}
                   onClick={() => selectFrame(frame.id)}
                   onKeyDown={(event) => onFrameKeyDown(event, frame)}
-                  className="mb-2 px-1 py-0.5"
-                  trailing={
-                    <span className="shrink-0 font-mono text-[0.625rem] tabular-nums opacity-80">
-                      {Math.round(frame.width)} × auto
-                    </span>
-                  }
+                  className="mb-1 flex h-6 max-w-full origin-bottom-left cursor-move items-center gap-2 px-0.5 text-start outline-none focus-visible:underline focus-visible:underline-offset-4"
                 >
-                  <span className={cn("truncate font-medium", textSize.meta)}>
+                  <span
+                    className={cn(
+                      "truncate text-[0.6875rem] font-medium",
+                      selected
+                        ? "text-brand"
+                        : "text-muted-foreground group-hover/board-frame:text-foreground",
+                    )}
+                  >
                     {frame.title}
                   </span>
-                </ListRow>
+                </Pressable>
                 <div
                   data-board-artboard=""
+                  data-selected={selected || undefined}
                   className={cn(
-                    "relative bg-background outline-2 outline-offset-4 transition-[outline-color]",
-                    radius.panel,
-                    selected ? "outline outline-brand" : "outline outline-transparent",
+                    "relative rounded-sm bg-background outline-2 outline-offset-1 transition-[outline-color]",
+                    selected
+                      ? "outline-brand"
+                      : "outline-foreground/10 group-hover/board-frame:outline-foreground/20",
                   )}
                   style={{ width: frame.width }}
                 >
@@ -852,15 +974,16 @@ function DesignBoardLoaded({
                       }
                     }}
                     className={cn(
-                      "group/resize absolute inset-y-4 -end-3 z-10 flex w-5 cursor-ew-resize touch-none items-center justify-center rounded-full outline-none",
+                      "group/resize absolute inset-y-0 -end-2.5 z-10 flex w-5 cursor-ew-resize touch-none items-center justify-center transition-opacity outline-none",
+                      selected
+                        ? "opacity-100"
+                        : "pointer-events-none opacity-0 group-focus-within/board-frame:pointer-events-auto group-focus-within/board-frame:opacity-100 group-hover/board-frame:pointer-events-auto group-hover/board-frame:opacity-100",
                       frame.locked && "hidden",
                     )}
                   >
                     <span
-                      className={cn(
-                        "flex h-8 w-1.5 items-center justify-center rounded-full bg-foreground/25 transition-[background-color,width] group-focus-visible/resize:bg-brand",
-                        selected && "bg-brand",
-                      )}
+                      data-resize-handle=""
+                      className="block size-2 origin-center rounded-[2px] bg-brand ring-2 ring-background"
                     />
                   </div>
                 </div>
@@ -872,7 +995,7 @@ function DesignBoardLoaded({
 
       <div
         className={cn(
-          "absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full p-1",
+          "absolute end-3 bottom-3 z-20 flex items-center gap-1 rounded-full p-1 @2xl:end-60",
           floating,
         )}
       >
@@ -907,10 +1030,10 @@ function DesignBoardLoaded({
         />
       </div>
 
-      <aside
+      <nav
+        aria-label={labels.layers}
         className={cn(
-          "absolute start-3 top-14 bottom-3 z-20 hidden w-48 flex-col rounded-2xl p-1.5 @4xl:flex",
-          floating,
+          "absolute start-0 top-0 bottom-0 z-20 hidden w-48 flex-col border-e border-border bg-surface-inset p-1.5 @2xl:flex",
         )}
       >
         <h3 className={cn("px-2 py-1.5 font-medium", textSize.body)}>{labels.layers}</h3>
@@ -918,8 +1041,9 @@ function DesignBoardLoaded({
           {boardFrames.map((frame) => (
             <ListRow
               key={frame.id}
+              icon={FrameCorners}
               current={frame.id === selectedId}
-              onClick={() => selectFrame(frame.id)}
+              onClick={() => chooseLayerFrame(frame.id)}
               trailing={
                 frame.locked ? (
                   <span className="text-[0.625rem] text-muted-foreground">
@@ -932,36 +1056,54 @@ function DesignBoardLoaded({
             </ListRow>
           ))}
         </div>
-      </aside>
-
-      <nav
-        aria-label={labels.layers}
-        className={cn(
-          "absolute start-3 end-3 bottom-3 z-20 flex items-center gap-1 rounded-full p-1 @4xl:hidden",
-          scrolling.hiddenX,
-          floating,
-        )}
-      >
-        <span className="shrink-0 px-2 text-[0.6875rem] font-medium text-muted-foreground">
-          {labels.layers}
-        </span>
-        {boardFrames.map((frame) => (
-          <ListRow
-            key={frame.id}
-            shape="pill"
-            current={frame.id === selectedId}
-            onClick={() => selectFrame(frame.id)}
-            className="w-auto shrink-0"
-          >
-            {frame.title}
-          </ListRow>
-        ))}
       </nav>
+
+      <div className="absolute start-3 bottom-3 z-30 flex flex-col items-start gap-2 @2xl:hidden">
+        {compactLayersOpen && (
+          <nav
+            aria-label={labels.layers}
+            className={cn("max-h-56 w-56 overflow-hidden rounded-2xl p-1.5", floating)}
+          >
+            <h3 className={cn("px-2 py-1.5 font-medium", textSize.body)}>
+              {labels.layers}
+            </h3>
+            <div className={cn("max-h-44", scrolling.y)}>
+              {boardFrames.map((frame) => (
+                <ListRow
+                  key={frame.id}
+                  icon={FrameCorners}
+                  current={frame.id === selectedId}
+                  onClick={() => chooseLayerFrame(frame.id)}
+                  trailing={
+                    frame.locked ? (
+                      <span className="text-[0.625rem] text-muted-foreground">
+                        {labels.locked}
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  {frame.title}
+                </ListRow>
+              ))}
+            </div>
+          </nav>
+        )}
+        <div className={cn("rounded-full p-1", floating)}>
+          <IconButton
+            size="xs"
+            icon={List}
+            iconWeight="bold"
+            label={labels.layers}
+            aria-expanded={compactLayersOpen}
+            onClick={() => setCompactLayersOpen((open) => !open)}
+          />
+        </div>
+      </div>
 
       <aside
         className={cn(
-          "absolute end-3 top-14 z-20 w-44 rounded-2xl p-3 @4xl:w-56",
-          selectedFrame ? "block" : "hidden @4xl:block",
+          "absolute end-3 top-3 z-20 w-44 rounded-2xl p-3 @2xl:end-0 @2xl:top-0 @2xl:bottom-0 @2xl:w-56 @2xl:rounded-none @2xl:border-s @2xl:border-border @2xl:bg-surface-inset @2xl:shadow-none @2xl:dark:bg-surface-inset",
+          selectedFrame ? "block" : "hidden @2xl:block",
           floating,
         )}
       >
@@ -977,7 +1119,7 @@ function DesignBoardLoaded({
                 {selectedFrame.description ? ` · ${selectedFrame.description}` : ""}
               </p>
             </div>
-            <div className="grid grid-cols-1 gap-2 @4xl:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2">
               <BoardNumberInput
                 key={`${selectedFrame.id}-x`}
                 label={labels.x}
@@ -1023,7 +1165,7 @@ function DesignBoardLoaded({
           <div className="mt-3">
             <p className={cn("font-medium", textSize.body)}>{labels.noSelection}</p>
             <p className={cn("mt-1 text-muted-foreground", textSize.meta)}>
-              {labels.noSelectionDescription}
+              {labels.instructions}
             </p>
           </div>
         )}

@@ -107,6 +107,8 @@ export type CatalogEntry = {
   rtl?: boolean;
   /** Phone preview sheet start when the person has not chosen one; canvas-first pages use peek. */
   mobileControlsSnap?: "peek" | "half" | "tall";
+  /** The component owns canvas pan/zoom/selection, so the preview workbench stays passive. */
+  canvasWorkspace?: boolean;
 };
 
 export const catalog: Array<CatalogEntry> = [
@@ -132,6 +134,7 @@ export const catalog: Array<CatalogEntry> = [
     status: "ready",
     added: "2026-12-17",
     mobileControlsSnap: "peek",
+    canvasWorkspace: true,
   },
   {
     slug: "field",

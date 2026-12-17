@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUpRight, CheckCircle, Clock, Pulse, Warning } from "@phosphor-icons/react";
-import { useState } from "react";
 import type { DemoLocale } from "@/components/docs/demo";
 import { Button } from "@/components/ui/action-button";
 import { ChartCard } from "@/components/ui/chart-card";
@@ -18,6 +17,7 @@ import { IconTile, Panel } from "@/components/ui/surface";
 import { TextField } from "@/components/ui/text-field";
 import type { PlaygroundValues } from "@/lib/playground";
 import { pgBoolean } from "@/lib/playground";
+import { usePlaygroundValue } from "@/lib/playground-state";
 import { DesignBoard } from "./design-board";
 import type { DesignBoardFrame } from "./design-board";
 
@@ -468,7 +468,7 @@ export default function DesignBoardDemo({
   playground?: PlaygroundValues;
 }) {
   const text = copy;
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = usePlaygroundValue<string>("selectedId", "");
   const loading = variant === "Skeleton" || pgBoolean(playground, "loading", false);
 
   if (variant === "Empty") {
@@ -518,8 +518,8 @@ export default function DesignBoardDemo({
       frames={frames}
       loading={loading}
       skeleton={{ count: 3 }}
-      selectedId={selected}
-      onSelectedIdChange={setSelected}
+      selectedId={selected === "" ? null : selected}
+      onSelectedIdChange={(id) => setSelected(id ?? "")}
     />
   );
 }
