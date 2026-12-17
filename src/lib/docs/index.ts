@@ -1,4 +1,5 @@
 import { docs as surface } from "@registry/surface/docs";
+import { docs as designBoard } from "@registry/design-board/docs";
 import { docs as field } from "@registry/field/docs";
 import { docs as listRow } from "@registry/list-row/docs";
 import { docs as scrollArea } from "@registry/scroll-area/docs";
@@ -99,6 +100,7 @@ interface ComponentDocsRegistry {
 
 export const componentDocs: ComponentDocsRegistry = {
   surface,
+  "design-board": designBoard,
   field,
   "list-row": listRow,
   "scroll-area": scrollArea,

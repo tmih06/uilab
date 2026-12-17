@@ -105,6 +105,10 @@ export type CatalogEntry = {
   added?: string;
   /** Lays out right to left under `dir="rtl"`. */
   rtl?: boolean;
+  /** Phone preview sheet start when the person has not chosen one; canvas-first pages use peek. */
+  mobileControlsSnap?: "peek" | "half" | "tall";
+  /** The component owns canvas pan/zoom/selection, so the preview workbench stays passive. */
+  canvasWorkspace?: boolean;
 };
 
 export const catalog: Array<CatalogEntry> = [
@@ -118,6 +122,19 @@ export const catalog: Array<CatalogEntry> = [
     variants: ["Layers", "Headers"],
     status: "ready",
     rtl: true,
+  },
+  {
+    slug: "design-board",
+    name: "Design Board",
+    description:
+      "A Figma-like infinite canvas for arranging full project artboards composed from registry components.",
+    category: "foundations",
+    tags: ["reusable", "layout"],
+    variants: ["Dashboard", "Empty", "Skeleton"],
+    status: "ready",
+    added: "2026-12-17",
+    mobileControlsSnap: "peek",
+    canvasWorkspace: true,
   },
   {
     slug: "field",
