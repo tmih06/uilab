@@ -255,7 +255,11 @@ export function ComponentPreview({
 
   // Phone bottom sheet snaps (below lg).
   const [snapOverride, setSnapOverride] = useState<SheetSnap | null>(null);
-  const snap: SheetSnap = snapOverride ?? parseStoredSnap(storedControls);
+  const snap: SheetSnap =
+    snapOverride ??
+    (storedControls === null || storedControls === undefined
+      ? (entry?.mobileControlsSnap ?? "half")
+      : parseStoredSnap(storedControls));
   const landscapePhone = useSyncExternalStore(
     subscribeStageLandscape,
     readStageLandscape,

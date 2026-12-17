@@ -14,7 +14,7 @@ import type { SidebarNavGroup } from "@/components/ui/sidebar-nav";
 import { StatGrid } from "@/components/ui/stat-grid";
 import type { Stat } from "@/components/ui/stat-grid";
 import { StatusPill } from "@/components/ui/status-pill";
-import { Panel } from "@/components/ui/surface";
+import { IconTile, Panel } from "@/components/ui/surface";
 import { TextField } from "@/components/ui/text-field";
 import type { PlaygroundValues } from "@/lib/playground";
 import { pgBoolean } from "@/lib/playground";
@@ -287,9 +287,7 @@ function DashboardScreen({ text }: { text: Copy }) {
       <div className="grid min-h-full grid-cols-[9.5rem_minmax(0,1fr)] gap-2">
         <Panel className="flex min-w-0 flex-col gap-3 p-3">
           <div className="flex items-center gap-2 px-1">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-foreground text-background">
-              <Pulse weight="fill" className="size-3.5" />
-            </div>
+            <IconTile icon={Pulse} className="size-7 rounded-lg" />
             <div className="min-w-0">
               <p className="truncate text-[0.8125rem] font-medium">{text.product}</p>
               <p className="truncate text-[0.6875rem] text-muted-foreground">

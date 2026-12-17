@@ -58,7 +58,7 @@ export const walkthroughs: Walkthroughs = {
     ...keys("ArrowDown", 2, undefined, 160),
     { click: { sel: '[role="separator"]', text: "Resize Dashboard / Overview" } },
     ...keys("ArrowLeft", 2, undefined, 160),
-    { click: { sel: "button", text: "Select System / Foundations" } },
+    { click: { sel: 'nav[aria-label="Layers"] button', text: "System / Foundations" } },
     { click: { sel: "button", text: "Zoom in" } },
     { click: { sel: "button", text: "Fit board to view" } },
     { wait: 700 },

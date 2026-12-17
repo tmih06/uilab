@@ -216,8 +216,15 @@ function DesignBoardSkeleton({
   const count = skeleton?.count ?? frames?.length ?? 3;
   return (
     <Shell className={cn("max-w-none", className)}>
-      {title && <ShellHeader icon={Selection} title={title} subtitle={subtitle} />}
-      <Panel className="relative h-[34rem] overflow-hidden">
+      {title && (
+        <ShellHeader
+          icon={Selection}
+          title={title}
+          subtitle={subtitle}
+          className="hidden @sm:flex"
+        />
+      )}
+      <Panel className="relative h-60 overflow-hidden @sm:h-[clamp(26rem,62dvh,34rem)]">
         <SkeletonGroup label={labels.loading} className="absolute inset-0">
           {Array.from({ length: count }, (_, index) => (
             <div
@@ -365,7 +372,7 @@ function DesignBoardLoaded({
   );
 
   const fitBounds = useCallback(
-    (framesToFit: Array<DesignBoardFrame>) => {
+    (framesToFit: Array<DesignBoardFrame>, mode: "all" | "width" = "all") => {
       const viewport = viewportRef.current;
       if (!viewport || framesToFit.length === 0) {
         return;
@@ -388,11 +395,10 @@ function DesignBoardLoaded({
       const paddingX = 36;
       const paddingTop = 64;
       const paddingBottom = 36;
+      const widthZoom = (viewport.clientWidth - paddingX * 2) / width;
+      const heightZoom = (viewport.clientHeight - paddingTop - paddingBottom) / height;
       const zoom = clamp(
-        Math.min(
-          (viewport.clientWidth - paddingX * 2) / width,
-          (viewport.clientHeight - paddingTop - paddingBottom) / height,
-        ),
+        mode === "width" ? widthZoom : Math.min(widthZoom, heightZoom),
         MIN_ZOOM,
         1,
       );
@@ -400,9 +406,11 @@ function DesignBoardLoaded({
         zoom,
         x: (viewport.clientWidth - width * zoom) / 2 - minX * zoom,
         y:
-          paddingTop +
-          (viewport.clientHeight - paddingTop - paddingBottom - height * zoom) / 2 -
-          minY * zoom,
+          mode === "width"
+            ? paddingTop - minY * zoom
+            : paddingTop +
+              (viewport.clientHeight - paddingTop - paddingBottom - height * zoom) / 2 -
+              minY * zoom,
       });
     },
     [applyCamera],
@@ -417,7 +425,7 @@ function DesignBoardLoaded({
     initialFitRef.current = () => {
       const firstFrame = boardFrames[0];
       if (firstFrame) {
-        fitBounds([firstFrame]);
+        fitBounds([firstFrame], "width");
       }
     };
   }, [boardFrames, fitBounds]);
@@ -717,8 +725,15 @@ function DesignBoardLoaded({
   if (frames.length === 0) {
     return (
       <Shell className={cn("max-w-none", className)}>
-        {title && <ShellHeader icon={Selection} title={title} subtitle={subtitle} />}
-        <Panel className="flex h-[24rem] items-center justify-center">
+        {title && (
+          <ShellHeader
+            icon={Selection}
+            title={title}
+            subtitle={subtitle}
+            className="hidden @sm:flex"
+          />
+        )}
+        <Panel className="flex h-60 items-center justify-center @sm:h-96">
           <EmptyState
             icon={GridFour}
             title={labels.emptyTitle}
@@ -731,8 +746,15 @@ function DesignBoardLoaded({
 
   return (
     <Shell className={cn("max-w-none", className)}>
-      {title && <ShellHeader icon={Selection} title={title} subtitle={subtitle} />}
-      <Panel className="relative h-[34rem] overflow-hidden">
+      {title && (
+        <ShellHeader
+          icon={Selection}
+          title={title}
+          subtitle={subtitle}
+          className="hidden @sm:flex"
+        />
+      )}
+      <Panel className="relative h-60 overflow-hidden @sm:h-[clamp(26rem,62dvh,34rem)]">
         <p id={instructionsId} className="sr-only">
           {labels.instructions}
         </p>

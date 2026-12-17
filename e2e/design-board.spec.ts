@@ -46,10 +46,29 @@ test("artboards select, nudge, resize and zoom like a design canvas", async ({
   await demo.getByRole("button", { name: "Zoom in" }).click();
   await expect.poll(zoomText).not.toBe(beforeZoom);
 
-  await demo.getByRole("button", { name: "Select System / Foundations" }).click();
+  const layers = demo.getByRole("navigation", { name: "Layers" });
+  await layers.getByRole("button", { name: "System / Foundations" }).click();
   await expect(demo.getByRole("spinbutton", { name: "Width", exact: true })).toHaveValue(
     "360",
   );
+  expectCleanBrowser(watch);
+});
+
+test("the compact board starts usable at 360px", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await gotoComponent(page, "design-board");
+  const demo = demoArea(page);
+  await expect(
+    demo.getByRole("button", { name: "Select Dashboard / Overview" }),
+  ).toBeVisible();
+
+  const layers = demo.getByRole("navigation", { name: "Layers" });
+  await expect(layers).toBeVisible();
+  const overviewLayer = layers.getByRole("button", { name: "Dashboard / Overview" });
+  await overviewLayer.click();
+  await expect(overviewLayer).toHaveAttribute("aria-current", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   expectCleanBrowser(watch);
 });
 
