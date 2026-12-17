@@ -110,6 +110,7 @@ Every component can play itself, so a card shows it working without a click.
 - The card on the home page plays it on a loop while it rests near the viewport, and goes back to the still start state once the pointer has rested on it for 300ms (or keyboard focus is on it). The preview and the full page have a Play button for the same run, and a person using the demo ends it.
 - A demo with its own sequence takes `autoplay` and plays it through `useMockRun`; `autoplay` off is the still start state the site prerenders. Anything else gets a script in `src/lib/walkthrough/scripts.ts`, keyed by slug (`slug:Variant` for one variant): hovers, clicks, keys and typing with a ghost cursor. Mark the steps that open a popup `popup: true`: the card cannot hold one, so it skips them.
 - Scripts are site code, so they never go in `registry/`. Select by role and visible text, not by class. `src/lib/walkthrough/walkthrough.test.ts` fails for a component with neither.
+- Every run also shows a compact keyboard-only navigation pass, with the pressed keys pinned inside the stage. Card reels lead with it so shortened loops still include it; full-length previews finish with it.
 - Reduced motion: cards stay still; Play still runs, with the cursor jumping rather than gliding.
 - Autoplay must not mount the whole catalog or decode every stream: resting cards use baked or static media, players are created only near the viewport and released offscreen, and opening a preview stops card playback so the preview owns the live demo.
 

@@ -39,6 +39,7 @@ import type { InboxCleanupLabels } from "@/components/ui/inbox-cleanup";
 import type { IsoBarsLabels } from "@/components/ui/iso-bars";
 import type { JsonViewerLabels } from "@/components/ui/json-viewer";
 import type { KeyHintLabels } from "@/components/ui/key-hint";
+import type { KeystrokeTrackerLabels } from "@/components/ui/keystroke-tracker";
 import type { LapTimerLabels } from "@/components/ui/lap-timer";
 import type { PagerLabels } from "@/components/ui/link";
 import type { MatchFieldLabels } from "@/components/ui/match-field";
@@ -122,6 +123,7 @@ export type AllMessages = {
   "iso-bars": IsoBarsLabels;
   "json-viewer": JsonViewerLabels;
   "key-hint": KeyHintLabels;
+  "keystroke-tracker": KeystrokeTrackerLabels;
   "lap-timer": LapTimerLabels;
   "link.pager": PagerLabels;
   "match-field": MatchFieldLabels;

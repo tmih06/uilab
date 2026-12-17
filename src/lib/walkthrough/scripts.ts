@@ -133,6 +133,15 @@ export const walkthroughs: Walkthroughs = {
     { hover: { sel: "kbd", nth: 8 } },
     { wait: 400 },
   ],
+  "keystroke-tracker:Skeleton": [{ wait: 700 }],
+  "keystroke-tracker": [
+    { key: "k" },
+    { key: "Shift+K" },
+    { key: "Enter" },
+    { key: "ArrowDown" },
+    { key: "Escape" },
+    { wait: 500 },
+  ],
   "link-pills": [
     { click: { sel: "a", text: "AI product" } },
     { click: { sel: "a", text: "Charts" } },

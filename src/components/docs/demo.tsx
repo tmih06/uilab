@@ -111,6 +111,7 @@ const demos: DemoRegistry = {
   "range-slider": lazyNull(() => import("@registry/range-slider/demo")),
   "color-picker": lazyNull(() => import("@registry/color-picker/demo")),
   "key-hint": lazyNull(() => import("@registry/key-hint/demo")),
+  "keystroke-tracker": lazyNull(() => import("@registry/keystroke-tracker/demo")),
   loader: lazyNull(() => import("@registry/loader/demo")),
   "empty-state": lazyNull(() => import("@registry/empty-state/demo")),
   "date-field": lazyNull(() => import("@registry/date-field/demo")),
