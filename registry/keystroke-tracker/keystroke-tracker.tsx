@@ -5,9 +5,9 @@
 
 import { useLabels } from "@/components/ui/i18n";
 import { Keyboard } from "@phosphor-icons/react";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { isKeyOf } from "@/lib/component-utils";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/action-button";
 import { KeyCombo } from "@/components/ui/key-hint";
 import {
@@ -17,7 +17,7 @@ import {
   SkeletonScaffold,
 } from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
-import { enter, exit, spring } from "@/lib/motion-tokens";
+import { CSS_EASE_IN_OUT, EASE_IN_OUT, enter, exit, spring } from "@/lib/motion-tokens";
 import { textSize, tint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
@@ -113,38 +113,130 @@ export function KeystrokeTrail({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const trackRef = useRef<HTMLSpanElement>(null);
+  const [widths, setWidths] = useState<Readonly<Record<string, number>>>({});
+  const [previous, setPrevious] = useState(keystrokes);
+  const [wasReduced, setWasReduced] = useState(reduce);
+  const [exiting, setExiting] = useState<
+    ReadonlyArray<{ stroke: Keystroke; width: number }>
+  >([]);
+  const trackX = -exiting.reduce((sum, item) => sum + item.width, 0);
+
+  if (reduce !== wasReduced) {
+    setWasReduced(reduce);
+    setExiting([]);
+  }
+
+  if (previous !== keystrokes) {
+    setPrevious(keystrokes);
+    if (keystrokes.length === 0 || reduce) {
+      setExiting([]);
+    } else {
+      const current = new Set(keystrokes.map((stroke) => stroke.id));
+      const removed = previous.filter((stroke) => !current.has(stroke.id));
+      if (removed.length > 0) {
+        const units = removed.map((stroke) => ({
+          stroke,
+          width: widths[stroke.id] ?? (size === "sm" ? 26 : 30),
+        }));
+        const removedIds = new Set(units.map((item) => item.stroke.id));
+        setExiting([
+          ...exiting.filter((item) => !removedIds.has(item.stroke.id)),
+          ...units,
+        ]);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (exiting.length === 0) {
+      return;
+    }
+    const settle = window.setTimeout(() => {
+      setWidths((current) => {
+        const next = { ...current };
+        for (const item of exiting) {
+          delete next[item.stroke.id];
+        }
+        return next;
+      });
+      setExiting([]);
+    }, 340);
+    return () => window.clearTimeout(settle);
+  }, [exiting]);
+
   if (keystrokes.length === 0) {
     return <>{empty}</>;
   }
+
+  const visible = reduce
+    ? keystrokes.map((stroke) => ({ stroke, exiting: false }))
+    : [
+        ...exiting.map((item) => ({ stroke: item.stroke, exiting: true })),
+        ...keystrokes.map((stroke) => ({ stroke, exiting: false })),
+      ];
+
   return (
     <MotionConfig reducedMotion="user">
       <span
+        ref={trackRef}
         dir="ltr"
+        style={{
+          transform: `translate3d(${reduce ? 0 : trackX}px, 0, 0)`,
+          transitionProperty: "transform",
+          transitionDuration: reduce || trackX === 0 ? "0ms" : "300ms",
+          transitionTimingFunction: CSS_EASE_IN_OUT,
+        }}
         className={cn("inline-flex flex-wrap items-center gap-1.5", className)}
       >
-        <AnimatePresence initial={false} mode="popLayout">
-          {keystrokes.map((stroke) => (
+        {visible.map(({ stroke, exiting: isExiting }) => (
+          <span
+            key={stroke.id}
+            ref={(item) => {
+              if (!item) {
+                return;
+              }
+              const gap = trackRef.current
+                ? Number.parseFloat(getComputedStyle(trackRef.current).columnGap) || 0
+                : 6;
+              const width = item.offsetWidth + gap;
+              setWidths((current) =>
+                current[stroke.id] === width
+                  ? current
+                  : { ...current, [stroke.id]: width },
+              );
+            }}
+            className="inline-flex"
+          >
             <motion.span
-              key={stroke.id}
-              layout={reduce ? false : "position"}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 10, scale: 0.92 }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 30, scale: 0.94 }}
               animate={
                 reduce
-                  ? { opacity: 1, transition: enter }
-                  : { opacity: 1, x: 0, scale: 1, transition: enter }
+                  ? { opacity: isExiting ? 0 : 1, transition: enter }
+                  : isExiting
+                    ? {
+                        opacity: 0,
+                        x: 0,
+                        scale: 0.94,
+                        transition: {
+                          opacity: { ...exit, ease: EASE_IN_OUT },
+                          scale: exit,
+                          x: spring,
+                        },
+                      }
+                    : {
+                        opacity: 1,
+                        x: 0,
+                        scale: 1,
+                        transition: { opacity: enter, scale: enter, x: spring },
+                      }
               }
-              exit={
-                reduce
-                  ? { opacity: 0, transition: exit }
-                  : { opacity: 0, x: -8, scale: 0.92, transition: exit }
-              }
-              transition={reduce ? undefined : { layout: spring }}
               className="inline-flex"
             >
               <KeyCombo keys={stroke.keys} size={size} />
             </motion.span>
-          ))}
-        </AnimatePresence>
+          </span>
+        ))}
       </span>
     </MotionConfig>
   );
