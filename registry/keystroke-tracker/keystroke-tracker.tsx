@@ -4,9 +4,9 @@
 "use client";
 
 import { useLabels } from "@/components/ui/i18n";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import { isKeyOf } from "@/lib/component-utils";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { KeyCombo } from "@/components/ui/key-hint";
 import {
   Skeleton,
@@ -36,7 +36,9 @@ const defaultLabels: KeystrokeTrackerLabels = {
   loading: "Loading keystroke tracker",
 };
 
-const keyPop = { type: "spring", duration: 0.36, bounce: 0.5 } as const;
+const keyPop = { type: "spring", duration: 0.36, bounce: 0.6 } as const;
+const maxExitingKeys = 2;
+const exitCleanupMs = 180;
 
 const modifierNames = {
   ctrl: true,
@@ -103,6 +105,36 @@ export function KeystrokeTrail({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const [exiting, setExiting] = useState<ReadonlyArray<Keystroke>>([]);
+  const previousKeystrokesRef = useRef(keystrokes);
+
+  useLayoutEffect(() => {
+    const previous = previousKeystrokesRef.current;
+    previousKeystrokesRef.current = keystrokes;
+    if (previous === keystrokes) {
+      return;
+    }
+    const activeIds = new Set(keystrokes.map((stroke) => stroke.id));
+    const removed = previous.filter((stroke) => !activeIds.has(stroke.id));
+    if (removed.length === 0) {
+      return;
+    }
+    setExiting((current) => {
+      const currentIds = new Set(current.map((stroke) => stroke.id));
+      const retained = current.filter((stroke) => !activeIds.has(stroke.id));
+      const additions = removed.filter((stroke) => !currentIds.has(stroke.id));
+      return [...retained, ...additions].slice(-maxExitingKeys);
+    });
+  }, [keystrokes]);
+
+  const finishExiting = useCallback((id: string) => {
+    setExiting((current) => {
+      if (!current.some((stroke) => stroke.id === id)) {
+        return current;
+      }
+      return current.filter((stroke) => stroke.id !== id);
+    });
+  }, []);
 
   if (keystrokes.length === 0) {
     return <>{empty}</>;
@@ -113,34 +145,69 @@ export function KeystrokeTrail({
       <span
         dir="ltr"
         className={cn(
-          "inline-flex flex-wrap items-center gap-1.5 [&_kbd]:bg-black/70 [&_kbd]:text-white",
+          "relative inline-flex flex-wrap items-center gap-1.5 [&_kbd]:bg-black/70 [&_kbd]:text-white",
           className,
         )}
       >
-        <AnimatePresence initial={false} mode="popLayout">
-          {keystrokes.map((stroke) => (
-            <motion.span
-              key={stroke.id}
-              data-keystroke-chip=""
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.75 }}
-              animate={
-                reduce
-                  ? { opacity: 1, transition: enter }
-                  : { opacity: 1, y: 0, scale: 1, transition: keyPop }
-              }
-              exit={
-                reduce
-                  ? { opacity: 0, transition: exit }
-                  : { opacity: 0, y: -10, scale: 0.88, transition: exit }
-              }
-              className="inline-flex"
-            >
-              <KeyCombo keys={stroke.keys} size={size} />
-            </motion.span>
-          ))}
-        </AnimatePresence>
+        {exiting.map((stroke) => (
+          <ExitingKey
+            key={stroke.id}
+            stroke={stroke}
+            size={size}
+            reduce={reduce}
+            onDone={finishExiting}
+          />
+        ))}
+        {keystrokes.map((stroke) => (
+          <motion.span
+            key={stroke.id}
+            data-keystroke-chip=""
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.75 }}
+            animate={
+              reduce
+                ? { opacity: 1, transition: enter }
+                : { opacity: 1, y: 0, scale: 1, transition: keyPop }
+            }
+            className="relative z-10 inline-flex"
+          >
+            <KeyCombo keys={stroke.keys} size={size} />
+          </motion.span>
+        ))}
       </span>
     </MotionConfig>
+  );
+}
+
+function ExitingKey({
+  stroke,
+  size,
+  reduce,
+  onDone,
+}: {
+  stroke: Keystroke;
+  size: "sm" | "md";
+  reduce: boolean | null;
+  onDone: (id: string) => void;
+}) {
+  useEffect(() => {
+    const timer = setTimeout(() => onDone(stroke.id), exitCleanupMs);
+    return () => clearTimeout(timer);
+  }, [onDone, stroke.id]);
+
+  return (
+    <motion.span
+      data-keystroke-chip=""
+      data-exiting-key=""
+      initial={reduce ? { opacity: 0.9 } : { opacity: 0.9, y: -3, scale: 0.97 }}
+      animate={
+        reduce
+          ? { opacity: 0, transition: exit }
+          : { opacity: 0, y: -16, scale: 0.88, transition: exit }
+      }
+      className="absolute start-0 top-0 z-0 inline-flex"
+    >
+      <KeyCombo keys={stroke.keys} size={size} />
+    </motion.span>
   );
 }
 

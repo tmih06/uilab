@@ -84,10 +84,15 @@ test("rapid key eviction keeps visible chips separated", async ({ page }) => {
   const overlay = demoArea(page).locator("[data-keystroke-overlay]").first();
 
   let worstOverlap = 0;
+  let maxChipCount = 0;
   for (const key of "abcdefgxyz") {
     await page.keyboard.press(key);
     for (let sample = 0; sample < 3; sample += 1) {
       worstOverlap = Math.max(worstOverlap, await visibleChipOverlap(page));
+      maxChipCount = Math.max(
+        maxChipCount,
+        await overlay.locator("[data-keystroke-chip]").count(),
+      );
       await page.waitForTimeout(20);
     }
   }
@@ -97,7 +102,9 @@ test("rapid key eviction keeps visible chips separated", async ({ page }) => {
   }
 
   expect(worstOverlap).toBeLessThanOrEqual(1);
+  expect(maxChipCount).toBeLessThanOrEqual(6);
   await expect(overlay.locator("kbd").last()).toHaveText("Z");
+  await expect(overlay.locator("[data-exiting-key]")).toHaveCount(0);
   expectCleanBrowser(watch);
 });
 
@@ -143,10 +150,12 @@ test("the oldest key exits while entering keys bounce", async ({ page }) => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true }));
     return await new Promise<{
       sawRetainedOldest: boolean;
-      oldestPositions: Array<string>;
+      oldestWasExiting: boolean;
+      oldestOpacities: Array<number>;
     }>((resolve) => {
       let sawRetainedOldest = false;
-      const oldestPositions: Array<string> = [];
+      let oldestWasExiting = false;
+      const oldestOpacities: Array<number> = [];
       const sample = () => {
         const nodes = [
           ...document.querySelectorAll(
@@ -156,12 +165,13 @@ test("the oldest key exits while entering keys bounce", async ({ page }) => {
         const oldest = nodes.find((node) => node.textContent?.includes("Ctrl"));
         if (nodes.length > 4 && oldest) {
           sawRetainedOldest = true;
-          oldestPositions.push(getComputedStyle(oldest).position);
+          oldestWasExiting ||= oldest.hasAttribute("data-exiting-key");
+          oldestOpacities.push(Number(getComputedStyle(oldest).opacity));
         }
         if (performance.now() - started < 300) {
           requestAnimationFrame(sample);
         } else {
-          resolve({ sawRetainedOldest, oldestPositions });
+          resolve({ sawRetainedOldest, oldestWasExiting, oldestOpacities });
         }
       };
       requestAnimationFrame(sample);
@@ -169,7 +179,8 @@ test("the oldest key exits while entering keys bounce", async ({ page }) => {
   });
 
   expect(exitProbe.sawRetainedOldest).toBe(true);
-  expect(exitProbe.oldestPositions).toContain("absolute");
+  expect(exitProbe.oldestWasExiting).toBe(true);
+  expect(exitProbe.oldestOpacities.some((opacity) => opacity < 1)).toBe(true);
   await expect(chips).toHaveCount(4);
   await expect(chips.first()).not.toContainText("Ctrl");
   expectCleanBrowser(watch);
