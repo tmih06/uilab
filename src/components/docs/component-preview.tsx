@@ -4,6 +4,7 @@ import { ArrowCounterClockwise, DotsSixVertical } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import {
   memo,
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
@@ -148,6 +149,8 @@ const readLeftStored = () => {
 function isEditableTarget(el: Element | null): boolean {
   return !!el?.closest("input, textarea, select, [contenteditable='true']");
 }
+
+const THROTTLED_TRANSIENT_SYNCS = new Set(["keystroke-tracker:value"]);
 
 /**
  * OpenPencil-inspired interactive component canvas workbench.
@@ -492,6 +495,18 @@ export function ComponentPreview({
   const [snapshotValues, setSnapshotValues] = useState<PlaygroundValues>({});
   const [snapshotRaw, setSnapshotRaw] = useState<PlaygroundProps>({});
   const mountedTargetsRef = useRef<Set<string>>(new Set());
+  const pendingPropSyncRef = useRef<PlaygroundValues>({});
+  const propSyncTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastPropSyncFlushRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      if (propSyncTimerRef.current) {
+        clearTimeout(propSyncTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const values = useMemo(
     () => ({ ...playgroundDefaults(controls), ...snapshotValues, ...editedValues }),
@@ -550,6 +565,31 @@ export function ComponentPreview({
     [controls, primaryTarget],
   );
 
+  const flushPropSync = useCallback(() => {
+    propSyncTimerRef.current = undefined;
+    lastPropSyncFlushRef.current = performance.now();
+    const updates = pendingPropSyncRef.current;
+    pendingPropSyncRef.current = {};
+    if (Object.keys(updates).length === 0) {
+      return;
+    }
+    // Transient high-frequency state mirrors into the inspector only. It must
+    // never rewrite an explicit user edit while older events are still flushing.
+    startTransition(() => {
+      setSnapshotValues((prev) => {
+        let changed = false;
+        const next: PlaygroundValues = { ...prev };
+        for (const [k, v] of Object.entries(updates)) {
+          if (!Object.is(prev[k], v)) {
+            next[k] = v;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    });
+  }, []);
+
   const onPropChange = useCallback(
     (target: string, propName: string, nextVal: PlaygroundPropValue) => {
       const updates: PlaygroundValues = {};
@@ -571,6 +611,21 @@ export function ComponentPreview({
         }
       }
       if (Object.keys(updates).length === 0) {
+        return;
+      }
+      if (THROTTLED_TRANSIENT_SYNCS.has(`${slug}:${propName}`)) {
+        // A key stream only needs a trailing inspector value; rendering the
+        // whole workbench for every keydown starves the overlay animation.
+        Object.assign(pendingPropSyncRef.current, updates);
+        if (propSyncTimerRef.current) {
+          return;
+        }
+        const elapsed = performance.now() - lastPropSyncFlushRef.current;
+        if (elapsed >= 100) {
+          flushPropSync();
+        } else {
+          propSyncTimerRef.current = setTimeout(flushPropSync, 100 - elapsed);
+        }
         return;
       }
       setSnapshotValues((prev) => {
@@ -596,7 +651,7 @@ export function ComponentPreview({
         return changed ? next : prev;
       });
     },
-    [controls, primaryTarget],
+    [controls, flushPropSync, primaryTarget, slug],
   );
 
   const runtimeOverrides = useMemo(() => {

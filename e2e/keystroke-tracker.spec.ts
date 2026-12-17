@@ -100,6 +100,21 @@ test("rapid key eviction keeps visible chips separated", async ({ page }) => {
   expectCleanBrowser(watch);
 });
 
+test("a same-frame key burst keeps every key in order", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await gotoComponent(page, "keystroke-tracker");
+  const overlay = demoArea(page).locator("[data-keystroke-overlay]").first();
+
+  await page.evaluate(() => {
+    for (const key of ["w", "x", "y", "z"]) {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    }
+  });
+
+  await expect(overlay.locator("kbd")).toHaveText(["W", "X", "Y", "Z"]);
+  expectCleanBrowser(watch);
+});
+
 test("the position control pins the overlay to the viewport", async ({ page }) => {
   const watch = watchBrowser(page);
   await gotoComponent(page, "keystroke-tracker");

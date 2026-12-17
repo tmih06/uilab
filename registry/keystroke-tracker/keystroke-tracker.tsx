@@ -13,7 +13,7 @@ import {
   SkeletonGroup,
   SkeletonScaffold,
 } from "@/components/ui/loading-skeleton";
-import { CSS_EASE_IN_OUT, enter, exit } from "@/lib/motion-tokens";
+import { enter } from "@/lib/motion-tokens";
 import { cn } from "@/lib/utils";
 
 /** One observed key press, stored as combo notation (`ctrl+shift+k`). */
@@ -101,118 +101,33 @@ export function KeystrokeTrail({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const trackRef = useRef<HTMLSpanElement>(null);
-  const [widths, setWidths] = useState<Readonly<Record<string, number>>>({});
-  const [previous, setPrevious] = useState(keystrokes);
-  const [wasReduced, setWasReduced] = useState(reduce);
-  const [exiting, setExiting] = useState<
-    ReadonlyArray<{ stroke: Keystroke; width: number }>
-  >([]);
-  const trackX = -exiting.reduce((sum, item) => sum + item.width, 0);
-
-  if (reduce !== wasReduced) {
-    setWasReduced(reduce);
-    setExiting([]);
-  }
-
-  if (previous !== keystrokes) {
-    setPrevious(keystrokes);
-    if (keystrokes.length === 0 || reduce) {
-      setExiting([]);
-    } else {
-      const current = new Set(keystrokes.map((stroke) => stroke.id));
-      const removed = previous.filter((stroke) => !current.has(stroke.id));
-      if (removed.length > 0) {
-        const units = removed.map((stroke) => ({
-          stroke,
-          width: widths[stroke.id] ?? (size === "sm" ? 26 : 30),
-        }));
-        const removedIds = new Set(units.map((item) => item.stroke.id));
-        setExiting([
-          ...exiting.filter((item) => !removedIds.has(item.stroke.id)),
-          ...units,
-        ]);
-      }
-    }
-  }
-
-  useEffect(() => {
-    if (exiting.length === 0) {
-      return;
-    }
-    const settle = window.setTimeout(() => {
-      setWidths((current) => {
-        const next = { ...current };
-        for (const item of exiting) {
-          delete next[item.stroke.id];
-        }
-        return next;
-      });
-      setExiting([]);
-    }, 250);
-    return () => window.clearTimeout(settle);
-  }, [exiting]);
 
   if (keystrokes.length === 0) {
     return <>{empty}</>;
   }
 
-  const visible = reduce
-    ? keystrokes.map((stroke) => ({ stroke, exiting: false }))
-    : [
-        ...exiting.map((item) => ({ stroke: item.stroke, exiting: true })),
-        ...keystrokes.map((stroke) => ({ stroke, exiting: false })),
-      ];
-
   return (
     <MotionConfig reducedMotion="user">
       <span
-        ref={trackRef}
         dir="ltr"
-        style={{
-          transform: `translate3d(${reduce ? 0 : trackX}px, 0, 0)`,
-          transitionProperty: "transform",
-          transitionDuration: reduce || trackX === 0 ? "0ms" : "200ms",
-          transitionTimingFunction: CSS_EASE_IN_OUT,
-        }}
         className={cn(
           "inline-flex flex-wrap items-center gap-1.5 [&_kbd]:bg-black/70 [&_kbd]:text-white",
           className,
         )}
       >
-        {visible.map(({ stroke, exiting: isExiting }) => (
-          <span
+        {keystrokes.map((stroke) => (
+          <motion.span
             key={stroke.id}
-            ref={(item) => {
-              if (!item) {
-                return;
-              }
-              const gap = trackRef.current
-                ? Number.parseFloat(getComputedStyle(trackRef.current).columnGap) || 0
-                : 6;
-              const width = item.offsetWidth + gap;
-              setWidths((current) =>
-                current[stroke.id] === width
-                  ? current
-                  : { ...current, [stroke.id]: width },
-              );
-            }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.92 }}
+            animate={
+              reduce
+                ? { opacity: 1, transition: enter }
+                : { opacity: 1, y: 0, scale: 1, transition: enter }
+            }
             className="inline-flex"
           >
-            <motion.span
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.92 }}
-              animate={
-                reduce
-                  ? { opacity: isExiting ? 0 : 1, transition: enter }
-                  : isExiting
-                    ? { opacity: 0, y: 4, scale: 0.94, transition: exit }
-                    : { opacity: 1, y: 0, scale: 1, transition: enter }
-              }
-              className="inline-flex"
-            >
-              <KeyCombo keys={stroke.keys} size={size} />
-            </motion.span>
-          </span>
+            <KeyCombo keys={stroke.keys} size={size} />
+          </motion.span>
         ))}
       </span>
     </MotionConfig>
@@ -274,6 +189,7 @@ export function KeystrokeTracker({
   const labels = useLabels("keystroke-tracker", defaultLabels, labelOverrides);
   const controlled = value !== undefined;
   const [inner, setInner] = useState<ReadonlyArray<Keystroke>>(defaultValue ?? []);
+  const innerRef = useRef(inner);
   const keystrokes = controlled ? value : inner;
   const limit = Math.max(1, Math.floor(maxKeys));
 
@@ -297,13 +213,17 @@ export function KeystrokeTracker({
         at: event.timeStamp,
       };
       onKey?.(stroke, event);
-      const next = [...keystrokes, stroke].slice(-limit);
+      const current = controlled ? (value ?? []) : innerRef.current;
+      const next = [...current, stroke].slice(-limit);
       if (!controlled) {
+        // Keydowns can arrive faster than React commits during quick typing.
+        // Keep the uncontrolled history outside the render closure so no key is dropped.
+        innerRef.current = next;
         setInner(next);
       }
       onValueChange?.(next);
     },
-    [controlled, disabled, keystrokes, limit, loading, onKey, onValueChange],
+    [controlled, disabled, limit, loading, onKey, onValueChange, value],
   );
 
   useEffect(() => {
