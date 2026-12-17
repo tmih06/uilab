@@ -4,7 +4,8 @@ export const docs: ComponentDocs = {
   usage: `import { KeystrokeTracker } from "@/components/ui/keystroke-tracker";
 
 <KeystrokeTracker />
-<KeystrokeTracker capture="window" maxKeys={10} />`,
+<KeystrokeTracker capture="window" maxKeys={10} />
+<KeystrokeTracker loading />`,
   props: [
     {
       name: "capture",
@@ -31,6 +32,18 @@ export const docs: ComponentDocs = {
       description: "How many recent keys remain visible.",
     },
     {
+      name: "loading",
+      type: "boolean",
+      default: "false",
+      description:
+        "Shows loading placeholders; when stale keys are present they keep their footprint behind skeleton tinting.",
+    },
+    {
+      name: "skeleton",
+      type: "{ count?: number }",
+      description: "Shape hints for the loading state, including key placeholder count.",
+    },
+    {
       name: "disabled",
       type: "boolean",
       default: "false",
@@ -49,6 +62,10 @@ export const docs: ComponentDocs = {
   code: string;
   repeat: boolean;
   at: number;
+};
+
+type KeystrokeTrackerSkeletonOptions = {
+  count?: number;
 };
 
 function comboFromKeyboardEvent(event: KeyboardEvent): string;

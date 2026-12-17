@@ -5,11 +5,19 @@
 
 import { useLabels } from "@/components/ui/i18n";
 import { Keyboard } from "@phosphor-icons/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { isKeyOf } from "@/lib/component-utils";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/action-button";
 import { KeyCombo } from "@/components/ui/key-hint";
+import {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonLine,
+  SkeletonScaffold,
+} from "@/components/ui/loading-skeleton";
 import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
+import { enter, exit, spring } from "@/lib/motion-tokens";
 import { textSize, tint } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +40,8 @@ export type KeystrokeTrackerLabels = {
   clear: string;
   listening: string;
   focusToType: string;
+  /** Screen-reader announcement while the tracker is loading. */
+  loading: string;
 };
 
 const defaultLabels: KeystrokeTrackerLabels = {
@@ -42,6 +52,7 @@ const defaultLabels: KeystrokeTrackerLabels = {
   clear: "Clear",
   listening: "Listening while this page is open",
   focusToType: "Focus the pad and type",
+  loading: "Loading keystroke tracker",
 };
 
 const keyNames = {
@@ -101,25 +112,48 @@ export function KeystrokeTrail({
   size?: "sm" | "md";
   className?: string;
 }) {
+  const reduce = useReducedMotion();
   if (keystrokes.length === 0) {
     return <>{empty}</>;
   }
   return (
-    <span
-      dir="ltr"
-      className={cn("inline-flex flex-wrap items-center gap-1.5", className)}
-    >
-      {keystrokes.map((stroke) => (
-        <span
-          key={stroke.id}
-          className="transition-opacity duration-100 ease-ui-out starting:opacity-0"
-        >
-          <KeyCombo keys={stroke.keys} size={size} />
-        </span>
-      ))}
-    </span>
+    <MotionConfig reducedMotion="user">
+      <span
+        dir="ltr"
+        className={cn("inline-flex flex-wrap items-center gap-1.5", className)}
+      >
+        <AnimatePresence initial={false} mode="popLayout">
+          {keystrokes.map((stroke) => (
+            <motion.span
+              key={stroke.id}
+              layout={reduce ? false : "position"}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: 10, scale: 0.92 }}
+              animate={
+                reduce
+                  ? { opacity: 1, transition: enter }
+                  : { opacity: 1, x: 0, scale: 1, transition: enter }
+              }
+              exit={
+                reduce
+                  ? { opacity: 0, transition: exit }
+                  : { opacity: 0, x: -8, scale: 0.92, transition: exit }
+              }
+              transition={reduce ? undefined : { layout: spring }}
+              className="inline-flex"
+            >
+              <KeyCombo keys={stroke.keys} size={size} />
+            </motion.span>
+          ))}
+        </AnimatePresence>
+      </span>
+    </MotionConfig>
   );
 }
+
+export type KeystrokeTrackerSkeletonOptions = {
+  /** Number of key placeholders before the real cardinality is known. */
+  count?: number;
+};
 
 export type KeystrokeTrackerProps = {
   /** Controlled keystroke history. */
@@ -132,6 +166,10 @@ export type KeystrokeTrackerProps = {
   capture?: "self" | "window";
   /** How many recent keys remain visible. */
   maxKeys?: number;
+  /** Shows loading placeholders; stale keys keep their footprint while refetching. */
+  loading?: boolean;
+  /** Shape hints for the loading state. */
+  skeleton?: KeystrokeTrackerSkeletonOptions;
   disabled?: boolean;
   labels?: Partial<KeystrokeTrackerLabels>;
   className?: string;
@@ -147,6 +185,8 @@ export function KeystrokeTracker({
   onKey,
   capture = "self",
   maxKeys = 8,
+  loading = false,
+  skeleton,
   disabled = false,
   labels: labelOverrides,
   className,
@@ -159,7 +199,7 @@ export function KeystrokeTracker({
 
   const record = useCallback(
     (event: KeyboardEvent) => {
-      if (disabled) {
+      if (disabled || loading) {
         return;
       }
       const stroke: Keystroke = {
@@ -177,16 +217,16 @@ export function KeystrokeTracker({
       }
       onValueChange?.(next);
     },
-    [controlled, disabled, keystrokes, limit, onKey, onValueChange],
+    [controlled, disabled, keystrokes, limit, loading, onKey, onValueChange],
   );
 
   useEffect(() => {
-    if (capture !== "window" || disabled) {
+    if (capture !== "window" || disabled || loading) {
       return;
     }
     window.addEventListener("keydown", record);
     return () => window.removeEventListener("keydown", record);
-  }, [capture, disabled, record]);
+  }, [capture, disabled, loading, record]);
 
   const clear = () => {
     const next: ReadonlyArray<Keystroke> = [];
@@ -196,6 +236,52 @@ export function KeystrokeTracker({
     onValueChange?.(next);
   };
 
+  const frame = (
+    <KeystrokeTrackerFrame
+      keystrokes={keystrokes}
+      capture={capture}
+      disabled={disabled}
+      labels={labels}
+      clear={clear}
+      onPadKeyDown={(event) => record(event.nativeEvent)}
+      className={className}
+    />
+  );
+
+  if (loading) {
+    if (keystrokes.length > 0) {
+      return <SkeletonScaffold label={labels.loading}>{frame}</SkeletonScaffold>;
+    }
+    return (
+      <KeystrokeTrackerSkeleton
+        labels={labels}
+        skeleton={skeleton}
+        maxKeys={limit}
+        className={className}
+      />
+    );
+  }
+
+  return frame;
+}
+
+function KeystrokeTrackerFrame({
+  keystrokes,
+  capture,
+  disabled,
+  labels,
+  clear,
+  onPadKeyDown,
+  className,
+}: {
+  keystrokes: ReadonlyArray<Keystroke>;
+  capture: "self" | "window";
+  disabled: boolean;
+  labels: KeystrokeTrackerLabels;
+  clear: () => void;
+  onPadKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+  className?: string;
+}) {
   return (
     <Shell className={cn("max-w-md", className)}>
       <ShellHeader
@@ -217,7 +303,7 @@ export function KeystrokeTracker({
           role="group"
           aria-label={labels.captureArea}
           aria-disabled={disabled || undefined}
-          onKeyDown={(event) => record(event.nativeEvent)}
+          onKeyDown={onPadKeyDown}
           className={cn(
             "rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             disabled && "opacity-50",
@@ -244,6 +330,65 @@ export function KeystrokeTracker({
           </p>
         </div>
       </Panel>
+    </Shell>
+  );
+}
+
+const skeletonKeyWidths = ["w-7", "w-11", "w-8", "w-12", "w-9", "w-7"];
+
+function KeystrokeTrackerSkeleton({
+  labels,
+  skeleton,
+  maxKeys,
+  className,
+}: {
+  labels: KeystrokeTrackerLabels;
+  skeleton?: KeystrokeTrackerSkeletonOptions;
+  maxKeys: number;
+  className?: string;
+}) {
+  const count = Math.max(1, Math.min(maxKeys, skeleton?.count ?? Math.min(5, maxKeys)));
+
+  return (
+    <Shell className={cn("max-w-md", className)}>
+      <ShellHeader
+        icon={Keyboard}
+        title={
+          <span className="flex h-6 items-center">
+            <SkeletonLine className="h-4 w-24" />
+          </span>
+        }
+        subtitle={
+          <span className="flex h-[1.125rem] items-center">
+            <SkeletonLine className="h-3 w-32" />
+          </span>
+        }
+      />
+      <SkeletonGroup label={labels.loading}>
+        <Panel className="p-2">
+          <div
+            className={cn(
+              "flex min-h-24 flex-wrap content-center items-center gap-1.5 rounded-xl p-3",
+              tint.inset,
+            )}
+          >
+            {Array.from({ length: count }, (_, i) => (
+              <Skeleton
+                key={i}
+                className={cn(
+                  "h-6 rounded-lg",
+                  skeletonKeyWidths[i % skeletonKeyWidths.length],
+                )}
+              />
+            ))}
+          </div>
+          <div className="px-1 pt-2">
+            <span className="flex h-4 items-center">
+              <Skeleton className="h-2.5 w-28" />
+            </span>
+          </div>
+        </Panel>
+      </SkeletonGroup>
     </Shell>
   );
 }

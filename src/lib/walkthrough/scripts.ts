@@ -133,6 +133,7 @@ export const walkthroughs: Walkthroughs = {
     { hover: { sel: "kbd", nth: 8 } },
     { wait: 400 },
   ],
+  "keystroke-tracker:Skeleton": [{ wait: 700 }],
   "keystroke-tracker": [
     { key: "k", target: { sel: "[data-keystroke-capture]" } },
     { key: "Shift+K", target: { sel: "[data-keystroke-capture]" } },

@@ -182,6 +182,11 @@ test.describe("popup and overlay primitives", () => {
     await page.keyboard.press("ArrowDown");
     await expect(page.locator("[data-highlighted]").first()).toBeVisible();
     await page.keyboard.type("copy");
+    await expect(page.getByRole("menuitem", { name: /Copy/ })).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
+    await page.keyboard.press("Enter");
     await expect(menu).toBeHidden();
 
     // Reopen and verify Escape dismisses back to the trigger.

@@ -828,6 +828,7 @@ export const ar = {
     clear: "مسح",
     listening: "يستمع طالما هذه الصفحة مفتوحة",
     focusToType: "ركّز على اللوحة واكتب",
+    loading: "جارٍ تحميل متتبّع ضربات المفاتيح",
   },
   "lap-timer": {
     sector: (n) => `ق${n}`,

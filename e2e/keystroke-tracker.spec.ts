@@ -4,6 +4,7 @@ import {
   expectCleanBrowser,
   gotoComponent,
   mockExternalServices,
+  switchVariant,
   watchBrowser,
 } from "./helpers";
 
@@ -36,5 +37,26 @@ test("tracks keyboard input and exposes a visible keyboard focus ring", async ({
   await expect(pad.locator("kbd").nth(2)).toHaveText("Shift");
   await expect(pad.locator("kbd").nth(3)).toHaveText("A");
   await expect(pad.locator("kbd").nth(4)).toHaveText("↵");
+
+  await page.keyboard.press("h");
+  await expect(pad.locator("kbd").last()).toHaveText("H");
+  await expect(page.getByRole("button", { name: "Interact" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expectCleanBrowser(watch);
+});
+
+test("the skeleton variant announces loading without a capture pad", async ({ page }) => {
+  const watch = watchBrowser(page);
+  await gotoComponent(page, "keystroke-tracker");
+  await switchVariant(page, "Skeleton");
+
+  const demo = demoArea(page);
+  const status = demo.getByRole("status");
+  await expect(status).toHaveCount(1);
+  await expect(status).toContainText("Loading keystroke tracker");
+  await expect(demo.locator("[data-keystroke-capture]")).toHaveCount(0);
+  await expect(demo.locator(".animate-pulse").first()).toBeVisible();
   expectCleanBrowser(watch);
 });

@@ -894,7 +894,8 @@
         ]
       },
       "dependencies": [
-        "@phosphor-icons/react"
+        "@phosphor-icons/react",
+        "motion"
       ],
       "registryDependencies": [
         "https://uilab.tmih06.com/r/theme.json",
@@ -902,7 +903,9 @@
         "https://uilab.tmih06.com/r/component-utils.json",
         "https://uilab.tmih06.com/r/action-button.json",
         "https://uilab.tmih06.com/r/key-hint.json",
+        "https://uilab.tmih06.com/r/loading-skeleton.json",
         "https://uilab.tmih06.com/r/surface.json",
+        "https://uilab.tmih06.com/r/motion-tokens.json",
         "https://uilab.tmih06.com/r/recipes.json",
         "utils"
       ],

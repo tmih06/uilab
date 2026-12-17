@@ -914,7 +914,8 @@ export function ComponentPreview({
   // Keyboard shortcuts (OpenPencil / Figma conventions).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isEditableTarget(document.activeElement)) {
+      const active = document.activeElement;
+      if (isEditableTarget(active) || active?.closest('[data-testid="component-demo"]')) {
         return;
       }
       if (event.code === "Space" && !event.repeat && !event.metaKey && !event.ctrlKey) {
