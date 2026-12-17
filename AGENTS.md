@@ -42,6 +42,7 @@ Build from what `@/components/ui/*` already has before writing markup: `surface`
 ### Surfaces
 
 - Depth is background steps: `Shell` (`surface`) holds `Panel`s (`surface-inset`), a panel holds `Inset`s, controls sitting on them are raised or tinted. Frames are borderless and flat.
+- Canvas and page-type components are the surface themselves: do not wrap them in `Shell`/`Panel` or repeat the host workbench's canvas texture; only artifacts inside them carry frames.
 - Shadows mark things that float (popups, dialogs, a control's thumb). The primary button is a flat neutral pill that inverts the theme; use one primary per view.
 - Radius by role: shell `rounded-[1.375rem]` with `p-1.5`, panel `rounded-2xl`, inset and list row `rounded-xl`, buttons, fields and pills `rounded-full`.
 - Spacing: `gap-1.5` between panels, `gap-2`/`gap-3` within content, `p-4` inside a panel.

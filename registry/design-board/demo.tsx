@@ -67,8 +67,6 @@ const customers: Array<Customer> = [
 const money = (n: number) => `$${(n / 1000).toFixed(1)}k`;
 
 type Copy = {
-  boardTitle: string;
-  boardSubtitle: string;
   frames: {
     overview: string;
     foundations: string;
@@ -123,8 +121,6 @@ type Copy = {
 };
 
 const copy: Copy = {
-  boardTitle: "RelayOps dashboard system",
-  boardSubtitle: "Three artboards composed from registry components",
   frames: {
     overview: "Dashboard / Overview",
     foundations: "System / Foundations",
@@ -476,9 +472,7 @@ export default function DesignBoardDemo({
   const loading = variant === "Skeleton" || pgBoolean(playground, "loading", false);
 
   if (variant === "Empty") {
-    return (
-      <DesignBoard title={text.boardTitle} subtitle={text.boardSubtitle} frames={[]} />
-    );
+    return <DesignBoard frames={[]} />;
   }
 
   const frames: Array<DesignBoardFrame> | null = loading
@@ -521,8 +515,6 @@ export default function DesignBoardDemo({
 
   return (
     <DesignBoard
-      title={text.boardTitle}
-      subtitle={text.boardSubtitle}
       frames={frames}
       loading={loading}
       skeleton={{ count: 3 }}

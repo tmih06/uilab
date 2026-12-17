@@ -6,11 +6,11 @@ import { ChartCard } from "@/components/ui/chart-card";
 import { StatGrid } from "@/components/ui/stat-grid";
 
 // A project board: each frame is a composed product artifact, positioned in
-// board coordinates. The board owns selection, pan, zoom, snapping and resize.
+// board coordinates. The board is frameless so it can fill the host canvas;
+// it owns selection, pan, zoom, snapping and resize.
 export function DashboardDesignBoard({ frames }: { frames: DashboardFrames }) {
   return (
     <DesignBoard
-      title="Dashboard design system"
       frames={[
         {
           id: "overview",
@@ -42,7 +42,6 @@ export function DashboardDesignBoard({ frames }: { frames: DashboardFrames }) {
 export function BoardState({ query }: { query: BoardQuery }) {
   return (
     <DesignBoard
-      title="Dashboard design system"
       frames={query.data ? toFrames(query.data) : null}
       loading={query.isRefetching}
       skeleton={{ count: 3 }}
@@ -70,8 +69,6 @@ export function BoardState({ query }: { query: BoardQuery }) {
       description:
         "Shape hints for the loading state; count is the number of artboard placeholders.",
     },
-    { name: "title", type: "string", description: "Optional header above the canvas." },
-    { name: "subtitle", type: "string", description: "Secondary line under the title." },
     {
       name: "selectedId",
       type: "string | null",

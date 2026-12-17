@@ -4,7 +4,7 @@
 "use client";
 
 import { useLabels } from "@/components/ui/i18n";
-import { ArrowsOutSimple, GridFour, Minus, Plus, Selection } from "@phosphor-icons/react";
+import { ArrowsOutSimple, GridFour, Minus, Plus } from "@phosphor-icons/react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
@@ -19,8 +19,7 @@ import {
   SkeletonGroup,
   SkeletonScaffold,
 } from "@/components/ui/loading-skeleton";
-import { Panel, Shell, ShellHeader } from "@/components/ui/surface";
-import { floating, radius, scrolling, textSize } from "@/lib/recipes";
+import { entrance, floating, radius, scrolling, textSize } from "@/lib/recipes";
 import { cn } from "@/lib/utils";
 
 export type DesignBoardFrame = {
@@ -99,7 +98,6 @@ const defaultLabels: DesignBoardLabels = {
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 1.6;
-const GRID_PX = 20;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -173,8 +171,6 @@ export type DesignBoardProps = {
   /** Force the skeleton while refetching, even when stale frames are available. */
   loading?: boolean;
   skeleton?: DesignBoardSkeletonOptions;
-  title?: string;
-  subtitle?: string;
   selectedId?: string | null;
   defaultSelectedId?: string | null;
   onSelectedIdChange?: (id: string | null) => void;
@@ -204,51 +200,62 @@ export function DesignBoard({
   return <DesignBoardLoaded {...props} frames={frames} />;
 }
 
+function BoardCanvas({
+  className,
+  innerClassName,
+  children,
+}: {
+  className?: string;
+  innerClassName?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn("@container w-full", entrance, className)}>
+      <div
+        className={cn(
+          "relative h-60 w-full overflow-hidden @sm:h-[min(40rem,68dvh)]",
+          innerClassName,
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function DesignBoardSkeleton({
   frames,
   skeleton,
-  title,
-  subtitle,
   labels: labelOverrides,
   className,
 }: Omit<DesignBoardProps, "loading">) {
   const labels = useLabels("design-board", defaultLabels, labelOverrides);
   const count = skeleton?.count ?? frames?.length ?? 3;
   return (
-    <Shell className={cn("max-w-none", className)}>
-      {title && (
-        <ShellHeader
-          icon={Selection}
-          title={title}
-          subtitle={subtitle}
-          className="hidden @sm:flex"
-        />
-      )}
-      <Panel className="relative h-60 overflow-hidden @sm:h-[clamp(26rem,62dvh,34rem)]">
-        <SkeletonGroup label={labels.loading} className="absolute inset-0">
-          {Array.from({ length: count }, (_, index) => (
-            <div
-              key={index}
-              className="absolute"
+    <BoardCanvas className={className}>
+      <SkeletonGroup label={labels.loading} className="absolute inset-0">
+        {Array.from({ length: count }, (_, index) => (
+          <div
+            key={index}
+            className="absolute"
+            style={{
+              left: `${7 + index * 27}%`,
+              top: `${12 + index * 9}%`,
+              width: index === 0 ? "46%" : "24%",
+            }}
+          >
+            <Skeleton className="mb-2 h-3 w-28" />
+            <Skeleton
+              className={cn("w-full", radius.panel)}
               style={{
-                left: `${7 + index * 27}%`,
-                top: `${12 + index * 9}%`,
-                width: index === 0 ? "46%" : "24%",
+                height: `${15 - index * 2}rem`,
+                animationDelay: `${index * 90}ms`,
               }}
-            >
-              <Skeleton className="mb-2 h-3 w-28" />
-              <Skeleton
-                className={cn("w-full", radius.panel)}
-                style={{
-                  height: `${15 - index * 2}rem`,
-                  animationDelay: `${index * 90}ms`,
-                }}
-              />
-            </div>
-          ))}
-        </SkeletonGroup>
-      </Panel>
-    </Shell>
+            />
+          </div>
+        ))}
+      </SkeletonGroup>
+    </BoardCanvas>
   );
 }
 
@@ -265,8 +272,6 @@ type ResizeState = DragState & { minWidth: number };
 
 function DesignBoardLoaded({
   frames,
-  title,
-  subtitle,
   selectedId: selectedIdProp,
   defaultSelectedId = null,
   onSelectedIdChange,
@@ -279,7 +284,6 @@ function DesignBoardLoaded({
   const labels = useLabels("design-board", defaultLabels, labelOverrides);
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
   const zoomLabelRef = useRef<HTMLSpanElement>(null);
   const xGuideRef = useRef<HTMLDivElement>(null);
   const yGuideRef = useRef<HTMLDivElement>(null);
@@ -326,10 +330,6 @@ function DesignBoardLoaded({
     cameraRef.current = next;
     if (worldRef.current) {
       worldRef.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.zoom})`;
-    }
-    if (gridRef.current) {
-      gridRef.current.style.backgroundPosition = `${next.x}px ${next.y}px`;
-      gridRef.current.style.backgroundSize = `${GRID_PX * next.zoom}px ${GRID_PX * next.zoom}px`;
     }
     if (zoomLabelRef.current) {
       zoomLabelRef.current.textContent = `${Math.round(next.zoom * 100)}%`;
@@ -724,341 +724,311 @@ function DesignBoardLoaded({
 
   if (frames.length === 0) {
     return (
-      <Shell className={cn("max-w-none", className)}>
-        {title && (
-          <ShellHeader
-            icon={Selection}
-            title={title}
-            subtitle={subtitle}
-            className="hidden @sm:flex"
-          />
-        )}
-        <Panel className="flex h-60 items-center justify-center @sm:h-96">
-          <EmptyState
-            icon={GridFour}
-            title={labels.emptyTitle}
-            description={labels.emptyDescription}
-          />
-        </Panel>
-      </Shell>
+      <BoardCanvas
+        className={className}
+        innerClassName="flex items-center justify-center"
+      >
+        <EmptyState
+          icon={GridFour}
+          title={labels.emptyTitle}
+          description={labels.emptyDescription}
+        />
+      </BoardCanvas>
     );
   }
 
   return (
-    <Shell className={cn("max-w-none", className)}>
-      {title && (
-        <ShellHeader
-          icon={Selection}
-          title={title}
-          subtitle={subtitle}
-          className="hidden @sm:flex"
-        />
-      )}
-      <Panel className="relative h-60 overflow-hidden @sm:h-[clamp(26rem,62dvh,34rem)]">
-        <p id={instructionsId} className="sr-only">
-          {labels.instructions}
-        </p>
+    <BoardCanvas className={className}>
+      <p id={instructionsId} className="sr-only">
+        {labels.instructions}
+      </p>
+      <div
+        ref={viewportRef}
+        role="group"
+        aria-label={labels.canvas}
+        aria-describedby={instructionsId}
+        className={cn(
+          "absolute inset-0 touch-none overflow-hidden",
+          panning ? "cursor-grabbing" : "cursor-grab",
+        )}
+        onPointerDown={onCanvasPointerDown}
+        onPointerMove={onCanvasPointerMove}
+        onPointerUp={onCanvasPointerUp}
+        onPointerCancel={onCanvasPointerUp}
+      >
         <div
-          ref={gridRef}
-          aria-hidden="true"
-          className="absolute inset-0"
+          ref={worldRef}
+          className="absolute top-0 left-0 size-0"
           style={{
-            backgroundImage:
-              "radial-gradient(color-mix(in oklab, var(--foreground) 16%, transparent) 1px, transparent 1.5px)",
-            backgroundPosition: "48px 40px",
-            backgroundSize: `${GRID_PX * 0.62}px ${GRID_PX * 0.62}px`,
+            transform: "translate3d(48px, 40px, 0) scale(0.62)",
+            transformOrigin: "0 0",
           }}
-        />
-        <div
-          ref={viewportRef}
-          role="group"
-          aria-label={labels.canvas}
-          aria-describedby={instructionsId}
-          className={cn(
-            "absolute inset-0 touch-none overflow-hidden",
-            panning ? "cursor-grabbing" : "cursor-grab",
-          )}
-          onPointerDown={onCanvasPointerDown}
-          onPointerMove={onCanvasPointerMove}
-          onPointerUp={onCanvasPointerUp}
-          onPointerCancel={onCanvasPointerUp}
         >
           <div
-            ref={worldRef}
-            className="absolute top-0 left-0 size-0"
-            style={{
-              transform: "translate3d(48px, 40px, 0) scale(0.62)",
-              transformOrigin: "0 0",
-            }}
-          >
-            <div
-              ref={xGuideRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-[-1200px] h-[4200px] w-px bg-brand opacity-0 transition-opacity"
-            />
-            <div
-              ref={yGuideRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-[-1200px] h-px w-[4200px] bg-brand opacity-0 transition-opacity"
-            />
-            {boardFrames.map((frame) => {
-              const selected = frame.id === selectedId;
-              return (
-                <div
-                  key={frame.id}
-                  ref={(node) => {
-                    if (node) {
-                      frameRefs.current.set(frame.id, node);
-                    } else {
-                      frameRefs.current.delete(frame.id);
-                    }
-                  }}
-                  data-board-frame=""
-                  className="group/board-frame absolute select-none"
-                  style={{ left: frame.x, top: frame.y, width: frame.width }}
-                  onPointerDown={(event) => beginFrameDrag(event, frame)}
-                  onPointerMove={(event) => moveFrameDrag(event, frame.id)}
-                  onPointerUp={(event) => endFrameDrag(event, frame.id)}
-                  onPointerCancel={(event) => endFrameDrag(event, frame.id)}
-                >
-                  <ListRow
-                    data-frame-drag=""
-                    current={selected}
-                    aria-label={labels.selectFrame(frame.title)}
-                    aria-describedby={instructionsId}
-                    onClick={() => selectFrame(frame.id)}
-                    onKeyDown={(event) => onFrameKeyDown(event, frame)}
-                    className="mb-2 px-1 py-0.5"
-                    trailing={
-                      <span className="shrink-0 font-mono text-[0.625rem] tabular-nums opacity-80">
-                        {Math.round(frame.width)} × auto
-                      </span>
-                    }
-                  >
-                    <span className={cn("truncate font-medium", textSize.meta)}>
-                      {frame.title}
+            ref={xGuideRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[-1200px] h-[4200px] w-px bg-brand opacity-0 transition-opacity"
+          />
+          <div
+            ref={yGuideRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[-1200px] h-px w-[4200px] bg-brand opacity-0 transition-opacity"
+          />
+          {boardFrames.map((frame) => {
+            const selected = frame.id === selectedId;
+            return (
+              <div
+                key={frame.id}
+                ref={(node) => {
+                  if (node) {
+                    frameRefs.current.set(frame.id, node);
+                  } else {
+                    frameRefs.current.delete(frame.id);
+                  }
+                }}
+                data-board-frame=""
+                className="group/board-frame absolute select-none"
+                style={{ left: frame.x, top: frame.y, width: frame.width }}
+                onPointerDown={(event) => beginFrameDrag(event, frame)}
+                onPointerMove={(event) => moveFrameDrag(event, frame.id)}
+                onPointerUp={(event) => endFrameDrag(event, frame.id)}
+                onPointerCancel={(event) => endFrameDrag(event, frame.id)}
+              >
+                <ListRow
+                  data-frame-drag=""
+                  current={selected}
+                  aria-label={labels.selectFrame(frame.title)}
+                  aria-describedby={instructionsId}
+                  onClick={() => selectFrame(frame.id)}
+                  onKeyDown={(event) => onFrameKeyDown(event, frame)}
+                  className="mb-2 px-1 py-0.5"
+                  trailing={
+                    <span className="shrink-0 font-mono text-[0.625rem] tabular-nums opacity-80">
+                      {Math.round(frame.width)} × auto
                     </span>
-                  </ListRow>
-                  <div
-                    data-board-artboard=""
-                    className={cn(
-                      "relative bg-background outline-2 outline-offset-4 transition-[outline-color]",
-                      radius.panel,
-                      selected ? "outline outline-brand" : "outline outline-transparent",
-                    )}
-                    style={{ width: frame.width }}
-                  >
-                    <div className="overflow-hidden rounded-[inherit]">
-                      <div
-                        aria-hidden="true"
-                        inert
-                        className="pointer-events-none select-none"
-                      >
-                        {frame.content}
-                      </div>
-                    </div>
+                  }
+                >
+                  <span className={cn("truncate font-medium", textSize.meta)}>
+                    {frame.title}
+                  </span>
+                </ListRow>
+                <div
+                  data-board-artboard=""
+                  className={cn(
+                    "relative bg-background outline-2 outline-offset-4 transition-[outline-color]",
+                    radius.panel,
+                    selected ? "outline outline-brand" : "outline outline-transparent",
+                  )}
+                  style={{ width: frame.width }}
+                >
+                  <div className="overflow-hidden rounded-[inherit]">
                     <div
-                      role="separator"
-                      aria-orientation="vertical"
-                      aria-label={labels.resizeFrame(frame.title)}
-                      aria-valuemin={frame.minWidth ?? 240}
-                      aria-valuemax={1200}
-                      aria-valuenow={Math.round(frame.width)}
-                      tabIndex={frame.locked ? -1 : 0}
-                      onPointerDown={(event) => beginResize(event, frame)}
-                      onPointerMove={(event) => moveResize(event, frame.id)}
-                      onPointerUp={(event) => endResize(event, frame.id)}
-                      onPointerCancel={(event) => endResize(event, frame.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === "ArrowRight") {
-                          event.preventDefault();
-                          resizeFrame(frame.id, event.shiftKey ? 20 : 4);
-                        } else if (event.key === "ArrowLeft") {
-                          event.preventDefault();
-                          resizeFrame(frame.id, event.shiftKey ? -20 : -4);
-                        }
-                      }}
-                      className={cn(
-                        "group/resize absolute inset-y-4 -end-3 z-10 flex w-5 cursor-ew-resize touch-none items-center justify-center rounded-full outline-none",
-                        frame.locked && "hidden",
-                      )}
+                      aria-hidden="true"
+                      inert
+                      className="pointer-events-none select-none"
                     >
-                      <span
-                        className={cn(
-                          "flex h-8 w-1.5 items-center justify-center rounded-full bg-foreground/25 transition-[background-color,width] group-focus-visible/resize:bg-brand",
-                          selected && "bg-brand",
-                        )}
-                      />
+                      {frame.content}
                     </div>
                   </div>
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={labels.resizeFrame(frame.title)}
+                    aria-valuemin={frame.minWidth ?? 240}
+                    aria-valuemax={1200}
+                    aria-valuenow={Math.round(frame.width)}
+                    tabIndex={frame.locked ? -1 : 0}
+                    onPointerDown={(event) => beginResize(event, frame)}
+                    onPointerMove={(event) => moveResize(event, frame.id)}
+                    onPointerUp={(event) => endResize(event, frame.id)}
+                    onPointerCancel={(event) => endResize(event, frame.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowRight") {
+                        event.preventDefault();
+                        resizeFrame(frame.id, event.shiftKey ? 20 : 4);
+                      } else if (event.key === "ArrowLeft") {
+                        event.preventDefault();
+                        resizeFrame(frame.id, event.shiftKey ? -20 : -4);
+                      }
+                    }}
+                    className={cn(
+                      "group/resize absolute inset-y-4 -end-3 z-10 flex w-5 cursor-ew-resize touch-none items-center justify-center rounded-full outline-none",
+                      frame.locked && "hidden",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-8 w-1.5 items-center justify-center rounded-full bg-foreground/25 transition-[background-color,width] group-focus-visible/resize:bg-brand",
+                        selected && "bg-brand",
+                      )}
+                    />
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
+      </div>
 
-        <div
-          className={cn(
-            "absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full p-1",
-            floating,
-          )}
+      <div
+        className={cn(
+          "absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full p-1",
+          floating,
+        )}
+      >
+        <IconButton
+          size="xs"
+          icon={Minus}
+          iconWeight="bold"
+          label={labels.zoomOut}
+          onClick={() => zoomAt(0.85)}
+        />
+        <Button
+          size="xs"
+          variant="quiet"
+          onClick={fitView}
+          title={labels.fitView}
+          className="min-w-11 px-1.5 font-mono text-[0.6875rem] tabular-nums"
         >
-          <IconButton
-            size="xs"
-            icon={Minus}
-            iconWeight="bold"
-            label={labels.zoomOut}
-            onClick={() => zoomAt(0.85)}
-          />
-          <Button
-            size="xs"
-            variant="quiet"
-            onClick={fitView}
-            title={labels.fitView}
-            className="min-w-11 px-1.5 font-mono text-[0.6875rem] tabular-nums"
-          >
-            <span ref={zoomLabelRef}>62%</span>
-          </Button>
-          <IconButton
-            size="xs"
-            icon={Plus}
-            iconWeight="bold"
-            label={labels.zoomIn}
-            onClick={() => zoomAt(1.18)}
-          />
-          <IconButton
-            size="xs"
-            icon={ArrowsOutSimple}
-            label={labels.fitView}
-            onClick={fitView}
-          />
-        </div>
+          <span ref={zoomLabelRef}>62%</span>
+        </Button>
+        <IconButton
+          size="xs"
+          icon={Plus}
+          iconWeight="bold"
+          label={labels.zoomIn}
+          onClick={() => zoomAt(1.18)}
+        />
+        <IconButton
+          size="xs"
+          icon={ArrowsOutSimple}
+          label={labels.fitView}
+          onClick={fitView}
+        />
+      </div>
 
-        <aside
-          className={cn(
-            "absolute start-3 top-14 bottom-3 z-20 hidden w-48 flex-col rounded-2xl p-1.5 @4xl:flex",
-            floating,
-          )}
-        >
-          <h3 className={cn("px-2 py-1.5 font-medium", textSize.body)}>
-            {labels.layers}
-          </h3>
-          <div className={cn("min-h-0 flex-1", scrolling.y)}>
-            {boardFrames.map((frame) => (
-              <ListRow
-                key={frame.id}
-                current={frame.id === selectedId}
-                onClick={() => selectFrame(frame.id)}
-                trailing={
-                  frame.locked ? (
-                    <span className="text-[0.625rem] text-muted-foreground">
-                      {labels.locked}
-                    </span>
-                  ) : undefined
-                }
-              >
-                {frame.title}
-              </ListRow>
-            ))}
-          </div>
-        </aside>
-
-        <nav
-          aria-label={labels.layers}
-          className={cn(
-            "absolute start-3 end-3 bottom-3 z-20 flex items-center gap-1 rounded-full p-1 @4xl:hidden",
-            scrolling.hiddenX,
-            floating,
-          )}
-        >
-          <span className="shrink-0 px-2 text-[0.6875rem] font-medium text-muted-foreground">
-            {labels.layers}
-          </span>
+      <aside
+        className={cn(
+          "absolute start-3 top-14 bottom-3 z-20 hidden w-48 flex-col rounded-2xl p-1.5 @4xl:flex",
+          floating,
+        )}
+      >
+        <h3 className={cn("px-2 py-1.5 font-medium", textSize.body)}>{labels.layers}</h3>
+        <div className={cn("min-h-0 flex-1", scrolling.y)}>
           {boardFrames.map((frame) => (
             <ListRow
               key={frame.id}
-              shape="pill"
               current={frame.id === selectedId}
               onClick={() => selectFrame(frame.id)}
-              className="w-auto shrink-0"
+              trailing={
+                frame.locked ? (
+                  <span className="text-[0.625rem] text-muted-foreground">
+                    {labels.locked}
+                  </span>
+                ) : undefined
+              }
             >
               {frame.title}
             </ListRow>
           ))}
-        </nav>
+        </div>
+      </aside>
 
-        <aside
-          className={cn(
-            "absolute end-3 top-14 z-20 w-44 rounded-2xl p-3 @4xl:w-56",
-            selectedFrame ? "block" : "hidden @4xl:block",
-            floating,
-          )}
-        >
-          <h3 className={cn("font-medium", textSize.body)}>{labels.inspector}</h3>
-          {selectedFrame ? (
-            <div className="mt-3 flex flex-col gap-3">
-              <div className="min-w-0">
-                <p className={cn("truncate font-medium", textSize.body)}>
-                  {selectedFrame.title}
-                </p>
-                <p className={cn("truncate text-muted-foreground", textSize.meta)}>
-                  {labels.kind(selectedFrame.kind ?? "screen")}
-                  {selectedFrame.description ? ` · ${selectedFrame.description}` : ""}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-2 @4xl:grid-cols-3">
-                <BoardNumberInput
-                  key={`${selectedFrame.id}-x`}
-                  label={labels.x}
-                  value={selectedFrame.x}
-                  disabled={selectedFrame.locked}
-                  onCommit={(value) =>
-                    commitFrameRect(selectedFrame.id, {
-                      ...rectOf(selectedFrame),
-                      x: value,
-                    })
-                  }
-                />
-                <BoardNumberInput
-                  key={`${selectedFrame.id}-y`}
-                  label={labels.y}
-                  value={selectedFrame.y}
-                  disabled={selectedFrame.locked}
-                  onCommit={(value) =>
-                    commitFrameRect(selectedFrame.id, {
-                      ...rectOf(selectedFrame),
-                      y: value,
-                    })
-                  }
-                />
-                <BoardNumberInput
-                  key={`${selectedFrame.id}-width`}
-                  label={labels.width}
-                  value={selectedFrame.width}
-                  disabled={selectedFrame.locked}
-                  onCommit={(value) =>
-                    commitFrameRect(selectedFrame.id, {
-                      ...rectOf(selectedFrame),
-                      width: clamp(value, selectedFrame.minWidth ?? 240, 1200),
-                    })
-                  }
-                />
-              </div>
-              <p className={cn("text-muted-foreground", textSize.meta)}>
-                {labels.autoHeight}
+      <nav
+        aria-label={labels.layers}
+        className={cn(
+          "absolute start-3 end-3 bottom-3 z-20 flex items-center gap-1 rounded-full p-1 @4xl:hidden",
+          scrolling.hiddenX,
+          floating,
+        )}
+      >
+        <span className="shrink-0 px-2 text-[0.6875rem] font-medium text-muted-foreground">
+          {labels.layers}
+        </span>
+        {boardFrames.map((frame) => (
+          <ListRow
+            key={frame.id}
+            shape="pill"
+            current={frame.id === selectedId}
+            onClick={() => selectFrame(frame.id)}
+            className="w-auto shrink-0"
+          >
+            {frame.title}
+          </ListRow>
+        ))}
+      </nav>
+
+      <aside
+        className={cn(
+          "absolute end-3 top-14 z-20 w-44 rounded-2xl p-3 @4xl:w-56",
+          selectedFrame ? "block" : "hidden @4xl:block",
+          floating,
+        )}
+      >
+        <h3 className={cn("font-medium", textSize.body)}>{labels.inspector}</h3>
+        {selectedFrame ? (
+          <div className="mt-3 flex flex-col gap-3">
+            <div className="min-w-0">
+              <p className={cn("truncate font-medium", textSize.body)}>
+                {selectedFrame.title}
+              </p>
+              <p className={cn("truncate text-muted-foreground", textSize.meta)}>
+                {labels.kind(selectedFrame.kind ?? "screen")}
+                {selectedFrame.description ? ` · ${selectedFrame.description}` : ""}
               </p>
             </div>
-          ) : (
-            <div className="mt-3">
-              <p className={cn("font-medium", textSize.body)}>{labels.noSelection}</p>
-              <p className={cn("mt-1 text-muted-foreground", textSize.meta)}>
-                {labels.noSelectionDescription}
-              </p>
+            <div className="grid grid-cols-1 gap-2 @4xl:grid-cols-3">
+              <BoardNumberInput
+                key={`${selectedFrame.id}-x`}
+                label={labels.x}
+                value={selectedFrame.x}
+                disabled={selectedFrame.locked}
+                onCommit={(value) =>
+                  commitFrameRect(selectedFrame.id, {
+                    ...rectOf(selectedFrame),
+                    x: value,
+                  })
+                }
+              />
+              <BoardNumberInput
+                key={`${selectedFrame.id}-y`}
+                label={labels.y}
+                value={selectedFrame.y}
+                disabled={selectedFrame.locked}
+                onCommit={(value) =>
+                  commitFrameRect(selectedFrame.id, {
+                    ...rectOf(selectedFrame),
+                    y: value,
+                  })
+                }
+              />
+              <BoardNumberInput
+                key={`${selectedFrame.id}-width`}
+                label={labels.width}
+                value={selectedFrame.width}
+                disabled={selectedFrame.locked}
+                onCommit={(value) =>
+                  commitFrameRect(selectedFrame.id, {
+                    ...rectOf(selectedFrame),
+                    width: clamp(value, selectedFrame.minWidth ?? 240, 1200),
+                  })
+                }
+              />
             </div>
-          )}
-        </aside>
-      </Panel>
-    </Shell>
+            <p className={cn("text-muted-foreground", textSize.meta)}>
+              {labels.autoHeight}
+            </p>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <p className={cn("font-medium", textSize.body)}>{labels.noSelection}</p>
+            <p className={cn("mt-1 text-muted-foreground", textSize.meta)}>
+              {labels.noSelectionDescription}
+            </p>
+          </div>
+        )}
+      </aside>
+    </BoardCanvas>
   );
 }
 
