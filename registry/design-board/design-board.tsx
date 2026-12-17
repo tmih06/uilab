@@ -358,6 +358,11 @@ function DesignBoardLoaded({
       if (handle) {
         handle.style.transform = `scale(${1 / next.zoom})`;
       }
+      const hit = node.querySelector<HTMLElement>("[data-resize-hit]");
+      if (hit) {
+        hit.style.width = `${20 / next.zoom}px`;
+        hit.style.insetInlineEnd = `${-10 / next.zoom}px`;
+      }
     }
   }, []);
 
@@ -953,6 +958,7 @@ function DesignBoardLoaded({
                     </div>
                   </div>
                   <div
+                    data-resize-hit=""
                     role="separator"
                     aria-orientation="vertical"
                     aria-label={labels.resizeFrame(frame.title)}
