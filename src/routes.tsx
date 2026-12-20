@@ -1,3 +1,5 @@
+import { boards, getBoardMeta } from "@/lib/boards";
+import type { BoardMeta } from "@/lib/boards";
 import { catalog, getEntry } from "@/lib/catalog";
 import type { CatalogEntry } from "@/lib/catalog";
 import {
@@ -17,8 +19,11 @@ type RouteBase = {
 
 /** Catalog-backed routes always carry their slug; the static ones never do. */
 export type AppRoute =
-  | (RouteBase & { kind: "home" | "components" | "installation" | "about" | "not-found" })
-  | (RouteBase & { kind: "component"; slug: string });
+  | (RouteBase & {
+      kind: "home" | "components" | "installation" | "about" | "boards" | "not-found";
+    })
+  | (RouteBase & { kind: "component"; slug: string })
+  | (RouteBase & { kind: "board"; slug: string });
 
 function componentRoute(entry: CatalogEntry): AppRoute {
   const { slug } = entry;
@@ -35,6 +40,33 @@ function componentRoute(entry: CatalogEntry): AppRoute {
     }),
   };
 }
+
+function boardRoute(meta: BoardMeta): AppRoute {
+  const { slug } = meta;
+  return {
+    kind: "board",
+    path: `/boards/${slug}`,
+    slug,
+    metadata: pageMetadata({
+      title: `${meta.name} — Board`,
+      description: meta.description,
+      path: `/boards/${slug}`,
+      imageAlt: `${meta.name} board`,
+    }),
+  };
+}
+
+const boardsRoute: AppRoute = {
+  kind: "boards",
+  path: "/boards",
+  metadata: pageMetadata({
+    title: "Boards",
+    description:
+      "Full-screen design boards: composited registry components arranged on an infinite OpenPencil canvas.",
+    path: "/boards",
+    imageAlt: "All boards",
+  }),
+};
 
 const homeRoute: AppRoute = {
   kind: "home",
@@ -100,6 +132,8 @@ export function getStaticRoutes(): Array<AppRoute> {
     componentsRoute,
     installationRoute,
     aboutRoute,
+    boardsRoute,
+    ...boards.map((meta) => boardRoute(meta)),
     ...catalog.map((entry) => componentRoute(entry)),
     notFoundRoute,
   ];
@@ -118,6 +152,18 @@ export function matchRoute(pathname: string): AppRoute {
   }
   if (path === aboutRoute.path) {
     return aboutRoute;
+  }
+
+  if (path === boardsRoute.path) {
+    return boardsRoute;
+  }
+
+  const board = path.match(/^\/boards\/([\w-]+)$/);
+  if (board) {
+    const meta = getBoardMeta(board[1]);
+    if (meta) {
+      return boardRoute(meta);
+    }
   }
 
   const component = path.match(/^\/components\/([\w-]+)$/);
@@ -162,6 +208,21 @@ export async function routeElement(route: AppRoute) {
     case "about": {
       const { AboutPage } = await import("@/pages/about");
       return <AboutPage />;
+    }
+    case "boards": {
+      const [{ DocsLayout }, { BoardsIndexPage }] = await Promise.all([
+        import("@/pages/docs-layout"),
+        import("@/pages/boards-index"),
+      ]);
+      return (
+        <DocsLayout>
+          <BoardsIndexPage />
+        </DocsLayout>
+      );
+    }
+    case "board": {
+      const { BoardPage } = await import("@/pages/board");
+      return <BoardPage slug={route.slug} />;
     }
     case "component": {
       const [{ DocsLayout }, { ComponentDetailPage }] = await Promise.all([
