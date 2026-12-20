@@ -48,7 +48,6 @@ describe("dynamic playground schema", () => {
       "command-palette:onQueryChange",
       "file-changes:onHunkChange",
       "select-field:onQueryChange",
-      "design-board:onFrameChange",
     ]);
 
     for (const [slug, docs] of Object.entries(componentDocs)) {
