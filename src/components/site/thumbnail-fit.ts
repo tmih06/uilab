@@ -22,8 +22,9 @@ export function fitCardScale(
 
 /**
  * Scales a demo to fit whole inside the preview panel stage. Shrinks anything
- * larger than the stage so nothing clips, and scales small demos up toward a
- * balanced footprint so they fill the panel with confidence.
+ * larger than the stage so nothing clips, and otherwise keeps it at native
+ * size: a demo that opens a popup or changes state must not shrink or grow
+ * just because it was resting small on the stage.
  */
 export function fitStageScale(
   width: number,
@@ -31,12 +32,7 @@ export function fitStageScale(
   availW: number,
   availH: number,
 ) {
-  const fit = Math.min(availW / width, availH / height);
-  if (fit < 1) {
-    return fit;
-  }
-  const target = Math.min((availW * 0.65) / width, (availH * 0.65) / height);
-  return Math.max(1, Math.min(target, 2.2));
+  return Math.min(1, availW / width, availH / height);
 }
 
 const PAINTED_TAGS = new Set([

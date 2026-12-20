@@ -22,14 +22,9 @@ describe("fitCardScale", () => {
 });
 
 describe("fitStageScale", () => {
-  test("scales small demos up to fill the preview panel cleanly", () => {
-    const trigger = fitStageScale(83, 32, 778, 496);
-    expect(trigger).toBeGreaterThan(1.8);
-    expect(trigger).toBeLessThanOrEqual(2.2);
-
-    const segmented = fitStageScale(149, 32, 778, 496);
-    expect(segmented).toBeGreaterThan(1.8);
-    expect(segmented * 149).toBeLessThanOrEqual(778 * 0.65 + 0.01);
+  test("keeps small demos at native size so interactions do not resize them", () => {
+    expect(fitStageScale(83, 32, 778, 496)).toBe(1);
+    expect(fitStageScale(149, 32, 778, 496)).toBe(1);
   });
 
   test("shrinks oversized demos so both axes stay inside the stage", () => {

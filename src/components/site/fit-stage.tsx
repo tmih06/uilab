@@ -3,9 +3,35 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { contentSize, fitStageScale } from "./thumbnail-fit";
 
+/** Fixed in-tree dialogs (e.g. a lightbox) need an untransformed ancestor; top-layer popups do not. */
+function hasInTreeDialog(inner: HTMLElement) {
+  for (const dialog of inner.querySelectorAll<HTMLElement>('[role="dialog"]')) {
+    // Native popovers live in the top layer when open and stay hidden when
+    // closed; neither should disable fitting for the resting demo.
+    if (dialog.hasAttribute("popover")) {
+      continue;
+    }
+    try {
+      if (dialog.matches(":popover-open, :modal")) {
+        continue;
+      }
+    } catch {
+      // Older engines do not know the top-layer selectors; treat it as in-tree.
+    }
+    if (dialog.getClientRects().length === 0) {
+      continue;
+    }
+    if (getComputedStyle(dialog).visibility === "hidden") {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
 /**
- * Shows its content whole inside the space it is given: scaled up when small
- * so it fills the preview cleanly, scaled down when too large, never scrolled.
+ * Shows its content whole inside the space it is given: at native size when it
+ * fits, scaled down when too large, never upscaled or scrolled.
  */
 export function FitStage({
   className,
@@ -30,8 +56,10 @@ export function FitStage({
         return;
       }
       // An in-tree fixed overlay (e.g. an image lightbox) needs an untransformed
-      // ancestor so `position: fixed` still sizes against the viewport.
-      if (inner.querySelector('[role="dialog"]')) {
+      // ancestor so `position: fixed` still sizes against the viewport. Top-layer
+      // popovers already size against the viewport, and resetting the transform
+      // for them would make the whole demo snap on open.
+      if (hasInTreeDialog(inner)) {
         inner.style.transform = "";
         return;
       }

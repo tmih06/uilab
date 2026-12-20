@@ -317,14 +317,55 @@ function cloneThumbnail(thumbnail: HTMLElement, layer: HTMLElement, mediaFrom?: 
   cloned.querySelector("[data-baked-playback]")?.remove();
   cloned.dataset.entrance = "off";
   cloned.classList.add("[&_*]:animate-none!", "[&_*]:transition-none!");
+  // A live thumbnail is the 800px stage its metrics (cx/cy/scale) are measured
+  // in, so keep its width. A baked thumbnail is a full-bleed frame instead.
+  const baked = thumbnail.dataset.media === "baked" && mediaFrom;
+  if (baked) {
+    cloned.style.width = `${mediaFrom.width}px`;
+    cloned.style.height = `${mediaFrom.height}px`;
+  }
   Object.assign(cloned.style, {
     top: "0px",
     left: "0px",
-    width: thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.width}px` : "",
-    height:
-      thumbnail.dataset.media === "baked" && mediaFrom ? `${mediaFrom.height}px` : "",
     transform: "",
     transformOrigin: "0 0",
+    willChange: "transform, opacity",
+  });
+  layer.replaceChildren(cloned);
+  return cloned;
+}
+
+/**
+ * Clones the fitted live stage at its resting box inside `layer`, keeping the
+ * inline FitStage transform so it paints exactly where the live demo sits.
+ * Open popups inside the clone are dropped: they belong to the top layer and
+ * must not ride home.
+ */
+function cloneLiveFrame(
+  frame: HTMLElement,
+  layer: HTMLElement,
+  roomRect: DOMRect,
+  mediaTo: DOMRect,
+) {
+  const cloned = frame.cloneNode(true);
+  if (!isHtmlElement(cloned)) {
+    return undefined;
+  }
+  cloned.querySelectorAll("[popover]").forEach((el) => el.remove());
+  cloned.removeAttribute("data-flight");
+  cloned.setAttribute("aria-hidden", "true");
+  cloned.classList.add("[&_*]:animate-none!", "[&_*]:transition-none!");
+  Object.assign(cloned.style, {
+    position: "absolute",
+    left: `${roomRect.left - mediaTo.left}px`,
+    top: `${roomRect.top - mediaTo.top}px`,
+    right: "auto",
+    bottom: "auto",
+    width: `${roomRect.width}px`,
+    height: `${roomRect.height}px`,
+    margin: "0px",
+    transform: "",
+    transformOrigin: "center",
     willChange: "transform, opacity",
   });
   layer.replaceChildren(cloned);
@@ -830,7 +871,7 @@ export function createMorph(
           );
         }
 
-        const fadeMs = Math.round(duration * 0.45);
+        const fadeMs = Math.min(120, Math.max(60, Math.round(duration * 0.3)));
         const fadeOut = (elements: Array<HTMLElement>, opacities: Array<number>) => {
           for (let i = 0; i < elements.length; i += 1) {
             const el = elements[i];
@@ -900,7 +941,26 @@ export function createMorph(
           if (demo) {
             demo.style.opacity = "0";
           }
-          const cloned = cloneThumbnail(geom.thumbnail, geom.layer);
+          // The live demo is mounted but cannot fly home itself (an open popup
+          // would be left behind in the top layer). Clone the live stage
+          // instead of the card thumbnail so the demo flies back exactly as
+          // the person left it — modified state included — at its fitted size.
+          const liveDemo =
+            geom.frame?.querySelector('[data-testid="component-demo"] > *') ?? null;
+          const frameClone =
+            geom.frame && liveDemo
+              ? cloneLiveFrame(geom.frame, geom.layer, geom.roomRect, geom.mediaTo)
+              : undefined;
+          if (frameClone) {
+            back.tracks.push({
+              element: frameClone,
+              from: { transform: home },
+              to: { transform: "translate(0px, 0px) scale(1, 1)" },
+            });
+          }
+          const cloned = frameClone
+            ? undefined
+            : cloneThumbnail(geom.thumbnail, geom.layer, geom.mediaFrom);
           if (cloned) {
             back.tracks.push({
               element: cloned,
@@ -911,9 +971,23 @@ export function createMorph(
         }
       }
 
+      // Chrome belongs to the resting panel: leave it behind quickly as the
+      // shell collapses, rather than letting buttons float outside the surface.
+      const fading = back.tracks.filter((track) => track.span);
+      back.tracks = back.tracks.filter((track) => !track.span);
       applyHeaderClip(clipHost, geom.hostTop, geom.headerLine, geom.panelRect.top);
       const stopScroll = followPageScroll(panel, startX, startY);
       animations = play(back.tracks, CLOSE_MS, true);
+      const fadeMs = Math.min(110, Math.round(CLOSE_MS * 0.3));
+      for (const track of fading) {
+        animations.push(
+          track.element.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: fadeMs,
+            easing: TURNAROUND_EASE,
+            fill: "both",
+          }),
+        );
+      }
       await settled(animations);
       stopScroll();
     },

@@ -62,7 +62,9 @@ function sizes(
   demoSize: { width: number; height: number },
   infoSize: { width: number; height: number } | null,
 ) {
-  const side = Math.max(infoSize?.width ?? 0, 320);
+  // Wide enough for the preview toolbar (Play, Reset, theme, link, close) to
+  // sit over the info column instead of spilling across the demo stage.
+  const side = Math.max(infoSize?.width ?? 0, 400);
   // Keep every preview panel a consistent, generous size, growing taller when
   // a demo needs more vertical room (including top chrome + bottom FPS clearance).
   const stage = `max(28rem, ${Math.ceil(demoSize.height) + 112}px)`;

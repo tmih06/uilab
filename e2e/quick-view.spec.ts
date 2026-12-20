@@ -24,6 +24,19 @@ async function openPreview(page: Page, slug: string) {
   return dialog;
 }
 
+// The grid only renders cards near the viewport, so scroll until this one mounts.
+async function scrollCardIntoView(page: Page, slug: string) {
+  const target = card(page, slug);
+  await expect(async () => {
+    if ((await target.count()) === 0) {
+      await page.evaluate(() => window.scrollBy(0, window.innerHeight * 0.8));
+      await page.waitForTimeout(150);
+      throw new Error("card not rendered yet");
+    }
+    await target.scrollIntoViewIfNeeded({ timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 test("a card opens a preview that can be interacted with and closed", async ({
   page,
 }) => {
@@ -142,6 +155,67 @@ test("details sit beside the demo on desktop and below it when narrow", async ({
   await openPreview(page, "progress-bar");
   await page.setViewportSize({ width: 800, height: 900 });
   await expect.poll(place).toBe("below");
+});
+
+test("the preview toolbar stays over the details column", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+  await scrollCardIntoView(page, "color-picker");
+  const dialog = await openPreview(page, "color-picker");
+  await expect(demoArea(page).locator(":scope > *").first()).toBeVisible();
+  const boxes = await dialog.evaluate((root) => {
+    const media = root.querySelector('[data-flight="media"]');
+    const chrome = root.querySelector('[data-flight="chrome"]');
+    if (!media || !chrome) {
+      return null;
+    }
+    const m = media.getBoundingClientRect();
+    const c = chrome.getBoundingClientRect();
+    const p = root.getBoundingClientRect();
+    return {
+      mediaRight: m.right,
+      chromeLeft: c.left,
+      chromeRight: c.right,
+      panelRight: p.right,
+    };
+  });
+  if (!boxes) {
+    throw new Error("preview media or toolbar missing");
+  }
+  expect(boxes.chromeLeft).toBeGreaterThanOrEqual(boxes.mediaRight);
+  expect(boxes.chromeRight).toBeLessThanOrEqual(boxes.panelRight);
+});
+
+test("opening a demo's popup keeps the demo in place", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+  await scrollCardIntoView(page, "color-picker");
+  const dialog = await openPreview(page, "color-picker");
+  const demo = demoArea(page).locator(":scope > *").first();
+  await expect(demo).toBeVisible();
+  const before = await demo.boundingBox();
+  const transform = () =>
+    dialog.evaluate((root) => {
+      const inner = root.querySelector('[data-flight="frame"]')?.firstElementChild;
+      return inner ? getComputedStyle(inner).transform : null;
+    });
+  const beforeTransform = await transform();
+  await demoArea(page)
+    .getByRole("button", { name: /^Color:/ })
+    .click();
+  await expect(page.getByRole("textbox", { name: "Hex color" })).toBeVisible();
+  // Let the fit observer's frame run: the old bug reset the stage here.
+  await page.waitForTimeout(150);
+  expect(await transform()).toBe(beforeTransform);
+  const after = await demo.boundingBox();
+  if (!before || !after) {
+    throw new Error("demo box missing");
+  }
+  expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+  expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+  expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+  await expect(dialog.getByRole("heading", { name: /Color Picker/ })).toBeVisible();
 });
 
 test("a card clicked before its thumbnail is drawn still gets room for its demo", async ({
@@ -264,5 +338,151 @@ test.describe("with motion", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(origin).toBeVisible();
     expectCleanBrowser(watch);
+  });
+
+  test("the opening clone starts on its card and lands on the live demo", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+    await scrollCardIntoView(page, "color-picker");
+    const origin = card(page, "color-picker");
+    const cardBox = await origin.locator('[data-flight="media"]').boundingBox();
+    if (!cardBox) {
+      throw new Error("card media missing");
+    }
+    const cardCenter = {
+      x: cardBox.x + cardBox.width / 2,
+      y: cardBox.y + cardBox.height / 2,
+    };
+    await page.evaluate(() => {
+      const original = Element.prototype.animate;
+      Element.prototype.animate = function (
+        this: Element,
+        ...args: Parameters<Element["animate"]>
+      ) {
+        const animation = original.apply(this, args);
+        if (this.closest("[data-flight]")) {
+          animation.pause();
+        }
+        return animation;
+      };
+    });
+    await origin.click();
+    await expect(page.getByRole("dialog").first()).toBeVisible();
+    const cloneCenter = () =>
+      page.evaluate(() => {
+        const el = document.querySelector('[data-flight="media-copy"] > *');
+        if (!el) {
+          return null;
+        }
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+    await expect.poll(cloneCenter).not.toBeNull();
+    const start = await cloneCenter();
+    if (!start) {
+      throw new Error("opening clone missing");
+    }
+    expect(Math.abs(start.x - cardCenter.x)).toBeLessThan(4);
+    expect(Math.abs(start.y - cardCenter.y)).toBeLessThan(4);
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        try {
+          animation.finish();
+        } catch {
+          animation.cancel();
+        }
+      }
+    });
+    const live = demoArea(page).locator(":scope > *").first();
+    await expect(live).toBeVisible();
+    await page.waitForTimeout(150);
+    const arrived = await cloneCenter();
+    const liveBox = await live.boundingBox();
+    if (!arrived || !liveBox) {
+      throw new Error("arrived clone or live demo missing");
+    }
+    expect(Math.abs(arrived.x - (liveBox.x + liveBox.width / 2))).toBeLessThan(3);
+    expect(Math.abs(arrived.y - (liveBox.y + liveBox.height / 2))).toBeLessThan(3);
+  });
+
+  test("collapsing from a modified demo flies the demo back as it was left", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoPage(page, "/", { waitUntil: "domcontentloaded" });
+    await scrollCardIntoView(page, "color-picker");
+    const dialog = await openPreview(page, "color-picker");
+    await expect
+      .poll(() =>
+        dialog.evaluate(() => !document.querySelector('[data-flight="media-copy"] > *')),
+      )
+      .toBeTruthy();
+
+    // Modify the demo and collapse while its popup is still open, so the
+    // preview cannot fly the live demo home with the popup attached.
+    await demoArea(page)
+      .getByRole("button", { name: /^Color:/ })
+      .click();
+    await expect(page.getByRole("textbox", { name: "Hex color" })).toBeVisible();
+    await page
+      .getByRole("button", { name: /Use #7c3aed/i })
+      .first()
+      .click();
+    await expect(demoArea(page)).toContainText(/#7c3aed/i);
+
+    await page.evaluate(() => {
+      const original = Element.prototype.animate;
+      Element.prototype.animate = function (
+        this: Element,
+        ...args: Parameters<Element["animate"]>
+      ) {
+        const animation = original.apply(this, args);
+        if (this.closest("[data-flight]")) {
+          animation.pause();
+        }
+        return animation;
+      };
+    });
+    await page.getByRole("button", { name: "Close preview" }).click();
+
+    // The flying copy is the modified live demo at its fitted size, with no
+    // popup riding along — never an oversized snapshot of the card thumbnail.
+    const flying = () =>
+      page.evaluate(() => {
+        const el = document.querySelector(
+          '[data-flight="media-copy"] [data-testid="component-demo"] > *',
+        );
+        if (!el) {
+          return null;
+        }
+        const r = el.getBoundingClientRect();
+        return {
+          width: r.width,
+          text: el.textContent ?? "",
+          popoverOpen: !!el.querySelector(":popover-open"),
+        };
+      });
+    await expect.poll(flying).not.toBeNull();
+    const start = await flying();
+    if (!start) {
+      throw new Error("flying demo missing");
+    }
+    expect(start.width).toBeLessThanOrEqual(180);
+    expect(start.text.toLowerCase()).toContain("#7c3aed");
+    expect(start.popoverOpen).toBe(false);
+
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        try {
+          animation.finish();
+        } catch {
+          animation.cancel();
+        }
+      }
+    });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(card(page, "color-picker")).toBeVisible();
   });
 });
