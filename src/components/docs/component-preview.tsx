@@ -255,7 +255,11 @@ export function ComponentPreview({
 
   // Phone bottom sheet snaps (below lg).
   const [snapOverride, setSnapOverride] = useState<SheetSnap | null>(null);
-  const snap: SheetSnap = snapOverride ?? parseStoredSnap(storedControls);
+  const snap: SheetSnap =
+    snapOverride ??
+    (storedControls === null || storedControls === undefined
+      ? (entry?.mobileControlsSnap ?? "half")
+      : parseStoredSnap(storedControls));
   const landscapePhone = useSyncExternalStore(
     subscribeStageLandscape,
     readStageLandscape,
@@ -1184,7 +1188,12 @@ export function ComponentPreview({
         </div>
 
         {/* Transformed Canvas World (Pan + Zoom driven imperatively via worldRef) */}
-        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden p-8 pb-20">
+        <div
+          className={cn(
+            "relative flex min-h-0 min-w-0 flex-1 overflow-hidden",
+            "p-8 pb-20",
+          )}
+        >
           <div
             ref={worldRef}
             style={{ transformOrigin: "center center" }}

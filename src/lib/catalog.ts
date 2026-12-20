@@ -105,6 +105,8 @@ export type CatalogEntry = {
   added?: string;
   /** Lays out right to left under `dir="rtl"`. */
   rtl?: boolean;
+  /** Phone preview sheet start when the person has not chosen one; canvas-first pages use peek. */
+  mobileControlsSnap?: "peek" | "half" | "tall";
 };
 
 export const catalog: Array<CatalogEntry> = [
