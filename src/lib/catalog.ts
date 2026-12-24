@@ -376,6 +376,18 @@ export const catalog: Array<CatalogEntry> = [
     rtl: true,
   },
   {
+    slug: "keystroke-tracker",
+    name: "Keystroke Tracker",
+    description:
+      "A minimal transparent overlay that pops up the keys pressed while watching or driving an interface.",
+    category: "foundations",
+    tags: ["reusable", "input", "feedback"],
+    variants: ["Overlay", "Skeleton"],
+    status: "ready",
+    added: "2026-12-17",
+    rtl: true,
+  },
+  {
     slug: "loader",
     name: "Loader",
     description:

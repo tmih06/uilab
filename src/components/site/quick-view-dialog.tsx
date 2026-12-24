@@ -7,6 +7,7 @@ import { ResetButton } from "@/components/docs/component-preview";
 import { containNavigation } from "@/components/docs/contain-navigation";
 import { FpsMeter } from "@/components/docs/fps-meter";
 import { PlayButton } from "@/components/docs/play-button";
+import { PlaybackKeystrokes } from "@/components/docs/playback-keystrokes";
 import { PreviewDemo } from "@/components/docs/preview-demo";
 import { english } from "@/components/docs/preview-language";
 import { usePreviewTheme } from "@/components/docs/preview-tools";
@@ -430,6 +431,7 @@ function Playground({
             </div>
           </FitStage>
         </div>
+        <PlaybackKeystrokes keystrokes={walk.keystrokes} />
       </Panel>
       {/* Beside the demo, or under it on narrow screens. */}
       <div className="flex shrink-0 flex-col pt-1.5 lg:min-h-0 lg:w-[var(--side)] lg:pt-11">

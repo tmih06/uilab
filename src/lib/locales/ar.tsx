@@ -825,6 +825,9 @@ export const ar = {
     right: "السهم لليمين",
     backspace: "Backspace",
   },
+  "keystroke-tracker": {
+    loading: "جارٍ تحميل متتبّع ضربات المفاتيح",
+  },
   "lap-timer": {
     sector: (n) => `ق${n}`,
     minutes: (m) => `${m} د`,

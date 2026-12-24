@@ -34,13 +34,21 @@ test("Play walks through a component and Stop puts it back", async ({ page }) =>
   const tab = (name: string) => demoArea(page).getByRole("tab", { name });
   await expect(tab("Answer")).toHaveAttribute("aria-selected", "true");
 
+  const keyboardFocus = page.waitForSelector("[data-walkthrough-focus]", {
+    state: "attached",
+    timeout: 15_000,
+  });
   await toggle.click();
   await expect(toggle).toHaveText("Stop");
   // The script opens the other tabs, one after another.
   await expect(tab("Sources")).toHaveAttribute("aria-selected", "true");
   await expect(tab("Steps")).toHaveAttribute("aria-selected", "true");
+  // It finishes with a keyboard-only navigation pass whose keys are visible.
+  await keyboardFocus;
+  await expect(page.locator("[data-playback-keystrokes]")).toContainText("Tab");
   // It ends by itself.
   await expect(toggle).toHaveText("Play", { timeout: 15_000 });
+  await expect(page.locator("[data-playback-keystrokes]")).toHaveCount(0);
 
   await toggle.click();
   await toggle.click();
@@ -61,6 +69,20 @@ test("a demo with a sequence of its own plays it from Play", async ({ page }) =>
   await expect(stage).toContainText("$48.3k", { timeout: 15_000 });
   await page.getByRole("button", { name: "Reset" }).click();
   await expect(stage).toContainText("$47.1k");
+});
+
+test("a self-playing demo finishes with keyboard-only navigation", async ({ page }) => {
+  await gotoComponent(page, "agent-question");
+  const toggle = page.getByTestId("walkthrough-toggle");
+  const keyboardFocus = page.waitForSelector("[data-walkthrough-focus]", {
+    state: "attached",
+    timeout: 15_000,
+  });
+  await toggle.click();
+  await expect(toggle).toHaveText("Stop");
+  await keyboardFocus;
+  await expect(page.locator("[data-playback-keystrokes]")).toContainText("Tab");
+  await expect(toggle).toHaveText("Play", { timeout: 15_000 });
 });
 
 test("taking over ends the walkthrough", async ({ page }) => {
@@ -186,6 +208,29 @@ test.describe("on the home page", () => {
     await page.getByRole("button", { name: "Toggle color theme" }).first().click();
     await expect.poll(() => posterSrc(img)).toContain(".light.");
     await expect.poll(() => videoSrc(player)).toContain(".light.");
+  });
+
+  test("a quick-view keyboard pass stays inside the demo", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const card = componentCard(page, "segmented-control");
+    await settle(card);
+    await card.locator("a").click();
+
+    const dialog = page.getByRole("dialog").first();
+    const demo = dialog.getByTestId("component-demo");
+    await expect(demo).toBeVisible({ timeout: 10_000 });
+    const keyboardFocus = page.waitForSelector("[data-walkthrough-focus]", {
+      state: "attached",
+      timeout: 15_000,
+    });
+    await dialog.getByTestId("walkthrough-toggle").click();
+    await keyboardFocus;
+    await expect(demo.locator("[data-walkthrough-focus]")).toHaveCount(1);
+    await expect(dialog.locator("[data-playback-keystrokes]")).toContainText("Tab");
+    await expect(dialog.getByTestId("walkthrough-toggle")).toHaveText("Play", {
+      timeout: 15_000,
+    });
+    await expect(dialog).toBeVisible();
   });
 
   test("stopping a quick-view script puts it back", async ({ page }) => {
